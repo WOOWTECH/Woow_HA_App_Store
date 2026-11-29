@@ -59,7 +59,7 @@ Full checklist: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ## The ACP chat webview
 
-**Open Home Assistant from its HTTPS address.** If you open it from an `http://` address instead (for example `http://<HA-IP>:8123` on your LAN), the editor still loads and the ACP sidebar can even show the agent as connected, but the chat panel stays blank and no error or hint appears. This is a browser security rule, not a fault in the add-on.
+**Open Home Assistant from its HTTPS address.** If you open it from an `http://` address instead (for example `http://<HA-IP>` on your LAN, or `http://<HA-IP>:8123` on older installations), the editor still loads and the ACP sidebar can even show the agent as connected, but the chat panel stays blank and no error or hint appears. This is a browser security rule, not a fault in the add-on.
 
 **How to check:** on the blank chat panel, open the browser's developer tools (F12), go to the Console, and type `window.isSecureContext`. If it prints `false`, this is the cause.
 

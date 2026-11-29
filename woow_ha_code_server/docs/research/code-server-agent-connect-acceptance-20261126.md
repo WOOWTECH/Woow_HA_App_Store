@@ -1,6 +1,8 @@
 # code-server Agent Connect 升級與驗收紀錄
 
-**WIP：尚未完成全面驗收、發布正式版本或更新既有租戶。**
+**現況（2026-11-29）：已發布。** 四個變更都已在 11-28 合併：Podman 套件 main、HA add-on 0.1.17（已上架 WOOW HA App Store）、k3s 鏡像，以及 PaaS 正式映像 `code-server:20261127.2035`（平台 18.0.2.0.43 起為新服務的預設，正式站兩個既有租戶已在 11-28 換版）。
+11-29 用 Claude、Codex 補驗先前沒驗收的案例，另外找到兩個問題：四個映像都沒有 `bzip2`，本機語音模型裝不起來（Podman 4.139.1-11、HA 0.1.18 與下一個 PaaS 映像補上）；PaaS 節點上 Codex 的 bubblewrap 沙盒不能用（維持 Auto-review，寫明限制）。詳見文末「2026-11-29 補驗」。
+以下各段保留當時的紀錄；目前狀態以本段和「來源與發布狀態」為準。
 
 **R3 候選已撤回核可；R4 成品已完成建置、全新安裝三站 47 項與保留資料的升級測試。** HA 成品比較掃描發現
 esbuild 內嵌舊 Go binary 新增 19 項漏洞（1 Critical、18 High）。R4 固定 esbuild `0.28.2`
@@ -75,18 +77,18 @@ R4 的 HA 必要升級比較及漏洞比較已通過。
 另核對 standalone k3s 與 PaaS 的整個 build context：固定來源快照的 631 個受 Git 管理檔案
 內容與模式完全相同，包含 Dockerfile 及 .dockerignore；這是來源等價證據，不是額外發布過一份 k3s 成品。
 GitHub 的三個來源另有 Gitea Git pull mirror；mirror 同步 Git refs，不包含 Release 附件。
-四個變更都保留為 Draft PR，尚未合併或發布正式版本。
+四個變更都已在 11-28 合併並發布，狀態見下表。
 
 | 平台 | 本輪來源 | 成品／部署狀態 |
 |---|---|---|
-| Podman 套件 | [GitHub PR #28](https://github.com/WOOWTECH/Woow_podman_code_server_package/pull/28) | 套件 4.139.1-10、VSIX 0.2.0；R4 候選已實測 |
-| HA add-on | [GitHub PR #31](https://github.com/WOOWTECH/Woow_ha_code_server_add_on/pull/31) | add-on 0.1.17 候選；使用唯一 QA tag，尚未發布穩定版 |
-| standalone k3s | [GitHub PR #14](https://github.com/WOOWTECH/Woow_k3s_code_server_package/pull/14) | 共用 R4 來源已同步；既有 Chart／正式映像預設值尚未推進 |
-| PaaS code-server | [Gitea PR #805](https://git-prod.woowtech.io/woow-paas/paas-odoo-ci/pulls/805) | 候選 20261127.0043-pending-approval 已於 11-27 04:00Z 因核可單逾時被平台清除；重建需重推 tag 並重新核可 |
+| Podman 套件 | [GitHub PR #28](https://github.com/WOOWTECH/Woow_podman_code_server_package/pull/28) | 已合併（`d5df23d`）：套件 4.139.1-10、VSIX 0.2.0；main 映像 `main-d5df23d`（amd64／arm64） |
+| HA add-on | [GitHub PR #31](https://github.com/WOOWTECH/Woow_ha_code_server_add_on/pull/31) | 已合併（`5bcac6e`）：0.1.17 已發布並上架 WOOW HA App Store |
+| standalone k3s | [GitHub PR #14](https://github.com/WOOWTECH/Woow_k3s_code_server_package/pull/14) | 已合併（`c5e3883`）：鏡像同步 Gitea `5faafd1e`，映像即下一列的 PaaS 正式映像（見該 repo 的 MIRROR.md） |
+| PaaS code-server | [Gitea PR #805](https://git-prod.woowtech.io/woow-paas/paas-odoo-ci/pulls/805) | 已合併（`5faafd1e`）：正式映像 `20261127.2035`（`sha256:4dabc680…`，核可 #821）；平台 18.0.2.0.43 起為範本預設，正式站兩個既有租戶 11-28 換版 |
 
-同事請使用公開的 GHCR 候選（Podman `main-e087b31` amd64／arm64、HA 的 qa tag，digest 見證據 JSON），核對 digest 與 runtime，依各平台 README 建立獨立測試部署。
-三站操作見 [Agent Connect 操作說明](https://github.com/WOOWTECH/Woow_podman_code_server_package/blob/feat/code-server-agent-connect-20261126/CONNECTORS.md)。
-PaaS 候選目前已不存在（見上方 11-27 補充），請勿使用；PaaS 驗收結果只代表當時存在的候選，不能視為正式預設映像已更新。
+同事實測請用已發布的成品：Podman 依 README 從 main 建置、HA 從商店安裝 0.1.17 以後的版本、PaaS 新開 code-server 服務；先核對 runtime 為 `0.17.5-r4-2b20ef5fac0a`。
+三站操作見 [Agent Connect 操作說明](https://github.com/WOOWTECH/Woow_podman_code_server_package/blob/main/CONNECTORS.md)。
+PaaS：11-27 的候選 `20261127.0043` 因核可逾時被清除（見上方 11-27 補充）。#805 合併後以同一份來源重新建置 `20261127.2035`，候選 digest 與先前驗過的相同；從 `20261110.1622` 同卷升級與全新安裝都通過核心 47 項、原生面板 3 項與持久性 5 項後才核可升格。11-28 平台範本改釘，正式站兩個既有租戶換版後，已啟用的 Paseo 保留原本的 server ID 與金鑰。
 
 ## 本輪證據範圍
 
@@ -193,7 +195,7 @@ add-on 以 Supervisor 本機 add-on 提供：檔案取自 HA 候選 commit `314a
 
 - HA Core 2026.11 在 Supervisor 下的預設 HTTP 埠改為 **80**（本輪新裝的 HAOS 即是如此）；8123 只在初始設定完成前保留為 307 轉址到 80，
   完成後關閉（HA 原始碼 `homeassistant/components/http/config.py`、`server.py`）。本 add-on 的 `DOCS.md` 與 README 以 `http://<HA-IP>:8123`
-  為例，說明不要用區網 HTTP 網址開啟（聊天畫面會空白）；這個建議不變，只是新裝主機的區網 HTTP 網址已沒有 `:8123`，例子可在下一版文件順手更新。
+  為例，說明不要用區網 HTTP 網址開啟（聊天畫面會空白）；這個建議不變；新裝主機的區網 HTTP 網址已沒有 `:8123`，HA add-on 0.1.18 的 `DOCS.md` 與 README 已改以 `http://<HA-IP>` 為例。
 - Supervisor 2026.11 對本 add-on 的 `config.yaml` 發出相容性警告：`map` 的 `addons`、`all_addon_configs` 是舊名稱，建議改成 `local_apps`、
   `all_app_configs`。目前仍可運作；改名前需確認 add-on 支援的最低 Supervisor 版本。
 - HAOS 的 Docker 使用 containerd 映像儲存，容器的映像 ID 是 manifest digest（本輪以此核對候選 digest）。
@@ -347,6 +349,7 @@ Codex、Pi 各自填一份結果；即時模型目錄可讀取不代表帳號可
 
 上表各案例已用 Pi 在三個客戶端完成，Claude 與 Codex 的正向案例仍未驗收，結果見下一節。
 真實語音／麥克風、需 agent 的 Tasks／排程執行也尚未驗收；本輪僅測 Tasks 搜尋及排程頁面，不含建立或執行。
+**2026-11-29 更新：** Claude、Codex 的正向案例，以及 Tasks 看板、排程執行已補驗，見「2026-11-29 補驗」；真實麥克風仍未驗收。
 如某個 provider 沒有第二個可用模型，MODEL-04 記錄為未驗收並保留原因。
 
 ## R4 模型驗收結果（2026-11-27，Pi）
@@ -385,3 +388,89 @@ Codex、Pi 各自填一份結果；即時模型目錄可讀取不代表帳號可
 - MCP-02 的「等待權限」情境：Pi 沒有權限詢問流程，需 Claude 或 Codex。
 - 真實語音／麥克風、需 agent 的 Tasks／排程執行，以及 N-13（需既有 agent 的案例）。
 - 真機部分已在 GitHub 託管執行機上補驗（見「真機驗收」）；仍未涵蓋實體 HA 硬體、arm64 HA OS（HA aarch64 映像只在實體 arm64 上搭配模擬 Supervisor 驗證）、經 WOOW HA App Store 安裝／更新的路徑（本輪用同一 config.yaml 與映像的本機 add-on）、公司自有主機，以及 PaaS 同卷升級（候選已被清除）。
+
+**2026-11-29 更新：** 上列第一至三項中，Claude、Codex 的正向案例、MCP-02「等待權限」、Tasks 看板、排程執行與 N-13 都已補驗（見下一節）；
+PaaS 同卷升級已在 11-28 隨 `20261127.2035` 驗過並上線。仍未驗收：真實麥克風、實體 HA 硬體、arm64 HA OS、
+經 WOOW HA App Store 安裝／更新的路徑、公司自有主機。
+
+## 2026-11-29 補驗（Claude、Codex）
+
+### 測試條件
+
+- 在 PaaS 的 k3s 上另開隔離的測試命名空間（測後已刪除），用 chart 0.1.12 部署 PaaS 正式映像
+  `code-server:20261127.2035@sha256:4dabc680…`，runtime `0.17.5-r4-2b20ef5fac0a`。沒有使用或變更任何正式租戶。
+- 三個客戶端都是 **0.18.1**：Paseo 官方、smart.woowtech.io、smart.apporo.ai。smart.woowtech.io 在本輪中途從 0.17.5 更新為 0.18.1，
+  所以 Woowtech 的 MODEL-01、MODEL-04 與 Codex 的 TOOL-02 是在 0.17.5 取得，其餘案例都在 0.18.1。每站各用全新的瀏覽器 context 重新配對。
+- Claude 用 Claude Max 帳號登入，模型 A `claude-haiku-4-5`、模型 B `claude-sonnet-5-5`；Codex 用 ChatGPT Pro 帳號登入，
+  模型 A `gpt-6-luna`、模型 B `gpt-5.6-luna`。公開文件不記錄帳號。兩者都用出廠預設模式：Claude 為 Auto，Codex 為 Auto-review
+  （「等待權限」案例另外切換，見下方說明）。
+- 判定方式與 11-27 相同：每個回覆都帶本輪隨機字串，由 daemon 端時間軸確認 provider、模型與新回覆，也看畫面。
+  收據只記布林值與代碼，不含對話內容、配對連結或瀏覽器狀態，已嵌入證據 JSON 的 `followup20261129`。
+- 測後：兩個帳號都已登出並刪除登入檔，測試對話已封存，命名空間與磁碟區已刪除。
+
+### 結果
+
+| 案例 | Claude／Paseo | Claude／Woowtech | Claude／Apporo | Codex／Paseo | Codex／Woowtech | Codex／Apporo |
+|---|---|---|---|---|---|---|
+| MODEL-01 新對話 | 通過 | 通過 | 通過 | 通過 | 通過 | 通過 |
+| MODEL-02 串流中停止 | 通過 | 通過（首輪停止後的提問逾時，重跑通過） | 通過 | 通過 | 通過 | 通過 |
+| MODEL-03 重整後取回前文 | 通過 | 通過 | 通過 | 通過 | 通過 | 通過 |
+| MODEL-04 同一對話換第二個模型 | 通過 | 通過 | 通過 | 通過 | 通過 | 通過 |
+| TOOL-01 讀工作區檔案 | 通過 | 通過 | 通過 | 通過 | 通過 | **未通過**（兩次都在沙盒錯誤後放棄，見發現 2） |
+| TOOL-02 技能＋共享 MCP | 通過（先按一次核准） | 通過（同左） | 通過（同左） | 通過 | 通過 | 通過 |
+| MCP-01 閒置時更新 MCP | 通過 | 通過 | 產品通過、畫面未即時更新 | 通過 | 通過 | 產品通過、畫面未即時更新 |
+| MCP-02 忙碌時更新 | 通過 | 通過 | 通過 | 通過 | 通過 | 通過 |
+| MCP-02 等待權限時更新 | 通過 | 通過 | 通過 | 通過 | 通過（首輪模型沒有觸發權限詢問，重跑通過） | 通過 |
+| Tasks 看板 | 通過 | 通過 | 通過 | 通過 | 通過 | 通過 |
+| 排程執行 | 通過 | 通過 | 通過 | 通過 | 通過 | 通過 |
+| N-13 既有對話分頁 | — | — | — | 通過 | 通過 | 通過 |
+
+新增案例的做法：
+
+- **MCP-02 等待權限**：讓對話停在權限詢問。Claude 呼叫共享 MCP 測試工具（Auto 模式會先問）；Codex 切到「Default permissions」模式，
+  要求在工作區外建立檔案。確認畫面出現詢問、daemon 有待回覆的權限，此時更新共享 MCP 要回 `SESSION_BUSY`，權限仍在等待。
+  第一輪按核准，確認真的執行；第二輪按拒絕，確認沒有執行。兩輪之後同一對話都還能回覆。
+- **Tasks 看板**：等待權限時，任務出現在等待輸入的欄位（`needs_input`），搜尋找得到；完成後移到 Done。
+- **排程執行**：在網站建立排程（cron `* * * * *`、最多執行 1 次、提示要求回覆隨機字串）。下一分鐘 daemon 真的執行，回覆帶該字串，
+  執行 1 次後排程狀態變成 completed；測後刪除排程並封存對話。網站「已結束」篩選的顯示沒有判定。
+- **N-13**：直接開啟 `/h/<server>/workspace/<workspace>` 時，既有的對話分頁會直接出現，不需要先選。這一項只看分頁，與 provider 無關，
+  用 Codex 的對話在三站檢查。
+
+### 發現 1：映像沒有 bzip2，本機語音模型裝不起來
+
+- Paseo 0.17.5 預設**開啟聽寫**（本機英文模型 parakeet），語音對話預設關閉。本機模型都是 `.tar.bz2`，GNU tar 解壓時要呼叫 `bzip2` 程式；
+  Podman、HA、k3s、PaaS 四個映像都只有 libbz2 函式庫，沒有這個程式。
+- 結果：全新安裝的 daemon 一啟動就在背景下載 482 MB 的英文聽寫模型，解壓失敗（`tar exited with code 2`），之後每次啟動都再失敗一次，
+  壓縮檔一直留在資料卷的 `models/local-speech/.downloads`。設定裡已關閉聽寫與語音對話的安裝不受影響。
+- 0.17.5 的本機模型其實已有中文：語音辨識 SenseVoice（中、粵、英、日、韓）、Whisper（多語）、Dolphin；
+  語音合成 Kokoro 多語版（中文＋英文）。預設仍是英文。
+- 用測試專用的 bzip2 替代程式（只放在測試容器內）確認：改選 SenseVoice 與 Kokoro 多語版後，兩個模型都能下載並解開
+  （解開後 244 MB、215 MB），Paseo 官方網站的主機語音設定顯示「Local · SenseVoice」與「Local · Kokoro (Chinese and English)」。
+- **修正**：Podman（4.139.1-11）、HA（0.1.18）、PaaS（k3s 用同一顆）三份 Dockerfile 都加裝 `bzip2`，建置時實際打包再解開一個
+  `.tar.bz2`，底座若少了它，建置會失敗；PaaS 的成品複驗也以一般使用者身分再測一次。
+- **候選映像實測**（PaaS 候選 `20261129.0442@sha256:d6701dba…`，與 Podman、HA 用同一個 Paseo runtime）：先在 2035 重現「下載後解壓失敗」，
+  再用同一組磁碟區換成候選映像。daemon 沿用先前留下的壓縮檔，約 40 秒解開後把壓縮檔刪掉，英文聽寫模型解開後 662 MB，沒有新的錯誤。
+  接著在 Paseo 官方網站把聽寫改成 SenseVoice、打開語音對話、Speaking 改成 Kokoro (Chinese and English)，兩個模型在一分鐘內下載並解開，
+  設定也寫進 daemon。重啟 daemon 不會重新下載；語音程序要用到時才啟動，閒置 5 分鐘自動結束。收據在證據 JSON 的 `followup20261129`。
+- **影響**：補上後，沒有關閉聽寫的安裝會在 daemon 啟動時把英文聽寫模型下載並解開到資料卷，約 662 MB。
+  先前已經下載失敗的 482 MB 壓縮檔會直接拿來解開，解完刪除。
+- **改用中文**：網站設定 →（主機）Voice → Speech-to-text 選 SenseVoice，按 Save。語音對話在同一頁打開，Listening 選 SenseVoice、
+  Speaking 選 Kokoro (Chinese and English)。改選後，原本的英文模型仍留在資料卷。
+- **仍未驗收**：用真實麥克風講話。這需要有人實際對麥克風講，本輪不使用合成語音冒充麥克風。
+
+### 發現 2：PaaS 節點上 Codex 的沙盒不能用
+
+- 測試節點的核心設定 `kernel.apparmor_restrict_unprivileged_userns=1`，pod 又使用 RuntimeDefault seccomp、不允許提權，
+  bubblewrap 建不了 user namespace。Codex 的每個 shell 指令都先在沙盒內失敗；預設的 Auto-review 模式通常會在自動審查後改到沙盒外重跑並成功，
+  偶爾模型會直接放棄（上表 Codex／Apporo 的 TOOL-01，與客戶端無關）。
+- 這和 2026-11-10 的探測結果不同：當時在 PaaS QA 部署上，四項沙盒探測與原生 Codex 對話都通過（見 `security/codex/README.md`）。
+  能不能用取決於 pod 所在節點的核心設定與 profile；部署後可在容器內跑 `python3 tests/codex-sandbox-live.py` 確認。
+- **決定**：維持 Auto-review 為預設，不改成 Full access（等於拿掉審查），也不放寬節點的 user namespace 限制（會降低整台節點的安全性）。
+  在這類節點上，Codex 重跑的指令不在 Codex 自己的沙盒內，但仍在 pod 的隔離內（uid 1000、no_new_privs、seccomp）。
+  若要讓 Codex 沙盒生效，需由節點管理者照 `security/codex/README.md` 在指定節點部署選用的 AppArmor／seccomp profile，本次沒有做。
+- Claude 的預設 Auto 模式在呼叫共享 MCP 工具前會先詢問（TOOL-02 要按一次核准）；Codex 的 Auto-review 不會詢問。
+
+### 客戶端行為（0.18.1）
+
+- 頁面重整後第一次 Enter 沒有送出，三站 0.18.1 仍會發生，第二次才送出。
+- Apporo 的 MCP-01 畫面沒有即時更新，與 11-27 相同；daemon 端結果正確。

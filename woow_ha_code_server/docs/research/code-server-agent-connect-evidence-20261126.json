@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "status": "WIP_CLAUDE_CODEX_ACCOUNTS_PENDING_REAL_HOSTS_VERIFIED_ON_HOSTED_RUNNERS",
+  "status": "RELEASED_20261128_CLAUDE_CODEX_ACCEPTED_20261129_REAL_MICROPHONE_PENDING",
   "candidate": {
     "package": "4.139.1-10",
     "extension": "0.2.0",
@@ -14517,14 +14517,11 @@
     }
   },
   "remainingGates": [
-    "Model conversations: Pi was accepted on the official client (0.17.6) and on both Smart sites (0.17.4 and, after redeploy, 0.17.5): MODEL-01/02/03/04, TOOL-01/02, MCP-01/02; AUTH-01 on official and Smart 0.17.5. Claude and Codex positive paths remain unaccepted (Claude not logged in; the Codex ChatGPT account was at its usage limit). MCP-02 permission-wait variant is unverified (Pi has no permission prompts). Voice/microphone and agent-backed Tasks/schedule execution are not accepted.",
-    "Real hosts (2026-11-27 night, GitHub-hosted runners, no company host used): native rootless Podman + systemd/Quadlet on Ubuntu 24.04 (amd64 and physical arm64) passed both the README local build and the main 4.139.1-9 -> 4.139.1-10 upgrade; a real HA OS 18.3 VM (QEMU/KVM, Supervisor 2026.11.0, Core 2026.11.3) passed Supervisor install/update/restore/reinstall with the core suite, native panel through real HA login + Ingress and persistence including a host reboot; the HA aarch64 image passed on physical arm64 with the Store mock Supervisor. Not covered: physical HA hardware, arm64 HA OS, installation/update through the WOOW HA App Store (a local add-on with the same config.yaml and image was used), company-owned hosts, and the PaaS same-PVC upgrade.",
-    "Frontend cohorts: the R3 N-12 FAIL belonged to Smart 0.17.4, which lacked official 0.17.5 workspace selection. Smart was redeployed as 0.17.5 on 2026-11-27 (~15:00 Taipei) and N-12 passes in the R4 rerun; that deployment was not done by this runtime branch and is not a fix by it. N-13 (needs an existing agent) is still unverified on all clients.",
-    "PaaS R4 was tested with fresh PVCs while its candidate existed; a PaaS same-PVC image upgrade was not run and cannot run until the candidate is rebuilt. The separate canonical R3-to-R4 preserving image upgrade passed.",
-    "Standalone k3s/PaaS source contexts match across 631 tracked file modes and contents; no additional standalone k3s artifact was built or published.",
-    "No merge, Release, existing tenant rollout or stable/default chart image promotion. The PaaS candidate was removed when approval issue #808 expired (11-27 04:00Z); promotion would need a re-pushed tag and a new human approval.",
-    "Official Paseo web moved to 0.17.6 on 2026-11-27 and the Smart sites to 0.17.5 (~15:00 Taipei); earlier R3/R4 results were obtained on official 0.17.5 and Smart 0.17.4. Core compatibility on 0.17.6 passed (15/15) and the 32-case Web suite was re-run on R4 (official 31 PASS + 1 BLOCKED; Smart 0.17.4 30 PASS + 1 FAIL + 1 BLOCKED; Smart 0.17.5 31 PASS + 1 BLOCKED). N-15 on 0.17.6 is not directly comparable with R3.",
-    "Web client behaviour observed during model acceptance (not branch defects): the first Enter after a page reload can be ignored, and a message sent right after an MCP refresh triggered from another client can leave the working indicator stuck until reload (reproduced with the upstream refresh path as well)."
+    "Released 2026-11-28: Podman #28, HA #31 (0.1.17 in the WOOW HA App Store), k3s #14 and PaaS #805 (code-server:20261127.2035; platform template from 18.0.2.0.43; two existing production tenants upgraded).",
+    "Accepted 2026-11-29: Claude and Codex positive cases on the three 0.18.1 clients, MCP-02 permission-wait (approve and deny), N-13, Tasks board and schedule execution. Open: Codex TOOL-01 on Apporo (Codex sandbox on the PaaS node, see followup20261129.findings).",
+    "Voice: images lacked bzip2 (fixed in Podman 4.139.1-11, HA 0.1.18 and the next PaaS image; verified on PaaS candidate 20261129.0442 including the Chinese models chosen in the Web client); real-microphone dictation/voice mode is not accepted.",
+    "Real hosts: not covered are physical HA hardware, arm64 HA OS, installation/update through the WOOW HA App Store, and company-owned hosts.",
+    "Web client behaviour (not branch defects): the first Enter after a page reload can be ignored (still on 0.18.1), and a message sent right after an MCP refresh triggered from another client can leave the working indicator stuck until reload."
   ],
   "r3ExtendedComparativeBaseline": {
     "initial32PerClient": {
@@ -16184,7 +16181,3424 @@
       "embeddedJsonPointer": "/r4/realHostAcceptance/canonicalReceipts/haAarch64NativeMockSupervisor",
       "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
       "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8 (round-trip verified)"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129/model-acceptance-cc-extras-r01.json",
+      "sha256": "ba8e96922e8fd36c33aeeb3ed12969b33e2dc2b8cfca1bcb417740c8c4aa8965",
+      "embeddedJsonPointer": "/followup20261129/receipts/model-acceptance-cc-extras-r01",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8 (round-trip verified)"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129/model-acceptance-cc-extras-r02.json",
+      "sha256": "98512075d4a1dcff5ae9fdc0ed83dab15acdde4593953f9da52cba0cb70071ea",
+      "embeddedJsonPointer": "/followup20261129/receipts/model-acceptance-cc-extras-r02",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8 (round-trip verified)"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129/model-acceptance-cc-perm-codex-r03.json",
+      "sha256": "7ab9b44b9129a4fae36c8cfeebb21c39b20121302cb670b63695dabab152c761",
+      "embeddedJsonPointer": "/followup20261129/receipts/model-acceptance-cc-perm-codex-r03",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8 (round-trip verified)"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129/model-acceptance-cc-perm-paseo-r01.json",
+      "sha256": "eec6c7b31ea4af8df051c1e9557fb5664d272c688b6ab38aaecf4f178412ff7a",
+      "embeddedJsonPointer": "/followup20261129/receipts/model-acceptance-cc-perm-paseo-r01",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8 (round-trip verified)"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129/model-acceptance-cc-perm-r02.json",
+      "sha256": "0927f8bee868d1e031b68b0d96aa088332ddf71ad5861543137ef06ed7510a8c",
+      "embeddedJsonPointer": "/followup20261129/receipts/model-acceptance-cc-perm-r02",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8 (round-trip verified)"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129/model-acceptance-cc-proof-paseo-r01.json",
+      "sha256": "8a8ff97c540cc923a064482e6768377ed0f2636b4b4c005ddd756e733a3f8779",
+      "embeddedJsonPointer": "/followup20261129/receipts/model-acceptance-cc-proof-paseo-r01",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8 (round-trip verified)"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129/model-acceptance-cc-proof-r02.json",
+      "sha256": "ca2ef61ccb34106530237914ce1f6d66791ee93ac98a617501a25816e14c8bab",
+      "embeddedJsonPointer": "/followup20261129/receipts/model-acceptance-cc-proof-r02",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8 (round-trip verified)"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129/model-acceptance-cc-sched-r01.json",
+      "sha256": "95e310656d78be4a1586f4c209399a4b49c25905ce8247ec339257fe9b8fdecc",
+      "embeddedJsonPointer": "/followup20261129/receipts/model-acceptance-cc-sched-r01",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8 (round-trip verified)"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129/model-acceptance-cc-toolsmcp-r01.json",
+      "sha256": "c997d672f6085a72551376c3547ca97282ee5a525f9762683e3af950f7dc758f",
+      "embeddedJsonPointer": "/followup20261129/receipts/model-acceptance-cc-toolsmcp-r01",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8 (round-trip verified)"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129/model-acceptance-cc-toolsmcp-r02.json",
+      "sha256": "0cfe6451ef56689df9f53e8b55f900df5521c640ca3270beb8d58db666e97b0d",
+      "embeddedJsonPointer": "/followup20261129/receipts/model-acceptance-cc-toolsmcp-r02",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8 (round-trip verified)"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129/voice-readiness.json",
+      "sha256": "b2155912242e697449f27445cfef7598a8b5510a05a17d92f99ae0009fc2cd27",
+      "embeddedJsonPointer": "/followup20261129/receipts/voice-readiness",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2, ensure_ascii=False) + chr(10), UTF-8 (round-trip verified)"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129b/bzip2-candidate-voice.json",
+      "sha256": "f8c2674826a177521826625d59f5d704185920c1876d6e4202d418c21035793d",
+      "embeddedJsonPointer": "/followup20261129/receipts/bzip2-candidate-voice",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2, ensure_ascii=False) + chr(10), UTF-8 (round-trip verified)"
     }
   ],
-  "artifactAvailabilityNote": "Original evidence/ paths are provenance identifiers. Use embeddedJsonPointer to resolve published receipts. Two reviewed R4 screenshots are published in this directory; dark/light captures are retained locally and are not public links."
+  "artifactAvailabilityNote": "Original evidence/ paths are provenance identifiers. Use embeddedJsonPointer to resolve published receipts. Two reviewed R4 screenshots are published in this directory; dark/light captures are retained locally and are not public links.",
+  "release20261128": {
+    "podman": {
+      "pr": "https://github.com/WOOWTECH/Woow_podman_code_server_package/pull/28",
+      "mergeCommit": "d5df23d59e4fc08b04b2f26b7feb04f6db9bb20a",
+      "package": "4.139.1-10",
+      "mainImageTag": "main-d5df23d"
+    },
+    "ha": {
+      "pr": "https://github.com/WOOWTECH/Woow_ha_code_server_add_on/pull/31",
+      "mergeCommit": "5bcac6e14cb0eecf5fba74c3eb8affda3ed96cb0",
+      "release": "https://github.com/WOOWTECH/Woow_ha_code_server_add_on/releases/tag/v0.1.17",
+      "store": "WOOW HA App Store 0.1.17"
+    },
+    "k3s": {
+      "pr": "https://github.com/WOOWTECH/Woow_k3s_code_server_package/pull/14",
+      "mergeCommit": "c5e3883fa374bf4e39dafe059acd5e4bb74cabc8",
+      "mirrorsGiteaCommit": "5faafd1e8171",
+      "image": "same as PaaS"
+    },
+    "paas": {
+      "pr": "https://git-prod.woowtech.io/woow-paas/paas-odoo-ci/pulls/805",
+      "mergeCommit": "5faafd1e8171",
+      "image": "jcr-prod.woowtech.io/woow-paas-docker-local/code-server:20261127.2035@sha256:4dabc680dd93ef2be1aeb366825faef93eb85ecf6966f8b7f5d1bb290f107dce",
+      "approvalIssue": "https://git-prod.woowtech.io/woow-paas/paas-odoo-ci/issues/821",
+      "candidateDigestEqualsVerified": true,
+      "gates": "same-PVC upgrade from 20261110.1622 and fresh install: core 47 + native panel 3 + persistence 5 PASS",
+      "platformTemplateFrom": "18.0.2.0.43",
+      "existingTenantsUpgraded": 2,
+      "enabledPaseoIdentityPreserved": true
+    }
+  },
+  "followup20261129": {
+    "scope": "Claude and Codex positive cases on all three clients, MCP-02 permission-wait, N-13, Tasks board, schedule execution, voice readiness",
+    "fixture": "isolated QA namespace on the PaaS k3s cluster (deleted after the run); chart 0.1.12",
+    "image": "jcr-prod.woowtech.io/woow-paas-docker-local/code-server:20261127.2035@sha256:4dabc680dd93ef2be1aeb366825faef93eb85ecf6966f8b7f5d1bb290f107dce",
+    "runtime": "0.17.5-r4-2b20ef5fac0a",
+    "clients": {
+      "paseo": "https://app.paseo.sh 0.18.1",
+      "woowtech": "https://smart.woowtech.io 0.18.1 (0.17.5 for MODEL-01/04 and Codex TOOL-02)",
+      "apporo": "https://smart.apporo.ai 0.18.1"
+    },
+    "providers": {
+      "claude": {
+        "account": "Claude Max subscription (not recorded)",
+        "models": [
+          "claude-haiku-4-5",
+          "claude-sonnet-5-5"
+        ],
+        "defaultMode": "auto"
+      },
+      "codex": {
+        "account": "ChatGPT Pro (not recorded)",
+        "models": [
+          "gpt-6-luna",
+          "gpt-5.6-luna"
+        ],
+        "defaultMode": "auto-review"
+      }
+    },
+    "results": {
+      "columns": [
+        "claude/paseo",
+        "claude/woowtech",
+        "claude/apporo",
+        "codex/paseo",
+        "codex/woowtech",
+        "codex/apporo"
+      ],
+      "MODEL-01": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "MODEL-02": [
+        "PASS",
+        "PASS_ON_RERUN",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "MODEL-03": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "MODEL-04": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "TOOL-01": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "FAIL_CODEX_SANDBOX_MODEL_GAVE_UP_TWICE"
+      ],
+      "TOOL-02": [
+        "PASS_AFTER_ONE_APPROVAL",
+        "PASS_AFTER_ONE_APPROVAL",
+        "PASS_AFTER_ONE_APPROVAL",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "MCP-01": [
+        "PASS",
+        "PASS",
+        "PRODUCT_PASS_UI_NOT_IN_SYNC",
+        "PASS",
+        "PASS",
+        "PRODUCT_PASS_UI_NOT_IN_SYNC"
+      ],
+      "MCP-02-busy": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "MCP-02-permission-wait": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS_ON_RERUN",
+        "PASS"
+      ],
+      "TASKS-BOARD": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "SCHEDULE-EXECUTION": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "N-13": [
+        null,
+        null,
+        null,
+        "PASS",
+        "PASS",
+        "PASS"
+      ]
+    },
+    "findings": {
+      "bzip2Missing": "Podman, HA, k3s and PaaS images ship libbz2 but no bzip2 program; Paseo local speech models are .tar.bz2, so the default dictation model download (482440461 bytes) fails at every daemon start with \"tar exited with code 2\" and stays in models/local-speech/.downloads. Fixed by installing bzip2 in Podman 4.139.1-11, HA 0.1.18 and the next PaaS image (k3s uses it). Verified on PaaS candidate 20261129.0442@sha256:d6701dba: the leftover archive is reused, extracted (661531226 bytes) and removed; SenseVoice and Kokoro multi-lang chosen in the official client host Voice settings download and extract; no re-download after a daemon restart.",
+      "voiceWithQaShim": "SenseVoice (sense-voice-int8, 243957894 bytes extracted) and Kokoro multi-lang (215227172 bytes) download and extract; the official client host Voice page shows them. Real microphone not tested.",
+      "codexSandboxOnPaasNode": "kernel.apparmor_restrict_unprivileged_userns=1 + RuntimeDefault seccomp + no_new_privs: bubblewrap cannot create a user namespace; each Codex shell call fails in the sandbox first and auto-review usually re-runs it outside. Decision: keep auto-review, document; no full-access default, no node userns relaxation.",
+      "claudeAutoMode": "Claude default mode asks before shared MCP tool calls; Codex auto-review does not.",
+      "clientBehaviour0181": "first Enter after reload still ignored on all three 0.18.1 clients; Apporo MCP-01 UI not in sync (as on 11-27)."
+    },
+    "receipts": {
+      "model-acceptance-cc-extras-r01": {
+        "schema": "agent-connect-r4-model-acceptance-v1",
+        "runId": "cc-extras-r01",
+        "fixture": "agent-connect-qa",
+        "image": "jcr-prod.woowtech.io/woow-paas-docker-local/code-server:20261127.2035@sha256:4dabc680dd93ef2be1aeb366825faef93eb85ecf6966f8b7f5d1bb290f107dce",
+        "runtime": {
+          "managed": "0.17.5-r4-2b20ef5fac0a",
+          "recorded": "0.17.5-r4-2b20ef5fac0a",
+          "actual": "0.17.5-r4-2b20ef5fac0a",
+          "ready": true
+        },
+        "startedAt": "2026-11-29T00:22:19.215208+00:00",
+        "providersRequested": [
+          "claude",
+          "codex"
+        ],
+        "clients": [
+          {
+            "target": "paseo",
+            "origin": "https://app.paseo.sh",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "extras",
+            "inspector": "command",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 0,
+            "result": {
+              "ok": true,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": true,
+                  "uiCreated": true,
+                  "runtimeVerified": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "streamingObserved": true,
+                  "stopClicked": true,
+                  "stopVerified": true,
+                  "stoppedBeforeCompletion": true,
+                  "afterStopReplyVerified": true,
+                  "reloadRecallVerified": true,
+                  "reloadSendAttempts": 2,
+                  "conversationRestoredAfterReload": true,
+                  "agentIdSha256": "3680984def4b9ad951ca247d543db3e85152c2628b2f2d27440f4a4a0f7579e1"
+                },
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "uiCreated": true,
+                  "runtimeVerified": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "streamingObserved": true,
+                  "stopClicked": true,
+                  "stopVerified": true,
+                  "stoppedBeforeCompletion": true,
+                  "afterStopReplyVerified": true,
+                  "reloadRecallVerified": true,
+                  "reloadSendAttempts": 2,
+                  "conversationRestoredAfterReload": true,
+                  "agentIdSha256": "508a7431241ef66301e8e7ddf1b4e76da5abb3050d7aeb11d49cbf8dd6e9760b"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "open_new_conversation"
+              ],
+              [
+                "claude",
+                "completed"
+              ],
+              [
+                "codex",
+                "open_new_conversation"
+              ],
+              [
+                "codex",
+                "completed"
+              ]
+            ],
+            "durationSeconds": 74
+          },
+          {
+            "target": "woowtech",
+            "origin": "https://smart.woowtech.io",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "extras",
+            "inspector": "command",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 1,
+            "result": {
+              "ok": false,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": false,
+                  "uiCreated": true,
+                  "runtimeVerified": false,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "failedStage": "reply_after_stop",
+                  "streamingObserved": true,
+                  "stopClicked": true,
+                  "stopVerified": true,
+                  "stoppedBeforeCompletion": true,
+                  "afterStopReplyVerified": false,
+                  "reloadRecallVerified": false,
+                  "conversationRestoredAfterReload": false,
+                  "errorCode": "NEW_ASSISTANT_REPLY_NOT_VERIFIED",
+                  "agentIdSha256": "ddd50b5304525e21ca09cc46df009ca1e31dbc1c1cc3a648633bc87b724f8699"
+                },
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "uiCreated": true,
+                  "runtimeVerified": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "streamingObserved": true,
+                  "stopClicked": true,
+                  "stopVerified": true,
+                  "stoppedBeforeCompletion": true,
+                  "afterStopReplyVerified": true,
+                  "reloadRecallVerified": true,
+                  "reloadSendAttempts": 2,
+                  "conversationRestoredAfterReload": true,
+                  "agentIdSha256": "58e4e827b484521f45834a8fca3a55749507e5bb0ca62ccbe061c795c829fbfe"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "open_new_conversation"
+              ],
+              [
+                "claude",
+                "completed"
+              ],
+              [
+                "codex",
+                "open_new_conversation"
+              ],
+              [
+                "codex",
+                "completed"
+              ]
+            ],
+            "durationSeconds": 231
+          },
+          {
+            "target": "apporo",
+            "origin": "https://smart.apporo.ai",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "extras",
+            "inspector": "command",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 0,
+            "result": {
+              "ok": true,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": true,
+                  "uiCreated": true,
+                  "runtimeVerified": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "streamingObserved": true,
+                  "stopClicked": true,
+                  "stopVerified": true,
+                  "stoppedBeforeCompletion": true,
+                  "afterStopReplyVerified": true,
+                  "reloadRecallVerified": true,
+                  "reloadSendAttempts": 2,
+                  "conversationRestoredAfterReload": true,
+                  "agentIdSha256": "310a8f8c2ef9e6d7959f0a5a70c771a2e6df4da775d72433cf4b5e34a47cf380"
+                },
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "uiCreated": true,
+                  "runtimeVerified": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "streamingObserved": true,
+                  "stopClicked": true,
+                  "stopVerified": true,
+                  "stoppedBeforeCompletion": true,
+                  "afterStopReplyVerified": true,
+                  "reloadRecallVerified": true,
+                  "reloadSendAttempts": 2,
+                  "conversationRestoredAfterReload": true,
+                  "agentIdSha256": "79078f3294e98b76c99a8fdc4f8da4c451dfba71752b5c447d929e90c9fcb9a9"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "open_new_conversation"
+              ],
+              [
+                "claude",
+                "completed"
+              ],
+              [
+                "codex",
+                "open_new_conversation"
+              ],
+              [
+                "codex",
+                "completed"
+              ]
+            ],
+            "durationSeconds": 82
+          }
+        ],
+        "conversationTextRecorded": false,
+        "pairingOffersRecorded": false,
+        "officialProfileRestored": true,
+        "finishedAt": "2026-11-29T00:30:38.210022+00:00"
+      },
+      "model-acceptance-cc-extras-r02": {
+        "schema": "agent-connect-r4-model-acceptance-v1",
+        "runId": "cc-extras-r02",
+        "fixture": "agent-connect-qa",
+        "image": "jcr-prod.woowtech.io/woow-paas-docker-local/code-server:20261127.2035@sha256:4dabc680dd93ef2be1aeb366825faef93eb85ecf6966f8b7f5d1bb290f107dce",
+        "runtime": {
+          "managed": "0.17.5-r4-2b20ef5fac0a",
+          "recorded": "0.17.5-r4-2b20ef5fac0a",
+          "actual": "0.17.5-r4-2b20ef5fac0a",
+          "ready": true
+        },
+        "startedAt": "2026-11-29T01:08:59.056644+00:00",
+        "providersRequested": [
+          "claude"
+        ],
+        "clients": [
+          {
+            "target": "woowtech",
+            "origin": "https://smart.woowtech.io",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude"
+            ],
+            "harness": "extras",
+            "inspector": "command",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ]
+            },
+            "harnessExitCode": 0,
+            "result": {
+              "ok": true,
+              "requestedProviders": [
+                "claude"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": true,
+                  "uiCreated": true,
+                  "runtimeVerified": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "streamingObserved": true,
+                  "stopClicked": true,
+                  "stopVerified": true,
+                  "stoppedBeforeCompletion": true,
+                  "afterStopReplyVerified": true,
+                  "reloadRecallVerified": true,
+                  "reloadSendAttempts": 2,
+                  "conversationRestoredAfterReload": true,
+                  "agentIdSha256": "1f879310cf4621e8e552463d88238b413dad432a495e7d5c3c73fb93a6b4b5dd"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "open_new_conversation"
+              ],
+              [
+                "claude",
+                "completed"
+              ]
+            ],
+            "durationSeconds": 40
+          }
+        ],
+        "conversationTextRecorded": false,
+        "pairingOffersRecorded": false,
+        "officialProfileRestored": true,
+        "finishedAt": "2026-11-29T01:10:31.331677+00:00"
+      },
+      "model-acceptance-cc-perm-codex-r03": {
+        "schema": "agent-connect-r4-model-acceptance-v1",
+        "runId": "cc-perm-codex-r03",
+        "fixture": "agent-connect-qa",
+        "image": "jcr-prod.woowtech.io/woow-paas-docker-local/code-server:20261127.2035@sha256:4dabc680dd93ef2be1aeb366825faef93eb85ecf6966f8b7f5d1bb290f107dce",
+        "runtime": {
+          "managed": "0.17.5-r4-2b20ef5fac0a",
+          "recorded": "0.17.5-r4-2b20ef5fac0a",
+          "actual": "0.17.5-r4-2b20ef5fac0a",
+          "ready": true
+        },
+        "startedAt": "2026-11-29T00:16:03.873763+00:00",
+        "providersRequested": [
+          "codex"
+        ],
+        "clients": [
+          {
+            "target": "paseo",
+            "origin": "https://app.paseo.sh",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "codex"
+            ],
+            "harness": "perm",
+            "inspector": "proof",
+            "models": {
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 0,
+            "result": {
+              "ok": true,
+              "requestedProviders": [
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "modeSelectedInUi": true,
+                  "n13ExistingAgentTabRendered": true,
+                  "n13WithoutSelection": true,
+                  "tasksBoard": {
+                    "laneWhileWaiting": "needs_input",
+                    "searchFoundWhileWaiting": true,
+                    "laneAfterFinish": "done"
+                  },
+                  "permAccept": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "acceptedRequests": 1,
+                    "actionPerformedAfterAccept": true,
+                    "replyVerified": true,
+                    "passed": true
+                  },
+                  "permDeny": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "deniedRequests": 1,
+                    "turnEndedAfterDeny": true,
+                    "actionNotPerformedAfterDeny": true,
+                    "afterDenyReplyVerified": true,
+                    "sameAgent": true,
+                    "passed": true
+                  },
+                  "agentIdSha256": "fb5565ed2bf1cdf1f083438ec3e451aecaaa927f51156caa453a58f8ee905c7c"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "codex",
+                "perm"
+              ],
+              [
+                "codex",
+                "perm_done"
+              ]
+            ],
+            "durationSeconds": 81
+          },
+          {
+            "target": "woowtech",
+            "origin": "https://smart.woowtech.io",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "codex"
+            ],
+            "harness": "perm",
+            "inspector": "proof",
+            "models": {
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 0,
+            "result": {
+              "ok": true,
+              "requestedProviders": [
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "modeSelectedInUi": true,
+                  "n13ExistingAgentTabRendered": true,
+                  "n13WithoutSelection": true,
+                  "tasksBoard": {
+                    "laneWhileWaiting": "needs_input",
+                    "searchFoundWhileWaiting": true,
+                    "laneAfterFinish": "done"
+                  },
+                  "permAccept": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "acceptedRequests": 1,
+                    "actionPerformedAfterAccept": true,
+                    "replyVerified": true,
+                    "passed": true
+                  },
+                  "permDeny": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "deniedRequests": 1,
+                    "turnEndedAfterDeny": true,
+                    "actionNotPerformedAfterDeny": true,
+                    "afterDenyReplyVerified": true,
+                    "sameAgent": true,
+                    "passed": true
+                  },
+                  "agentIdSha256": "635cd6b7edea4ad67344323bf39cb92652c4b8293611192fc721ccf322eb952a"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "codex",
+                "perm"
+              ],
+              [
+                "codex",
+                "perm_done"
+              ]
+            ],
+            "durationSeconds": 80
+          },
+          {
+            "target": "apporo",
+            "origin": "https://smart.apporo.ai",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "codex"
+            ],
+            "harness": "perm",
+            "inspector": "proof",
+            "models": {
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 0,
+            "result": {
+              "ok": true,
+              "requestedProviders": [
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "modeSelectedInUi": true,
+                  "n13ExistingAgentTabRendered": true,
+                  "n13WithoutSelection": true,
+                  "tasksBoard": {
+                    "laneWhileWaiting": "needs_input",
+                    "searchFoundWhileWaiting": true,
+                    "laneAfterFinish": "done"
+                  },
+                  "permAccept": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "acceptedRequests": 1,
+                    "actionPerformedAfterAccept": true,
+                    "replyVerified": true,
+                    "passed": true
+                  },
+                  "permDeny": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "deniedRequests": 1,
+                    "turnEndedAfterDeny": true,
+                    "actionNotPerformedAfterDeny": true,
+                    "afterDenyReplyVerified": true,
+                    "sameAgent": true,
+                    "passed": true
+                  },
+                  "agentIdSha256": "664c644b697e15e7c4c1c8466051673ae6d8c6c90243e5a293b5514c308b7eb1"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "codex",
+                "perm"
+              ],
+              [
+                "codex",
+                "perm_done"
+              ]
+            ],
+            "durationSeconds": 99
+          }
+        ],
+        "conversationTextRecorded": false,
+        "pairingOffersRecorded": false,
+        "officialProfileRestored": true,
+        "finishedAt": "2026-11-29T00:22:16.628717+00:00"
+      },
+      "model-acceptance-cc-perm-paseo-r01": {
+        "schema": "agent-connect-r4-model-acceptance-v1",
+        "runId": "cc-perm-paseo-r01",
+        "fixture": "agent-connect-qa",
+        "image": "jcr-prod.woowtech.io/woow-paas-docker-local/code-server:20261127.2035@sha256:4dabc680dd93ef2be1aeb366825faef93eb85ecf6966f8b7f5d1bb290f107dce",
+        "runtime": {
+          "managed": "0.17.5-r4-2b20ef5fac0a",
+          "recorded": "0.17.5-r4-2b20ef5fac0a",
+          "actual": "0.17.5-r4-2b20ef5fac0a",
+          "ready": true
+        },
+        "startedAt": "2026-11-28T23:48:42.689794+00:00",
+        "providersRequested": [
+          "claude",
+          "codex"
+        ],
+        "clients": [
+          {
+            "target": "paseo",
+            "origin": "https://app.paseo.sh",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "perm",
+            "inspector": "proof",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 1,
+            "result": {
+              "ok": false,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "permAccept": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "acceptedRequests": 1,
+                    "newProofCalls": 1,
+                    "actionPerformedAfterAccept": true,
+                    "replyVerified": true,
+                    "passed": true
+                  },
+                  "permDeny": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "deniedRequests": 1,
+                    "turnEndedAfterDeny": true,
+                    "proofRowsAfterDeny": 0,
+                    "actionNotPerformedAfterDeny": true,
+                    "afterDenyReplyVerified": true,
+                    "sameAgent": true,
+                    "passed": true
+                  },
+                  "agentIdSha256": "58c9f99edbe201821f60ea975d12cf1e98575c4931aa93a1d6e9c2c429bb4be2"
+                },
+                {
+                  "provider": "codex",
+                  "passed": false,
+                  "cleanupConfirmed": false,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "failedStage": "select_mode",
+                  "permAccept": {},
+                  "permDeny": {},
+                  "errorCode": "BROWSER_CHECK_FAILED"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "perm"
+              ],
+              [
+                "claude",
+                "perm_done"
+              ],
+              [
+                "codex",
+                "perm"
+              ],
+              [
+                "codex",
+                "perm_done"
+              ]
+            ],
+            "durationSeconds": 78
+          }
+        ],
+        "conversationTextRecorded": false,
+        "pairingOffersRecorded": false,
+        "officialProfileRestored": true,
+        "finishedAt": "2026-11-28T23:50:42.054241+00:00"
+      },
+      "model-acceptance-cc-perm-r02": {
+        "schema": "agent-connect-r4-model-acceptance-v1",
+        "runId": "cc-perm-r02",
+        "fixture": "agent-connect-qa",
+        "image": "jcr-prod.woowtech.io/woow-paas-docker-local/code-server:20261127.2035@sha256:4dabc680dd93ef2be1aeb366825faef93eb85ecf6966f8b7f5d1bb290f107dce",
+        "runtime": {
+          "managed": "0.17.5-r4-2b20ef5fac0a",
+          "recorded": "0.17.5-r4-2b20ef5fac0a",
+          "actual": "0.17.5-r4-2b20ef5fac0a",
+          "ready": true
+        },
+        "startedAt": "2026-11-28T23:56:30.713699+00:00",
+        "providersRequested": [
+          "claude",
+          "codex"
+        ],
+        "clients": [
+          {
+            "target": "paseo",
+            "origin": "https://app.paseo.sh",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "perm",
+            "inspector": "proof",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 0,
+            "result": {
+              "ok": true,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "tasksBoard": {
+                    "laneWhileWaiting": "needs_input",
+                    "searchFoundWhileWaiting": true,
+                    "laneAfterFinish": "done"
+                  },
+                  "n13ErrorCode": "BROWSER_CHECK_FAILED",
+                  "permAccept": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "acceptedRequests": 1,
+                    "newProofCalls": 1,
+                    "actionPerformedAfterAccept": true,
+                    "replyVerified": true,
+                    "passed": true
+                  },
+                  "permDeny": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "deniedRequests": 1,
+                    "turnEndedAfterDeny": true,
+                    "proofRowsAfterDeny": 0,
+                    "actionNotPerformedAfterDeny": true,
+                    "afterDenyReplyVerified": true,
+                    "sameAgent": true,
+                    "passed": true
+                  },
+                  "agentIdSha256": "2940a55e99a63a172f749bcc8c25781be2ac4287a893a2e30f0ea4d683043147"
+                },
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "modeSelectedInUi": true,
+                  "tasksBoard": {
+                    "laneWhileWaiting": "needs_input",
+                    "searchFoundWhileWaiting": true,
+                    "laneAfterFinish": "done"
+                  },
+                  "n13ErrorCode": "BROWSER_CHECK_FAILED",
+                  "permAccept": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "acceptedRequests": 1,
+                    "actionPerformedAfterAccept": true,
+                    "replyVerified": true,
+                    "passed": true
+                  },
+                  "permDeny": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "deniedRequests": 1,
+                    "turnEndedAfterDeny": true,
+                    "actionNotPerformedAfterDeny": true,
+                    "afterDenyReplyVerified": true,
+                    "sameAgent": true,
+                    "passed": true
+                  },
+                  "agentIdSha256": "5fd5f5bbf23ce05342abe4c33832c4679afd828f4b6c4af13f92b36f9ae96880"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "perm"
+              ],
+              [
+                "claude",
+                "perm_done"
+              ],
+              [
+                "codex",
+                "perm"
+              ],
+              [
+                "codex",
+                "perm_done"
+              ]
+            ],
+            "durationSeconds": 295
+          },
+          {
+            "target": "woowtech",
+            "origin": "https://smart.woowtech.io",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "perm",
+            "inspector": "proof",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 1,
+            "result": {
+              "ok": false,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "tasksBoard": {
+                    "laneWhileWaiting": "needs_input",
+                    "searchFoundWhileWaiting": true,
+                    "laneAfterFinish": "done"
+                  },
+                  "n13ErrorCode": "BROWSER_CHECK_FAILED",
+                  "permAccept": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "acceptedRequests": 1,
+                    "newProofCalls": 1,
+                    "actionPerformedAfterAccept": true,
+                    "replyVerified": true,
+                    "passed": true
+                  },
+                  "permDeny": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "deniedRequests": 1,
+                    "turnEndedAfterDeny": true,
+                    "proofRowsAfterDeny": 0,
+                    "actionNotPerformedAfterDeny": true,
+                    "afterDenyReplyVerified": true,
+                    "sameAgent": true,
+                    "passed": true
+                  },
+                  "agentIdSha256": "9e095f3670be99ea8557d3e57e61208e05cb1f2d8d0f943623a42e71012afe50"
+                },
+                {
+                  "provider": "codex",
+                  "passed": false,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "modeSelectedInUi": true,
+                  "n13ErrorCode": "BROWSER_CHECK_FAILED",
+                  "permAccept": {
+                    "permissionPromptShown": false,
+                    "errorCode": "PERMISSION_PROMPT_NOT_SHOWN",
+                    "failedStage": "wait_permission_prompt",
+                    "passed": false
+                  },
+                  "permDeny": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "deniedRequests": 1,
+                    "turnEndedAfterDeny": true,
+                    "actionNotPerformedAfterDeny": true,
+                    "afterDenyReplyVerified": true,
+                    "sameAgent": true,
+                    "passed": true
+                  },
+                  "agentIdSha256": "9efc07dd3977532d3dc7167a349393a1c52a10290d416fd96332bb6b3a924faf"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "perm"
+              ],
+              [
+                "claude",
+                "perm_done"
+              ],
+              [
+                "codex",
+                "perm"
+              ],
+              [
+                "codex",
+                "perm_done"
+              ]
+            ],
+            "durationSeconds": 385
+          },
+          {
+            "target": "apporo",
+            "origin": "https://smart.apporo.ai",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "perm",
+            "inspector": "proof",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 0,
+            "result": {
+              "ok": true,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "tasksBoard": {
+                    "laneWhileWaiting": "needs_input",
+                    "searchFoundWhileWaiting": true,
+                    "laneAfterFinish": "done"
+                  },
+                  "n13ErrorCode": "BROWSER_CHECK_FAILED",
+                  "permAccept": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "acceptedRequests": 1,
+                    "newProofCalls": 1,
+                    "actionPerformedAfterAccept": true,
+                    "replyVerified": true,
+                    "passed": true
+                  },
+                  "permDeny": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "deniedRequests": 1,
+                    "turnEndedAfterDeny": true,
+                    "proofRowsAfterDeny": 0,
+                    "actionNotPerformedAfterDeny": true,
+                    "afterDenyReplyVerified": true,
+                    "sameAgent": true,
+                    "passed": true
+                  },
+                  "agentIdSha256": "a276fc09c4b26d3d1fb3e071324357a0ef661571fd2455ad131f71ac3adc3052"
+                },
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "modeSelectedInUi": true,
+                  "tasksBoard": {
+                    "laneWhileWaiting": "needs_input",
+                    "searchFoundWhileWaiting": true,
+                    "laneAfterFinish": "done"
+                  },
+                  "n13ErrorCode": "BROWSER_CHECK_FAILED",
+                  "permAccept": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "acceptedRequests": 1,
+                    "actionPerformedAfterAccept": true,
+                    "replyVerified": true,
+                    "passed": true
+                  },
+                  "permDeny": {
+                    "permissionPromptShown": true,
+                    "pendingPermissionsAtRefresh": 1,
+                    "daemonBusyWithPendingPermission": true,
+                    "observedCode": "SESSION_BUSY",
+                    "refreshRejected": true,
+                    "permissionStillPendingAfterRefusal": true,
+                    "deniedRequests": 1,
+                    "turnEndedAfterDeny": true,
+                    "actionNotPerformedAfterDeny": true,
+                    "afterDenyReplyVerified": true,
+                    "sameAgent": true,
+                    "passed": true
+                  },
+                  "agentIdSha256": "01bac2c272ec34d93805a587c58de8042a689a6b535d676348ab55473bed845b"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "perm"
+              ],
+              [
+                "claude",
+                "perm_done"
+              ],
+              [
+                "codex",
+                "perm"
+              ],
+              [
+                "codex",
+                "perm_done"
+              ]
+            ],
+            "durationSeconds": 315
+          }
+        ],
+        "conversationTextRecorded": false,
+        "pairingOffersRecorded": false,
+        "officialProfileRestored": true,
+        "finishedAt": "2026-11-29T00:14:59.261417+00:00"
+      },
+      "model-acceptance-cc-proof-paseo-r01": {
+        "schema": "agent-connect-r4-model-acceptance-v1",
+        "runId": "cc-proof-paseo-r01",
+        "fixture": "agent-connect-qa",
+        "image": "jcr-prod.woowtech.io/woow-paas-docker-local/code-server:20261127.2035@sha256:4dabc680dd93ef2be1aeb366825faef93eb85ecf6966f8b7f5d1bb290f107dce",
+        "runtime": {
+          "managed": "0.17.5-r4-2b20ef5fac0a",
+          "recorded": "0.17.5-r4-2b20ef5fac0a",
+          "actual": "0.17.5-r4-2b20ef5fac0a",
+          "ready": true
+        },
+        "startedAt": "2026-11-28T23:27:25.799561+00:00",
+        "providersRequested": [
+          "claude",
+          "codex"
+        ],
+        "clients": [
+          {
+            "target": "paseo",
+            "origin": "https://app.paseo.sh",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "acceptance",
+            "inspector": "command",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 1,
+            "result": {
+              "ok": false,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": false,
+                  "uiCreated": true,
+                  "twoTurns": true,
+                  "modelSwitch": true,
+                  "runtimeVerified": true,
+                  "cleanupConfirmed": true,
+                  "sameAgent": true,
+                  "models": [
+                    "claude-haiku-4-5",
+                    "claude-sonnet-5-5"
+                  ],
+                  "failedStage": "shared_skill_mcp_proof",
+                  "errorCode": "PROOF_BASELINE_NOT_EMPTY",
+                  "agentIdSha256": "24074014f669bd8bfd183f98dd6952587309524bdec629595730a814d5f35486"
+                },
+                {
+                  "provider": "codex",
+                  "passed": false,
+                  "uiCreated": true,
+                  "twoTurns": true,
+                  "modelSwitch": true,
+                  "runtimeVerified": true,
+                  "cleanupConfirmed": true,
+                  "sameAgent": true,
+                  "models": [
+                    "gpt-6-luna",
+                    "gpt-5.6-luna"
+                  ],
+                  "failedStage": "shared_skill_mcp_proof",
+                  "errorCode": "PROOF_BASELINE_NOT_EMPTY",
+                  "agentIdSha256": "041e726fd2a11a543e54490143f99a4f8aa4580b9d5d2f48bfbc055cbb184194"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "open_new_conversation"
+              ],
+              [
+                "claude",
+                "first_reply_verified"
+              ],
+              [
+                "claude",
+                "model_switch_verified"
+              ],
+              [
+                "claude",
+                "completed"
+              ],
+              [
+                "codex",
+                "open_new_conversation"
+              ],
+              [
+                "codex",
+                "first_reply_verified"
+              ],
+              [
+                "codex",
+                "model_switch_verified"
+              ],
+              [
+                "codex",
+                "completed"
+              ]
+            ],
+            "durationSeconds": 41
+          }
+        ],
+        "conversationTextRecorded": false,
+        "pairingOffersRecorded": false,
+        "officialProfileRestored": true,
+        "finishedAt": "2026-11-28T23:28:49.581696+00:00"
+      },
+      "model-acceptance-cc-proof-r02": {
+        "schema": "agent-connect-r4-model-acceptance-v1",
+        "runId": "cc-proof-r02",
+        "fixture": "agent-connect-qa",
+        "image": "jcr-prod.woowtech.io/woow-paas-docker-local/code-server:20261127.2035@sha256:4dabc680dd93ef2be1aeb366825faef93eb85ecf6966f8b7f5d1bb290f107dce",
+        "runtime": {
+          "managed": "0.17.5-r4-2b20ef5fac0a",
+          "recorded": "0.17.5-r4-2b20ef5fac0a",
+          "actual": "0.17.5-r4-2b20ef5fac0a",
+          "ready": true
+        },
+        "startedAt": "2026-11-28T23:29:29.201777+00:00",
+        "providersRequested": [
+          "claude",
+          "codex"
+        ],
+        "clients": [
+          {
+            "target": "paseo",
+            "origin": "https://app.paseo.sh",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "acceptance",
+            "inspector": "proof",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 1,
+            "result": {
+              "ok": false,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": false,
+                  "uiCreated": true,
+                  "twoTurns": true,
+                  "modelSwitch": true,
+                  "runtimeVerified": true,
+                  "cleanupConfirmed": true,
+                  "sameAgent": true,
+                  "models": [
+                    "claude-haiku-4-5",
+                    "claude-sonnet-5-5"
+                  ],
+                  "failedStage": "shared_skill_mcp_proof",
+                  "errorCode": "NEW_ASSISTANT_REPLY_NOT_VERIFIED",
+                  "agentIdSha256": "df3ec05ae198da9b88cb081eba7ee59b89fca99ed30f8407cc80a5b3503bcefe"
+                },
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "uiCreated": true,
+                  "twoTurns": true,
+                  "modelSwitch": true,
+                  "runtimeVerified": true,
+                  "cleanupConfirmed": true,
+                  "sameAgent": true,
+                  "models": [
+                    "gpt-6-luna",
+                    "gpt-5.6-luna"
+                  ],
+                  "sharedSkillMcpVerified": true,
+                  "newProofCalls": 1,
+                  "agentIdSha256": "c4dd518758dc6a378cdbbc939748d63baa01cd035c53ba26091e672f2f4e8611"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "open_new_conversation"
+              ],
+              [
+                "claude",
+                "first_reply_verified"
+              ],
+              [
+                "claude",
+                "model_switch_verified"
+              ],
+              [
+                "claude",
+                "completed"
+              ],
+              [
+                "codex",
+                "open_new_conversation"
+              ],
+              [
+                "codex",
+                "first_reply_verified"
+              ],
+              [
+                "codex",
+                "model_switch_verified"
+              ],
+              [
+                "codex",
+                "shared_skill_mcp_verified"
+              ],
+              [
+                "codex",
+                "completed"
+              ]
+            ],
+            "durationSeconds": 244
+          },
+          {
+            "target": "woowtech",
+            "origin": "https://smart.woowtech.io",
+            "visibleVersion": "v0.17.5",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "acceptance",
+            "inspector": "proof",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 1,
+            "result": {
+              "ok": false,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": false,
+                  "uiCreated": true,
+                  "twoTurns": true,
+                  "modelSwitch": true,
+                  "runtimeVerified": true,
+                  "cleanupConfirmed": true,
+                  "sameAgent": true,
+                  "models": [
+                    "claude-haiku-4-5",
+                    "claude-sonnet-5-5"
+                  ],
+                  "failedStage": "shared_skill_mcp_proof",
+                  "errorCode": "NEW_ASSISTANT_REPLY_NOT_VERIFIED",
+                  "agentIdSha256": "f333ec30420a0b43089d61ba9e5da59c115393a732d6fa2bf0e357cea91d51ac"
+                },
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "uiCreated": true,
+                  "twoTurns": true,
+                  "modelSwitch": true,
+                  "runtimeVerified": true,
+                  "cleanupConfirmed": true,
+                  "sameAgent": true,
+                  "models": [
+                    "gpt-6-luna",
+                    "gpt-5.6-luna"
+                  ],
+                  "sharedSkillMcpVerified": true,
+                  "newProofCalls": 1,
+                  "agentIdSha256": "418d9a58ecfb6ead79af6286f6507c916a7e21f188a0f4c0c8f48618d9560544"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "open_new_conversation"
+              ],
+              [
+                "claude",
+                "first_reply_verified"
+              ],
+              [
+                "claude",
+                "model_switch_verified"
+              ],
+              [
+                "claude",
+                "completed"
+              ],
+              [
+                "codex",
+                "open_new_conversation"
+              ],
+              [
+                "codex",
+                "first_reply_verified"
+              ],
+              [
+                "codex",
+                "model_switch_verified"
+              ],
+              [
+                "codex",
+                "shared_skill_mcp_verified"
+              ],
+              [
+                "codex",
+                "completed"
+              ]
+            ],
+            "durationSeconds": 258
+          },
+          {
+            "target": "apporo",
+            "origin": "https://smart.apporo.ai",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "acceptance",
+            "inspector": "proof",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 1,
+            "result": {
+              "ok": false,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": false,
+                  "uiCreated": true,
+                  "twoTurns": true,
+                  "modelSwitch": true,
+                  "runtimeVerified": true,
+                  "cleanupConfirmed": true,
+                  "sameAgent": true,
+                  "models": [
+                    "claude-haiku-4-5",
+                    "claude-sonnet-5-5"
+                  ],
+                  "failedStage": "shared_skill_mcp_proof",
+                  "errorCode": "NEW_ASSISTANT_REPLY_NOT_VERIFIED",
+                  "agentIdSha256": "b25b70ab8b1e150785d1d6dcfdfde38773e79e68b1d113fd4e4a09e6f28785bf"
+                },
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "uiCreated": true,
+                  "twoTurns": true,
+                  "modelSwitch": true,
+                  "runtimeVerified": true,
+                  "cleanupConfirmed": true,
+                  "sameAgent": true,
+                  "models": [
+                    "gpt-6-luna",
+                    "gpt-5.6-luna"
+                  ],
+                  "sharedSkillMcpVerified": true,
+                  "newProofCalls": 1,
+                  "agentIdSha256": "8cd72a95032b92cb5b833203976f83fcd3340079f34ee8de8517677b8a562d5d"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "open_new_conversation"
+              ],
+              [
+                "claude",
+                "first_reply_verified"
+              ],
+              [
+                "claude",
+                "model_switch_verified"
+              ],
+              [
+                "claude",
+                "completed"
+              ],
+              [
+                "codex",
+                "open_new_conversation"
+              ],
+              [
+                "codex",
+                "first_reply_verified"
+              ],
+              [
+                "codex",
+                "model_switch_verified"
+              ],
+              [
+                "codex",
+                "shared_skill_mcp_verified"
+              ],
+              [
+                "codex",
+                "completed"
+              ]
+            ],
+            "durationSeconds": 265
+          }
+        ],
+        "conversationTextRecorded": false,
+        "pairingOffersRecorded": false,
+        "officialProfileRestored": true,
+        "finishedAt": "2026-11-28T23:44:08.657216+00:00"
+      },
+      "model-acceptance-cc-sched-r01": {
+        "schema": "agent-connect-r4-model-acceptance-v1",
+        "runId": "cc-sched-r01",
+        "fixture": "agent-connect-qa",
+        "image": "jcr-prod.woowtech.io/woow-paas-docker-local/code-server:20261127.2035@sha256:4dabc680dd93ef2be1aeb366825faef93eb85ecf6966f8b7f5d1bb290f107dce",
+        "runtime": {
+          "managed": "0.17.5-r4-2b20ef5fac0a",
+          "recorded": "0.17.5-r4-2b20ef5fac0a",
+          "actual": "0.17.5-r4-2b20ef5fac0a",
+          "ready": true
+        },
+        "startedAt": "2026-11-29T00:43:48.426150+00:00",
+        "providersRequested": [
+          "codex",
+          "claude"
+        ],
+        "clients": [
+          {
+            "target": "paseo",
+            "origin": "https://app.paseo.sh",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "codex",
+              "claude"
+            ],
+            "harness": "sched",
+            "inspector": "proof",
+            "models": {
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ],
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ]
+            },
+            "harnessExitCode": 0,
+            "result": {
+              "ok": true,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "formFilled": true,
+                  "listedInUi": true,
+                  "runStarted": true,
+                  "runReplyVerified": true,
+                  "endedAfterMaxRuns": true,
+                  "listedAsEndedInUi": false,
+                  "scheduleDeleted": true,
+                  "daemonStatusAfterCreate": "active",
+                  "daemonStatusAfterRun": "completed"
+                },
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "formFilled": true,
+                  "listedInUi": true,
+                  "runStarted": true,
+                  "runReplyVerified": true,
+                  "endedAfterMaxRuns": true,
+                  "listedAsEndedInUi": false,
+                  "scheduleDeleted": true,
+                  "daemonStatusAfterCreate": "active",
+                  "daemonStatusAfterRun": "completed"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "schedule"
+              ],
+              [
+                "claude",
+                "schedule_done"
+              ],
+              [
+                "codex",
+                "schedule"
+              ],
+              [
+                "codex",
+                "schedule_done"
+              ]
+            ],
+            "durationSeconds": 142
+          },
+          {
+            "target": "woowtech",
+            "origin": "https://smart.woowtech.io",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "codex",
+              "claude"
+            ],
+            "harness": "sched",
+            "inspector": "proof",
+            "models": {
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ],
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ]
+            },
+            "harnessExitCode": 0,
+            "result": {
+              "ok": true,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "formFilled": true,
+                  "listedInUi": true,
+                  "runStarted": true,
+                  "runReplyVerified": true,
+                  "endedAfterMaxRuns": true,
+                  "listedAsEndedInUi": false,
+                  "scheduleDeleted": true,
+                  "daemonStatusAfterCreate": "active",
+                  "daemonStatusAfterRun": "completed"
+                },
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "formFilled": true,
+                  "listedInUi": true,
+                  "runStarted": true,
+                  "runReplyVerified": true,
+                  "endedAfterMaxRuns": true,
+                  "listedAsEndedInUi": false,
+                  "scheduleDeleted": true,
+                  "daemonStatusAfterCreate": "active",
+                  "daemonStatusAfterRun": "completed"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "schedule"
+              ],
+              [
+                "claude",
+                "schedule_done"
+              ],
+              [
+                "codex",
+                "schedule"
+              ],
+              [
+                "codex",
+                "schedule_done"
+              ]
+            ],
+            "durationSeconds": 146
+          },
+          {
+            "target": "apporo",
+            "origin": "https://smart.apporo.ai",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "codex",
+              "claude"
+            ],
+            "harness": "sched",
+            "inspector": "proof",
+            "models": {
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ],
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ]
+            },
+            "harnessExitCode": 0,
+            "result": {
+              "ok": true,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "formFilled": true,
+                  "listedInUi": true,
+                  "runStarted": true,
+                  "runReplyVerified": true,
+                  "endedAfterMaxRuns": true,
+                  "listedAsEndedInUi": false,
+                  "scheduleDeleted": true,
+                  "daemonStatusAfterCreate": "active",
+                  "daemonStatusAfterRun": "completed"
+                },
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "cleanupConfirmed": true,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "formFilled": true,
+                  "listedInUi": true,
+                  "runStarted": true,
+                  "runReplyVerified": true,
+                  "endedAfterMaxRuns": true,
+                  "listedAsEndedInUi": false,
+                  "scheduleDeleted": true,
+                  "daemonStatusAfterCreate": "active",
+                  "daemonStatusAfterRun": "completed"
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "schedule"
+              ],
+              [
+                "claude",
+                "schedule_done"
+              ],
+              [
+                "codex",
+                "schedule"
+              ],
+              [
+                "codex",
+                "schedule_done"
+              ]
+            ],
+            "durationSeconds": 149
+          }
+        ],
+        "conversationTextRecorded": false,
+        "pairingOffersRecorded": false,
+        "officialProfileRestored": true,
+        "finishedAt": "2026-11-29T00:52:56.511383+00:00"
+      },
+      "model-acceptance-cc-toolsmcp-r01": {
+        "schema": "agent-connect-r4-model-acceptance-v1",
+        "runId": "cc-toolsmcp-r01",
+        "fixture": "agent-connect-qa",
+        "image": "jcr-prod.woowtech.io/woow-paas-docker-local/code-server:20261127.2035@sha256:4dabc680dd93ef2be1aeb366825faef93eb85ecf6966f8b7f5d1bb290f107dce",
+        "runtime": {
+          "managed": "0.17.5-r4-2b20ef5fac0a",
+          "recorded": "0.17.5-r4-2b20ef5fac0a",
+          "actual": "0.17.5-r4-2b20ef5fac0a",
+          "ready": true
+        },
+        "startedAt": "2026-11-29T00:30:40.660721+00:00",
+        "providersRequested": [
+          "claude",
+          "codex"
+        ],
+        "clients": [
+          {
+            "target": "paseo",
+            "origin": "https://app.paseo.sh",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "toolsmcp",
+            "inspector": "proof",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 1,
+            "result": {
+              "ok": false,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": false,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "tool01": {
+                    "uiCreated": true,
+                    "markerFromFileInReply": true,
+                    "runtimeVerified": true,
+                    "toolEventObserved": true,
+                    "toolOutputMatchesFixture": true,
+                    "toolName": "Read",
+                    "cleanupConfirmed": true,
+                    "passed": true
+                  },
+                  "mcp01": {
+                    "errorCode": "FIXTURE_TEARDOWN_FAILED",
+                    "failedStage": "teardown_fixture_before",
+                    "productPassed": false,
+                    "uiStayedInSync": false,
+                    "passed": false
+                  },
+                  "mcp02": {
+                    "uiCreated": true,
+                    "streamingObserved": true,
+                    "daemonBusyBeforeRefresh": true,
+                    "busyRefreshRejected": true,
+                    "observedCode": "SESSION_BUSY",
+                    "turnContinuedAfterRefusal": true,
+                    "stopVerified": true,
+                    "afterRefusalReplyVerified": true,
+                    "sameAgentAfterRefusal": true,
+                    "cleanupConfirmed": true,
+                    "passed": true,
+                    "attempts": 1
+                  }
+                },
+                {
+                  "provider": "codex",
+                  "passed": false,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "tool01": {
+                    "uiCreated": true,
+                    "markerFromFileInReply": true,
+                    "runtimeVerified": true,
+                    "toolEventObserved": true,
+                    "toolOutputMatchesFixture": true,
+                    "toolName": "shell",
+                    "cleanupConfirmed": true,
+                    "passed": true
+                  },
+                  "mcp01": {
+                    "errorCode": "FIXTURE_TEARDOWN_FAILED",
+                    "failedStage": "teardown_fixture_before",
+                    "productPassed": false,
+                    "uiStayedInSync": false,
+                    "passed": false
+                  },
+                  "mcp02": {
+                    "uiCreated": true,
+                    "streamingObserved": true,
+                    "daemonBusyBeforeRefresh": true,
+                    "busyRefreshRejected": true,
+                    "observedCode": "SESSION_BUSY",
+                    "turnContinuedAfterRefusal": true,
+                    "stopVerified": true,
+                    "afterRefusalReplyVerified": true,
+                    "sameAgentAfterRefusal": true,
+                    "cleanupConfirmed": true,
+                    "passed": true,
+                    "attempts": 1
+                  }
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "tool01"
+              ],
+              [
+                "claude",
+                "tool01_done"
+              ],
+              [
+                "claude",
+                "mcp01"
+              ],
+              [
+                "claude",
+                "mcp01_done"
+              ],
+              [
+                "claude",
+                "mcp02"
+              ],
+              [
+                "claude",
+                "mcp02_done"
+              ],
+              [
+                "codex",
+                "tool01"
+              ],
+              [
+                "codex",
+                "tool01_done"
+              ],
+              [
+                "codex",
+                "mcp01"
+              ],
+              [
+                "codex",
+                "mcp01_done"
+              ],
+              [
+                "codex",
+                "mcp02"
+              ],
+              [
+                "codex",
+                "mcp02_done"
+              ]
+            ],
+            "durationSeconds": 100
+          },
+          {
+            "target": "woowtech",
+            "origin": "https://smart.woowtech.io",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "toolsmcp",
+            "inspector": "proof",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 1,
+            "result": {
+              "ok": false,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": false,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "tool01": {
+                    "uiCreated": true,
+                    "markerFromFileInReply": true,
+                    "runtimeVerified": true,
+                    "toolEventObserved": true,
+                    "toolOutputMatchesFixture": true,
+                    "toolName": "Read",
+                    "cleanupConfirmed": true,
+                    "passed": true
+                  },
+                  "mcp01": {
+                    "errorCode": "FIXTURE_TEARDOWN_FAILED",
+                    "failedStage": "teardown_fixture_before",
+                    "productPassed": false,
+                    "uiStayedInSync": false,
+                    "passed": false
+                  },
+                  "mcp02": {
+                    "uiCreated": true,
+                    "streamingObserved": true,
+                    "daemonBusyBeforeRefresh": true,
+                    "busyRefreshRejected": true,
+                    "observedCode": "SESSION_BUSY",
+                    "turnContinuedAfterRefusal": true,
+                    "stopVerified": true,
+                    "afterRefusalReplyVerified": true,
+                    "sameAgentAfterRefusal": true,
+                    "cleanupConfirmed": true,
+                    "passed": true,
+                    "attempts": 1
+                  }
+                },
+                {
+                  "provider": "codex",
+                  "passed": false,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "tool01": {
+                    "uiCreated": true,
+                    "markerFromFileInReply": true,
+                    "runtimeVerified": true,
+                    "toolEventObserved": true,
+                    "toolOutputMatchesFixture": true,
+                    "toolName": "shell",
+                    "cleanupConfirmed": true,
+                    "passed": true
+                  },
+                  "mcp01": {
+                    "errorCode": "FIXTURE_TEARDOWN_FAILED",
+                    "failedStage": "teardown_fixture_before",
+                    "productPassed": false,
+                    "uiStayedInSync": false,
+                    "passed": false
+                  },
+                  "mcp02": {
+                    "uiCreated": true,
+                    "streamingObserved": true,
+                    "daemonBusyBeforeRefresh": true,
+                    "busyRefreshRejected": true,
+                    "observedCode": "SESSION_BUSY",
+                    "turnContinuedAfterRefusal": true,
+                    "stopVerified": true,
+                    "afterRefusalReplyVerified": true,
+                    "sameAgentAfterRefusal": true,
+                    "cleanupConfirmed": true,
+                    "passed": true,
+                    "attempts": 1
+                  }
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "tool01"
+              ],
+              [
+                "claude",
+                "tool01_done"
+              ],
+              [
+                "claude",
+                "mcp01"
+              ],
+              [
+                "claude",
+                "mcp01_done"
+              ],
+              [
+                "claude",
+                "mcp02"
+              ],
+              [
+                "claude",
+                "mcp02_done"
+              ],
+              [
+                "codex",
+                "tool01"
+              ],
+              [
+                "codex",
+                "tool01_done"
+              ],
+              [
+                "codex",
+                "mcp01"
+              ],
+              [
+                "codex",
+                "mcp01_done"
+              ],
+              [
+                "codex",
+                "mcp02"
+              ],
+              [
+                "codex",
+                "mcp02_done"
+              ]
+            ],
+            "durationSeconds": 101
+          },
+          {
+            "target": "apporo",
+            "origin": "https://smart.apporo.ai",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "toolsmcp",
+            "inspector": "proof",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 1,
+            "result": {
+              "ok": false,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": false,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "tool01": {
+                    "uiCreated": true,
+                    "markerFromFileInReply": true,
+                    "runtimeVerified": true,
+                    "toolEventObserved": true,
+                    "toolOutputMatchesFixture": true,
+                    "toolName": "Read",
+                    "cleanupConfirmed": true,
+                    "passed": true
+                  },
+                  "mcp01": {
+                    "errorCode": "FIXTURE_TEARDOWN_FAILED",
+                    "failedStage": "teardown_fixture_before",
+                    "productPassed": false,
+                    "uiStayedInSync": false,
+                    "passed": false
+                  },
+                  "mcp02": {
+                    "uiCreated": true,
+                    "streamingObserved": true,
+                    "daemonBusyBeforeRefresh": true,
+                    "busyRefreshRejected": true,
+                    "observedCode": "SESSION_BUSY",
+                    "turnContinuedAfterRefusal": true,
+                    "stopVerified": true,
+                    "afterRefusalReplyVerified": true,
+                    "sameAgentAfterRefusal": true,
+                    "cleanupConfirmed": true,
+                    "passed": true,
+                    "attempts": 1
+                  }
+                },
+                {
+                  "provider": "codex",
+                  "passed": false,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "tool01": {
+                    "uiCreated": true,
+                    "errorCode": "NEW_ASSISTANT_REPLY_NOT_VERIFIED",
+                    "failedStage": "wait_for_file_content_reply",
+                    "cleanupConfirmed": true,
+                    "passed": false
+                  },
+                  "mcp01": {
+                    "errorCode": "FIXTURE_TEARDOWN_FAILED",
+                    "failedStage": "teardown_fixture_before",
+                    "productPassed": false,
+                    "uiStayedInSync": false,
+                    "passed": false
+                  },
+                  "mcp02": {
+                    "uiCreated": true,
+                    "streamingObserved": true,
+                    "daemonBusyBeforeRefresh": true,
+                    "busyRefreshRejected": true,
+                    "observedCode": "SESSION_BUSY",
+                    "turnContinuedAfterRefusal": true,
+                    "stopVerified": true,
+                    "afterRefusalReplyVerified": true,
+                    "sameAgentAfterRefusal": true,
+                    "cleanupConfirmed": true,
+                    "passed": true,
+                    "attempts": 1
+                  }
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "tool01"
+              ],
+              [
+                "claude",
+                "tool01_done"
+              ],
+              [
+                "claude",
+                "mcp01"
+              ],
+              [
+                "claude",
+                "mcp01_done"
+              ],
+              [
+                "claude",
+                "mcp02"
+              ],
+              [
+                "claude",
+                "mcp02_done"
+              ],
+              [
+                "codex",
+                "tool01"
+              ],
+              [
+                "codex",
+                "tool01_done"
+              ],
+              [
+                "codex",
+                "mcp01"
+              ],
+              [
+                "codex",
+                "mcp01_done"
+              ],
+              [
+                "codex",
+                "mcp02"
+              ],
+              [
+                "codex",
+                "mcp02_done"
+              ]
+            ],
+            "durationSeconds": 268
+          }
+        ],
+        "conversationTextRecorded": false,
+        "pairingOffersRecorded": false,
+        "officialProfileRestored": true,
+        "finishedAt": "2026-11-29T00:40:24.074767+00:00"
+      },
+      "model-acceptance-cc-toolsmcp-r02": {
+        "schema": "agent-connect-r4-model-acceptance-v1",
+        "runId": "cc-toolsmcp-r02",
+        "fixture": "agent-connect-qa",
+        "image": "jcr-prod.woowtech.io/woow-paas-docker-local/code-server:20261127.2035@sha256:4dabc680dd93ef2be1aeb366825faef93eb85ecf6966f8b7f5d1bb290f107dce",
+        "runtime": {
+          "managed": "0.17.5-r4-2b20ef5fac0a",
+          "recorded": "0.17.5-r4-2b20ef5fac0a",
+          "actual": "0.17.5-r4-2b20ef5fac0a",
+          "ready": true
+        },
+        "startedAt": "2026-11-29T00:52:58.439739+00:00",
+        "providersRequested": [
+          "claude",
+          "codex"
+        ],
+        "clients": [
+          {
+            "target": "paseo",
+            "origin": "https://app.paseo.sh",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "toolsmcp",
+            "inspector": "proof",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 0,
+            "result": {
+              "ok": true,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": true,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "tool01": {
+                    "uiCreated": true,
+                    "markerFromFileInReply": true,
+                    "runtimeVerified": true,
+                    "toolEventObserved": true,
+                    "toolOutputMatchesFixture": true,
+                    "toolName": "Read",
+                    "cleanupConfirmed": true,
+                    "passed": true
+                  },
+                  "mcp01": {
+                    "toolAbsentAtStart": true,
+                    "uiCreated": true,
+                    "fixtureAddedWhileIdle": true,
+                    "refreshAccepted": true,
+                    "refreshResumed": true,
+                    "nativeSessionPreserved": true,
+                    "sameAgentAfterRefresh": true,
+                    "recallShownInUi": true,
+                    "historyPreserved": true,
+                    "permissionAccepted": 1,
+                    "proofShownInUi": true,
+                    "newToolCalledInSameConversation": true,
+                    "newProofCalls": 1,
+                    "cleanupConfirmed": true,
+                    "productPassed": true,
+                    "uiStayedInSync": true,
+                    "passed": true
+                  },
+                  "mcp02": {
+                    "uiCreated": true,
+                    "streamingObserved": true,
+                    "daemonBusyBeforeRefresh": true,
+                    "busyRefreshRejected": true,
+                    "observedCode": "SESSION_BUSY",
+                    "turnContinuedAfterRefusal": true,
+                    "stopVerified": true,
+                    "afterRefusalReplyVerified": true,
+                    "sameAgentAfterRefusal": true,
+                    "cleanupConfirmed": true,
+                    "passed": true,
+                    "attempts": 1
+                  }
+                },
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "tool01": {
+                    "uiCreated": true,
+                    "markerFromFileInReply": true,
+                    "runtimeVerified": true,
+                    "toolEventObserved": true,
+                    "toolOutputMatchesFixture": true,
+                    "toolName": "shell",
+                    "cleanupConfirmed": true,
+                    "passed": true
+                  },
+                  "mcp01": {
+                    "toolAbsentAtStart": true,
+                    "uiCreated": true,
+                    "fixtureAddedWhileIdle": true,
+                    "refreshAccepted": true,
+                    "refreshResumed": true,
+                    "nativeSessionPreserved": true,
+                    "sameAgentAfterRefresh": true,
+                    "recallShownInUi": true,
+                    "historyPreserved": true,
+                    "proofShownInUi": true,
+                    "newToolCalledInSameConversation": true,
+                    "newProofCalls": 1,
+                    "cleanupConfirmed": true,
+                    "productPassed": true,
+                    "uiStayedInSync": true,
+                    "passed": true
+                  },
+                  "mcp02": {
+                    "uiCreated": true,
+                    "streamingObserved": true,
+                    "daemonBusyBeforeRefresh": true,
+                    "busyRefreshRejected": true,
+                    "observedCode": "SESSION_BUSY",
+                    "turnContinuedAfterRefusal": true,
+                    "stopVerified": true,
+                    "afterRefusalReplyVerified": true,
+                    "sameAgentAfterRefusal": true,
+                    "cleanupConfirmed": true,
+                    "passed": true,
+                    "attempts": 1
+                  }
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "tool01"
+              ],
+              [
+                "claude",
+                "tool01_done"
+              ],
+              [
+                "claude",
+                "mcp01"
+              ],
+              [
+                "claude",
+                "mcp01_done"
+              ],
+              [
+                "claude",
+                "mcp02"
+              ],
+              [
+                "claude",
+                "mcp02_done"
+              ],
+              [
+                "codex",
+                "tool01"
+              ],
+              [
+                "codex",
+                "tool01_done"
+              ],
+              [
+                "codex",
+                "mcp01"
+              ],
+              [
+                "codex",
+                "mcp01_done"
+              ],
+              [
+                "codex",
+                "mcp02"
+              ],
+              [
+                "codex",
+                "mcp02_done"
+              ]
+            ],
+            "durationSeconds": 180
+          },
+          {
+            "target": "woowtech",
+            "origin": "https://smart.woowtech.io",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "toolsmcp",
+            "inspector": "proof",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 0,
+            "result": {
+              "ok": true,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": true,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "tool01": {
+                    "uiCreated": true,
+                    "markerFromFileInReply": true,
+                    "runtimeVerified": true,
+                    "toolEventObserved": true,
+                    "toolOutputMatchesFixture": true,
+                    "toolName": "Read",
+                    "cleanupConfirmed": true,
+                    "passed": true
+                  },
+                  "mcp01": {
+                    "toolAbsentAtStart": true,
+                    "uiCreated": true,
+                    "fixtureAddedWhileIdle": true,
+                    "refreshAccepted": true,
+                    "refreshResumed": true,
+                    "nativeSessionPreserved": true,
+                    "sameAgentAfterRefresh": true,
+                    "recallShownInUi": true,
+                    "historyPreserved": true,
+                    "permissionAccepted": 1,
+                    "proofShownInUi": true,
+                    "newToolCalledInSameConversation": true,
+                    "newProofCalls": 1,
+                    "cleanupConfirmed": true,
+                    "productPassed": true,
+                    "uiStayedInSync": true,
+                    "passed": true
+                  },
+                  "mcp02": {
+                    "uiCreated": true,
+                    "streamingObserved": true,
+                    "daemonBusyBeforeRefresh": true,
+                    "busyRefreshRejected": true,
+                    "observedCode": "SESSION_BUSY",
+                    "turnContinuedAfterRefusal": true,
+                    "stopVerified": true,
+                    "afterRefusalReplyVerified": true,
+                    "sameAgentAfterRefusal": true,
+                    "cleanupConfirmed": true,
+                    "passed": true,
+                    "attempts": 1
+                  }
+                },
+                {
+                  "provider": "codex",
+                  "passed": true,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "tool01": {
+                    "uiCreated": true,
+                    "markerFromFileInReply": true,
+                    "runtimeVerified": true,
+                    "toolEventObserved": true,
+                    "toolOutputMatchesFixture": true,
+                    "toolName": "shell",
+                    "cleanupConfirmed": true,
+                    "passed": true
+                  },
+                  "mcp01": {
+                    "toolAbsentAtStart": true,
+                    "uiCreated": true,
+                    "fixtureAddedWhileIdle": true,
+                    "refreshAccepted": true,
+                    "refreshResumed": true,
+                    "nativeSessionPreserved": true,
+                    "sameAgentAfterRefresh": true,
+                    "recallShownInUi": true,
+                    "historyPreserved": true,
+                    "proofShownInUi": true,
+                    "newToolCalledInSameConversation": true,
+                    "newProofCalls": 1,
+                    "cleanupConfirmed": true,
+                    "productPassed": true,
+                    "uiStayedInSync": true,
+                    "passed": true
+                  },
+                  "mcp02": {
+                    "uiCreated": true,
+                    "streamingObserved": true,
+                    "daemonBusyBeforeRefresh": true,
+                    "busyRefreshRejected": true,
+                    "observedCode": "SESSION_BUSY",
+                    "turnContinuedAfterRefusal": true,
+                    "stopVerified": true,
+                    "afterRefusalReplyVerified": true,
+                    "sameAgentAfterRefusal": true,
+                    "cleanupConfirmed": true,
+                    "passed": true,
+                    "attempts": 1
+                  }
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "tool01"
+              ],
+              [
+                "claude",
+                "tool01_done"
+              ],
+              [
+                "claude",
+                "mcp01"
+              ],
+              [
+                "claude",
+                "mcp01_done"
+              ],
+              [
+                "claude",
+                "mcp02"
+              ],
+              [
+                "claude",
+                "mcp02_done"
+              ],
+              [
+                "codex",
+                "tool01"
+              ],
+              [
+                "codex",
+                "tool01_done"
+              ],
+              [
+                "codex",
+                "mcp01"
+              ],
+              [
+                "codex",
+                "mcp01_done"
+              ],
+              [
+                "codex",
+                "mcp02"
+              ],
+              [
+                "codex",
+                "mcp02_done"
+              ]
+            ],
+            "durationSeconds": 180
+          },
+          {
+            "target": "apporo",
+            "origin": "https://smart.apporo.ai",
+            "visibleVersion": "v0.18.1",
+            "selectedProviders": [
+              "claude",
+              "codex"
+            ],
+            "harness": "toolsmcp",
+            "inspector": "proof",
+            "models": {
+              "claude": [
+                "claude-haiku-4-5",
+                "claude-sonnet-5-5"
+              ],
+              "codex": [
+                "gpt-6-luna",
+                "gpt-5.6-luna"
+              ]
+            },
+            "harnessExitCode": 1,
+            "result": {
+              "ok": false,
+              "requestedProviders": [
+                "claude",
+                "codex"
+              ],
+              "pairingConfirmedInBrowser": true,
+              "providers": [
+                {
+                  "provider": "claude",
+                  "passed": false,
+                  "models": [
+                    "claude-haiku-4-5"
+                  ],
+                  "tool01": {
+                    "uiCreated": true,
+                    "markerFromFileInReply": true,
+                    "runtimeVerified": true,
+                    "toolEventObserved": true,
+                    "toolOutputMatchesFixture": true,
+                    "toolName": "Read",
+                    "cleanupConfirmed": true,
+                    "passed": true
+                  },
+                  "mcp01": {
+                    "toolAbsentAtStart": true,
+                    "uiCreated": true,
+                    "fixtureAddedWhileIdle": true,
+                    "refreshAccepted": true,
+                    "refreshResumed": true,
+                    "nativeSessionPreserved": true,
+                    "sameAgentAfterRefresh": true,
+                    "recallShownInUi": false,
+                    "uiWorkingIndicatorStuckAfterRefresh": true,
+                    "recallAnsweredAtDaemon": true,
+                    "uiCaughtUpAfterReload": true,
+                    "historyPreserved": true,
+                    "permissionAccepted": 1,
+                    "proofShownInUi": true,
+                    "newToolCalledInSameConversation": true,
+                    "newProofCalls": 1,
+                    "cleanupConfirmed": true,
+                    "productPassed": true,
+                    "uiStayedInSync": false,
+                    "passed": false
+                  },
+                  "mcp02": {
+                    "uiCreated": true,
+                    "streamingObserved": true,
+                    "daemonBusyBeforeRefresh": true,
+                    "busyRefreshRejected": true,
+                    "observedCode": "SESSION_BUSY",
+                    "turnContinuedAfterRefusal": true,
+                    "stopVerified": true,
+                    "afterRefusalReplyVerified": true,
+                    "sameAgentAfterRefusal": true,
+                    "cleanupConfirmed": true,
+                    "passed": true,
+                    "attempts": 1
+                  }
+                },
+                {
+                  "provider": "codex",
+                  "passed": false,
+                  "models": [
+                    "gpt-6-luna"
+                  ],
+                  "tool01": {
+                    "uiCreated": true,
+                    "errorCode": "NEW_ASSISTANT_REPLY_NOT_VERIFIED",
+                    "failedStage": "wait_for_file_content_reply",
+                    "cleanupConfirmed": true,
+                    "passed": false
+                  },
+                  "mcp01": {
+                    "toolAbsentAtStart": true,
+                    "uiCreated": true,
+                    "fixtureAddedWhileIdle": true,
+                    "refreshAccepted": true,
+                    "refreshResumed": true,
+                    "nativeSessionPreserved": true,
+                    "sameAgentAfterRefresh": true,
+                    "recallShownInUi": false,
+                    "uiWorkingIndicatorStuckAfterRefresh": true,
+                    "recallAnsweredAtDaemon": true,
+                    "uiCaughtUpAfterReload": true,
+                    "historyPreserved": true,
+                    "proofShownInUi": true,
+                    "newToolCalledInSameConversation": true,
+                    "newProofCalls": 1,
+                    "cleanupConfirmed": true,
+                    "productPassed": true,
+                    "uiStayedInSync": false,
+                    "passed": false
+                  },
+                  "mcp02": {
+                    "uiCreated": true,
+                    "streamingObserved": true,
+                    "daemonBusyBeforeRefresh": true,
+                    "busyRefreshRejected": true,
+                    "observedCode": "SESSION_BUSY",
+                    "turnContinuedAfterRefusal": true,
+                    "stopVerified": true,
+                    "afterRefusalReplyVerified": true,
+                    "sameAgentAfterRefusal": true,
+                    "cleanupConfirmed": true,
+                    "passed": true,
+                    "attempts": 1
+                  }
+                }
+              ]
+            },
+            "stageTrail": [
+              [
+                "claude",
+                "tool01"
+              ],
+              [
+                "claude",
+                "tool01_done"
+              ],
+              [
+                "claude",
+                "mcp01"
+              ],
+              [
+                "claude",
+                "mcp01_done"
+              ],
+              [
+                "claude",
+                "mcp02"
+              ],
+              [
+                "claude",
+                "mcp02_done"
+              ],
+              [
+                "codex",
+                "tool01"
+              ],
+              [
+                "codex",
+                "tool01_done"
+              ],
+              [
+                "codex",
+                "mcp01"
+              ],
+              [
+                "codex",
+                "mcp01_done"
+              ],
+              [
+                "codex",
+                "mcp02"
+              ],
+              [
+                "codex",
+                "mcp02_done"
+              ]
+            ],
+            "durationSeconds": 484
+          }
+        ],
+        "conversationTextRecorded": false,
+        "pairingOffersRecorded": false,
+        "officialProfileRestored": true,
+        "finishedAt": "2026-11-29T01:08:56.332836+00:00"
+      },
+      "voice-readiness": {
+        "schema": "agent-connect-voice-readiness-v1",
+        "recordedAt": "2026-11-29T01:30:47.543120+00:00",
+        "fixture": "dev-sandbox-cs-agent-connect-1129 / code-server:20261127.2035@sha256:4dabc680",
+        "paseoDaemon": "0.17.5 (runtime 0.17.5-r4-2b20ef5fac0a)",
+        "productAsShipped": {
+          "bzip2InImage": false,
+          "libbz2Only": true,
+          "defaultFeatures": {
+            "webUi": {
+              "enabled": true
+            }
+          },
+          "freshInstallBehaviour": "daemon downloads default English STT archive sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2 (482440461 bytes) and fails at every start: \"Model download failed: tar exited with code 2\"; archive stays in models/local-speech/.downloads",
+          "failedAttemptsLogged": 6,
+          "productImagesCheckedForBzip2": [
+            "package/Containerfile",
+            "ha-addon/Dockerfile",
+            "k3s/image/Dockerfile",
+            "paas-image/code-server/Dockerfile"
+          ],
+          "existingTenant408": "features.dictation/voiceMode enabled=false -> no download"
+        },
+        "withQaBzip2Shim": {
+          "note": "QA-only Python bz2 stand-in at ~/.local/bin/bzip2 inside the fixture; NOT a product fix",
+          "features": {
+            "dictation": {
+              "enabled": true,
+              "stt": {
+                "provider": "local",
+                "model": "sense-voice-int8"
+              }
+            },
+            "voiceMode": {
+              "enabled": true,
+              "stt": {
+                "provider": "local",
+                "model": "sense-voice-int8"
+              },
+              "tts": {
+                "provider": "local",
+                "model": "kokoro-int8-multi-lang-v1_1"
+              }
+            },
+            "webUi": {
+              "enabled": true
+            }
+          },
+          "extractedModels": [
+            {
+              "dir": "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09",
+              "bytes": 243957894
+            },
+            {
+              "dir": "kokoro-int8-multi-lang-v1_1",
+              "bytes": 215227172
+            }
+          ],
+          "webClientHostVoicePage": {
+            "client": "app.paseo.sh 0.18.1",
+            "dictationStt": "Local · SenseVoice",
+            "voiceModeListening": "Local · SenseVoice",
+            "voiceModeSpeaking": "Local · Kokoro (Chinese and English)"
+          },
+          "dictationButtonInHeadlessBrowser": "disabled (no microphone device) - not judged"
+        },
+        "notTested": {
+          "realMicrophone": "needs a person speaking; synthetic speech as fake microphone was refused by the session safety classifier; pairing offers may not be shared in chat"
+        }
+      },
+      "bzip2-candidate-voice": {
+        "schema": "agent-connect-bzip2-candidate-voice-v1",
+        "recordedAt": "2026-11-29T04:56:50.473289+00:00",
+        "fixture": "dev-sandbox-cs-bzip2-1129 (chart 0.1.12, local-path PVCs, node z0v3w; deleted after the run)",
+        "candidate": {
+          "image": "jcr-prod.woowtech.io/woow-paas-docker-local/code-server:20261129.0442-pending-approval@sha256:d6701dba2d830cb1f53ca475ce465ea6d8a7569ccbc8b9f69a7bd89e1a2fb39b",
+          "sourceCommit": "a3fcb863760c7ae2a5c9447a3715a72a381b7e4b",
+          "build": "https://git-prod.woowtech.io/woow-paas/paas-odoo-ci/actions/runs/51666",
+          "buildNotes": "all layers cached except the bzip2 step; bzip2 1.0.8-6 (trixie); build-time .tar.bz2 probe and Verify built image passed",
+          "approvalIssue": "https://git-prod.woowtech.io/woow-paas/paas-odoo-ci/issues/840 (test candidate, not to be approved)"
+        },
+        "runtime": "0.17.5-r4-2b20ef5fac0a",
+        "steps": {
+          "releasedBaseline": {
+            "image": "20261127.2035@sha256:4dabc680",
+            "bzip2": null,
+            "features": {
+              "webUi": {
+                "enabled": true
+              }
+            },
+            "defaultDictationArchiveBytes": 482440461,
+            "downloadSeconds": "about 20",
+            "result": "Model download failed: tar exited with code 2; archive left in models/local-speech/.downloads"
+          },
+          "samePvcUpgradeToCandidate": {
+            "secondsUntilReady": 13,
+            "samePvcs": true,
+            "bzip2": "/usr/bin/bzip2",
+            "result": "daemon restarted by the connector service; the leftover archive was reused (no new download), extracted in about 40 s and removed",
+            "installedDir": "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+            "installedBytes": 661531226,
+            "newErrors": 0
+          },
+          "webClientVoiceSettings": {
+            "client": "https://app.paseo.sh 0.18.1 (fresh browser context, newly paired)",
+            "defaultsShown": {
+              "speechToText": "Local · Parakeet v2",
+              "voiceMode": false,
+              "listening": "Local · Parakeet v2",
+              "speaking": "Local · Kokoro (English)"
+            },
+            "speechToTextDialog": "Provider Local/OpenAI, Language Auto-detect, local models with size and Download: Parakeet v2 (Recommended, 482 MB), Parakeet Small, Parakeet v3, Whisper Tiny (English), Whisper Base, Whisper Turbo, SenseVoice (166 MB), Dolphin, GigaAM v3 (Russian), Parakeet (Japanese)",
+            "speakingDialogIncludes": "Kokoro (Chinese and English) 147 MB",
+            "selected": {
+              "speechToText": "sense-voice-int8",
+              "voiceMode": true,
+              "listening": "sense-voice-int8",
+              "speaking": "kokoro-int8-multi-lang-v1_1"
+            },
+            "savedEachDialog": true,
+            "shownAfter": {
+              "speechToText": "Local · SenseVoice",
+              "listening": "Local · SenseVoice",
+              "speaking": "Local · Kokoro (Chinese and English)"
+            }
+          },
+          "daemonAfterSelection": {
+            "configFeatures": {
+              "dictation": {
+                "stt": {
+                  "provider": "local",
+                  "model": "sense-voice-int8"
+                }
+              },
+              "voiceMode": {
+                "enabled": true,
+                "stt": {
+                  "provider": "local",
+                  "model": "sense-voice-int8"
+                },
+                "tts": {
+                  "provider": "local",
+                  "model": "kokoro-int8-multi-lang-v1_1"
+                }
+              }
+            },
+            "installed": [
+              {
+                "dir": "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09",
+                "bytes": 243957894
+              },
+              {
+                "dir": "kokoro-int8-multi-lang-v1_1",
+                "bytes": 215227172
+              }
+            ],
+            "secondsFromSaveToInstalled": "under 60",
+            "pendingDownloads": 0,
+            "newErrors": 0
+          },
+          "daemonRestart": {
+            "redownloads": 0,
+            "speechWorkerRunning": false,
+            "daemonRssKiB": 237232,
+            "errorsLast10Min": 0,
+            "note": "the local speech worker is forked on first use and stops after 5 idle minutes (Paseo DEFAULT_IDLE_TTL_MS)"
+          }
+        },
+        "notTested": {
+          "realMicrophone": "needs a person speaking; synthetic speech as a fake microphone is not used",
+          "headlessDictationButton": "no microphone device in the headless browser"
+        },
+        "privacy": "no pairing offer, password, token, browser storage or audio recorded; screenshots kept outside the repository"
+      }
+    }
+  }
 }

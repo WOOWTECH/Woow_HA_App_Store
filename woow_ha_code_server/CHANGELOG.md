@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.18
+
+- Add `bzip2` to the image. Paseo's local speech models (dictation and voice mode) are `.tar.bz2` archives, and GNU tar needs the `bzip2` program to unpack them. Without it every model download failed with `tar exited with code 2` and the downloaded archive stayed in `/data`. When Agent Connect (Paseo) runs with dictation left on, which is Paseo's default, its next start downloads and unpacks the default English dictation model (about 660 MB in `/data`); an archive left by an earlier failed download is reused and then removed. For Chinese, open the Paseo web app's host **Voice** settings and choose SenseVoice for Speech-to-text, and Kokoro (Chinese and English) for Speaking. The build now unpacks a test archive.
+- Docs: the HTTP example in `DOCS.md` and the README now reads `http://<HA-IP>`, because Home Assistant 2026.11 serves HTTP on port 80 under Supervisor. Opening the add-on from the HTTPS address is still required.
+- Pi, Claude Code, Codex, extensions, the base image, options and the data layout are unchanged.
+
 ## 0.1.17
 
 - Upgrade the bundled Paseo connector to Agent Connect 0.2.0, retaining the `woowtech.paseo` extension ID, commands and saved settings.

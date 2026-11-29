@@ -58,7 +58,7 @@ init-woow（新）  →  init-code-server（上游）  →  code-server（上游
 
 ## ACP 聊天 webview
 
-**請用 Home Assistant 的 HTTPS 網址開啟。** 如果改用 `http://` 網址開（例如區網的 `http://<HA-IP>:8123`），編輯器照樣會載入，ACP 側欄甚至會顯示代理已連線，但聊天畫面會一直空白，也不會出現任何錯誤或提示。這是瀏覽器的安全限制，不是 add-on 故障。
+**請用 Home Assistant 的 HTTPS 網址開啟。** 如果改用 `http://` 網址開（例如區網的 `http://<HA-IP>`；較舊的主機可能是 `http://<HA-IP>:8123`），編輯器照樣會載入，ACP 側欄甚至會顯示代理已連線，但聊天畫面會一直空白，也不會出現任何錯誤或提示。這是瀏覽器的安全限制，不是 add-on 故障。
 
 **怎麼確認：** 在空白的聊天畫面上打開瀏覽器的開發者工具（F12），切到 Console，輸入 `window.isSecureContext`。結果是 `false`，就是這個原因。
 

@@ -262,11 +262,19 @@ RUN npm ci --prefix /opt/woow-agent-tools --omit=dev \
 ENV CODEX_HOME=/data/pi-agent/codex \
     CODEX_PATH=/usr/local/bin/codex
 
+# bzip2: Paseo's local speech models (dictation, voice mode) are .tar.bz2
+# archives and GNU tar runs the standalone `bzip2` program for them. The base
+# ships only libbz2, so every model download failed with "tar exited with
+# code 2" and the archive stayed in /data. The probe below unpacks a real
+# .tar.bz2 so a base change that drops it fails the build.
 COPY connectors/ /opt/woow-connectors/
 COPY --from=connector-vsix /build/extensions/dist/ /opt/woow-connector-vsix/
 RUN apt-get update \
- && apt-get install -y --no-install-recommends tmux bubblewrap util-linux procps python3 \
+ && apt-get install -y --no-install-recommends tmux bubblewrap util-linux procps python3 bzip2 \
  && rm -rf /var/lib/apt/lists/* \
+ && probe="$(mktemp -d)" && echo ok > "${probe}/f" \
+ && tar -cjf "${probe}/f.tar.bz2" -C "${probe}" f && rm "${probe}/f" \
+ && tar -xjf "${probe}/f.tar.bz2" -C "${probe}" && grep -qx ok "${probe}/f" && rm -rf "${probe}" \
  && chmod +x /opt/woow-connectors/install-runtime.sh \
              /opt/woow-connectors/paseo/install-runtime.sh \
              /opt/woow-connectors/omnigent/install-runtime.sh \
