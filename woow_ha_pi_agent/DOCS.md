@@ -200,13 +200,18 @@ Logs from each retry show up in the addon Logs tab under the `video-tools-init` 
 
 本頁經由原有 Supervisor ingress 驗證與 nginx 來源限制，後端只監聽 `/data/pi-agent/omnigent-ha.sock`。不新增 LAN 連接埠。映像不包含 server 憑證或模型登入，不自動安裝或更新缺少的引擎。
 
-## Agent Connect 0.1.27 and Omnigent 0.3.42 (0.15.28)
+## Agent Connect 0.1.28 and Omnigent 0.3.43 (0.15.29)
 
-HA `0.15.28` bundles the Agent Connect `0.1.27` and Omnigent `0.3.42` GitHub
+HA `0.15.29` bundles the Agent Connect `0.1.28` and Omnigent `0.3.43` GitHub
 Release archives with their exact adapter and combined-patch digests, and the
-official Paseo daemon 0.17.5 with runtime `0.17.5-r4-8664f2c3f8f5` and the a7
-phone-board payload. Archive hashes, release URLs and provenance are in
-`candidate-packages/manifest.json` and `cli-runtime/versions.json`.
+official Paseo daemon 0.18.1 with runtime `0.18.1-r1-5c179b2ea977` and the Better Paseo
+Tasks builtin rebuilt from woowtech-smart `15153f0c`. Omnigent 0.3.43
+accepts only Agent Connect 0.1.28, so the two always move together. The update
+restarts the add-on; Paseo keeps its server ID, keys, pairing, workspaces,
+Tasks data and configuration. A Paseo switched off under Agent Connect
+0.1.4–0.1.23 stays off. Archive hashes, release URLs and provenance are in
+`candidate-packages/manifest.json` and `cli-runtime/versions.json`; see the
+[pair note](docs/AGENT_CONNECT_0.1.28_PAIR.md).
 
 ## Smart Tasks (Agent Connect 0.1.25; historical 0.15.26 behavior)
 
@@ -214,7 +219,7 @@ The built-in Better Paseo 1.7.0 adds Tasks to the official Paseo 0.17.4 daemon. 
 
 ## Agent Connect（Paseo）
 
-映像已包含 Agent Connect 0.1.25、Better Paseo 1.7.0 與預先安裝的 Paseo 0.17.4（runtime `0.17.4-r2-a651f42711da`）。**Settings → Agent Connect**（緊接 Omnigent）可在 Woowtech Smart、Apporo Smart 與 Paseo 之間擇一，沿用本機 Claude Code、Codex 與 Pi 的登入，透過加密 relay 連線；不建立設定對話，只有按下配對按鈕才開始配對。
+映像已包含 Agent Connect 0.1.28、Better Paseo 1.7.0 與預先安裝的 Paseo 0.18.1（runtime `0.18.1-r1-5c179b2ea977`）。**Settings → Agent Connect**（緊接 Omnigent）可在 Woowtech Smart、Apporo Smart 與 Paseo 之間擇一，沿用本機 Claude Code、Codex 與 Pi 的登入，透過加密 relay 連線；不建立設定對話，只有按下配對按鈕才開始配對。
 
 1. **Paseo 選項現在開啟官方網站 https://app.paseo.sh/**（新分頁），與兩個 Smart 選項各自開啟自己的官方網站相同。Add-on 不再內建或提供 Paseo 網頁（`/paseo-web`）。
 2. 按 **產生連線連結** 後，只接受 `https://app.paseo.sh/#offer=<base64url>` 這個固定格式（Smart 選項則是各自官方網站的同格式連結）；其他網址、連接埠、路徑或查詢字串一律拒絕。

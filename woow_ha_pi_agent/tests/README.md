@@ -191,6 +191,7 @@ which grows with the SDK. Measured on 2026-11-25 with
 | --- | --- | --- | --- |
 | 0.11.2 | 162.3 MiB (63% of the limit) | 63.9 MiB | 98.4 MiB |
 | 0.17.4 | 235.6 MiB (92%) | 71.1 MiB | 164.5 MiB (64%) |
+| 0.18.1 (2026-11-29) | 236.3 MiB (92%) | 71.7 MiB | 164.5 MiB (64%) |
 
 So the runtime is two layers. Docker `COPY` cannot exclude a subdirectory (copying
 the parent and the subdirectory would store the files twice), so

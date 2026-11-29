@@ -4,19 +4,30 @@ This change retains the official Pi Web 0.12.0 npm build and its SDK 1.1
 compatibility pins. It does **not** install the plugins' Pi Web 0.10 overlay.
 The native desktop tabs and mobile picker are MCP → Omnigent → Agent Connect.
 
-## Agent Connect 0.1.27 / Omnigent 0.3.42 (0.15.28)
+## Agent Connect 0.1.28 / Omnigent 0.3.43 (0.15.29)
 
-HA `0.15.28` pins the Agent Connect 0.1.27 GitHub Release archive to its exact
-bytes, source commit and adapter digest. Paseo runs `0.17.5-r4-8664f2c3f8f5`
-with the peer-matched a7 phone-board payload. The Omnigent 0.3.42 GitHub Release
+HA `0.15.29` pins the Agent Connect 0.1.28 GitHub Release archive to its exact
+bytes, source commit and adapter digest. Paseo runs the official 0.18.1 daemon
+with runtime `0.18.1-r1-5c179b2ea977`; the Better Paseo Tasks builtin is rebuilt from
+woowtech-smart `15153f0c178973d02e679e8bdbe2430404317ffe`. The Omnigent 0.3.43 GitHub Release
 archive and combined-patch hashes are recorded with their source commit in the
-manifest. Pi Web 0.12.0 is rebuilt from its pinned upstream source with
-Next.js 16.4.6; the official 0.12 bridge and settings page remain in use.
+manifest; its combined adapter names Agent Connect 0.1.28, so the two archives
+always move together. Pi Web 0.12.0 stays rebuilt from its pinned upstream
+source with Next.js 16.4.6; the official 0.12 bridge and settings page remain
+in use. Details: [pair note](AGENT_CONNECT_0.1.28_PAIR.md).
 
-The release preserves the 0.15.27 bridge behavior below: startup progress is
-shown, the running brand and a saved-but-pending target are distinguished, and
-a target change requires an explicit stop followed by start. It does not switch
-or interrupt a running conversation. Store version comparison and the
+Installing the update restarts the container, so no 0.17.5 daemon keeps
+running. The first start runs 0.18.1 on the same `/data/pi-agent/pi-paseo/daemon`
+home; server ID, keys, pairing, workspaces, Tasks data and configuration are
+kept. Agent Connect's upgrade smoke covers that home going from 0.17.5 to
+0.18.1 and back to 0.17.5. A Paseo switched off under Agent Connect
+0.1.4–0.1.23 (Paseo 0.11.2) stays off until it is enabled explicitly
+(pi-paseo-plugin #29). The host keeps the official Paseo server behavior.
+
+The 0.15.27 bridge behavior below is unchanged: startup progress is shown, the
+running brand and a saved-but-pending target are distinguished, and a target
+change requires an explicit stop followed by start. It does not switch or
+interrupt a running conversation. Store version comparison and the
 mock-Supervisor upgrade check gate publication; no HA image is built locally,
 and no real HAOS upgrade or provider acceptance is claimed here.
 
@@ -86,8 +97,9 @@ package identity remain compatible.
   `/usr/local/share/woow-ha-pi-agent/versions.json`), and checked against
   `candidate-packages/manifest.json` and the archive itself by
   `tests/versions.test.mjs`. The archive carries no web client.
-- Omnigent 0.3.34, source `d8652e971bdf66133d699052ab9003d39ff69159`, unpublished vendored archive SHA256
-  `e9e80783881f8a036cbf922d2f50fad860dac3bd23e170dda768ab3c56107945`.
+- Omnigent plugin: version, GitHub Release archive SHA-256, source commit and
+  combined-patch digest are written once in `cli-runtime/versions.json`
+  (`omnigentPlugin`) and checked the same way.
   HA 0.15.19 keeps authorized-host recovery and native Pi Web 0.12 settings;
   Omnigent setup runs only from Settings. There is no floating link, setup
   conversation or link to one (0.15.14, which had them, is withdrawn).
@@ -161,7 +173,7 @@ and explicit disabling are retained. Package enable/disable/removal is observed
 without restarting Pi Web. A manual service pause survives container restart;
 shutdown stops the owned supervisor without persisting a user pause.
 
-The bundled runtime is `0.17.4-r2-a651f42711da`. If a daemon from a verified
+The bundled runtime is `0.18.1-r1-5c179b2ea977`. If a daemon from a verified
 older release is still running, the plugin leaves it serving and reports
 `RESTART_REQUIRED`; status, pairing, reload and stop use that daemon's own
 release. Stop and start in Settings to switch versions. An add-on update
@@ -273,7 +285,8 @@ SDK's platform binary under `node_modules/@anthropic-ai`, most of the runtime an
 growing with the SDK, is layer b; everything else is layer a. Measured on
 2026-11-25 (`tar | gzip -6`, `tests/measure-paseo-runtime-layers.mjs`): Paseo
 0.11.2 is 162.3 MiB as one layer, 63.9 + 98.4 MiB as two; Paseo 0.17.4 is 235.6 MiB
-as one layer (92% of the limit), 71.1 + 164.5 MiB as two. The files, modes, owners and
+as one layer (92% of the limit), 71.1 + 164.5 MiB as two; Paseo 0.18.1 (2026-11-29, amd64)
+is 236.3 MiB as one layer, 71.7 + 164.5 MiB as two. The files, modes, owners and
 mtimes in the image are those of one copy; `tests/README.md` explains how. These
 numbers do not replace the final registry manifest check after publication; that
 gate remains part of post-release verification.

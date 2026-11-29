@@ -1,17 +1,18 @@
-# Agent Connect HA packaging — 2026-11-27 (0.15.28)
+# Agent Connect HA packaging — 2026-11-29 (0.15.29)
 
-This document records the HA 0.15.28 companion, based on the published 0.15.27
-bridge fix. Agent Connect 0.1.27 and Omnigent 0.3.42 are pinned to their exact
-paired GitHub Release archives and adapter digests. Paseo runs
-`0.17.5-r4-8664f2c3f8f5` with the a7 phone-board payload. Image CI, Store
-comparison and mock-Supervisor upgrade/startup checks gate publication. The
-pins are recorded in `cli-runtime/versions.json`.
+This document records the HA 0.15.29 companion, based on the published 0.15.28
+release. Agent Connect 0.1.28 and Omnigent 0.3.43 are pinned to their exact
+paired GitHub Release archives and adapter digests. Paseo runs the official
+0.18.1 daemon with runtime `0.18.1-r1-5c179b2ea977` and the Better Paseo Tasks builtin
+rebuilt from woowtech-smart `15153f0c` ([pair note](AGENT_CONNECT_0.1.28_PAIR.md)).
+Image CI, Store comparison and mock-Supervisor upgrade/startup checks gate
+publication. The pins are recorded in `cli-runtime/versions.json`.
 
 | Input | Version | SHA-256 |
 | --- | --- | --- |
 | `@woowtech/pi-agent-shared-runtime` | 0.1.6 | `0914069fb0cf83f258cf81034bb16573f6e4242e8779cea47b4a5e841f98a937` |
-| `@woowtech/pi-paseo` (Agent Connect) | 0.1.27 | `aecf3bdff1505d3745ddc694f1e50fead50a0fc19b3fa2c82205174917143b6f` |
-| `@woowtech/pi-omnigent-plugin` | 0.3.42 | `7ffa8983e3bb2d9790f3122fd53db3e7adca4e24aed33f37aa4cc86bbeea5bb5` |
+| `@woowtech/pi-paseo` (Agent Connect) | 0.1.28 | `da94791ed9dad247766b5e2821736726926e78a1e747c0b90df2dbfc207f59e0` |
+| `@woowtech/pi-omnigent-plugin` | 0.3.43 | `a6a30b4f1180ab9f4efae91bda63a2d94cda0ee60e2714e8422addef3478e420` |
 
 HA retains official Pi Web 0.12.0 with its independent Ingress bridge. The
 Omnigent combined-patch SHA-256 is
@@ -75,7 +76,7 @@ full Mac and HA image CI must pass on this draft head; previous Shared015 green
 runs are preserved as historical evidence only.
 
 Earlier macOS, Ubuntu, Windows/WSL2 and HA Supervisor/provider acceptance notes
-below are historical evidence. The current HA companion is 0.15.28; its image
+below are historical evidence. The current HA companion is 0.15.29; its image
 CI and version-changing Store comparison gate publication. No host was accessed
 for this preparation.
 

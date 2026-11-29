@@ -256,11 +256,13 @@ The runtime is composed from the following packages (all bundled in the image):
 
 **Pinning rationale.** `@agegr/pi-web` is pinned (not `@latest`) because the upstream ships 100+ hardcoded `/api/*` routes and absolute-path assets that the nginx shim depends on. An upstream refactor of `_next` chunk names, RSC prefetch shape, or a new `/api/*` route can silently regress the shim without any local code change — and the failure mode is not an error, it is one panel of the UI quietly breaking. Bump manually, and run [`tests/shim-routes.mjs`](tests/shim-routes.mjs) with the new release's routes added before shipping.
 
-**HA 0.15.28.** Bundles the Agent Connect 0.1.27 GitHub Release archive
-(SHA-256 `aecf3bdff1505d3745ddc694f1e50fead50a0fc19b3fa2c82205174917143b6f`) and the Omnigent 0.3.42 GitHub Release archive
-(SHA-256 `7ffa8983e3bb2d9790f3122fd53db3e7adca4e24aed33f37aa4cc86bbeea5bb5`, combined adapter SHA-256
-`8d55d6824307023eed5ead7fa89080650d3981fae1746378db9a400fab8a9632`). Paseo runs daemon 0.17.5 with runtime
-`0.17.5-r4-8664f2c3f8f5` and the peer-matched a7 phone-board payload.
+**HA 0.15.29.** Bundles the Agent Connect 0.1.28 GitHub Release archive
+(SHA-256 `da94791ed9dad247766b5e2821736726926e78a1e747c0b90df2dbfc207f59e0`) and the Omnigent 0.3.43 GitHub Release archive
+(SHA-256 `a6a30b4f1180ab9f4efae91bda63a2d94cda0ee60e2714e8422addef3478e420`, combined adapter SHA-256
+`8d55d6824307023eed5ead7fa89080650d3981fae1746378db9a400fab8a9632`, unchanged). Paseo runs the official daemon 0.18.1 with runtime
+`0.18.1-r1-5c179b2ea977` and the Better Paseo Tasks builtin rebuilt from woowtech-smart `15153f0c`.
+Omnigent 0.3.43 accepts only Agent Connect 0.1.28, so the two move together
+([pair note](docs/AGENT_CONNECT_0.1.28_PAIR.md)).
 
 ### Container image
 
@@ -425,10 +427,10 @@ An add-on restart activates runtime `0.17.4-r2-a651f42711da`. The existing pairi
 
 ## Agent Connect (Paseo, Woowtech Smart, Apporo Smart)
 
-See [HA integration, Ingress and upgrade notes](docs/PASEO_HA.md). The image bundles Agent Connect 0.1.25 (Paseo daemon 0.17.4) and Omnigent 0.3.34, keeps Agent Connect beside Omnigent in Settings and retains Pi Web 0.12.0. Both bindings remain in Settings and create no setup conversation at startup.
+See [HA integration, Ingress and upgrade notes](docs/PASEO_HA.md). The image bundles Agent Connect 0.1.28 (Paseo daemon 0.18.1) and Omnigent 0.3.43, keeps Agent Connect beside Omnigent in Settings and retains Pi Web 0.12.0. Both bindings remain in Settings and create no setup conversation at startup.
 
 **The Paseo option now opens the official Paseo app at https://app.paseo.sh/ in a new tab**, the same way the Woowtech Smart and Apporo Smart options open their own sites. The add-on no longer bundles or serves a copy of the Paseo web app (`/paseo-web`), and the settings page accepts only a pairing link of the exact form `https://app.paseo.sh/#offer=<base64url>` for Paseo (or the selected Smart site's own origin with the same form); anything else is refused.
 
 After updating from 0.15.24 or earlier, restart the add-on (Supervisor does so when it applies the update). A browser that was paired through the old `/paseo-web` page has to pair once more on app.paseo.sh: open **Settings → Agent Connect**, press the pair button and open the link. The host identity, provider logins and conversations are retained; old `/paseo-web` tabs and bookmarks no longer work. Agent Connect's "allow agents to collaborate" switch (0.1.22, off by default) is not part of this settings page, which never changes it.
 
-The image preinstalls runtime `0.17.4-r2-a651f42711da`. An older runtime saved in HOME no longer hides a ready image runtime and causes an avoidable ~0.7 GB reinstall. A saved runtime that serves the registered plugin remains preferred; an explicit `PI_PASEO_RUNTIME_DIR` is always honored. No saved runtime or daemon identity is moved or deleted by this selection. Paseo migrates some speech settings and agent records on use; rollback has limits. See the [upgrade notes](docs/PASEO_HA.md#upgrade-and-lifecycle) for restart behavior, new defaults and Smart compatibility.
+The image preinstalls runtime `0.18.1-r1-5c179b2ea977`. An older runtime saved in HOME no longer hides a ready image runtime and causes an avoidable ~0.7 GB reinstall. A saved runtime that serves the registered plugin remains preferred; an explicit `PI_PASEO_RUNTIME_DIR` is always honored. No saved runtime or daemon identity is moved or deleted by this selection. Paseo migrates some speech settings and agent records on use; rollback has limits. See the [upgrade notes](docs/PASEO_HA.md#upgrade-and-lifecycle) for restart behavior, new defaults and Smart compatibility.

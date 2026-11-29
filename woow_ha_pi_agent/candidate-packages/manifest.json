@@ -8,21 +8,21 @@
       "sourceCommit": "e51849dfa340a2f91bcc7041092749d1b4859c70"
     },
     {
-      "file": "woowtech-pi-paseo-0.1.27.tgz",
-      "sha256": "aecf3bdff1505d3745ddc694f1e50fead50a0fc19b3fa2c82205174917143b6f",
+      "file": "woowtech-pi-paseo-0.1.28.tgz",
+      "sha256": "da94791ed9dad247766b5e2821736726926e78a1e747c0b90df2dbfc207f59e0",
       "status": "verified GitHub release asset",
-      "releaseUrl": "https://github.com/WOOWTECH/pi-paseo-plugin/releases/download/v0.1.27/woowtech-pi-paseo-0.1.27.tgz",
-      "sourceCommit": "053a39a7b72e83787a419b97206adc34f45e35bb",
-      "runtimeRevision": "0.17.5-r4-8664f2c3f8f5",
+      "releaseUrl": "https://github.com/WOOWTECH/pi-paseo-plugin/releases/download/v0.1.28/woowtech-pi-paseo-0.1.28.tgz",
+      "sourceCommit": "5f93b865a63a64bbacbdd9a0401c96575d726111",
+      "runtimeRevision": "0.18.1-r1-5c179b2ea977",
       "adapterSha256": "22d3a604d0c3ddc9305afe07f9f68524bec906fddb16636c08ac2783b4442a6c",
-      "archiveBuildCommit": "053a39a7b72e83787a419b97206adc34f45e35bb"
+      "archiveBuildCommit": "5f93b865a63a64bbacbdd9a0401c96575d726111"
     },
     {
-      "file": "woowtech-pi-omnigent-plugin-0.3.42.tgz",
-      "sha256": "7ffa8983e3bb2d9790f3122fd53db3e7adca4e24aed33f37aa4cc86bbeea5bb5",
+      "file": "woowtech-pi-omnigent-plugin-0.3.43.tgz",
+      "sha256": "a6a30b4f1180ab9f4efae91bda63a2d94cda0ee60e2714e8422addef3478e420",
       "status": "verified GitHub release asset",
-      "releaseUrl": "https://github.com/WOOWTECH/pi-omnigent-plugin/releases/download/v0.3.42/woowtech-pi-omnigent-plugin-0.3.42.tgz",
-      "sourceCommit": "7b56ad586711e6a707c6c3f36ff5dc5fef2790a4",
+      "releaseUrl": "https://github.com/WOOWTECH/pi-omnigent-plugin/releases/download/v0.3.43/woowtech-pi-omnigent-plugin-0.3.43.tgz",
+      "sourceCommit": "90a8fb6f21224bfef494fb4db9111016a9340c82",
       "combinedPatchSha256": "8d55d6824307023eed5ead7fa89080650d3981fae1746378db9a400fab8a9632"
     }
   ]

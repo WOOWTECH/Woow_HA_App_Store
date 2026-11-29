@@ -1,3 +1,14 @@
+## 0.15.29
+
+- 內建 Agent Connect 0.1.28 與 Omnigent 0.3.43 正式版：官方 Paseo daemon 升到 0.18.1；Tasks 內建外掛重新編譯，帶進繁中用語、觸控與螢幕閱讀器標籤、看板選取狀態等修正；從 Agent Connect 0.1.4–0.1.23 升級時，不再把原本關閉的 Paseo 打開。
+
+- Bundle the Agent Connect 0.1.28 GitHub Release archive (SHA-256 `da94791ed9dad247766b5e2821736726926e78a1e747c0b90df2dbfc207f59e0`; adapter `22d3a604d0c3ddc9305afe07f9f68524bec906fddb16636c08ac2783b4442a6c`, byte-identical to 0.1.27) and the Omnigent 0.3.43 GitHub Release archive (SHA-256 `a6a30b4f1180ab9f4efae91bda63a2d94cda0ee60e2714e8422addef3478e420`; combined patch `8d55d6824307023eed5ead7fa89080650d3981fae1746378db9a400fab8a9632`, unchanged). Omnigent 0.3.43 is 0.3.42's code with its combined adapter metadata naming Agent Connect 0.1.28; its installer refuses any other Agent Connect version, so the two archives move together.
+- Upgrade the official Paseo daemon from 0.17.5 to 0.18.1 with the prebuilt runtime `0.18.1-r1-5c179b2ea977`. Of Agent Connect's three hash-pinned patches only the brand-identity patch moves to the 0.18.1 server file; the Tasks registry and both PID-lock copies are byte-identical to 0.17.5, and the stop budgets are unchanged. Outside the `@getpaseo/*` packages the runtime dependency tree is that of 0.15.28 (Claude Agent SDK 0.3.326).
+- Rebuild the built-in Better Paseo 1.7.0 Tasks plugin from woowtech-smart `15153f0c178973d02e679e8bdbe2430404317ffe` (tasks chunk `e760236822f867c7`): Traditional Chinese wording, touch and screen-reader labels, and board selection fixes. Tasks stay on by default; chat enhancements, update checks and self-update stay off.
+- Agent Connect 0.1.28 fixes [pi-paseo-plugin#29](https://github.com/WOOWTECH/pi-paseo-plugin/issues/29): a Paseo switched off under Agent Connect 0.1.4–0.1.23 (Paseo 0.11.2) stays off after the upgrade until it is enabled explicitly.
+- Installing this update restarts the container through Supervisor. The first start runs Paseo 0.18.1 on the existing `/data/pi-agent/pi-paseo/daemon` home and keeps the server ID, keys, pairing, workspaces, Tasks data and configuration; Agent Connect's upgrade smoke covers that home going from 0.17.5 to 0.18.1 and back to 0.17.5.
+- Keep Pi Web 0.12.0 (rebuilt from source with Next.js 16.4.6), the settings page and its Ingress bridge, shared runtime 0.1.6, Omnigent CLI 0.16.0, Claude Code 2.1.296, Codex 0.162.1 and all add-on options unchanged.
+
 ## 0.15.28
 
 - 內建 Agent Connect 0.1.27 與 Omnigent 0.3.42 正式版：官方 Paseo daemon 升到 0.17.5，Tasks 修正手機看板選取狀態、設定連續儲存與快捷鍵錄製。
