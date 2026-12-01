@@ -3,7 +3,18 @@ set -euo pipefail
 # No /share/nextcloud here: init-nextcloud-config creates the configured NEXTCLOUD_DATADIR.
 mkdir -p /run/woow-office /data/nextcloud/config /data/nextcloud/custom_apps /data/postgres /data/redis
 PUBLIC_URL="$(woow-options NEXTCLOUD_PUBLIC_URL https://woowtech-nextcloud.woowtech.io)"; PUBLIC_URL="${PUBLIC_URL%/}"
-PUBLIC_HOST="${PUBLIC_URL#http://}"; PUBLIC_HOST="${PUBLIC_HOST#https://}"; PUBLIC_HOST="${PUBLIC_HOST%%/*}"
+# The public protocol follows the scheme of the public URL, compared without case; anything other
+# than http is https, as it always was (pipeline unattended-pipeline/260). Every place that used to
+# hard-code https (overwriteprotocol, X-Forwarded-Proto, FastCGI HTTPS, coolwsd ssl.termination)
+# reads PUBLIC_PROTO from the env file.
+shopt -s nocasematch
+case "$PUBLIC_URL" in
+  http://*) PUBLIC_PROTO=http; PUBLIC_HOST="${PUBLIC_URL:7}" ;;
+  https://*) PUBLIC_PROTO=https; PUBLIC_HOST="${PUBLIC_URL:8}" ;;
+  *) PUBLIC_PROTO=https; PUBLIC_HOST="$PUBLIC_URL" ;;
+esac
+shopt -u nocasematch
+PUBLIC_HOST="${PUBLIC_HOST%%/*}"
 HA_PUBLIC_URL="$(woow-options HA_PUBLIC_URL https://woowtech-ha.woowtech.io)"; HA_PUBLIC_URL="${HA_PUBLIC_URL%/}"
 ADMIN_USER="$(woow-options ADMIN_USER admin)"
 ADMIN_PASS="$(woow-options ADMIN_PASS '')"
@@ -16,6 +27,7 @@ COLLABORA_ADMIN_PASS="$(woow-options COLLABORA_ADMIN_PASS '')"
 cat > /run/woow-office/env <<ENV
 PUBLIC_URL='$PUBLIC_URL'
 PUBLIC_HOST='$PUBLIC_HOST'
+PUBLIC_PROTO='$PUBLIC_PROTO'
 HA_PUBLIC_URL='$HA_PUBLIC_URL'
 ADMIN_USER='$ADMIN_USER'
 ADMIN_PASS='$ADMIN_PASS'

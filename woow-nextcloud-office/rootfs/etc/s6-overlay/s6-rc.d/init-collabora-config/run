@@ -4,7 +4,8 @@ source /run/woow-office/env
 if [[ "$ENABLE_COLLABORA" != "true" ]]; then exit 0; fi
 # coolconfig is provided by coolwsd package. Use it instead of collabora/code docker env shims.
 coolconfig set ssl.enable false || true
-coolconfig set ssl.termination true || true
+# Same as svc-coolwsd: TLS termination only for an https public URL (pipeline unattended-pipeline/260).
+if [[ "$PUBLIC_PROTO" == http ]]; then coolconfig set ssl.termination false || true; else coolconfig set ssl.termination true || true; fi
 coolconfig set net.proto IPv4 || true
 coolconfig set net.listen loopback || true
 coolconfig set server_name "$PUBLIC_HOST" || true

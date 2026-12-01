@@ -2120,21 +2120,21 @@
     "woow-nextcloud-office": {
       "id": "woow-nextcloud-office",
       "name": "Woow Nextcloud Office",
-      "version": "0.2.8",
+      "version": "0.2.9",
       "repository": "WOOWTECH/Woow_ha_nextcloud",
-      "source_sha": "af61b3ae02d648b6b65246b82bfde089547976e4",
+      "source_sha": "4c8cb36cbc8db2680172f4e797315dbe67f8128e",
       "source_path": "woow-nextcloud-office",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:f68d4c61e3b3ec30eb4c6d8c2303adc7cd3cb272a1741a9f9e63de6ec8c70457",
-      "archive_sha256": "sha256:089a022782b3b73fa452d0f5d779e0ead13e314319df94e1bb9f5ac2228b7522",
-      "context_fingerprint": "sha256:46222a8029c2cfa1f2466088908812df8ef4280ead4159aa6a4d8c8b3e0f44dc",
-      "material_fingerprint": "sha256:51c7dac019bc4dcaeea2e1a4fa61cfc3450d9733e3ad413607215d46c1a6bb33",
+      "config_sha256": "sha256:718a4f13b282f987bbec35c3ce50ac2c90a276faa4a5c4c2fb34f04081086d47",
+      "archive_sha256": "sha256:8c93309af4a3afff5659422710c77c774783e51b9fd5b03e2370b49435b89ad5",
+      "context_fingerprint": "sha256:a441f8235c007dd5e1f58694204c4dca4d3852ba03ed5dbeefbfe80ff78ac93a",
+      "material_fingerprint": "sha256:2a2fc27bf41a5e71a6494f95b34a4e802fc550e5be4183a02d7939032fefb071",
       "architectures": [
         "amd64"
       ],
       "config": {
         "name": "Woow Nextcloud Office",
-        "version": "0.2.8",
+        "version": "0.2.9",
         "image": "ghcr.io/woowtech/woow-ha-nextcloud-office-{arch}",
         "slug": "woow-nextcloud-office",
         "description": "Nextcloud with built-in PostgreSQL, Redis, and Collabora Online Office",
@@ -2237,15 +2237,15 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-nextcloud-office-amd64:0.2.8",
-          "index_digest": "sha256:986dcc875dd00e1c207e30cb0feb87307743ac8f9e018ac494c76afc081c821a",
-          "digest": "sha256:2474c872c0cfa0014c3076fff8d382c9c24df484043c23682d14a02ba65335b8",
+          "reference": "ghcr.io/woowtech/woow-ha-nextcloud-office-amd64:0.2.9",
+          "index_digest": "sha256:43924b8797bc7738e9dd60e6722ebabce72eb2f005d726c5381ce675f4188050",
+          "digest": "sha256:737be9cb7f63d2361c562c8970c5bc2aff4408e32853fce18c5ebdb572a5ed01",
           "source_revision": null
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "46572252282",
+      "publisher_run_id": "46573572063",
       "channel": "stable",
       "store_path": "woow-nextcloud-office"
     },
@@ -3337,5 +3337,5 @@
       "store_path": "woow_mcp_headscale"
     }
   },
-  "catalog_id": "sha256:c3909069e9e8b9e920f3679dc34e2ebc0c093964c2102c6565b350f4ab53e06d"
+  "catalog_id": "sha256:44d123010fece11e5adb42eeefbb16bc52d6d469f3039dbb0cdb67e6efe00cda"
 }

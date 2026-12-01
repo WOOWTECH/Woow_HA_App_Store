@@ -13,7 +13,7 @@
 // - values are strings unless the call had --type integer;
 // - the trusted_proxies/overwritehost edit then reads config.php alone and always writes it.
 //
-// Usage: PUBLIC_HOST=… PUBLIC_URL=… DEFAULT_PHONE_REGION=… DB_PASS=… php nextcloud-system-config.php <config.php>
+// Usage: PUBLIC_HOST=… PUBLIC_URL=… PUBLIC_PROTO=http|https DEFAULT_PHONE_REGION=… DB_PASS=… php nextcloud-system-config.php <config.php>
 
 function read_config(string $file): array {
     $CONFIG = null;
@@ -54,7 +54,7 @@ $values = [
     ['trusted_domains', 2, '127.0.0.1'],
     ['trusted_domains', 3, 'homeassistant'],
     ['overwrite.cli.url', null, env_value('PUBLIC_URL')],
-    ['overwriteprotocol', null, 'https'],
+    ['overwriteprotocol', null, env_value('PUBLIC_PROTO')],
     ['default_phone_region', null, env_value('DEFAULT_PHONE_REGION')],
     ['dbpassword', null, env_value('DB_PASS')],
     ['memcache.local', null, '\OC\Memcache\APCu'],

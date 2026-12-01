@@ -2,6 +2,9 @@
 set -euo pipefail
 source /run/woow-office/env
 if [[ "$ENABLE_COLLABORA" != "true" ]]; then exec sleep infinity; fi
+# TLS is terminated outside the add-on; coolwsd builds https/wss URLs only when the public URL is
+# https (pipeline unattended-pipeline/260).
+if [[ "$PUBLIC_PROTO" == http ]]; then SSL_TERMINATION=false; else SSL_TERMINATION=true; fi
 mkdir -p /data/coolwsd-jail /data/coolwsd-cache /var/cache/coolwsd
 chown -R cool:cool /data/coolwsd-jail /data/coolwsd-cache /var/cache/coolwsd 2>/dev/null || true
 # woow-coolwsd-run: SIGKILL while coolwsd is still starting, SIGTERM once ready (unattended-pipeline/250).
@@ -12,6 +15,6 @@ exec woow-coolwsd-run gosu cool /usr/bin/coolwsd \
   --o:file_server_root_path=/usr/share/coolwsd \
   --o:cache_files.path=/data/coolwsd-cache \
   --o:ssl.enable=false \
-  --o:ssl.termination=true \
+  --o:ssl.termination="$SSL_TERMINATION" \
   --o:net.listen=loopback \
   --o:server_name="$PUBLIC_HOST"

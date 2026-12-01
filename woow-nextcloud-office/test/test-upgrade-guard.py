@@ -39,7 +39,7 @@ class UpgradeGuardTests(unittest.TestCase):
                 'DB_PASS=synthetic-db-password', 'ADMIN_USER=synthetic-admin',
                 'ADMIN_PASS=synthetic-initial-password',
                 f'NEXTCLOUD_DATADIR={root}/share/nextcloud',
-                'PUBLIC_HOST=cloud.example.invalid', 'PUBLIC_URL=https://cloud.example.invalid',
+                'PUBLIC_HOST=cloud.example.invalid', 'PUBLIC_URL=https://cloud.example.invalid', 'PUBLIC_PROTO=https',
                 'DEFAULT_PHONE_REGION=TW', '',
             ]))
             (root / 'var/www/nextcloud').mkdir(parents=True)

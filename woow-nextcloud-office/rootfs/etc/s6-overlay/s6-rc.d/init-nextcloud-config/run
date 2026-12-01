@@ -60,7 +60,7 @@ fi
 # Core config that keeps public/direct URL stable and HA iframe usable, and allows framing by
 # HA/public hosts: one write of config.php, same result as one `occ config:system:set` per value
 # (each occ call boots Nextcloud; s6 cannot stop the add-on cleanly while this oneshot runs).
-PUBLIC_HOST="$PUBLIC_HOST" PUBLIC_URL="$PUBLIC_URL" DEFAULT_PHONE_REGION="$DEFAULT_PHONE_REGION" DB_PASS="$DB_PASS" \
+PUBLIC_HOST="$PUBLIC_HOST" PUBLIC_URL="$PUBLIC_URL" PUBLIC_PROTO="$PUBLIC_PROTO" DEFAULT_PHONE_REGION="$DEFAULT_PHONE_REGION" DB_PASS="$DB_PASS" \
   php /usr/local/share/woow-office/nextcloud-system-config.php /data/nextcloud/config/config.php
 # ADMIN_PASS is only an initial-install credential. Preserve the existing
 # account password across upgrades/restarts; resets require an explicit action.

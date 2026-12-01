@@ -48,8 +48,8 @@ class ShellFlow(unittest.TestCase):
                 'chown': 'printf "chown %s\\n" "$*" >> "$CALL_LOG"',
                 # The interrupted-install check reads $CONFIG["installed"]; 1 = installed.
                 'php': 'case "$2" in *installed*) exit 1;; esac\n'
-                       'printf "php %s PUBLIC_HOST=%s PUBLIC_URL=%s DEFAULT_PHONE_REGION=%s DB_PASS=%s\\n" '
-                       '"$*" "$PUBLIC_HOST" "$PUBLIC_URL" "$DEFAULT_PHONE_REGION" "$DB_PASS" >> "$CALL_LOG"',
+                       'printf "php %s PUBLIC_HOST=%s PUBLIC_URL=%s PUBLIC_PROTO=%s DEFAULT_PHONE_REGION=%s DB_PASS=%s\\n" '
+                       '"$*" "$PUBLIC_HOST" "$PUBLIC_URL" "$PUBLIC_PROTO" "$DEFAULT_PHONE_REGION" "$DB_PASS" >> "$CALL_LOG"',
                 'occ': 'printf "occ %s\\n" "$*" >> "$CALL_LOG"\n'
                        'if [ "$1" = app:list ]; then printf "%s" "$APP_LIST"; exit "$APP_LIST_EXIT"; fi',
             }
@@ -63,7 +63,7 @@ class ShellFlow(unittest.TestCase):
                 'DB_PASS=synthetic-db-password', 'ADMIN_USER=synthetic-admin',
                 'ADMIN_PASS=synthetic-initial-password',
                 f'NEXTCLOUD_DATADIR={root}/share/nextcloud',
-                'PUBLIC_HOST=cloud.example.invalid', 'PUBLIC_URL=https://cloud.example.invalid',
+                'PUBLIC_HOST=cloud.example.invalid', 'PUBLIC_URL=https://cloud.example.invalid', 'PUBLIC_PROTO=https',
                 'DEFAULT_PHONE_REGION=TW', '',
             ]))
             (root / 'var/www/nextcloud/apps/files').mkdir(parents=True)
@@ -111,7 +111,7 @@ class ShellFlow(unittest.TestCase):
         writes = [c for c in calls if 'nextcloud-system-config.php' in c]
         self.assertEqual(writes, [
             'php /usr/local/share/woow-office/nextcloud-system-config.php /data/nextcloud/config/config.php '
-            'PUBLIC_HOST=cloud.example.invalid PUBLIC_URL=https://cloud.example.invalid '
+            'PUBLIC_HOST=cloud.example.invalid PUBLIC_URL=https://cloud.example.invalid PUBLIC_PROTO=https '
             'DEFAULT_PHONE_REGION=TW DB_PASS=synthetic-db-password'])
         # Everything else occ did on a normal boot is unchanged.
         self.assertEqual([c for c in calls if c.startswith('occ')], [
@@ -152,7 +152,7 @@ def find_php():
 @unittest.skipIf(find_php() is None, 'php not on PATH')
 class SystemConfigWriter(unittest.TestCase):
     ENV = {
-        'PUBLIC_HOST': 'cloud.example.invalid', 'PUBLIC_URL': 'https://cloud.example.invalid',
+        'PUBLIC_HOST': 'cloud.example.invalid', 'PUBLIC_URL': 'https://cloud.example.invalid', 'PUBLIC_PROTO': 'https',
         'DEFAULT_PHONE_REGION': 'TW', 'DB_PASS': 'new-db-password',
     }
 

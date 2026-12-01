@@ -67,6 +67,7 @@ class PhpRuntimeTests(unittest.TestCase):
             (envdir / 'env').write_text('\n'.join([
                 f'ENABLE_COLLABORA={str(enabled).lower()}',
                 'PUBLIC_URL=https://cloud.example.invalid',
+                'PUBLIC_PROTO=https',
                 'HA_PUBLIC_URL=https://ha.example.invalid',
                 'COLLABORA_ADMIN_USER=synthetic', 'COLLABORA_ADMIN_PASS=synthetic', '',
             ]))

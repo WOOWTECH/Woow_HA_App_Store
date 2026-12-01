@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.9
+
+- `NEXTCLOUD_PUBLIC_URL` 用 http 時也能使用：原本不論 public URL 是 http 或 https，add-on 一律當成 https（Nextcloud 的 `overwriteprotocol`、轉給 Collabora 的 `X-Forwarded-Proto`、FastCGI 的 `HTTPS`、coolwsd 的 `ssl.termination`），經 http 登入會一直繞回登入頁，文件打不開（`Invalid WOPI proof`）。現在這幾處都跟著 public URL 的 scheme（不分大小寫）；http 以外（https 或無法辨識）照舊是 https。
+- https 的行為與設定和 0.2.8 完全相同（`config.php`、nginx 設定、coolwsd 參數）。
+- `overwriteprotocol` 每次開機都會寫入：public URL 在 http 與 https 之間切換後，重啟一次就生效，不需手動改 `config.php`。
+- 注意：用 http 時，帳號密碼、session 與文件內容都以明文在網路上傳送；只建議在可信任的區網使用。對外請用 https（由外部 tunnel／反向代理終結 TLS）。
+- Nextcloud 版本不變（35.0.1）。
+
 ## 0.2.8
 
 - 開著文件時停止 add-on，最後的修改不再遺失，也不再被強制結束（exit 137）。Collabora（coolwsd）收到停止時會把還沒存的修改存回 Nextcloud 並解除鎖定，這要經過 nginx；原本 nginx 比 coolwsd 先停，存檔與解鎖連不上，coolwsd 一直重試到 Supervisor 10 秒期限被 SIGKILL。現在停止時 coolwsd 先停，nginx 與 Nextcloud（php-fpm、PostgreSQL、Redis）等它存完、結束後才停。
