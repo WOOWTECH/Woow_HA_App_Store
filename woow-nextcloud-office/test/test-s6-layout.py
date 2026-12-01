@@ -8,6 +8,7 @@ script must stay up (exec sleep infinity) on every path, including when the conf
 The docker counterpart is test-s6-stop.sh.
 """
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -36,6 +37,62 @@ class Layout(unittest.TestCase):
     def test_nothing_waits_for_the_richdocuments_configuration(self):
         for dep in RC.glob('*/dependencies.d/*'):
             self.assertNotIn('richdocuments', dep.name, str(dep))
+
+
+def deps(name):
+    d = RC / name / 'dependencies.d'
+    return {p.name for p in d.iterdir()} if d.is_dir() else set()
+
+
+def needs(name):
+    """Every service that `name` depends on, directly or through other services."""
+    seen, todo = set(), [name]
+    while todo:
+        for dep in deps(todo.pop()):
+            if dep not in seen:
+                seen.add(dep)
+                todo.append(dep)
+    return seen
+
+
+class StopOrder(unittest.TestCase):
+    """coolwsd saves and unlocks open documents after nginx and Nextcloud (pipeline unattended-pipeline/259).
+
+    On SIGTERM coolwsd writes the last edits back (WOPI PutFile) and unlocks the file through
+    wopi_callback_url, the public URL, which reaches Nextcloud through nginx and php-fpm. s6-rc
+    stops a service only after everything that depends on it is down, and stops services that do
+    not depend on each other in parallel. So coolwsd must depend on svc-nginx (and through
+    init-nextcloud-config on php-fpm, postgres, redis): then it is stopped first and nginx and
+    Nextcloud stay up until it has exited. Before 0.2.8 init-nginx-config depended on svc-coolwsd,
+    nginx was stopped first, and coolwsd retried the save until Supervisor's SIGKILL (exit 137).
+    """
+
+    def test_coolwsd_is_stopped_before_nginx_and_nextcloud(self):
+        for svc in ['svc-nginx', 'svc-php-fpm', 'svc-postgres', 'svc-redis']:
+            self.assertIn(svc, needs('svc-coolwsd'), svc)
+
+    def test_nothing_nginx_needs_waits_for_coolwsd(self):
+        # nginx's configuration only names 127.0.0.1:9980; it does not need coolwsd running.
+        self.assertNotIn('svc-coolwsd', needs('svc-nginx'))
+        self.assertNotIn('svc-coolwsd', deps('init-nginx-config'))
+
+    def test_coolwsd_dependencies(self):
+        self.assertEqual(deps('svc-coolwsd'), {'init-collabora-config', 'svc-nginx'})
+        self.assertEqual(deps('init-nginx-config'), {'init-nextcloud-config'})
+
+    def test_no_dependency_cycle(self):
+        for svc in RC.iterdir():
+            if (svc / 'type').exists():
+                self.assertNotIn(svc.name, needs(svc.name), svc.name)
+
+    def test_nginx_proxies_coolwsd_by_address(self):
+        # A host name in proxy_pass is resolved when nginx loads its configuration; an address is not.
+        conf = (RC / 'init-nginx-config/run').read_text()
+        targets = set(re.findall(r'proxy_pass (\S+?);', conf))
+        coolwsd = {t for t in targets if ':9980' in t}
+        self.assertTrue(coolwsd)
+        for t in coolwsd:
+            self.assertTrue(t.startswith('http://127.0.0.1:9980'), t)
 
 
 class RunScript(unittest.TestCase):

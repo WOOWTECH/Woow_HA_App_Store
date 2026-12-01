@@ -151,10 +151,11 @@ class RunScript(unittest.TestCase):
         self.assertNotIn('exec gosu cool /usr/bin/coolwsd', text)
         self.assertIn('exec sleep infinity', text)  # Collabora disabled: unchanged
 
-    def test_service_type_and_dependencies_are_unchanged(self):
+    def test_service_type_and_dependencies(self):
         svc = RUN.parent
         self.assertEqual((svc / 'type').read_text().strip(), 'longrun')
-        self.assertEqual(sorted(p.name for p in (svc / 'dependencies.d').iterdir()), ['init-collabora-config'])
+        # svc-nginx: stopped after coolwsd, so open documents can still be saved (unattended-pipeline/259).
+        self.assertEqual(sorted(p.name for p in (svc / 'dependencies.d').iterdir()), ['init-collabora-config', 'svc-nginx'])
 
 
 if __name__ == '__main__':

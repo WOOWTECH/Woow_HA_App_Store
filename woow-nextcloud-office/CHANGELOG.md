@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.8
+
+- 開著文件時停止 add-on，最後的修改不再遺失，也不再被強制結束（exit 137）。Collabora（coolwsd）收到停止時會把還沒存的修改存回 Nextcloud 並解除鎖定，這要經過 nginx；原本 nginx 比 coolwsd 先停，存檔與解鎖連不上，coolwsd 一直重試到 Supervisor 10 秒期限被 SIGKILL。現在停止時 coolwsd 先停，nginx 與 Nextcloud（php-fpm、PostgreSQL、Redis）等它存完、結束後才停。
+- 開機時 nginx 不再等 coolwsd 啟動（nginx 的設定不需要 coolwsd），coolwsd 改在 nginx 之後啟動。Office 的設定照舊等 coolwsd 與 nginx 都回應後才進行。
+- 沒開文件時的一般停止、開機期間停止（coolwsd 還在啟動時直接 SIGKILL，0.2.7）不變。
+- Nextcloud 版本不變（35.0.1）。
+
 ## 0.2.7
 
 - 開機期間停止不再被強制結束（exit 137）。Collabora（coolwsd）還在啟動時收到停止，原本要約 5.6 秒才結束；現在還沒 ready（`/hosting/discovery` 沒回應）時直接 SIGKILL coolwsd 和它的子 process（這時不可能有開著的文件）。已經 ready 時照舊轉送 SIGTERM，開著的文件正常收尾。coolwsd 自己當掉時 s6 照樣重啟它。
