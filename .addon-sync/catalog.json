@@ -2913,21 +2913,21 @@
     "woow_mcp_odoo": {
       "id": "woow_mcp_odoo",
       "name": "Woow Odoo MCP Server",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "repository": "WOOWTECH/Woow_ha_mcp_addons",
-      "source_sha": "7dbec9ae84ae8ed6bc4b8a60e250ab24d2ef77ec",
+      "source_sha": "fcc29ce097aca730dbbb78255ded796ee52b1c04",
       "source_path": "addons/odoo",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:9130a132914f062ce46635b54ca3a4712f95a290ca6a602e99633992c5db095d",
-      "archive_sha256": "sha256:1726d1dc0320a4be42d893aa42db478dc6c4485457a6c31a43ed1a13a700bac0",
-      "context_fingerprint": "sha256:b190e5193085c57d5212537ddcaa5a80a0dd4d379e270b322bae0cf1a1711352",
-      "material_fingerprint": "sha256:62321f8a899cb099a1a7f7ad2e2bb3183a2621bcad148c06b2e24b429ece873d",
+      "config_sha256": "sha256:5f6c9a27fb4d581f06e9f316fb72f251b3744f2c2d5239fe0da28a137af3126a",
+      "archive_sha256": "sha256:f5f720f26c0214046877bd493f0af9c059690eb99261c0c1de87e0b0bf014148",
+      "context_fingerprint": "sha256:4f408023df1c9885ae1839c6aafe4a80c556787107abe284b2a1c111854db9b9",
+      "material_fingerprint": "sha256:2b65665352198cab56a23def3b49d21bec077de9f225489a474ea9720ffa645a",
       "architectures": [
         "amd64"
       ],
       "config": {
         "name": "Woow Odoo MCP Server",
-        "version": "0.5.2",
+        "version": "0.5.3",
         "slug": "woow_mcp_odoo",
         "description": "HA admin-role management; full tool surface; every tool and write on by default (each can be turned off in the panel).",
         "url": "https://github.com/WOOWTECH/Woow_ha_mcp_addons",
@@ -2969,15 +2969,15 @@
       "source_build_supported": false,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/amd64-mcp-odoo:0.5.2",
-          "index_digest": "sha256:0c3de295aaa6c014c0b39196c3899eac731a1608898759e937eab2ca38fca2c5",
-          "digest": "sha256:0c3de295aaa6c014c0b39196c3899eac731a1608898759e937eab2ca38fca2c5",
-          "source_revision": "fec2e3ec292d76c22558497cea6499ef1a1dc7ae"
+          "reference": "ghcr.io/woowtech/amd64-mcp-odoo:0.5.3",
+          "index_digest": "sha256:b3bd193df06d37f612c465fdc07e563649960ec3a882695e594cb54ac345e5a8",
+          "digest": "sha256:b3bd193df06d37f612c465fdc07e563649960ec3a882695e594cb54ac345e5a8",
+          "source_revision": "378b1ade43abc336128ca7ef7e83318b64bfac97"
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "45586002436",
+      "publisher_run_id": "47021767958",
       "channel": "stable",
       "store_path": "woow_mcp_odoo"
     },
@@ -3337,5 +3337,5 @@
       "store_path": "woow_mcp_headscale"
     }
   },
-  "catalog_id": "sha256:44d123010fece11e5adb42eeefbb16bc52d6d469f3039dbb0cdb67e6efe00cda"
+  "catalog_id": "sha256:42031447383740740fbeea987754d8f8145da4fe708ca0f8315f685e687445da"
 }
