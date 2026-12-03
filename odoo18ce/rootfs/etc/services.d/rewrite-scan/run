@@ -26,6 +26,10 @@
 # ==============================================================================
 set -uo pipefail
 
+# A different process could be listening on 5432 after initialization failed.
+# Never run the scan or catch-up against it during a blocked startup.
+/usr/local/lib/postgres-layout.sh /data run >/dev/null || exit 1
+
 # Five minutes (#77), measured between rounds rather than on a fixed clock,
 # so a slow round never overlaps the next one. Not shorter: a pass costs
 # about four seconds of CPU whatever the read path, which is the whole
@@ -64,6 +68,7 @@ done
 # of minified bundle text as its own. Ingress tokens are already masked by
 # the module that printed them.
 while true; do
+    /usr/local/lib/postgres-layout.sh /data run >/dev/null || exit 1
     STATUS=0
     "${ROUND}" || STATUS=$?
     if [ "${STATUS}" -ne 0 ]; then
@@ -90,6 +95,7 @@ while true; do
     # been written, and a catch-up that fails is a warning here and a retry
     # in the next round (ADR 0009). It never touches the include file, the
     # state or the round's notification.
+    /usr/local/lib/postgres-layout.sh /data run >/dev/null || exit 1
     CATCHUP_STATUS=0
     "${CATCHUP}" || CATCHUP_STATUS=$?
     if [ "${CATCHUP_STATUS}" -ne 0 ]; then

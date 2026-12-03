@@ -1,0 +1,20 @@
+# Base image must already contain Python 3, bash, PG16 and PG17 at /opt/pg{16,17}.
+# No RUN, package fetch, or network is involved in this build.
+ARG PG_LAB_IMAGE
+FROM ${PG_LAB_IMAGE}
+COPY odoo18ce/tools/pg16_to_pg17_logical.py /opt/pg17-e2e/tools/
+COPY odoo18ce/tools/pg17_cutover_candidate.py /opt/pg17-e2e/tools/
+COPY odoo18ce/rootfs/usr/local/lib/postgres-layout.sh /opt/pg17-e2e/rootfs/usr/local/lib/
+COPY odoo18ce/tests/pg17_offline_e2e.py /opt/pg17-e2e/tests/
+COPY odoo18ce/tests/pg17_startup_harness.py /opt/pg17-e2e/tests/
+COPY odoo18ce/tests/synthetic_odoo_migration.py /opt/pg17-e2e/tests/
+COPY odoo18ce/tests/synthetic_odoo_runtime.py /opt/pg17-e2e/tests/
+COPY odoo18ce/tests/synthetic_odoo_attachment.py /opt/pg17-e2e/tests/
+COPY odoo18ce/tools/pg17_orm_probe.py /opt/pg17-e2e/tools/
+COPY odoo18ce/tools/pg17_backup_preflight.py /opt/pg17-e2e/tools/
+COPY odoo18ce/tools/pg17_lab_quiesce.py /opt/pg17-e2e/tools/
+COPY odoo18ce/tests/synthetic_cold_bridge.py /opt/pg17-e2e/tests/
+COPY odoo18ce/tests/in_image/pg16_cold_backup_lab.py /opt/pg17-e2e/tests/in_image/
+USER 65532:65532
+WORKDIR /tmp
+ENTRYPOINT ["timeout", "--signal=TERM", "--kill-after=10s", "600s", "python3", "/opt/pg17-e2e/tests/pg17_offline_e2e.py", "--pg16-bin", "/opt/pg16/bin", "--pg17-bin", "/opt/pg17/bin", "--synthetic-only"]

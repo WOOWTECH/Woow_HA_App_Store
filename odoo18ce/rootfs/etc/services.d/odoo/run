@@ -4,6 +4,11 @@
 # runs auto-update if configured, then starts
 # ==============================================================================
 
+# Even if service supervision continues after a failed init, never let Odoo
+# connect to an unrelated listener or initialize a database during recovery.
+set -e
+/usr/local/lib/postgres-layout.sh /data run >/dev/null
+
 # ---------- 1. Wait for PostgreSQL to be ready (max 30 s) ----------
 bashio::log.info "Waiting for PostgreSQL to become ready..."
 for i in $(seq 1 30); do
@@ -17,6 +22,16 @@ for i in $(seq 1 30); do
     fi
     sleep 1
 done
+
+# Verify the socket server as well as readiness: pg_isready alone could
+# succeed against an unrelated server listening on the expected port.
+PG_IDENTITY=$(s6-setuidgid postgres /usr/lib/postgresql/17/bin/psql -X -A -t -w \
+    -v ON_ERROR_STOP=1 -d postgres -c \
+    "SELECT current_setting('server_version_num')::int / 10000, current_setting('data_directory')" )
+if [ "${PG_IDENTITY}" != '17|/data/postgres' ]; then
+    bashio::log.error "PostgreSQL server identity does not match the expected PG17 data directory"
+    exit 1
+fi
 
 # ---------- 2. Auto-create database if default_db is set ----------
 if bashio::config.has_value 'default_db'; then

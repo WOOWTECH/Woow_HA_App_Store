@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.4.14 — 2026-12-03
+
+Release candidate: complete image upgrade and real-backup recovery acceptance
+must pass before release.
+
+- Fresh installations use PostgreSQL 17.12. Cleanly stopped PG16 data now enters
+  a conversion during init: a private working copy is checked and upgraded with
+  `pg_upgrade --copy`, then activated after validation. The original PG16 data
+  and migration evidence are retained. Odoo starts only after PG17 is ready.
+- Interrupted conversion keeps a durable hold and refuses automatic retries.
+  An independent, restore-tested backup is required before updating. This is
+  not automatic rollback: once PG17 accepts writes, reverting to PG16 loses
+  those later writes unless they are separately recovered.
+- Conversion requires additional free space of at least four times the PG16
+  cluster's apparent size plus 5 GiB. Retained recovery directories continue
+  using space after conversion; they are not deleted automatically.
+- A read-only comparison tool checks database identities, rows, sequences,
+  Odoo table inheritance, functions/triggers and referenced attachment files.
+  Existing missing files or metadata remain visible in the comparison.
+- Preserve the original owner of trusted `pg_trgm` 1.6 during conversion.
+  Supported dependent GIN/GiST indexes are recreated transactionally on the
+  staging copy, retaining their definitions and comments. Unsupported
+  dependencies or changed extension permissions stop conversion before cutover.
+  This fixes a real-backup rehearsal where PostgreSQL changed four extension
+  owners from the Odoo role to the restoring database administrator.
+- Fingerprint format v3 recognizes only the equivalent PG16/PG17 deparser
+  forms for constant varchar arrays cast to text. Other schema differences,
+  ownership, permissions and application data remain significant.
+- CI exercises the cold-copy conversion, including root-owned restored data,
+  and the full 0.4.2-to-candidate Odoo upgrade with record/attachment checks.
+  The isolated PG16.15-to-PG17.12 fixture has passed; the actual woowtechshow
+  service has not yet been upgraded.
+
+The PG17 server and client packages add an image layer; PG16 packages remain
+available for the conversion. See `POSTGRES_MIGRATION.md` for the exact contract
+and recovery limits.
+
 ## 0.4.13 — 2026-11-18
 
 Only `00-postgres-init.sh` changes in the image: updating reuses the base,

@@ -170,6 +170,8 @@ RUN apt-get update \
 # ──────────────────────────────────────────────
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
+        postgresql-17=17.12-1.pgdg12+1 \
+        postgresql-client-17=17.12-1.pgdg12+1 \
         python3-yaml \
         python3-pycryptodome \
     && apt-get clean \
@@ -207,6 +209,9 @@ RUN chmod a+rx /etc/cont-init.d/*.sh \
     && chmod a+rx /usr/local/bin/odoo-canonical-catchup \
     && chmod a+r /usr/local/lib/self_check.py \
     && chmod a+r /usr/local/lib/supervisor-read.sh \
+    && chmod a+rx /usr/local/lib/postgres-layout.sh \
+    && chmod a+r /usr/local/lib/postgres-migrate.py \
+    && chmod a+r /usr/local/lib/postgres-extension-owners.py \
     && chmod a+rx /usr/local/bin/odoo-rewrite-scan \
     && chmod a+rx /usr/local/bin/odoo-rewrite-apply \
     && chmod a+rx /usr/local/bin/odoo-jsonrpc-filter \

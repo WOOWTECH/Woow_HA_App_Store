@@ -549,7 +549,7 @@ def test_a_failed_round_neither_ends_the_service_nor_goes_unlogged() -> None:
         "a non-zero round must not end the loop; the loop is the retry"
     )
     assert "bashio::log.warning" in code, "a failed round is visible in the log"
-    assert "/dev/null" not in code, (
+    assert '"${ROUND}" || STATUS=$?' in code, (
         "the round's own report is what says which database failed"
     )
 

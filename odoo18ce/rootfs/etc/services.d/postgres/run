@@ -1,9 +1,11 @@
 #!/usr/bin/with-contenv bashio
 # ==============================================================================
-# Start PostgreSQL 16
+# Start PostgreSQL 17 only on an accepted layout.
 # ==============================================================================
-bashio::log.info "Starting PostgreSQL 16..."
+set -e
+/usr/local/lib/postgres-layout.sh /data run >/dev/null
+bashio::log.info "Starting PostgreSQL 17..."
 
 exec s6-setuidgid postgres \
-    /usr/lib/postgresql/16/bin/postgres \
+    /usr/lib/postgresql/17/bin/postgres \
         -D /data/postgres

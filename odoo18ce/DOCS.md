@@ -2,9 +2,16 @@
 
 ## Overview
 
-This add-on packages **Odoo 18 Community Edition** with **PostgreSQL 16** into a single
+This add-on packages **Odoo 18 Community Edition** with **PostgreSQL 17** into a single
 container managed by Home Assistant Supervisor. It is designed for SME (Small and
 Medium Enterprise) deployment on Home Assistant OS hosts, including Raspberry Pi 5.
+
+The PG17 changes are unreleased and incomplete. PG16 clusters and restored
+PG16 backups are refused, not automatically migrated. Do not deploy this
+draft to an existing installation. If startup reports a PG16, unknown or
+incomplete cluster, preserve all of `/data` and the independent backups for
+investigation; do not initialize a replacement directory or delete migration
+artifacts. A PG16 copy becomes stale after a PG17 cluster accepts writes.
 
 ## Architecture
 
@@ -14,7 +21,7 @@ Medium Enterprise) deployment on Home Assistant OS hosts, including Raspberry Pi
 │  ┌───────────────────────────┐  │
 │  │  Woow Odoo 18 Add-on      │  │
 │  │  ┌─────────┐ ┌────────┐   │  │
-│  │  │ Odoo 18 │ │ PG 16  │   │  │
+│  │  │ Odoo 18 │ │ PG 17  │   │  │
 │  │  │ :8069   │ │ :5432  │   │  │
 │  │  └────┬────┘ └────┬───┘   │  │
 │  │       └─────┬─────┘       │  │

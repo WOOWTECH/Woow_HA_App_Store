@@ -429,9 +429,12 @@ def drive_service(round_status: int, catchup_status: int) -> tuple:
         )
         for script in (round_script, catchup_script):
             script.chmod(0o755)
+        service = Path(tmp) / "service"
+        service.write_text(RUN.read_text(encoding="utf-8").replace(
+            "/usr/local/lib/postgres-layout.sh /data run >/dev/null", "true"), encoding="utf-8")
         driver = (
             f'set -- "{log.as_posix()}"\n{SERVICE_STUBS}\n'
-            f'source "{RUN.as_posix()}"\n'
+            f'source "{service.as_posix()}"\n'
         )
         env = dict(os.environ,
                    WOOW_REWRITE_ROUND=round_script.as_posix(),

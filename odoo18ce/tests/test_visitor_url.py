@@ -775,7 +775,8 @@ def test_the_probe_step_cannot_run_forever() -> None:
     job, run = visitor_url_step()
     # A nightly that makes `odoo shell` wait on a database would otherwise
     # hold the job for GitHub's 360-minute default.
-    assert job.get("timeout-minutes") == 30
+    # The image job also runs the 0.4.2 upgrade acceptance test.
+    assert job.get("timeout-minutes") == 75
     assert run.count("timeout -k 30 300 docker run") == 1
 
 

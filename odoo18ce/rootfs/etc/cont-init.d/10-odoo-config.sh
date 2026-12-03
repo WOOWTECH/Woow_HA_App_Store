@@ -6,6 +6,9 @@
 set -e
 umask 077
 
+# If init was refused or interrupted, preserve application and shared files too.
+/usr/local/lib/postgres-layout.sh /data run >/dev/null
+
 declare CONF="/data/odoo.conf"
 declare DATA_DIR="/data/odoo"
 declare LOG_DIR="/data/odoo/logs"
