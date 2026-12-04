@@ -129,6 +129,11 @@
 #     with:
 #       sha: ${{ needs.sync.outputs.sha }}
 #   # then the Release job: needs: upgrade-comparison, if: !cancelled(), components: needs.upgrade-comparison.outputs.passed
+#   # then the gate issues (#287): woow-addon-gate-issues.yml with verdicts: needs.upgrade-comparison.outputs.verdicts
+#
+# The output `verdicts` (sha mode, #287) is every add-on's verdict with held_by and failed_in; a failed or held add-on
+# version gets one issue in the source repository from woow-addon-gate-issues.yml (its caller job grants issues: write;
+# this workflow keeps contents/actions read, so PR callers grant nothing new).
 name: Upgrade comparison
 'on':
   workflow_call:
@@ -169,6 +174,9 @@ name: Upgrade comparison
       held:
         description: sha mode (#167) only, "" otherwise. JSON array of the ids of the add-ons held (暫緩) because their Core requirement (config.yaml homeassistant:) is above the shipping Core version and nothing else failed (#217), or because their version is above the source's version ceiling (<add-on dir>/version-ceiling.yaml, #216; not compared); they are not in passed, get no Release and do not fail the run.
         value: ${{ jobs.compare.outputs.held || (inputs.sha != '' && '[]' || '') }}
+      verdicts:
+        description: sha mode (#167) only, "" otherwise and when the verdicts could not be made. JSON array of every add-on's verdict, {id, verdict (unchanged, passed, held or failed), held_by (core or ceiling), failed_in (where it failed)}, for the Mirror source's gate issues (woow-addon-gate-issues.yml, #287).
+        value: ${{ jobs.compare.outputs.verdicts }}
 permissions:
   contents: read
   actions: read
@@ -187,6 +195,7 @@ jobs:
     outputs:
       passed: ${{ steps.passed.outputs.passed }}
       held: ${{ steps.passed.outputs.held }}
+      verdicts: ${{ steps.passed.outputs.verdicts }}
     # A step's `if` that starts with (success() || (inputs.sha != '' && !cancelled())) also runs after an earlier step
     # failed in sha mode (#167), so the add-ons that one step failed do not stop the others; on a PR it is success().
     steps:
@@ -716,6 +725,7 @@ jobs:
           fail "the verdicts could not be made (the steps above ended early; their log has the reason), so no add-on passed"; exit 1
         fi
         echo "passed=${passed}" >> "$GITHUB_OUTPUT"; echo "held=${held}" >> "$GITHUB_OUTPUT"
+        echo "verdicts=$(jq -c '.verdicts' <<<"${verdicts}")" >> "$GITHUB_OUTPUT"
         echo "## Verdicts (sha mode)" >> "$GITHUB_STEP_SUMMARY"
         jq -r '.verdicts[] | "- \(.id): \({passed: "passed", failed: "**failed** (the errors above give the reason)", unchanged: "version unchanged, not compared",
           held: (if .held_by == "ceiling" then "**held (暫緩)**: version above its version ceiling, not compared, no Release (the warning above gives both)"

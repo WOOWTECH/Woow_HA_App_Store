@@ -1800,11 +1800,22 @@ class ShaMode(StepHarness):
         self.assertEqual(detect['env']['SHA'],'${{ inputs.sha }}');self.assertIn('release-change --registry',detect['run']);self.assertIn('--sha "${SHA}"',detect['run'])
         self.assertEqual(self.step('Check out the pull request')['with']['ref'],'${{ inputs.sha }}')
         passed=self.step('passed');self.assertEqual(passed['if'],"always() && inputs.sha != ''");self.assertIn('upgrade_check.py sha-verdicts',passed['run'])
-        self.assertEqual(self.wf['jobs']['compare']['outputs'],{'passed':'${{ steps.passed.outputs.passed }}','held':'${{ steps.passed.outputs.held }}'})
+        self.assertEqual(self.wf['jobs']['compare']['outputs'],{'passed':'${{ steps.passed.outputs.passed }}','held':'${{ steps.passed.outputs.held }}',
+            'verdicts':'${{ steps.passed.outputs.verdicts }}'})
+        # #287: every add-on's verdict, for the Mirror source's gate issues (woow-addon-gate-issues.yml); "" without sha or
+        # when the verdicts could not be made, so the caller then only closes issues by Release.
+        self.assertEqual(self.wf['on']['workflow_call']['outputs']['verdicts']['value'],'${{ jobs.compare.outputs.verdicts }}')
         # Without sha, "" as before #167; with sha never "", even when the compare job ended before its last step.
         self.assertEqual(self.wf['on']['workflow_call']['outputs']['passed']['value'],"${{ jobs.compare.outputs.passed || (inputs.sha != '' && '[]' || '') }}")
         # The required check keeps its name, and nothing on a PR depends on sha.
         self.assertEqual((sorted(self.wf['jobs']),self.wf['jobs']['compare']['name']),(['compare','runtime'],'compare'))
+    @needs_shell
+    def test_the_verdicts_output_says_where_an_add_on_failed(self):
+        # #287: the gate issue of a failed add-on names where it failed; here its upgrade test (categories 2/3) did not start.
+        self.sha(started=())
+        out=(self.tmp/'out').read_text(encoding='utf-8')
+        lines=[l.split('=',1)[1] for l in out.splitlines() if l.startswith('verdicts=')]
+        self.assertEqual(json.loads(lines[-1]),[{'id':'t','verdict':'failed','failed_in':['categories 2/3']}])
     @needs_shell
     def test_a_compatible_version_change_passes(self):
         code,passed,log,summary=self.sha()
@@ -1969,10 +1980,10 @@ class ShaCommands(unittest.TestCase):
         self.assertEqual((code,v['passed'],v['held']),(0,['b','c'],['a']))
         self.assertEqual(v['verdicts'][0],{'id':'a','verdict':'held','held_by':'core'})
         # Held but its upgrade test failed: failed, as any add-on with failed evidence.
-        for kw in ({'results':{'a':False,'b':True,'c':True}},{'runtime_failed':('a',)},{'plan':('b','c')}):
+        for kw,where in (({'results':{'a':False,'b':True,'c':True}},'categories 2/3'),({'runtime_failed':('a',)},'categories 2/3'),({'plan':('b','c')},'plan')):
             with self.subTest(kw):
                 code,v=self.verdicts(compared=('b','c'),held=('a',),unchanged=('d',),**kw)
-                self.assertEqual((code,v['held'],v['verdicts'][0]),(1,[],{'id':'a','verdict':'failed'}))
+                self.assertEqual((code,v['held'],v['verdicts'][0]),(1,[],{'id':'a','verdict':'failed','failed_in':[where]}))
         # Without --held, nothing is held.
         self.assertEqual(self.verdicts(unchanged=('d',))[1]['held'],[])
     def test_passed_needs_both_jobs_evidence(self):
@@ -1982,13 +1993,15 @@ class ShaCommands(unittest.TestCase):
         # A test that did not run (no comparison target, an approved skip) is not a failure, as on a PR.
         self.assertEqual(self.verdicts(results={'a':None,'b':True,'c':True},unchanged=('d',))[1]['passed'],['a','b','c'])
     def test_any_missing_or_failed_evidence_fails_that_add_on_only(self):
-        for kw,failed in (({'compared':('b','c')},'a'),({'results':{'b':True,'c':True}},'a'),({'results':{'a':False,'b':True,'c':True}},'a'),
-                ({'runtime_failed':('a',)},'a'),({'plan':('b','c')},'a')):
+        # #287: failed_in names where it failed, for the Mirror source's gate issue: the plan (no plan line: the version,
+        # its comparison target or a tool error), categories 1/4 (the comparison) or 2/3 (the upgrade test), or both.
+        for kw,where in (({'compared':('b','c')},['categories 1/4']),({'results':{'b':True,'c':True}},['categories 2/3']),({'results':{'a':False,'b':True,'c':True}},['categories 2/3']),
+                ({'runtime_failed':('a',)},['categories 2/3']),({'plan':('b','c')},['plan']),({'compared':('b','c'),'runtime_failed':('a',)},['categories 1/4','categories 2/3'])):
             with self.subTest(kw):
                 code,v=self.verdicts(unchanged=('d',),**kw)
-                self.assertEqual((code,v['passed']),(1,['b','c']));self.assertEqual(v['verdicts'][0],{'id':failed,'verdict':'failed'})
+                self.assertEqual((code,v['passed']),(1,['b','c']));self.assertEqual(v['verdicts'][0],{'id':'a','verdict':'failed','failed_in':where})
         # An add-on no step reached (d: neither unchanged nor planned) failed too.
-        code,v=self.verdicts();self.assertEqual((code,v['passed'],v['verdicts'][3]),(1,['a','b','c'],{'id':'d','verdict':'failed'}))
+        code,v=self.verdicts();self.assertEqual((code,v['passed'],v['verdicts'][3]),(1,['a','b','c'],{'id':'d','verdict':'failed','failed_in':['plan']}))
     def test_missing_files_mean_not_judged_and_an_unknown_provider_is_an_error(self):
         with tempfile.TemporaryDirectory() as d:
             with contextlib.redirect_stdout(io.StringIO()) as out:
@@ -3433,11 +3446,11 @@ class CeilingVerdicts(unittest.TestCase):
         code,v=self.verdicts(plan=('b','c'),compared=('b',),results={'b':True,'c':True},ceiling_held=('a',),unchanged=('d',))
         self.assertEqual((code,v['passed'],v['held']),(1,['b'],['a']))
         self.assertEqual(v['verdicts'],[{'id':'a','verdict':'held','held_by':'ceiling'},{'id':'b','verdict':'passed'},
-            {'id':'c','verdict':'failed'},{'id':'d','verdict':'unchanged'}])
+            {'id':'c','verdict':'failed','failed_in':['categories 1/4']},{'id':'d','verdict':'unchanged'}])
     def test_an_unreadable_ceiling_fails_only_itself(self):
         code,v=self.verdicts(plan=('b','c'),compared=('b','c'),results={'b':True,'c':True},ceiling_failed=('a',),unchanged=('d',))
         self.assertEqual((code,v['passed'],v['held']),(1,['b','c'],[]))
-        self.assertEqual(v['verdicts'][:3],[{'id':'a','verdict':'failed'},{'id':'b','verdict':'passed'},{'id':'c','verdict':'passed'}])
+        self.assertEqual(v['verdicts'][:3],[{'id':'a','verdict':'failed','failed_in':['version ceiling']},{'id':'b','verdict':'passed'},{'id':'c','verdict':'passed'}])
     def test_a_core_hold_alone_holds_no_other(self):
         code,v=self.verdicts(compared=('b','c'),held=('a',),unchanged=('d',))
         self.assertEqual((code,v['passed'],v['held']),(0,['b','c'],['a']))
