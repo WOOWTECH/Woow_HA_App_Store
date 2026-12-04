@@ -1,0 +1,72 @@
+# Upgrade gate issues of a Mirror source (release-gating #287, parent ADR-0006).
+#
+# A Mirror source has no PR, so a failed or held (暫緩) upgrade comparison (sha mode, #167) left a record only in its
+# mirror-sync run. This keeps one issue per add-on version that failed or is held, in the source repository itself:
+# opened (or reopened) by the run that fails or holds it, never twice for the same version, and closed when the add-on
+# has a stable Release of that version or newer, or, held, when a later run no longer holds that version. The rules:
+# .addon-sync/gate_issues.py. A run whose comparison did not run (no new commit) or gave no verdicts only closes
+# issues by Release.
+#
+# It uses only the caller's GITHUB_TOKEN (issues: write in the source repository) and takes no secret: the source
+# repositories are public, and no public repository holds a credential that writes a private one. The linked record in
+# the private version_control repository is written from .170 (rebuild_schedule.py tick), which reads these public
+# issues (label upgrade-gate).
+#
+# Caller (mirror-sync.yml), after the upgrade comparison and the Release job, so a Release it cut closes its issues:
+#
+#   gate-issues:
+#     name: Upgrade gate issues
+#     needs: [sync, upgrade-comparison, release]
+#     if: ${{ !cancelled() && needs.sync.result == 'success' && needs.sync.outputs.sha != '' }}
+#     permissions:
+#       contents: read
+#       issues: write
+#     uses: WOOWTECH/Woow_HA_App_Store/.github/workflows/woow-addon-gate-issues.yml@main
+#     with:
+#       sha: ${{ needs.sync.outputs.sha }}
+#       verdicts: ${{ needs.upgrade-comparison.outputs.verdicts }}
+name: Upgrade gate issues
+'on':
+  workflow_call:
+    inputs:
+      sha:
+        description: The commit the upgrade comparison judged (the full commit id mirror-sync pushed); each add-on's version is read there.
+        type: string
+        required: true
+      verdicts:
+        description: The upgrade comparison's output `verdicts` (JSON array); "" when it did not run or gave none, and then only Releases close issues.
+        type: string
+        default: ''
+      tooling_ref:
+        description: Store ref whose .addon-sync tooling runs; keep it equal to the ref in the uses line.
+        type: string
+        default: main
+jobs:
+  issues:
+    name: issues
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+    - name: Check out Store tooling
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        repository: WOOWTECH/Woow_HA_App_Store
+        ref: ${{ inputs.tooling_ref }}
+        path: tooling
+        sparse-checkout: .addon-sync
+        persist-credentials: false
+    - name: Install dependencies
+      run: python3 -m pip install -r tooling/.addon-sync/requirements.txt
+    - name: Open, reopen or close the gate issues
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        SHA: ${{ inputs.sha }}
+        VERDICTS: ${{ inputs.verdicts }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        set -euo pipefail
+        python3 tooling/.addon-sync/gate_issues.py --registry tooling/.addon-sync/registry.json --repo "${GITHUB_REPOSITORY}" \
+          --sha "${SHA}" --verdicts "${VERDICTS}" --run-url "${RUN_URL}" | tee -a "${GITHUB_STEP_SUMMARY}"
