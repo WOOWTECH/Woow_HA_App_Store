@@ -389,7 +389,9 @@ def sha_verdicts(components, unchanged, planned, compared, results, runtime_fail
     job's runtime-reports, {name: passed}) is there and not failed: passed true, or null when the test did not run (no
     comparison target, an approved skip), as on a PR; and 'Upgrade test result' failed it for nothing else
     (`runtime_failed`, e.g. its data-check deadline). Every other add-on failed, also one a step dropped or never
-    reached (a tool error), so nothing passes without being judged."""
+    reached (a tool error), so nothing passes without being judged. A failed verdict says where (failed_in, for the Mirror
+    source's gate issue, #287): ['version ceiling'] (unreadable), ['plan'] (no plan line: its version, its comparison
+    target or a tool error), else 'categories 1/4' (the comparison) and/or 'categories 2/3' (the upgrade test)."""
     out=[]
     for cid in components:
         why={}
@@ -397,7 +399,14 @@ def sha_verdicts(components, unchanged, planned, compared, results, runtime_fail
         elif cid in ceiling_held:verdict,why='held',{'held_by':'ceiling'}
         elif cid in planned and (cid in compared or cid in held) and cid in results and results[cid] is not False and cid not in runtime_failed:
             verdict,why=('passed',{}) if cid in compared else ('held',{'held_by':'core'})
-        else:verdict='failed'
+        else:
+            verdict='failed'
+            if cid in ceiling_failed:where=['version ceiling']
+            elif cid not in planned:where=['plan']
+            else:
+                where=[] if cid in compared or cid in held else ['categories 1/4']
+                if cid not in results or results[cid] is False or cid in runtime_failed:where.append('categories 2/3')
+            why={'failed_in':where}
         out.append({'id':cid,'verdict':verdict,**why})
     return out
 
