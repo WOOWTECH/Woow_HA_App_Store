@@ -2628,21 +2628,21 @@
     "woow_ha_opendesign": {
       "id": "woow_ha_opendesign",
       "name": "Woow HA OpenDesign",
-      "version": "0.2.17",
+      "version": "0.2.18",
       "repository": "WOOWTECH/Woow_ha_opendesign_add_on",
-      "source_sha": "5b91b6bd63334646ae3055b43e85b15b30fe115b",
+      "source_sha": "b22be9893a5494b104d1bd40e099b3dfd37b9139",
       "source_path": ".",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:5ab9c7a91b3133e88c3eb4002f7e8a6e8734724833f350994a0edece3b6f0644",
-      "archive_sha256": "sha256:8bce270ccd6f945d964661bb34e5e462f15230ce15bb69f2b83a21084f3d93ee",
-      "context_fingerprint": "sha256:5bedf6e6d446d7cba46cce489d5b9a2fe2bb0757a9c901a774b166d73c346978",
-      "material_fingerprint": "sha256:47996558258bf5dabe07dcd1f1e265cef81f1be48af5dc47f7e8b3ddf9c7c121",
+      "config_sha256": "sha256:694784a8cf7c34dee32db7cd60e98004d003c733ac682a68849d0953083832bd",
+      "archive_sha256": "sha256:dcfd96c21814abbe236746fc2ec1c14186140a78eb3a15a1e1369407c998d593",
+      "context_fingerprint": "sha256:d1bce0a6e7fcd5b4973baa295fbd48fbe4cb000a74e3c5fd804d8d2e3f880323",
+      "material_fingerprint": "sha256:658637425abd842e80c3c0395333a5343d064a1ecaab8653b5ee04ac2ba4c346",
       "architectures": [
         "amd64"
       ],
       "config": {
         "name": "Woow HA OpenDesign",
-        "version": "0.2.17",
+        "version": "0.2.18",
         "slug": "woow_ha_opendesign",
         "description": "OpenDesign 0.24.1 (WoowTech core) with browser-local API BYOK, headless exports and a built-in MCP server",
         "url": "https://github.com/WOOWTECH/Woow_ha_opendesign_add_on",
@@ -2679,15 +2679,15 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-opendesign-amd64:0.2.17",
-          "index_digest": "sha256:eae972e22d81953407ead9f348bdb73e47f79618d114bcb6dcfb1bf76cabbd55",
-          "digest": "sha256:eae972e22d81953407ead9f348bdb73e47f79618d114bcb6dcfb1bf76cabbd55",
-          "source_revision": "5b91b6bd63334646ae3055b43e85b15b30fe115b"
+          "reference": "ghcr.io/woowtech/woow-ha-opendesign-amd64:0.2.18",
+          "index_digest": "sha256:abc1b61ce4940f778fac55542a1d16f89332dbacf8183748fc5dcd425f8e1f06",
+          "digest": "sha256:abc1b61ce4940f778fac55542a1d16f89332dbacf8183748fc5dcd425f8e1f06",
+          "source_revision": "b22be9893a5494b104d1bd40e099b3dfd37b9139"
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "46090382349",
+      "publisher_run_id": "47259118328",
       "channel": "stable",
       "store_path": "woow_ha_opendesign"
     },
@@ -3337,5 +3337,5 @@
       "store_path": "woow_mcp_headscale"
     }
   },
-  "catalog_id": "sha256:8602a45863601df77ce4a66d072fe09d01f64ee36c0403f3d0afd85a601b5bb0"
+  "catalog_id": "sha256:64f59661d814d18ddf92a54ad8ff7b8af23882b14f8a63f3fba684452a95dc42"
 }

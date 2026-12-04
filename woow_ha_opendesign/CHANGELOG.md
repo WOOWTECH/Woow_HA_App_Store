@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.18
+
+- Fix: the add-on image could stop building once Alpine published a newer build of `ttyd`, because the Dockerfile asked for one exact build (`1.7.7-r0`) and Alpine keeps only the newest. `ttyd` is now installed without that lock. The package list of the new core `20261125.0309` was checked too: it only uses version ranges (`~`) that newer builds still satisfy, so it needs no change.
+- Fix: installing or rebuilding the add-on could fail with a package conflict, depending on what Alpine's package servers carried that day. Technical detail: on the w2.11 core `20261101.2319` the image build broke whenever Alpine's package index moved. That core ships `python3-3.14.10-r1`; Alpine has since split `_dbm` into `python3-ndbm`, and while the index carried `python3-ndbm-3.14.10-r2`, installing `nginx su-exec ttyd` pulled it in and its `_dbm` file clashed with the core's python3. The add-on now uses the rebuilt core `20261125.0309` (`sha256:b14344ab…`), the same w2.11 OpenDesign code with current Alpine packages (python3 `3.14.10-r2`, `python3-ndbm` included). Among the refreshed packages Chromium moves from 155 to 158; the image grows about 42 MiB.
+- OpenDesign 0.24.1 and the agent CLI versions the core must provide are unchanged, so the build-time contract in the Dockerfile is untouched. No option, port, architecture, image name or data-layout change. Upgrading from 0.2.17 needs no migration; going back to 0.2.17 needs no manual step.
+
 ## 0.2.17
 
 - Update the bundled Agent Connect runtime from 0.3.0 to the public 0.3.1 release. The only change is how the image is built: `node-pty` is compiled for musl against the Node headers that ship in the image instead of headers downloaded from unofficial-builds.nodejs.org, a single distant host that made image builds fail at random (`NATIVE_NODE_PTY_BUILD_FAILED`) on slow links. A failed build now keeps npm's own error in the log.
