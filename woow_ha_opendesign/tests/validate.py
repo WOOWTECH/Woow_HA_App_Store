@@ -27,7 +27,7 @@ with (ROOT / ".github/workflows/build.yml").open() as handle:
 check(isinstance(workflow, dict) and "jobs" in workflow, "GitHub Actions workflow YAML is invalid")
 check(set(repository) == {"name", "url", "maintainer"}, "repository.yaml must have the repository contract keys")
 check(repository.get("url") == "https://github.com/WOOWTECH/Woow_ha_opendesign_add_on", "repository URL mismatch")
-check(config.get("version") == "0.2.18", "release version must be 0.2.18")
+check(config.get("version") == "0.2.19", "release version must be 0.2.19")
 check("browser-local API BYOK" in config.get("description", ""), "add-on description must describe browser-local BYOK")
 check(config.get("arch") == ["amd64"], "the core image is amd64-only; only amd64 is allowed")
 check(config.get("ingress") is True, "ingress must be enabled")
@@ -66,6 +66,14 @@ runtime_sources = "\n".join([
 ])
 
 check(re.search(rf"^ARG BUILD_FROM={re.escape(core_image)}$", dockerfile, re.M), "Dockerfile base must match the immutable core pin")
+# The docs name the current core by tag only and point to BUILD_FROM for the digest, so a re-pin
+# cannot leave a stale hand-copied digest behind. A full `open-design-core:<tag>` reference is the
+# current pin (pin-core.sh rewrites it); history names past cores by bare tag and is left alone.
+for doc in ["README.md", "README_zh-TW.md", "DOCS.md"]:
+    doc_text = (ROOT / doc).read_text()
+    check(not re.search(r"open-design-core:\d{8}\.\d{4}@sha256:", doc_text), f"{doc} must not copy the core digest; point to the Dockerfile's BUILD_FROM")
+    doc_tags = set(re.findall(r"ghcr\.io/woowtech/open-design-core:\d{8}\.\d{4}\b", doc_text))
+    check(doc_tags == {local_core_image}, f"{doc} must name the current core tag {local_core_image} and no other, got {sorted(doc_tags)}")
 check("nexu-io/od" not in dockerfile, "Dockerfile must not fall back to the upstream OpenDesign image")
 check("EXPOSE" not in dockerfile, "Dockerfile must not expose a port")
 check("OD_DATA_DIR=/data/opendesign" in dockerfile, "OD_DATA_DIR persistence is missing")

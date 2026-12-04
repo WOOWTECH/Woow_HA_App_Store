@@ -220,6 +220,12 @@ export DISABLE_TELEMETRY=1
 # server (its administration relies on the HA Ingress login) all start without.
 no_supervisor_env=(/usr/bin/env -u SUPERVISOR_TOKEN -u HASSIO_TOKEN)
 
+# OpenCode's plugin dependencies, installed in the image, copied into the
+# persistent config dir once so the first BYOK run does not install them and
+# wait minutes on OpenCode's leaked install lock (release-gating/298). On
+# failure OpenCode installs them itself, as before.
+"${no_supervisor_env[@]}" su-exec open-design:open-design /usr/local/libexec/ha-opendesign-opencode-deps /opt/ha-opendesign/agent-deps/opencode-plugin "$DATA_DIR/home/.config/opencode" || echo "[ha-opendesign] could not seed OpenCode plugin dependencies; OpenCode will install them on first use" >&2
+
 start_child opendesign \
   "${no_supervisor_env[@]}" su-exec open-design:open-design /usr/local/bin/node /opt/ha-opendesign/headless-entry.mjs
 # Shared runtime runs as a required sibling, in the same PID namespace and

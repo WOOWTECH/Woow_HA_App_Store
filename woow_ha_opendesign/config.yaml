@@ -1,5 +1,5 @@
 name: Woow HA OpenDesign
-version: "0.2.18"
+version: "0.2.19"
 slug: woow_ha_opendesign
 description: OpenDesign 0.24.1 (WoowTech core) with browser-local API BYOK, headless exports and a built-in MCP server
 url: https://github.com/WOOWTECH/Woow_ha_opendesign_add_on
@@ -25,6 +25,10 @@ backup: cold
 backup_exclude:
   - "/data/apps/data/*/opendesign/paseo/packages/runtime"
   - "/data/addons/data/*/opendesign/paseo/packages/runtime"
+# OpenCode's plugin dependencies, copied from the image on every start when
+# missing (ha-opendesign-opencode-deps); package.json and the lock stay.
+  - "/data/apps/data/*/opendesign/home/.config/opencode/node_modules"
+  - "/data/addons/data/*/opendesign/home/.config/opencode/node_modules"
 # Built-in OpenDesign MCP server: optional LAN MCP endpoint (Bearer token or
 # /private_<token>/mcp). Not mapped by default; map a host port in the add-on's
 # Network settings. Never administration (that is Ingress /mcp-admin/ only).

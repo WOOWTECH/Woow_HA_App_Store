@@ -29,6 +29,27 @@ test('native byok-opencode container harness uses a streaming mock and browser r
   assert.match(harness, /request\.authorization === `Bearer \$\{FAKE_API_KEY\}`/);
 });
 
+test('native byok-opencode harness outlasts a cold OpenCode start and explains a timeout', () => {
+  // A cold first run waits out OpenCode's stale dependency-install lock
+  // (170-465 s measured); the event wait must not sit at the old 180 s.
+  assert.match(harness, /const RUN_EVENTS_TIMEOUT_MS = Number\(process\.env\.OD_BYOK_EVENTS_TIMEOUT_MS\) \|\| 600_000;/);
+  assert.match(harness, /fetchWithTimeout\(url, \{\}, RUN_EVENTS_TIMEOUT_MS\)/);
+  assert.match(harness, /await printDiagnostics\(reason, runId, progress\);/);
+  for (const field of ['runState', 'lastEvents', 'providerRequests', 'openCode']) {
+    assert.match(harness, new RegExp(`${field}:`), `timeout diagnostics must report ${field}`);
+  }
+  assert.match(harness, /authorizationMatches: authorization === `Bearer \$\{FAKE_API_KEY\}`/);
+  assert.match(harness, /console\.error\(`native byok-opencode diagnostics:\\n\$\{redact\(/);
+});
+
+test('native byok-opencode harness fails a cold first run that is slow to reach the provider', () => {
+  // The image pre-installs OpenCode's plugin dependencies (release-gating/298);
+  // without them the first run waited 170-465 s on a leaked install lock.
+  assert.match(harness, /const PROVIDER_REQUEST_BUDGET_MS = Number\(process\.env\.OD_BYOK_PROVIDER_REQUEST_BUDGET_MS\) \|\| 30_000;/);
+  assert.match(harness, /firstProviderRequestMs > PROVIDER_REQUEST_BUDGET_MS/);
+  assert.match(harness, /first provider request/);
+});
+
 test('container smoke executes native BYOK coverage and rejects log and /data leakage', () => {
   assert.match(smoke, /docker cp tests\/container-opencode-byok-e2e\.mjs "\$container:\/tmp\/container-opencode-byok-e2e\.mjs"/);
   assert.match(smoke, /docker exec "\$container" node \/tmp\/container-opencode-byok-e2e\.mjs/);

@@ -8,6 +8,7 @@ from pathlib import Path
 import io
 import inspect
 import os
+import subprocess
 import tarfile
 import tempfile
 import unittest
@@ -16,6 +17,12 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = Path("opendesign/paseo/packages/runtime")
+# OpenCode's plugin dependencies, seeded from the image by the launcher
+# (release-gating/298). Only node_modules is excluded: package.json and the
+# lock stay, and the seeder copies node_modules again after a restore.
+OPENCODE = Path("opendesign/home/.config/opencode")
+SEEDER = ROOT / "rootfs/usr/local/libexec/ha-opendesign-opencode-deps"
+SEED = ROOT / "runtime/agent-deps/opencode-plugin"
 
 
 class BackupExclusion(unittest.TestCase):
@@ -49,11 +56,20 @@ class BackupExclusion(unittest.TestCase):
                 "opendesign/projects/demo/opendesign/paseo/packages/runtime/keep.txt",
                 "opendesign/home/opendesign/paseo/packages/runtime/keep.txt",
                 "opendesign/shared/workspaces/opendesign/paseo/packages/runtime/keep.txt",
+                "opendesign/home/.config/opencode/opencode.jsonc",
+                "opendesign/home/.config/opencode/skills/user/SKILL.md",
             ]
             for name in preserved:
                 file = data / name
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_bytes(("fixture:" + name).encode())
+            # The seeded state exactly as the launcher leaves it.
+            (data / OPENCODE).mkdir(parents=True, exist_ok=True)
+            for name in ("package.json", "package-lock.json"):
+                (data / OPENCODE / name).write_bytes((SEED / name).read_bytes())
+            plugin = data / OPENCODE / "node_modules/@opencode-ai/plugin/package.json"
+            plugin.parent.mkdir(parents=True)
+            plugin.write_text('{"version":"seeded"}')
             executable = data / RUNTIME / "releases/pinned/node_modules/@esbuild/linux-x64/bin/esbuild"
             executable.parent.mkdir(parents=True)
             executable.write_bytes(b"reconstructible package binary")
@@ -79,6 +95,21 @@ class BackupExclusion(unittest.TestCase):
                 options = {"filter": "data"} if "filter" in inspect.signature(source.extractall).parameters else {}
                 source.extractall(restored, **options)
             self.assertFalse((restored / "data" / RUNTIME).exists(), "runtime package tree must be excluded")
+            config_dir = restored / "data" / OPENCODE
+            self.assertFalse((config_dir / "node_modules").exists(), "seeded OpenCode node_modules must be excluded")
+            for name in ("package.json", "package-lock.json"):
+                self.assertEqual((config_dir / name).read_bytes(), (SEED / name).read_bytes(), name)
+            # On the next start the seeder sees our package.json and no
+            # node_modules, and copies the image's tree again.
+            image_seed = Path(tmp) / "image-seed"
+            for name in ("package.json", "package-lock.json"):
+                (image_seed / name).parent.mkdir(parents=True, exist_ok=True)
+                (image_seed / name).write_bytes((SEED / name).read_bytes())
+            (image_seed / "node_modules/@opencode-ai/plugin").mkdir(parents=True)
+            (image_seed / "node_modules/@opencode-ai/plugin/package.json").write_text('{"version":"image"}')
+            subprocess.run(["sh", str(SEEDER), str(image_seed), str(config_dir)], check=True)
+            self.assertEqual((config_dir / "node_modules/@opencode-ai/plugin/package.json").read_text(),
+                             '{"version":"image"}', "seeder must restore node_modules after a restore")
             for name in preserved:
                 self.assertTrue((restored / "data" / name).exists(), "user data excluded: " + name)
                 self.assertEqual((restored / "data" / name).read_bytes(), (data / name).read_bytes(), name)

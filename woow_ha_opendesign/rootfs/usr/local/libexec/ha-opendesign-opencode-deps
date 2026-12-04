@@ -1,0 +1,38 @@
+#!/bin/sh
+# Usage: ha-opendesign-opencode-deps SEED_DIR CONFIG_DIR
+#
+# Gives OpenCode's config directory the plugin dependencies the image installed
+# at build time (SEED_DIR: package.json, package-lock.json, node_modules).
+#
+# On every start OpenCode 1.18.33 installs @opencode-ai/plugin into its config
+# directory unless node_modules exists there and package-lock.json lists every
+# package.json dependency. That install takes a lock in
+# ~/.local/state/opencode/locks which `opencode models` (run by the daemon for
+# each run) leaves behind when it exits, so the first BYOK run waited minutes
+# for it to go stale (release-gating/298). With the tree in place OpenCode
+# installs nothing and takes no lock.
+#
+# The config directory lives under /data, which Home Assistant mounts over the
+# image, so the tree is copied there on start rather than built in place.
+# Run as the agent UID. Only a directory OpenCode itself would populate is
+# seeded: an existing node_modules, or a package.json that declares anything
+# else, is the user's and is left for OpenCode to install.
+set -eu
+
+seed=$1
+config=$2
+
+[ -e "$config/node_modules" ] || [ -L "$config/node_modules" ] && exit 0
+if [ -e "$config/package.json" ] && ! cmp -s "$seed/package.json" "$config/package.json"; then
+  exit 0
+fi
+
+mkdir -p "$config"
+staging="$config/.node_modules.ha-seed.$$"
+trap 'rm -rf "$staging"' EXIT
+rm -rf "$config"/.node_modules.ha-seed.*
+cp -R "$seed/node_modules" "$staging"
+[ -e "$config/package.json" ] || cp "$seed/package.json" "$config/package.json"
+cp "$seed/package-lock.json" "$config/package-lock.json"
+# Last, and atomic: OpenCode treats an existing node_modules as installed.
+mv "$staging" "$config/node_modules"

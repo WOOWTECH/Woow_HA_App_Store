@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.19
+
+- Fix: on a new install, the first OpenDesign run with your own API key through OpenCode (BYOK) waited 3–4 minutes, sometimes longer, with no output before it started. Later runs started in about 3 seconds. OpenCode installed a helper package on first use and left a lock behind that the run then waited out. The image now ships that package (`@opencode-ai/plugin` 1.18.33), and the add-on copies it into OpenCode's settings folder when it is missing, so the first run starts in a few seconds. It is not stored in add-on backups; after a restore the add-on copies it again on start. The image grows about 10 MiB compressed. Backups do not grow.
+- Security: that package brings in the TOML reader `toml`; the add-on uses version 5.0.1 instead of 4.3.0, which had four high-severity flaws (GHSA-h895-cgqg-jf52, GHSA-9j65-hcg3-gc64, GHSA-4qx8-w7c3-pj3p, GHSA-9qmh-m7c6-f92p). Neither OpenCode nor OpenDesign reads TOML through it.
+- The release check that runs a BYOK OpenCode request now waits through OpenCode's first start instead of timing out, and when a run fails it prints why (run state, last events, provider requests, OpenCode's lock and install state). It also fails if a first run takes more than 30 seconds to reach the provider. This only changes tests, not the add-on.
+- Docs name the OpenDesign core by tag only; the Dockerfile's `BUILD_FROM` holds the digest. Re-pinning the core now updates the docs too, and it refuses a core whose Alpine package list pins an exact package version. No change to the add-on itself.
+- No option, port, architecture, image name, core digest or data-layout change. Going back to 0.2.18 needs no manual step: 0.2.18 ignores the copied package, and OpenCode keeps using it.
+
 ## 0.2.18
 
 - Fix: the add-on image could stop building once Alpine published a newer build of `ttyd`, because the Dockerfile asked for one exact build (`1.7.7-r0`) and Alpine keeps only the newest. `ttyd` is now installed without that lock. The package list of the new core `20261125.0309` was checked too: it only uses version ranges (`~`) that newer builds still satisfy, so it needs no change.

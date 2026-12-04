@@ -62,4 +62,4 @@ API BYOK 的供應商、模型與金鑰只存在管理員瀏覽器的 localStora
 
 ## 授權
 
-目標執行映像衍生自 WoowTech fork 建置的 OpenDesign 0.24.1 core。本附加元件把 Dockerfile 與 CI 以 digest 釘至 `ghcr.io/woowtech/open-design-core:20261125.0309@sha256:b14344ab0fb661971f8557f8de1b12429e623ede6b4da6f073f28791b6cdbe08`（0.2.18：同一版 w2.11 core 以目前的 Alpine 套件重新 build；0.2.17 以前用 `20261101.2319`）。Home Assistant 本機附加元件建置器不接受 `build.yaml` 的 digest 語法，因此本機開發路徑使用對應 tag；必須先確認公開 tag 解析到相同 digest 才能建置發行。OpenDesign 採 Apache-2.0 授權，core 映像附有其授權與 WoowTech 改動聲明；本儲存庫的附加元件封裝及整合程式採 MIT 授權，詳見 [LICENSE](LICENSE)，因此映像標示為 `Apache-2.0 AND MIT`。
+目標執行映像衍生自 WoowTech fork 建置的 OpenDesign 0.24.1 core。本附加元件建置於 core tag `ghcr.io/woowtech/open-design-core:20261125.0309`；digest 只寫在 Dockerfile 的 `BUILD_FROM`，CI 也以 digest 釘住同一個 core（0.2.18 從 `20261101.2319` 換到 `20261125.0309`：同一版 w2.11 core 以目前的 Alpine 套件重新 build）。Home Assistant 本機附加元件建置器不接受 `build.yaml` 的 digest 語法，因此本機開發路徑只用 tag；必須先確認公開 tag 解析到 `BUILD_FROM` 裡的 digest 才能建置發行。OpenDesign 採 Apache-2.0 授權，core 映像附有其授權與 WoowTech 改動聲明；本儲存庫的附加元件封裝及整合程式採 MIT 授權，詳見 [LICENSE](LICENSE)，因此映像標示為 `Apache-2.0 AND MIT`。
