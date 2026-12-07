@@ -1172,22 +1172,22 @@
     "frigate": {
       "id": "frigate",
       "name": "Frigate",
-      "version": "0.18.3",
+      "version": "0.18.4",
       "repository": "WOOWTECH/Woow_ha_frigate_add_on",
-      "source_sha": "836a58eeab80076f426c77d56ba6ad7fb323cbea",
+      "source_sha": "9035b13b67e1bb05c4d7d45fe6419bc621b451e6",
       "source_path": "frigate",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:dee6222a4aeff48b155cefc84edec29b76bb99a5eca7836986de4e375513a703",
-      "archive_sha256": "sha256:53aafe44c9d255b9914bddd7e70feec8ae217adb28f670b14e4158897a6a32ac",
-      "context_fingerprint": "sha256:bf825cf7654b552f2462599f80657f83f3a621e49f4e5d1d0f55a3aeb56d16a8",
-      "material_fingerprint": "sha256:59487906d3ae106f52131f4549c92681e47ceae0e79378eb750eb747caa7fa90",
+      "config_sha256": "sha256:e868ec527110c6fa865ed188b0f54a4c06d4765c3cedcaf89c8a9b23fae3ad7b",
+      "archive_sha256": "sha256:b2fd2a94c784b994febc408a9aaea8f2abe4504183b4d97ba063ea829bf93666",
+      "context_fingerprint": "sha256:043fbc7e6c9ab62981b90ace1e12592573c83e7aed9076fb094b2c48998de63a",
+      "material_fingerprint": "sha256:54ddc48f9f2e37f225116a49ff8e98589117e90dfd3f61231cd0848452f24a30",
       "architectures": [
         "amd64",
         "aarch64"
       ],
       "config": {
         "name": "Frigate",
-        "version": "0.18.3",
+        "version": "0.18.4",
         "breaking_versions": [
           "0.18.0",
           "0.17.0",
@@ -1271,21 +1271,21 @@
       "source_build_supported": false,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/ha-mirror-ghcr-io-blakeblackshear-frigate:0.18.3",
-          "index_digest": "sha256:d1a3e0008557bb3f3314d442ecd4ba68e9b16ab7872d64612649f7a6e5156635",
-          "digest": "sha256:52ee4a7b4aa403347c1f31974d4faafc7157f97933c08c905c08ec6599f4f27a",
+          "reference": "ghcr.io/woowtech/ha-mirror-ghcr-io-blakeblackshear-frigate:0.18.4",
+          "index_digest": "sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b",
+          "digest": "sha256:a9e0ec7bddeef8ee1d1b4862104c2986156eece3dbf94727d86e0580c05e6358",
           "source_revision": null
         },
         "aarch64": {
-          "reference": "ghcr.io/woowtech/ha-mirror-ghcr-io-blakeblackshear-frigate:0.18.3",
-          "index_digest": "sha256:d1a3e0008557bb3f3314d442ecd4ba68e9b16ab7872d64612649f7a6e5156635",
-          "digest": "sha256:02aaa06f04c83562bf6f1706a5bd4692de09f64fd6ec55dec77a93b6b6119b15",
+          "reference": "ghcr.io/woowtech/ha-mirror-ghcr-io-blakeblackshear-frigate:0.18.4",
+          "index_digest": "sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b",
+          "digest": "sha256:d48aab8f2d253da2487496ba82878bbec7a23437ef363dff33af2672316c3ac2",
           "source_revision": null
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "44452701463",
+      "publisher_run_id": "47838006980",
       "channel": "stable",
       "store_path": "frigate"
     },
@@ -3340,5 +3340,5 @@
       "store_path": "woow_mcp_headscale"
     }
   },
-  "catalog_id": "sha256:d5f967fec6939fe3610459d4cd771d03575b11a9d473cb018f86e267091ad015"
+  "catalog_id": "sha256:e8d86886d7e8f782c766d888da07551ead95865454eb68a092915dfd54adacf6"
 }
