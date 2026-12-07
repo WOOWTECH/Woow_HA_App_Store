@@ -29,12 +29,53 @@ the log; start it again, or set a password yourself first.
 
 | Option           | Default              | Purpose                                                                                        |
 |------------------|----------------------|------------------------------------------------------------------------------------------------|
-| `admin_username` | `woow`               | Local admin pre-seeded before the server accepts requests on first boot                       |
-| `admin_password` | *(empty)*            | Password of the admin account, used for the web UI. Empty on a new install: a random one is generated on the first start and saved here. Empty on an existing install: nothing is generated, the account keeps its current password |
+| `admin_username` | `woow`               | The admin account. Created before the server accepts requests on first boot; since 0.1.28 also created (and made an admin) at a later start if it does not exist |
+| `admin_password` | *(empty)*            | Password of that account, used for the web UI. Since 0.1.28 a changed value becomes the account's password at the next start. Empty on a new install: a random one is generated on the first start and saved here. Empty on an existing install: nothing is generated, the account keeps its current password |
 | `base_url`       | *(empty)*            | Public URL runners dial in on. Empty = `http://homeassistant.local:8000`                       |
 | `mcp_public_base_url` | *(empty)* | Complete external MCP base URL, including any deployment prefix. Passed as `OMNIGENT_MCP_PUBLIC_BASE_URL` |
 | `features`       | `usage_page,harness_install` | Comma-separated feature flags forwarded as `OMNIGENT_FEATURES=…`                       |
 | `env_vars`       | `[]`                 | Arbitrary passthrough — each item `{key, value}` becomes an env var (key must match `^[A-Z]…`) |
+
+### Changing the admin username or password
+
+Since 0.1.28 the Configuration tab is what signs in. Change `admin_username`
+or `admin_password`, press **Save**, then **Restart** the add-on. At every
+start, after the server is up, the add-on makes the account match the options:
+
+- **Password changed**: the account gets the new password. As after a password
+  change inside Omnigent, everything signed in with the old one stops working:
+  browser sessions, runner login grants (`omnigent host` / `omnigent login`
+  sign in again) and the MCP connection URLs linked to that account (create new
+  ones under **Settings → Admin → MCP Server**).
+- **Username changed**: an admin account with the new name is created with
+  `admin_password`. The earlier admin account and its sessions stay as they
+  are; sign in with the new name and keep or remove it under **Settings →
+  Members**. The new account starts empty: sessions belong to the account that
+  created them.
+- **An existing member named in `admin_username`** becomes an admin and gets
+  `admin_password`.
+- **Nothing changed**: nothing is written, and nobody is signed out.
+
+A new password needs 8 to 1024 characters, as in Omnigent. If the options
+cannot be applied (for example a shorter password), the add-on stops and the
+log says why; nothing is changed until you fix the option and start it again.
+The log shows what was done in lines that start with `[init-admin-sync]`. The
+server's own notice `admin already exists — ignoring the supplied password`
+appears just before them at every start; it is expected, because the add-on
+applies the password itself.
+
+A password changed inside Omnigent (Account menu → Change password) is
+replaced by `admin_password` at the next start of the add-on. Change the admin
+password on the Configuration tab instead. The one exception is the default
+that releases up to 0.1.15 documented publicly (see *Security*): the add-on
+never sets it. While `admin_password` is still that value, an account with
+another password keeps it and no account is created with it; the log shows a
+warning and the add-on keeps running.
+
+`admin_username` is lowercased, as at sign-in. A value Omnigent does not
+accept as a username (allowed: lowercase letters, digits, `.`, `_` and `-`,
+at most 64 characters, optionally followed by `@domain`) names the account
+`admin`, as on first boot, with a warning in the log.
 
 ## Security
 
@@ -44,18 +85,16 @@ the server, so choose a long, unique one.
 
 Releases up to 0.1.15 pre-filled `admin_password` with a default that was
 readable in this repository. If you installed one of them and never changed the
-password, change it now. The add-on creates the admin account only on first
-boot, so editing the option afterwards does **not** change an existing account:
-
-1. Sign in to the Omnigent web UI with the current password.
-2. Change the password there. If your build offers no password page, call
-   `POST /auth/users/me/password` while signed in, with the JSON body
-   `{"old_password": "…", "new_password": "…"}` (answer: `204`).
-3. Put the new password in the `admin_password` option too, so the
-   Configuration tab matches what you use.
+password, change it now: type a new password in `admin_password`, save, and
+restart the add-on (0.1.28 or later; see *Changing the admin username or
+password*). Up to 0.1.27 the option was read only on first boot, so editing it
+did not change an existing account; there you had to change the password in the
+Omnigent web UI as well.
 
 While the retired default is still the configured value, the add-on logs a
-warning at every start.
+warning at every start. Since 0.1.28 it never sets that value as a password:
+an account that uses another password keeps it, and no account is created
+with it.
 
 A runner or `omnigent login` keeps its session through a login grant. Since
 0.1.22 the grant stops refreshing 365 days after it was approved, as on the
@@ -74,8 +113,8 @@ updates.
 If you updated from 0.1.15 or earlier without ever saving the Configuration
 tab, `admin_password` is empty. 0.1.16 refused to start in that state; since
 0.1.17 the add-on starts, logs a warning, and the account keeps its current
-password. That password may still be the retired default, so change it as
-above and then fill in the option.
+password. That password may still be the retired default, so type a new
+password in the option and restart the add-on.
 
 ### Suggested `features`
 
@@ -205,9 +244,16 @@ Supervisor can proxy to it, matching the n8n add-on's threat model.
 
 ## Troubleshooting
 
-**Web UI opens but immediately shows a login form** — the auto-claim ran
-but you're using the wrong password. Check `admin_username` /
-`admin_password` in the add-on config.
+**Web UI opens but immediately shows a login form** — sign in with
+`admin_username` / `admin_password` from the add-on Configuration tab (eye
+icon to show the password).
+
+**The Configuration tab password does not sign in** — the options take effect
+when the add-on starts: press **Save**, then **Restart**. Check the log for the
+`[init-admin-sync]` lines of that start. Up to 0.1.27 the options were read only
+on first boot; update the add-on. If the browser offers to fill in the
+Configuration tab, make sure it did not replace the values with a saved Home
+Assistant login.
 
 **Web UI shows an empty host list** — expected. Add-on doesn't bundle a
 runner. Register at least one from the LAN or over a Cloudflared route

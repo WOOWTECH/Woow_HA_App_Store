@@ -1,0 +1,14 @@
+#!/command/with-contenv sh
+# init-admin-sync — apply admin_username / admin_password from the add-on
+# Configuration tab to the Omnigent account at every start. Omnigent itself reads
+# them only while no account has a password, so before 0.1.28 a change on the
+# Configuration tab never reached an existing install.
+#
+# Runs after init-admin-claim, so the server is up, has migrated the database and
+# has run its first-boot bootstrap. The work is in admin_sync.py (Omnigent's own
+# account store and password hashing). The password reaches it only through the
+# environment. A failure exits 1 and stops the add-on. -I: PYTHONPATH and similar
+# variables from the env_vars option must not change which code runs here.
+set -eu
+[ -r /var/run/omnigent.env ] && . /var/run/omnigent.env
+exec python3 -I /usr/local/lib/omnigent-addon/admin_sync.py

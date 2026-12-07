@@ -50,7 +50,7 @@ Supervisor/Core downloads must be reachable.
 
 ## Candidate and baseline identity
 
-The baseline is the latest stable Release, version 0.1.26. Its version, config
+The baseline is the latest stable Release, version 0.1.27. Its version, config
 source/checksum, published amd64 image digest and database migration head are
 fixed in `host.py`, next to `CANDIDATE_VERSION`. Update them together when the
 next Release becomes the baseline. The candidate is the current PR's existing
@@ -110,9 +110,9 @@ or the catalog differs; it does not create an alternate legacy directory.
 
 ## Checks and receipt
 
-The sequence installs 0.1.26 through Supervisor, seeds the existing upgrade
+The sequence installs 0.1.27 through Supervisor, seeds the existing upgrade
 fixtures (including an active and a revoked MCP profile, because the baseline
-already has MCP), creates a Supervisor cold backup, updates to 0.1.27, and checks
+already has MCP), creates a Supervisor cold backup, updates to 0.1.28, and checks
 the task/agent fields, member login, session ACLs, artifact bytes and the
 original MCP profile URLs and revocation state.
 
@@ -152,6 +152,14 @@ Actual Supervisor backup/restore checks include:
   the original active URL must work again and the earlier revoked URL stay denied.
 - Cleanly power off HAOS, start a new QEMU process with the same disk, require a
   changed kernel boot ID, and recheck data plus the original profile URLs.
+- Configuration tab credentials (0.1.28), after the cold boot: save a new
+  `admin_password` through the Supervisor options API and restart. Waiting for
+  the `[init-admin-sync]` line of that container start, require the new password
+  to sign in as an admin, the old one to be refused and the session from before
+  to be signed out. A restart without changes must keep a session. A new
+  `admin_username` must create that admin and leave the earlier one signing in.
+  The add-on log of each start must not contain the password. The baseline
+  rollback that follows restores the original options and database.
 - Restore the baseline backup; require the old image/version, original data,
   member credentials and the baseline database migration head. The running
   image must be the baseline image, which differs from the candidate image, so

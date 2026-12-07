@@ -472,6 +472,68 @@ http {{
         self.data_preserved()
         self.hooks.verify_profiles(self.api(), self.state)
 
+    def restart_with(self, username, password, marker):
+        """Save admin options through the Supervisor, as the Configuration tab does, and restart.
+
+        Waits until init-admin-sync logged *marker* during this container start (the server
+        answers before init-admin-sync has run), then signs in with the saved options. Returns
+        whether the password stayed out of the add-on log of this start.
+        """
+        container = self.host.verify_guest_image(self.new_image["Id"])
+        started_at = shlex.join(["docker", "inspect", "--format", "{{.State.StartedAt}}", container])
+        before = self.host.ssh(started_at).stdout.strip()
+        options = dict(self.config["options"], admin_username=username, admin_password=password,
+                       mcp_public_base_url=PUBLIC_BASE)
+        self.host.supervisor("POST", f"/addons/{ADDON}/options", {"options": options})
+        self.host.supervisor("POST", f"/addons/{ADDON}/restart", {})
+
+        def applied():
+            started = self.host.ssh(started_at).stdout.strip()
+            if not started or started == before:
+                return None
+            logs = self.host.ssh(shlex.join(["docker", "logs", "--since", started.decode(), container])
+                                 + " 2>&1").stdout.decode(errors="replace")
+            return logs if any("[init-admin-sync] " in line and marker in line
+                               for line in logs.splitlines()) else None
+        logs = wait_for(applied, 300, "init-admin-sync applied the Configuration tab")
+        self.username, self.password = username, password
+        self.wait_addon(self.config["version"])
+        return password not in logs
+
+    def configuration_credentials(self):
+        """admin_password / admin_username saved on the Configuration tab apply at the next start.
+
+        The baseline rollback that follows restores the earlier options and database from its
+        backup, so the original credentials are expected again afterwards.
+        """
+        original = (self.username, self.password)
+
+        def login(username, password):
+            return self.hooks.Client(DIRECT).request("POST", "/auth/login",
+                                                     {"username": username, "password": password})[0]
+        before = self.api()
+        changed = secrets.token_urlsafe(24)
+        clean = self.restart_with(self.username, changed, "set the password of '" + self.username + "'")
+        require(login(original[0], original[1]) == 401, "the old admin password still signs in")
+        require(before.request("GET", "/auth/me")[0] == 401, "a session from before the change still works")
+        require(self.api().ok("GET", "/auth/me").get("is_admin") is True, "the new password is not an admin")
+
+        current = self.api()
+        clean = self.restart_with(self.username, changed, "nothing was changed") and clean
+        require(current.request("GET", "/auth/me")[0] == 200, "a restart without changes signed the admin out")
+
+        renamed = original[0] + "-renamed"
+        clean = self.restart_with(renamed, secrets.token_urlsafe(24),
+                                  "created the admin account '" + renamed + "'") and clean
+        require(self.api().ok("GET", "/auth/me").get("is_admin") is True, "the renamed account is not an admin")
+        require(login(original[0], changed) == 200, "a new admin_username changed the earlier admin")
+        require(clean, "the admin password reached the add-on log")
+        self.username, self.password = original
+        self.evidence["configuration_credentials"] = {
+            "password_change_applied": True, "old_password_refused": True, "old_session_revoked": True,
+            "unchanged_restart_kept_session": True, "renamed_admin_created": True,
+            "earlier_admin_kept": True, "password_not_logged": True}
+
     def run(self):
         self.evidence["host"] = self.step("KVM and physical disk preflight", self.host.preflight)
         self.host.watch_disk()
@@ -498,6 +560,7 @@ http {{
         self.step("observable post-backup profile mutation", self.invalidate_after_backup)
         self.step("Supervisor candidate restore and original profile URLs", self.candidate_restored)
         self.step("clean shutdown and fresh kernel cold boot", self.cold_boot)
+        self.step("Configuration tab admin credentials apply at restart", self.configuration_credentials)
         self.step("Supervisor baseline backup rollback", self.baseline_rollback)
 
 

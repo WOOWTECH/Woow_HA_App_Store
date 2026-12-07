@@ -27,7 +27,10 @@ omnigent host --server http://homeassistant.local:8000
 4. `svc-omnigent-server` starts on `0.0.0.0:8000`
 5. `svc-omnigent-server` pre-seeds the configured admin before serving;
    `init-admin-claim` verifies that setup is complete
-6. `nginx` serves the HA Ingress panel on port 8080
+6. `init-admin-sync` applies `admin_username` / `admin_password` to the
+   account at every start (creates it, makes it an admin, sets its password
+   when it differs), so the Configuration tab is what signs in
+7. `nginx` serves the HA Ingress panel on port 8080
 
 ## Access modes
 

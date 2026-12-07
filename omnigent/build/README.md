@@ -47,6 +47,9 @@ Local builds use the same defaults and the normal architecture base image. A bui
 
 ```sh
 sh omnigent/tests/test-admin-password.sh
+python3 -m unittest discover -s omnigent/tests -p 'test_admin_sync.py' -v
+python3 omnigent/tests/test-admin-sync-runtime.py \
+  --python /path/to/candidate-venv/bin/python --state omnigent/.local/admin-sync-evidence
 python3 -m unittest discover -s omnigent/tests -p 'test_mcp*.py' -v
 python3 .claude/skills/omnigent-upgrade/scripts/addon-preflight.py 0.23.0 --from 0.21.0 \
   --to-wheel /path/to/omnigent-0.23.0-py3-none-any.whl \

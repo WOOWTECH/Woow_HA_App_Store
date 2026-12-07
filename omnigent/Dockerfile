@@ -166,9 +166,17 @@ RUN chmod +x \
         /etc/s6-overlay/s6-rc.d/init-omnigent-config/run \
         /etc/s6-overlay/s6-rc.d/svc-omnigent-server/run \
         /etc/s6-overlay/s6-rc.d/init-admin-claim/run \
+        /etc/s6-overlay/s6-rc.d/init-admin-sync/run \
         /etc/s6-overlay/s6-rc.d/nginx/run \
  && chmod 0755 /etc/s6-overlay/s6-rc.d/*/type \
         /etc/s6-overlay/s6-rc.d/*/up 2>/dev/null || true
+
+# init-admin-sync applies admin_username / admin_password at every start through
+# Omnigent's account store. Fail the build, not the first start, if the service is
+# not executable or a new Omnigent no longer has the functions it calls.
+RUN test -x /etc/s6-overlay/s6-rc.d/init-admin-sync/run \
+ && python3 -I /usr/local/lib/omnigent-addon/admin_sync.py --check \
+ && rm -rf /root/.omnigent /data/omnigent-home/.omnigent
 
 # HA add-on base image already sets `ENTRYPOINT ["/init"]` from s6-overlay.
 

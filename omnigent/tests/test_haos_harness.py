@@ -1473,6 +1473,81 @@ class AcceptanceTests(unittest.TestCase):
             for secret in ("synthetic-secret", "private_token"):
                 self.assertNotIn(secret, text)
 
+    def credentials_fixture(self):
+        suite = acceptance.Acceptance.__new__(acceptance.Acceptance)
+        suite.host = Mock()
+        suite.new_image = {"Id": "new"}
+        suite.config = {"version": host.CANDIDATE_VERSION, "options": {"features": "usage_page"}}
+        suite.username, suite.password = "haos-ci-admin", "original-password"
+        suite.evidence = {}
+        suite.wait_addon = Mock()
+        suite.host.verify_guest_image.return_value = "app_local_woow-omnigent"
+        return suite
+
+    def test_restart_with_saves_options_and_waits_for_sync_of_this_start(self):
+        suite = self.credentials_fixture()
+        started = iter([b"t0", b"t0", b"t1"])
+        logs = {"text": b"[init-admin-sync] set the password of 'haos-ci-admin' to admin_password\n"}
+        last = {}
+        def ssh(command, **kwargs):
+            if command.startswith("docker inspect"):
+                last["start"] = next(started)
+                return SimpleNamespace(stdout=last["start"])
+            # Only the log of the new container start counts.
+            self.assertIn("docker logs --since " + last["start"].decode() + " app_local_woow-omnigent", command)
+            self.assertNotEqual(last["start"], b"t0")
+            return SimpleNamespace(stdout=logs["text"])
+        suite.host.ssh = Mock(side_effect=ssh)
+        with patch("haos.host.time.sleep"):
+            self.assertTrue(suite.restart_with("haos-ci-admin", "new-password-123",
+                                               "set the password of 'haos-ci-admin'"))
+        first, second = suite.host.supervisor.call_args_list
+        self.assertEqual(first.args[:2], ("POST", "/addons/local_woow-omnigent/options"))
+        self.assertEqual(first.args[2]["options"]["admin_password"], "new-password-123")
+        self.assertEqual(first.args[2]["options"]["features"], "usage_page")
+        self.assertEqual(second.args[:2], ("POST", "/addons/local_woow-omnigent/restart"))
+        self.assertEqual((suite.username, suite.password), ("haos-ci-admin", "new-password-123"))
+        suite.wait_addon.assert_called_once_with(host.CANDIDATE_VERSION)
+        # A log that carries the password is reported, not hidden.
+        started = iter([b"t1", b"t2"])
+        logs["text"] = b"[init-admin-sync] nothing was changed\nleaked new-password-123\n"
+        with patch("haos.host.time.sleep"):
+            self.assertFalse(suite.restart_with("haos-ci-admin", "new-password-123", "nothing was changed"))
+
+    def test_configuration_credentials_requires_revocation_and_kept_sessions(self):
+        class Client:
+            def __init__(self, me=200, admin=True):
+                self.me, self.admin = me, admin
+            def request(self, method, path, body=None):
+                return (self.me, None)
+            def ok(self, method, path, body=None):
+                return {"is_admin": self.admin}
+        for broken in (None, "old session", "old password", "plain restart", "leak"):
+            with self.subTest(broken=broken):
+                suite = self.credentials_fixture()
+                before = Client(me=200 if broken == "old session" else 401)
+                current = Client(me=401 if broken == "plain restart" else 200)
+                suite.api = Mock(side_effect=[before, Client(), current, Client()])
+                logins = []
+                def login_status(body):
+                    logins.append(body)
+                    if body["password"] == "original-password":
+                        return 200 if broken == "old password" else 401
+                    return 200
+                suite.hooks = SimpleNamespace(Client=lambda base: SimpleNamespace(
+                    request=lambda method, path, body: (login_status(body), None)))
+                suite.restart_with = Mock(side_effect=[True, True, broken != "leak"])
+                if broken is None:
+                    suite.configuration_credentials()
+                    self.assertEqual((suite.username, suite.password), ("haos-ci-admin", "original-password"))
+                    self.assertTrue(all(suite.evidence["configuration_credentials"].values()))
+                    markers = [c.args[2] for c in suite.restart_with.call_args_list]
+                    self.assertEqual(markers, ["set the password of 'haos-ci-admin'", "nothing was changed",
+                                               "created the admin account 'haos-ci-admin-renamed'"])
+                else:
+                    with self.assertRaises(RuntimeError):
+                        suite.configuration_credentials()
+
     def test_cold_backup_requires_observed_container_restart(self):
         suite = acceptance.Acceptance.__new__(acceptance.Acceptance)
         suite.host = Mock()

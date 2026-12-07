@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.1.28
+
+- Fix: a username or password changed on the Configuration tab now takes
+  effect. Until 0.1.27 the add-on used `admin_username` and `admin_password`
+  only on the very first start, so the Configuration tab could show one
+  password while the account used another (often the one generated at
+  install). Now, at every start, the add-on makes the account match the
+  options: it creates the account if it does not exist, makes it an admin, and
+  sets its password when it differs. A start where nothing changed writes
+  nothing and signs nobody out.
+- When the password changes, everything signed in with the old one stops
+  working, as after a password change inside Omnigent: browser sessions,
+  runner login grants and the MCP connection URLs linked to that account.
+  Sign in again and create new MCP URLs.
+- A new `admin_username` creates a new admin account; the earlier one is not
+  changed or removed. A new password needs at least 8 characters; if the
+  options cannot be applied, the add-on stops and the log says why.
+- If you changed the admin password inside Omnigent and not on the
+  Configuration tab, this update sets it back to the Configuration tab value.
+  Read it there (eye icon) before updating, or put your current password into
+  `admin_password` first. The exception is the default that releases up to
+  0.1.15 documented publicly: the add-on never sets it, so an account with
+  another password keeps it, and the log shows a warning.
+- The bundled Omnigent server (0.23.0), its database and the other settings
+  stay the same; no migration runs. Ingress asset URLs are refreshed for
+  0.1.28.
+
 ## 0.1.27
 
 - The add-on image no longer installs compiler tools while it is built, so

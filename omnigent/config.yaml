@@ -1,5 +1,5 @@
 name: Woow Omnigent
-version: 0.1.27
+version: 0.1.28
 slug: woow-omnigent
 image: ghcr.io/woowtech/woow-ha-omnigent-{arch}
 description: >-
@@ -44,14 +44,17 @@ backup_exclude:
   - "**/logs/**"
 schema:
   # --- Admin identity ------------------------------------------------------
+  # Since 0.1.28 both values are applied at every start (init-admin-sync): the
+  # account is created if it is missing and made an admin, and its password is
+  # set when it differs. A changed password revokes the account's earlier
+  # sign-ins, as a password change inside Omnigent does.
   admin_username: str
   # Deliberately without a default. Empty on a new install: the first start
   # generates a random password and saves it here through the Supervisor API
   # (stops instead if it cannot save it). An install that already has its
-  # database keeps running with an empty value and nothing is generated,
-  # because the account exists and the option is read only when the account
-  # is created. Releases up to 0.1.15 pre-filled a default that was readable
-  # in this repository.
+  # database keeps running with an empty value: nothing is generated and the
+  # account keeps its password. Releases up to 0.1.15 pre-filled a default
+  # that was readable in this repository.
   admin_password: password
   # --- Public URL runners dial in on ---------------------------------------
   # Only set this if you have a Cloudflared add-on route pointing at us —
