@@ -9,7 +9,7 @@ One container, three s6-overlay services:
 ```mermaid
 flowchart TD
     subgraph Container[Add-on container — Debian bookworm + s6-overlay]
-      Init["oneshot: video-tools-init"] -.creates.-> Venv["/data/pi-agent/venv/"]
+      Init["longrun: video-tools<br/>(runs video-tools-init in the background)"] -.creates.-> Venv["/data/pi-agent/venv/"]
       Init -.creates.-> Browser["/data/pi-agent/playwright-cache/"]
       Init -.sentinel.-> Flag[".video-tools-installed"]
       Nginx["long-run: nginx<br/>listens :30142"]
@@ -20,7 +20,7 @@ flowchart TD
     HA[HA Supervisor] -->|Ingress + watchdog| Nginx
 ```
 
-- **`video-tools-init`** — oneshot. On first boot creates the Python venv, installs `playwright` / `edge-tts` / `pyyaml` / `mutagen`, and runs `playwright install chromium`. Guarded by `/data/pi-agent/.video-tools-installed`; subsequent boots exit in <100 ms. Non-fatal: pi-web starts in parallel and chat stays functional even if this fails.
+- **`video-tools`** — longrun that runs the `video-tools-init` script in the background (issue #58: as a oneshot it kept s6 stage2 open, so a stop during the install ended in SIGKILL / exit 137). On SIGTERM it kills the install and exits 0; the next start discards the unfinished venv and installs again. Once the script ends the service idles. On first boot the script creates the Python venv, installs `playwright` / `edge-tts` / `pyyaml` / `mutagen`, and runs `playwright install chromium`. Guarded by `/data/pi-agent/.video-tools-installed`; subsequent boots skip it in <100 ms. Non-fatal: pi-web starts in parallel and chat stays functional even if this fails.
 - **`nginx`** — long-run. Serves port `30142` (the `ingress_port` in `config.yaml`). Does `sub_filter` byte-level asset-URL rewriting and validates `X-Ingress-Path` before letting it into any body template.
 - **`pi-web`** — long-run. Node 22 Next.js server on `127.0.0.1:30141`. Imports `@earendil-works/pi-coding-agent` as a library — there is no separate agent daemon. On start it: merges `SUPERVISOR_TOKEN`-based POST to enable the sidebar tile, runs the per-provider self-check, then `exec pi-web`.
 
@@ -181,7 +181,7 @@ Two-tier install to keep image size flat across upgrades:
 - `rclone` (current .deb from `downloads.rclone.org` — Debian's bookworm package is a year behind)
 - `git` + `openssh-client` (v0.12.0, for skill install)
 
-### First-boot download (~720 MB, `video-tools-init` oneshot)
+### First-boot download (~720 MB, `video-tools` longrun)
 
 - Python venv with `playwright`, `edge-tts`, `pyyaml`, `mutagen` → `/data/pi-agent/venv/`
 - Chromium browser binary via `PLAYWRIGHT_BROWSERS_PATH=/data/pi-agent/playwright-cache` → `/data/pi-agent/playwright-cache/`

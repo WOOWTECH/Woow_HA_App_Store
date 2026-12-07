@@ -197,6 +197,8 @@ test('Pi Web is rebuilt from exact 0.12.0 source with a hash-locked Next 16.4.6 
   assert.match(patch, /"next": "16\.4\.6"/);
   assert.match(patch, /"eslint-config-next": "16\.4\.6"/);
   assert.match(patch, /"undici": "8\.12\.2"/);
+  assert.match(patch, /"cross-spawn": "7\.1\.2"/);
+  assert.match(patch, /"ws": "8\.23\.1"/);
   assert.match(read('Dockerfile'), /test \"\$PI_WEB_SOURCE_COMMIT\" = \"\$PINNED_SOURCE_COMMIT\"/);
   assert.match(read('Dockerfile'), /refs\/tags\/\$PINNED_SOURCE_REF/);
   assert.match(read('Dockerfile'), /rev-parse \"refs\/tags\/\$PINNED_SOURCE_REF\^\{commit\}\"/);

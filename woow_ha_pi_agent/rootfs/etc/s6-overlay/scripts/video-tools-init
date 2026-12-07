@@ -10,9 +10,13 @@
 #      chat UI stays useful even if the video pipeline can't be built. Errors
 #      surface in the addon Logs tab and users can retry by clearing the
 #      sentinel and restarting the addon.
-#   3. Parallel with pi-web.  This oneshot has NO dependencies.d entry from
-#      pi-web/nginx, so all three services start together and pi-web is up
-#      in <5s even during a cold Chromium download.
+#   3. Parallel with pi-web, and never in the way of a stop.  The s6 longrun
+#      `video-tools` runs this script in the background (issue 58: as a
+#      oneshot it held s6 stage2 open, so a stop during the install ended in
+#      SIGKILL / exit 137). pi-web is up in <5s even during a cold Chromium
+#      download. A stop kills this script's process group; the sentinel is
+#      written only at the very end, so an interrupted install is redone from
+#      a fresh venv at the next start.
 #   4. Persistent.  Everything lands under /data/pi-agent (per-addon mount
 #      that survives addon updates + is captured by HA snapshots — minus the
 #      opt-out entries in config.yaml backup_exclude).
@@ -20,7 +24,7 @@
 set -e
 exec 2>&1
 
-DATA=/data/pi-agent
+DATA="${VIDEO_TOOLS_DATA:-/data/pi-agent}"
 VENV="${DATA}/venv"
 CACHE="${DATA}/playwright-cache"
 RCLONE_DIR="${DATA}/rclone"
@@ -38,12 +42,20 @@ bashio::log.info "video-tools-init: first-run install starting (~720MB, may take
 # --- Python venv --------------------------------------------------------------
 # We isolate from the system site-packages because pi-web ships its own
 # node_modules and shouldn't share a python interpreter surface.
-if [ ! -x "${VENV}/bin/python3" ]; then
-  bashio::log.info "video-tools-init: creating venv at ${VENV}"
-  if ! python3 -m venv "${VENV}"; then
-    bashio::log.warning "video-tools-init: venv creation failed — aborting (chat still works)"
-    exit 0
-  fi
+#
+# Without a sentinel, an existing venv is the remains of an interrupted install
+# (a stop, a crash, a power cut): python3 may be there with half the packages.
+# Start again from an empty one. The sentinel goes first, so an install that is
+# interrupted again can never be taken for a finished one.
+rm -f "${SENTINEL}"
+if [ -e "${VENV}" ]; then
+  bashio::log.info "video-tools-init: removing unfinished venv from an earlier install"
+  rm -rf "${VENV}"
+fi
+bashio::log.info "video-tools-init: creating venv at ${VENV}"
+if ! python3 -m venv "${VENV}"; then
+  bashio::log.warning "video-tools-init: venv creation failed — aborting (chat still works)"
+  exit 0
 fi
 
 # Package pin rationale:

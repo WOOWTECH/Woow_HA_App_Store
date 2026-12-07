@@ -94,7 +94,7 @@
 
 - **In-process SDK。** `pi-web` 直接 import `@earendil-works/pi-coding-agent`，單一 Node 行程處理 UI + 推理。
 - **HA Ingress + 側欄自動啟用。** 不公開任何 port；首次開機自動 POST Supervisor API 開啟側欄圖示（v0.8.0 修正）。
-- **s6-overlay supervisor。** `nginx`（前端）+ `pi-web`（後端）+ `video-tools-init`（oneshot）。
+- **s6-overlay supervisor。** `nginx`（前端）+ `pi-web`（後端）+ `video-tools`（longrun，在背景跑首次安裝，停止時不必等它）。
 - **Models 在 pi-web 內管理。** `/data/pi-agent/models.json` 由 pi-web UI 直接寫入，新增／改名／換金鑰都不用重啟附加元件。
 - **Worktree 永續化。** `HOME=/data/pi-agent/home`，`pi-cwd-*/` 與已安裝的 skill 都能撐過映像檔升級（v0.10.0）。
 - **冷備份策略。** `backup_exclude` 排除可重建的 cache（`playwright-cache/`、`venv/`、`**/clips/**`、`**/segments/**`），快照保持精簡；`rclone.conf` 留在快照內，還原後 Google Drive token 仍可用。
@@ -153,13 +153,12 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    Start(["容器啟動"]) --> S6["s6-overlay init<br/>（先跑 oneshots）"]
-    S6 --> Init["video-tools-init<br/>（oneshot）"]
-    Init -->|sentinel 已存在| Skip["exit &lt;100ms"]
-    Init -->|首次開機| Bootstrap["mkdir /data/pi-agent<br/>python -m venv → pip install<br/>playwright install chromium"]
+    Start(["容器啟動"]) --> S6["s6-overlay init"]
+    S6 --> Longrun["長駐服務<br/>（同時啟動）"]
+    Longrun --> Init["video-tools 服務<br/>（背景安裝）"]
+    Init -->|sentinel 已存在| Skip["閒置"]
+    Init -->|首次開機或上次沒裝完| Bootstrap["重建 venv → pip install<br/>playwright install chromium<br/>（停止會中斷，下次啟動重裝）"]
     Bootstrap --> Sentinel["touch .video-tools-installed"]
-    Skip --> Longrun["長駐服務"]
-    Sentinel --> Longrun
     Longrun --> Nginx["nginx service<br/>（port 30142）"]
     Longrun --> PiWeb["pi-web service<br/>exec 2>&amp;1<br/>套用 log_level / TZ<br/>reset_video_tools（一次性）<br/>export env_vars<br/>POST ingress_panel=true<br/>exec pi-web"]
     Nginx --> Ready(["watchdog OK<br/>UI 上線"])
@@ -317,6 +316,7 @@ Woow_ha_pi_agent_add_on/
 │   ├── etc/s6-overlay/
 │   │   ├── s6-rc.d/pi-web/run
 │   │   ├── s6-rc.d/nginx/run
+│   │   ├── s6-rc.d/video-tools/run
 │   │   └── scripts/video-tools-init
 │   └── etc/nginx/           nginx.conf + sub_filter 規則 + 注入 shim
 ├── examples/

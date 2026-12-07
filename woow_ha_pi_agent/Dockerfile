@@ -478,6 +478,7 @@ COPY tests/shared-sync-only.test.mjs /tmp/shared-sync-only.test.mjs
 RUN chmod +x \
       /etc/s6-overlay/s6-rc.d/pi-web/run \
       /etc/s6-overlay/s6-rc.d/nginx/run \
+      /etc/s6-overlay/s6-rc.d/video-tools/run \
       /etc/s6-overlay/scripts/video-tools-init \
       /usr/local/bin/pi \
       /usr/local/bin/claude \

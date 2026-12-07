@@ -1,0 +1,54 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+# ------------------------------------------------------------------------------
+# video-tools  —  runs the first-run video-tools install in the background.
+#
+# This used to be an s6-rc oneshot. A oneshot keeps s6-overlay's stage2
+# (`s6-rc -u change top`) open until it ends, and the install takes minutes
+# (pip + ~600MB Chromium). A stop in that window waited for it, and Supervisor
+# SIGKILLed the add-on after 10 s (exit 137, issue 58). As a longrun the
+# service is "up" at once, so stage2 finishes and a stop only has to end this
+# script.
+#
+# On SIGTERM the install (its own process group) is stopped and this script
+# exits 0. No sentinel was written, so the next start removes the half-built
+# venv and installs again (see scripts/video-tools-init).
+#
+# Once the installer has ended, successfully or not, the service stays up
+# idle: if it exited, s6 would run it again every second.
+# ------------------------------------------------------------------------------
+exec 2>&1
+
+DATA="${VIDEO_TOOLS_DATA:-/data/pi-agent}"
+INSTALLER="${VIDEO_TOOLS_INSTALLER:-/etc/s6-overlay/scripts/video-tools-init}"
+
+if [ -f "${DATA}/.video-tools-installed" ] && [ -x "${DATA}/venv/bin/python3" ]; then
+  bashio::log.info "video-tools-init: already installed (sentinel present) — skipping"
+  exec sleep infinity
+fi
+
+installer_pid=""
+stop_install() {
+  trap - TERM INT HUP
+  if [ -n "${installer_pid}" ] && kill -0 -- "-${installer_pid}" 2>/dev/null; then
+    bashio::log.info "video-tools-init: add-on stopping — install interrupted, it restarts at the next start"
+    kill -TERM -- "-${installer_pid}" 2>/dev/null
+    # s6-overlay gives a longrun 3 s (S6_SERVICES_GRACETIME) before it moves on.
+    for _ in $(seq 20); do
+      kill -0 -- "-${installer_pid}" 2>/dev/null || break
+      sleep 0.1
+    done
+    kill -KILL -- "-${installer_pid}" 2>/dev/null
+  fi
+  exit 0
+}
+trap stop_install TERM INT HUP
+
+# setsid: the installer and everything it spawns (pip, playwright, node) share
+# one process group, so stop_install can end all of them at once.
+setsid "${INSTALLER}" &
+installer_pid=$!
+wait "${installer_pid}"
+
+trap - TERM INT HUP
+exec sleep infinity

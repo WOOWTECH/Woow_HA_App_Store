@@ -105,7 +105,7 @@ The addon ships every CLI the `pitch_video` workflow (TTS → capture → segmen
 - `/data/pi-agent/venv/` — Python venv with `playwright`, `edge-tts`, `pyyaml`, `mutagen`
 - `/data/pi-agent/playwright-cache/` — Chromium browser binary (via `PLAYWRIGHT_BROWSERS_PATH`)
 
-Bootstrap is handled by the `video-tools-init` s6-overlay oneshot, gated by the sentinel `/data/pi-agent/.video-tools-installed`. Cold-boot install runs once (may take 3-8 min on Raspberry Pi 4 / slow networks); subsequent boots exit in <100ms.
+Bootstrap is handled by the `video-tools` s6-overlay longrun, which runs the `video-tools-init` script in the background (stopping the add-on mid-install interrupts it; the next start discards the unfinished venv and installs again), gated by the sentinel `/data/pi-agent/.video-tools-installed`. Cold-boot install runs once (may take 3-8 min on Raspberry Pi 4 / slow networks); subsequent boots exit in <100ms.
 
 ### First-run: configure rclone for Google Drive
 

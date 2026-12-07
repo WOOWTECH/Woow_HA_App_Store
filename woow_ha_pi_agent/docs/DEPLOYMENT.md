@@ -43,22 +43,24 @@ Layout under `rootfs/etc/s6-overlay/s6-rc.d/`:
 
 ```
 s6-rc.d/
-├── user/contents.d/          <-- enable list — pi-web, nginx, video-tools-init
+├── user/contents.d/          <-- enable list — pi-web, nginx, video-tools
 │   ├── nginx
 │   ├── pi-web
-│   └── video-tools-init
+│   └── video-tools
 ├── nginx/                    (longrun, no explicit deps)
 │   ├── type                  = "longrun"
 │   └── run                   → exec nginx -c /etc/nginx/nginx.conf
-├── pi-web/                   (longrun, no explicit deps → starts in parallel with nginx and video-tools-init)
+├── pi-web/                   (longrun, no explicit deps → starts in parallel with nginx and video-tools)
 │   ├── type                  = "longrun"
 │   └── run                   ← 425-line bashio script; see §4
-└── video-tools-init/         (oneshot, no explicit deps → parallel with pi-web)
-    ├── type                  = "oneshot"
-    └── up                    → /etc/s6-overlay/scripts/video-tools-init
+└── video-tools/              (longrun, no explicit deps → parallel with pi-web)
+    ├── type                  = "longrun"
+    └── run                   → setsid /etc/s6-overlay/scripts/video-tools-init &, wait; idle afterwards
 ```
 
-Why no `dependencies.d/` linking video-tools-init → pi-web: cold-boot Chromium install is ~720 MB, taking 3–8 min on slow networks. Blocking pi-web on that would make the chat UI unreachable during first boot for no functional reason — pi-web + chat work fine without the video pipeline; only video steps fail. Sentinel `/data/pi-agent/.video-tools-installed` gates the oneshot to a <100 ms noop after first success.
+Why no `dependencies.d/` linking video-tools → pi-web: cold-boot Chromium install is ~720 MB, taking 3–8 min on slow networks. Blocking pi-web on that would make the chat UI unreachable during first boot for no functional reason — pi-web + chat work fine without the video pipeline; only video steps fail. Sentinel `/data/pi-agent/.video-tools-installed` gates the install to a <100 ms skip after first success.
+
+Why a longrun and not a oneshot (issue #58): a oneshot keeps s6-overlay's stage2 (`s6-rc -u change top`) open until it ends. A stop during the install then waited for it until Supervisor's SIGKILL 10 s later (exit 137). The longrun is up at once; on SIGTERM it kills the installer's process group and exits 0.
 
 ## 4. `pi-web` run script — boot sequence
 
@@ -108,12 +110,12 @@ The single-line JS blob at line 116 of `nginx.conf` wraps every DOM path that co
 
 Path predicate `T(u)`: strip leading `location.origin` via `S(u)`, then match against `/api/`, `/_next/`, `/favicon`, `/manifest`, `/icons/`, or `?_rsc=`. Explicit deny for `/api/hassio_ingress/` (that literal is baked into the bundle in one place — must not be double-prefixed).
 
-## 7. `video-tools-init` oneshot — first-boot bootstrap
+## 7. `video-tools-init` script — first-boot bootstrap (run by the `video-tools` longrun)
 
-Full source: [`rootfs/etc/s6-overlay/scripts/video-tools-init`](../rootfs/etc/s6-overlay/scripts/video-tools-init). Guarded by `/data/pi-agent/.video-tools-installed`. On first boot:
+Full source: [`rootfs/etc/s6-overlay/scripts/video-tools-init`](../rootfs/etc/s6-overlay/scripts/video-tools-init). Guarded by `/data/pi-agent/.video-tools-installed`. On first boot (or after an interrupted install):
 
 1. `mkdir -p /data/pi-agent{,/playwright-cache,/rclone,/projects}`
-2. `python3 -m venv /data/pi-agent/venv`
+2. Remove the sentinel and any unfinished venv, then `python3 -m venv /data/pi-agent/venv`
 3. `pip install --no-cache-dir --quiet --upgrade pip`
 4. `pip install --no-cache-dir --quiet playwright edge-tts pyyaml mutagen`
 5. `PLAYWRIGHT_BROWSERS_PATH=/data/pi-agent/playwright-cache playwright install chromium` (~600 MB)

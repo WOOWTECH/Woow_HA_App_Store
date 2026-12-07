@@ -97,7 +97,7 @@ Use the Models panel's **Test** button to verify each new provider — the addon
 - **Browser terminal (v0.14.0).** pi-web 0.12.0 serves a real PTY in the UI (`/api/terminal`, output over SSE) with the same `$HOME`, volume and `PATH` as the agent — so `pi install`, `pi config` and an interactive TUI session are reachable from the HA sidebar with no SSH. Requires a native module; see the note under [Container image](#container-image).
 - **CJK-safe file paths (v0.14.0).** Upstream folds U+3000 and other Unicode spaces to ASCII on every read/write/edit, which makes a write to `台灣　報告.txt` land at `台灣 報告.txt` while reporting success. Patched at build time.
 - **HA Ingress + sidebar auto-enable.** No published ports; sidebar tile shows on first boot via Supervisor API POST (fixed in v0.8.0).
-- **s6-overlay supervisor.** `nginx` (front) + `pi-web` (upstream) + `video-tools-init` (oneshot).
+- **s6-overlay supervisor.** `nginx` (front) + `pi-web` (upstream) + `video-tools` (longrun that runs the first-run install in the background, so a stop never waits for it).
 - **Models managed inside pi-web.** `/data/pi-agent/models.json` is owned by the pi-web UI — add / rename / rotate providers without restarting the addon.
 - **Persistent worktrees.** `HOME=/data/pi-agent/home` so `pi-cwd-*/` folders and installed skills ride addon updates (v0.10.0).
 - **Cold backup policy.** `backup_exclude` skips rebuildable caches (`playwright-cache/`, `venv/`, `**/clips/**`, `**/segments/**`) — snapshots stay small; `rclone.conf` stays inside so Drive tokens survive a restore.
@@ -156,13 +156,12 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    Start(["Container start"]) --> S6["s6-overlay init<br/>(oneshots first)"]
-    S6 --> Init["video-tools-init<br/>(oneshot)"]
-    Init -->|sentinel exists| Skip["exit &lt;100ms"]
-    Init -->|first boot| Bootstrap["mkdir /data/pi-agent<br/>python -m venv → pip install<br/>playwright install chromium"]
+    Start(["Container start"]) --> S6["s6-overlay init"]
+    S6 --> Longrun["long-run services<br/>(start together)"]
+    Longrun --> Init["video-tools service<br/>(installs in the background)"]
+    Init -->|sentinel exists| Skip["idle"]
+    Init -->|first boot or unfinished install| Bootstrap["fresh venv → pip install<br/>playwright install chromium<br/>(a stop interrupts it; redone next start)"]
     Bootstrap --> Sentinel["touch .video-tools-installed"]
-    Skip --> Longrun["long-run services"]
-    Sentinel --> Longrun
     Longrun --> Nginx["nginx service<br/>(port 30142)"]
     Longrun --> PiWeb["pi-web service<br/>exec 2>&amp;1<br/>apply log_level / TZ<br/>reset_video_tools (one-shot)<br/>export env_vars<br/>POST ingress_panel=true<br/>exec pi-web"]
     Nginx --> Ready(["watchdog OK<br/>UI live"])
@@ -347,6 +346,7 @@ Woow_ha_pi_agent_add_on/
 │   ├── etc/s6-overlay/
 │   │   ├── s6-rc.d/pi-web/run
 │   │   ├── s6-rc.d/nginx/run
+│   │   ├── s6-rc.d/video-tools/run
 │   │   └── scripts/video-tools-init
 │   └── etc/nginx/           nginx.conf + sub_filter rules + injected shim
 ├── examples/
