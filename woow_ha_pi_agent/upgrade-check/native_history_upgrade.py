@@ -319,7 +319,17 @@ def verify(ctx):
             captured = snapshot(native, homes, specs)
         paseo_captured = paseo_snapshot(data, paseo_specs)
         captured.update({"paseo/" + path: record for path, record in paseo_captured.items()})
-        require(captured == value["files"], "data_drift")
+        expected_after = {name: dict(record) for name, record in value["files"].items()}
+        # Only the declared nonroot runtime transition may change root ownership.
+        # Retain exact bytes, modes, sizes and mtimes; require the fixed new UID.
+        version = tuple(map(int, ctx["version"].split("-")[0].split(".")))
+        if version >= (0, 15, 31):
+            for record in expected_after.values():
+                if record["uid"] == 0:
+                    record["uid"] = 1000
+                if record["gid"] == 0:
+                    record["gid"] = 1000
+        require(captured == expected_after, "data_drift")
     return digest(raw)
 
 

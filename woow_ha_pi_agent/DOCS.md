@@ -228,3 +228,9 @@ The built-in Better Paseo 1.7.0 adds Tasks to the official Paseo 0.17.4 daemon. 
 5. 已知差異：先前內建的 Paseo 網頁帶有兩項顯示修補，上游尚未合併（getpaseo/paseo#7908）：回覆途中重新整理時回覆重複顯示，以及長回覆在重新連線後被截斷。官方網站可能再次出現這兩個情況。我們在 2026-11-25 的自測中，app.paseo.sh 0.17.4 搭配 0.11.2 的 daemon 兩者都沒有重現，但無法保證。主機上的對話本身不受影響。
 
 HOME 裡只含舊版本的 runtime 不再觸發多餘的約 0.7 GB 安裝：啟動器會改選已就緒的映像 runtime。能供已註冊插件使用的持久 runtime 仍優先；明確指定的 `PI_PASEO_RUNTIME_DIR` 不被取代。選擇時不搬移或刪除使用者檔案。0.17.4 會轉換部分語音設定與 agent 記錄；新預設值、Smart 配對限制與退回舊版的步驟見 [HA Ingress、升級與驗證說明](docs/PASEO_HA.md)。
+
+## HA 0.15.31 非 root 執行
+
+Pi Web 與其 provider／終端機使用固定 UID/GID 1000，沿用原持久 HOME。
+升級只移轉私有資料所有權；自訂外部 root-only 路徑需另外指定存取權。
+移轉範圍、拒絕條件、回復與驗證限制請見 [非 root 執行說明](docs/NONROOT_RUNTIME.md)。

@@ -60,3 +60,7 @@ python3 -B tests/native-history-upgrade.test.py
 This models old/new hook phases sharing an owned temporary directory; it does
 not build or start old/new images. The source workflow also runs the five
 maintenance integration checks before the genuine architecture builds.
+
+From 0.15.31, verification requires the explicit root-to-UID/GID-1000 ownership
+transition for these synthetic files. Bytes, sizes, modes and mtimes must still
+match exactly. A version label alone cannot excuse another UID or other drift.

@@ -1,79 +1,7 @@
 #!/command/with-contenv bashio
-set -e
-
-# Redirect stderr into stdout so both streams reach the s6 log service and
-# show up together in the addon Logs tab. Otherwise pi-web crash traces and
-# any node warnings disappear silently.
+set -eu
 exec 2>&1
-
 DATA_DIR=/data/pi-agent
-mkdir -p "${DATA_DIR}/sessions" "${DATA_DIR}/home" "${DATA_DIR}/skills"
-
-# Pin the global skills path to persistent storage.
-#
-# Two different code paths touch skills and they disagree on where to look:
-#   - The `skills` CLI (used by pi-web's Add-skill flow) writes to
-#     $HOME/.pi/agent/skills/  ← HOME-relative (os.homedir())
-#   - pi-web itself reads from $PI_CODING_AGENT_DIR/skills/  ← env-relative
-#
-# We set HOME=${DATA_DIR}/home and PI_CODING_AGENT_DIR=${DATA_DIR} below, so
-# without a bridge the CLI writes to /data/pi-agent/home/.pi/agent/skills/
-# while pi-web reads from /data/pi-agent/skills/ — every skill install
-# succeeds at the CLI level but is invisible in the UI. v0.12.0 fixed this
-# with a symlink; the v0.13.0 run-script rewrite deleted the block by
-# accident. Restored here.
-#
-# Also covers /root/.pi/agent/skills for the rare case where a subprocess
-# loses HOME (bashio, some s6 helpers) and falls back to root's homedir.
-for home_root in /root "${DATA_DIR}/home"; do
-  mkdir -p "${home_root}/.pi/agent"
-  # If a real dir already exists (e.g. skills downloaded on 0.13.0 / 0.13.1
-  # before this fix), preserve its contents by moving them into the
-  # canonical dir before replacing with a symlink.
-  if [ -d "${home_root}/.pi/agent/skills" ] && [ ! -L "${home_root}/.pi/agent/skills" ]; then
-    cp -an "${home_root}/.pi/agent/skills/." "${DATA_DIR}/skills/" 2>/dev/null || true
-    rm -rf "${home_root}/.pi/agent/skills"
-  fi
-  ln -sfn "${DATA_DIR}/skills" "${home_root}/.pi/agent/skills"
-done
-
-# Wrap the "POST to Supervisor to mutate our own addon options" call — used
-# to auto-enable the sidebar panel AND to auto-revert reset_video_tools.
-# Both callers need identical retry / timeout / auth-header shape and log
-# on the same 200-only success criterion, so extract to keep them in sync.
-# Args: 1=JSON body, 2=success log, 3=failure log.
-supervisor_options_post() {
-  local body="$1" success_msg="$2" failure_msg="$3"
-  # `:-` is load-bearing. bashio runs under `set -u`, so a bare
-  # ${SUPERVISOR_TOKEN} expansion aborts the script BEFORE this guard can
-  # test it — which made the guard dead code and turned "no Supervisor" into
-  # "pi-web never starts, nginx 502s forever". Only reachable outside HA (a
-  # local `podman run` of the image), which is exactly when you are trying to
-  # debug something and least want a misleading failure.
-  [ -z "${SUPERVISOR_TOKEN:-}" ] && { bashio::log.warning "${failure_msg} (no SUPERVISOR_TOKEN)"; return 1; }
-  if curl -sSL --max-time 5 -o /dev/null -w '%{http_code}' \
-      -X POST \
-      -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
-      -H "Content-Type: application/json" \
-      -d "${body}" \
-      http://supervisor/addons/self/options 2>/dev/null | grep -q '^200$'; then
-    bashio::log.info "${success_msg}"
-  else
-    bashio::log.warning "${failure_msg}"
-    return 1
-  fi
-}
-
-# --- Auto-enable sidebar panel ---
-# Every user who installs this addon wants the sidebar entry; making them
-# hunt for the toggle in Info tab is pure friction. Runs on every boot and
-# is a no-op once already enabled.
-supervisor_options_post \
-  '{"ingress_panel": true}' \
-  "Sidebar panel enabled via Supervisor API" \
-  "Could not auto-enable sidebar — toggle 'Show in sidebar' manually if it's missing" \
-  || true
-
 # --- Log level ---
 # Applied to bashio (this script + video-tools-init) AND exported as LOG_LEVEL
 # for pi-web (Next.js pino logger reads it). Nginx access_log stays default;
@@ -97,24 +25,6 @@ if bashio::config.has_value 'timezone'; then
   else
     bashio::log.warning "timezone '${TZ_VALUE}' not found in /usr/share/zoneinfo — falling back to UTC"
   fi
-fi
-
-# --- Reset video tools ---
-# One-shot maintenance: nuke the video-tools sentinel + venv + Playwright
-# browser cache so video-tools-init re-installs from scratch on the next
-# boot. Auto-toggles the option back to false via the Supervisor API once
-# executed so users don't get stuck in a 720MB-redownload-every-restart loop.
-if bashio::config.true 'reset_video_tools'; then
-  bashio::log.warning "reset_video_tools=true — clearing venv + playwright-cache + sentinel"
-  rm -rf \
-    "${DATA_DIR}/.video-tools-installed" \
-    "${DATA_DIR}/venv" \
-    "${DATA_DIR}/playwright-cache"
-  supervisor_options_post \
-    '{"options": {"reset_video_tools": false}}' \
-    "reset_video_tools auto-reverted to false" \
-    "Could not auto-revert reset_video_tools — turn it OFF manually to avoid re-clearing next boot" \
-    || true
 fi
 
 # --- Environment variable escape hatch ---
@@ -151,11 +61,12 @@ export PORT=30141
 # is persistent per-addon and covered by HA snapshots) so user work survives.
 export HOME="${DATA_DIR}/home"
 export PATH="${HOME}/.local/bin:/usr/local/bin:${PATH}"
+export npm_config_cache="${HOME}/.cache/npm"
+export UV_CACHE_DIR="${HOME}/.cache/uv"
+export XDG_CACHE_HOME="${HOME}/.cache"
 export PI_SHARED_RUNTIME_BUNDLE_DIR="/opt/woow/pi-agent-shared-runtime"
 export PI_SHARED_DATA_DIR="${DATA_DIR}"
 export PI_SHARED_SDK_ROOT="/usr/local/lib/node_modules/@agegr/pi-web"
-PI_AGENT_DATA_DIR="${DATA_DIR}" node /usr/local/bin/pi-agent-share-state.mjs
-cd "${HOME}"
 
 # Video pipeline (v0.11.0). The pi coding agent spawns shell subprocesses to
 # run user commands like `python3 video/tts.py`; those subprocesses inherit
@@ -172,4 +83,4 @@ export RCLONE_CONFIG=/data/pi-agent/rclone/rclone.conf
 
 bashio::log.info "Starting pi-web on 127.0.0.1:30141 (data: ${PI_CODING_AGENT_DIR}, home: ${HOME})"
 export PI_OMNIGENT_SDK_ROOT="/usr/local/lib/node_modules/@agegr/pi-web"
-exec node /usr/local/lib/pi-paseo-ha/launch.mjs
+exec /usr/local/bin/pi-agent-as-user /usr/local/lib/pi-agent-runtime/start

@@ -1,0 +1,7 @@
+#!/bin/sh
+# One privilege boundary shared by Pi Web/Paseo and video initialization.
+# No sudo, supplementary groups, capabilities, or privilege reacquisition.
+set -eu
+[ "$(id -u)" -eq 0 ] || { echo 'pi-agent: service launcher requires root bootstrap' >&2; exit 1; }
+exec /usr/bin/setpriv --reuid=1000 --regid=1000 --clear-groups \
+  --inh-caps=-all --ambient-caps=-all --bounding-set=-all --no-new-privs -- "$@"

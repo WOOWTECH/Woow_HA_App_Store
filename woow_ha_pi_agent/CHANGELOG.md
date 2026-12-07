@@ -1,3 +1,18 @@
+## 0.15.31
+
+- Pi Web、Paseo、provider、原生 worker 與終端機改以固定 UID/GID 1000 執行，保留官方 Claude root guard。
+- 啟動前只移轉私有 `/data/pi-agent` 所有權，保留身分、憑證、停用狀態、MCP 與歷史；外部掛載不變。
+- 共享資源與影音初始化同步降權，加入實際啟動與重啟的雙架構離線 CI。詳細移轉及回復方式見 `docs/NONROOT_RUNTIME.md`。
+- 0.15.30 起的影片工具背景服務（`video-tools`）改為等 `pi-agent-init` 完成後才啟動；安裝程式降為 UID/GID 1000 執行，仍留在同一個程序群組，停止時一併結束。`user` 套組仍只含長駐服務。
+- Agent Connect 0.1.28／Omnigent 0.3.43 配對封存檔、官方 Paseo 0.18.1 與來源 pin 不變。
+- Pi Web 每次啟動輪替的預覽模式密鑰，現在涵蓋 Next 16.4 實際用來比對 `x-prerender-revalidate` 的 `.next/server/preview-props.json`（原本只輪替 `prerender-manifest.json`）：映像內公開的建置時預覽 ID 不再能略過 Pi Web 的 Host／Origin 檢查。CI 與已安裝映像檢查改為直接詢問執行中的伺服器。
+- 預覽密鑰輪替失敗時，add-on 記錄會附上錯誤代碼（如 `EACCES`），不含路徑。映像建置最後一步把私有預覽密鑰檔交還 UID/GID 1000：建置期間以 root 啟動的冒煙測試會重寫這些檔案，不交還的話第一次啟動讀不到而一直重啟。
+
+- Run Pi Web, Paseo, the providers, native workers and the browser terminal as the fixed UID/GID 1000 instead of root, keeping the official Claude root guard. Before any service starts, the oneshot `pi-agent-init` moves only the private `/data/pi-agent` tree from root to UID/GID 1000 (identity, credentials, disabled state, MCP and history are kept; external mounts are untouched). Details and rollback: `docs/NONROOT_RUNTIME.md`.
+- The `video-tools` longrun added in 0.15.30 now waits for `pi-agent-init`; its installer drops to UID/GID 1000 without leaving its process group. The `user` bundle still holds only longruns, `pi-agent-init` is started as the dependency of Pi Web and `video-tools`.
+- Rotate `.next/server/preview-props.json` together with `prerender-manifest.json` at every start. Next.js 16.4.6 compares the `x-prerender-revalidate` header with `server/preview-props.json`, so rotating only the manifest left the build-time preview id, which every published image contains, able to skip Pi Web's proxy (Host, Origin and Fetch-Metadata checks). The image now keeps both files in `/var/cache/pi-agent-preview` behind links and fails the build if Next stops writing the second one; the launcher refuses to start Next if either file cannot be rotated. CI starts the real launcher on a real Next build with the image layout, and the installed-image check asks the running server, and both require the published id to be refused and only the id of the launch to be honoured.
+- When rotating the preview secrets fails, the add-on log now ends the warning with the error code (for example `EACCES`), never a path. The image build hands the private preview files back to UID/GID 1000 after its root-run smoke test: that test starts Pi Web as root and rewrites the files, and without the hand-back the first start cannot read them and keeps restarting.
+
 ## 0.15.30
 
 - 修正第一次安裝影片工具期間停止 add-on 會被 Supervisor 強制終止（exit 137）的問題：安裝改在背景執行，停止時一起結束，下次啟動自動清掉沒裝完的部分重新安裝（[#58](https://github.com/WOOWTECH/Woow_ha_pi_agent_add_on/issues/58)）。

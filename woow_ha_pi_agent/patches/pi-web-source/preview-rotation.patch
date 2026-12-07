@@ -1,0 +1,125 @@
+--- a/bin/pi-web.js
++++ b/bin/pi-web.js
+@@ -101,7 +101,8 @@ function startServer({ port, hostname, openBrowser }) {
+   // (via the x-prerender-revalidate header). Must happen before `next start`.
+   const rotation = rotatePreviewSecrets(nextDir);
+   if (!rotation.ok) {
+-    console.warn(getRotationWarning(rotation.reason));
++    console.error(getRotationWarning(rotation.reason, rotation.error));
++    process.exit(1);
+   }
+ 
+   if (!loopbackHostnames.has(hostname)) {
+--- a/bin/rotate-preview-secrets.js
++++ b/bin/rotate-preview-secrets.js
+@@ -44,10 +44,11 @@ function freshPreviewSecrets() {
+  * @returns {{ ok: boolean, reason?: string, error?: Error }}
+  */
+ function rotatePreviewSecrets(nextDir) {
+-  const manifestPath = path.join(nextDir, PRERENDER_MANIFEST);
+-
++  let manifestPath;
+   let manifest;
+   try {
++    // Resolve the root-owned link once; the runtime owns only its private target.
++    manifestPath = fs.realpathSync(path.join(nextDir, PRERENDER_MANIFEST));
+     manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+   } catch (error) {
+     if (error && error.code === "ENOENT") {
+@@ -62,11 +63,18 @@ function rotatePreviewSecrets(nextDir) {
+ 
+   manifest.preview = { ...manifest.preview, ...freshPreviewSecrets() };
+ 
++  // Next >= 16.4 compares x-prerender-revalidate with server/preview-props.json, not with
++  // the manifest: rotate that file with the very same values or the published id keeps working.
++  const props = rotatePreviewProps(nextDir, manifest.preview);
++  if (!props.ok) {
++    return props;
++  }
++
+   // Write to a sibling temp file and rename so a concurrent `next start` never
+   // reads a half-written manifest.
+-  const tempPath = path.join(nextDir, `${PRERENDER_MANIFEST}.${process.pid}.tmp`);
++  const tempPath = path.join(path.dirname(manifestPath), `${PRERENDER_MANIFEST}.${process.pid}.tmp`);
+   try {
+-    fs.writeFileSync(tempPath, JSON.stringify(manifest));
++    fs.writeFileSync(tempPath, JSON.stringify(manifest), { mode: 0o600 });
+     fs.renameSync(tempPath, manifestPath);
+   } catch (error) {
+     try {
+@@ -80,17 +88,70 @@ function rotatePreviewSecrets(nextDir) {
+   return { ok: true };
+ }
+ 
+-function getRotationWarning(reason) {
++// ---- Woow patch: Next >= 16.4 keeps the preview secrets in a second file ------------------------
++// Next 16.4 loads the preview-mode secrets from <distDir>/server/preview-props.json
++// (NextNodeServer.getPreviewProps) and compares the x-prerender-revalidate header with THAT copy,
++// not with prerender-manifest.json. Rotating only the manifest therefore leaves the published
++// (build-time) id working: the proxy's password and Host/Origin checks stay bypassable.
++// The image keeps the file in a private runtime directory behind a link, like the manifest, so it
++// is rewritten through that link with the manifest's fresh secrets. A layout without the file
++// (Next 16.3) needs nothing; a file that is dangling, unreadable, malformed or unwritable fails
++// closed through the same warning-and-exit path as the manifest.
++const PREVIEW_PROPS = path.join("server", "preview-props.json");
++const PREVIEW_SECRET_KEYS = ["previewModeId", "previewModeSigningKey", "previewModeEncryptionKey"];
++
++function rotatePreviewProps(distDir, secrets) {
++  const link = path.join(distDir, PREVIEW_PROPS);
++  try {
++    fs.lstatSync(link);
++  } catch (error) {
++    return error && error.code === "ENOENT" ? { ok: true } : { ok: false, reason: "unreadable", error };
++  }
++
++  let target;
++  let props;
++  try {
++    target = fs.realpathSync(link);
++    props = JSON.parse(fs.readFileSync(target, "utf8"));
++  } catch (error) {
++    return { ok: false, reason: error && error.code === "ENOENT" ? "missing" : "unreadable", error };
++  }
++  if (!props || typeof props !== "object" || !PREVIEW_SECRET_KEYS.every((key) => typeof props[key] === "string")) {
++    return { ok: false, reason: "unexpected-shape" };
++  }
++
++  for (const key of PREVIEW_SECRET_KEYS) {
++    props[key] = secrets[key];
++  }
++  // Same private directory as the target, renamed into place, owner-only whatever the umask is.
++  const tempPath = path.join(path.dirname(target), `preview-props.json.${process.pid}.tmp`);
++  try {
++    fs.writeFileSync(tempPath, JSON.stringify(props), { mode: 0o600 });
++    fs.renameSync(tempPath, target);
++  } catch (error) {
++    try {
++      fs.rmSync(tempPath, { force: true });
++    } catch {
++      // Best effort: leaving a stray temp file is harmless.
++    }
++    return { ok: false, reason: "unwritable", error };
++  }
++  return { ok: true };
++}
++
++function getRotationWarning(reason, error) {
++  // Only the error code (EACCES, EISDIR, ...): an error message can carry paths.
++  const code = error && typeof error.code === "string" && /^[A-Z][A-Z0-9_]{1,31}$/.test(error.code) ? ` (${error.code})` : "";
+   const detail =
+     reason === "unwritable"
+       ? "the install directory is not writable"
+       : reason === "missing"
+-        ? "its prerender manifest is missing"
++        ? "its prerender manifest or server/preview-props.json is missing"
+         : reason === "unreadable"
+-          ? "its prerender manifest could not be read"
+-          : "its prerender manifest has an unexpected format";
++          ? "its prerender manifest or server/preview-props.json could not be read"
++          : "its prerender manifest or server/preview-props.json has an unexpected format";
+   return [
+-    `Warning: could not rotate pi-web's preview-mode secrets because ${detail}.`,
++    `Warning: could not rotate pi-web's preview-mode secrets because ${detail}${code}.`,
+     "This instance keeps the published preview id, so a client that knows it can",
+     "bypass the proxy's authentication and Host/Origin checks via the",
+     "x-prerender-revalidate header. Run from a writable install, or restrict",

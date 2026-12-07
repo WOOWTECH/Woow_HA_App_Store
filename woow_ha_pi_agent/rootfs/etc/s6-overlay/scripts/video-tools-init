@@ -11,20 +11,35 @@
 #      surface in the addon Logs tab and users can retry by clearing the
 #      sentinel and restarting the addon.
 #   3. Parallel with pi-web, and never in the way of a stop.  The s6 longrun
-#      `video-tools` runs this script in the background (issue 58: as a
-#      oneshot it held s6 stage2 open, so a stop during the install ended in
-#      SIGKILL / exit 137). pi-web is up in <5s even during a cold Chromium
-#      download. A stop kills this script's process group; the sentinel is
-#      written only at the very end, so an interrupted install is redone from
-#      a fresh venv at the next start.
+#      `video-tools` runs this script in the background once the shared
+#      pi-agent-init dependency (data ownership, reset_video_tools) is done
+#      (issue 58: as a oneshot it held s6 stage2 open, so a stop during the
+#      install ended in SIGKILL / exit 137). pi-web is up in <5s even during
+#      a cold Chromium download. A stop kills this script's process group; the
+#      sentinel is written only at the very end, so an interrupted install is
+#      redone from a fresh venv at the next start.
 #   4. Persistent.  Everything lands under /data/pi-agent (per-addon mount
 #      that survives addon updates + is captured by HA snapshots — minus the
 #      opt-out entries in config.yaml backup_exclude).
 # ------------------------------------------------------------------------------
 set -e
 exec 2>&1
+# bashio and Supervisor environment are loaded once, then all data writes and
+# installers run as the same persistent user as Pi Web. Never re-enter root.
+# The `video-tools` longrun starts this script as root; the exec below keeps its
+# process group, so a stop still ends the install and everything it spawned.
+if [ "$(id -u)" -eq 0 ]; then
+  export HOME=/data/pi-agent/home
+  export npm_config_cache="${HOME}/.cache/npm" UV_CACHE_DIR="${HOME}/.cache/uv" XDG_CACHE_HOME="${HOME}/.cache"
+  exec /usr/local/bin/pi-agent-as-user bashio "$0" "$@"
+fi
+umask 077
 
 DATA="${VIDEO_TOOLS_DATA:-/data/pi-agent}"
+# The real data tree belongs to the persistent user (UID 1000). Only a test
+# directory (tests/video-tools-service.test.mjs points VIDEO_TOOLS_DATA at a
+# temporary one) may be written by whatever other non-root user runs the test.
+[ "${DATA}" != /data/pi-agent ] || [ "$(id -u)" -eq 1000 ] || exit 1
 VENV="${DATA}/venv"
 CACHE="${DATA}/playwright-cache"
 RCLONE_DIR="${DATA}/rclone"
