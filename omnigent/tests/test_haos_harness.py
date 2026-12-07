@@ -1514,39 +1514,79 @@ class AcceptanceTests(unittest.TestCase):
         with patch("haos.host.time.sleep"):
             self.assertFalse(suite.restart_with("haos-ci-admin", "new-password-123", "nothing was changed"))
 
-    def test_configuration_credentials_requires_revocation_and_kept_sessions(self):
+    def test_restart_without_saving_keeps_the_options_and_signs_in_with_the_kept_password(self):
+        suite = self.credentials_fixture()
+        started = iter([b"t0", b"t1"])
+        def ssh(command, **kwargs):
+            if command.startswith("docker inspect"):
+                return SimpleNamespace(stdout=next(started))
+            return SimpleNamespace(stdout=b"[init-admin-sync] the password of 'haos-ci-admin' was changed in "
+                                          b"Omnigent after admin_password was last applied.\n")
+        suite.host.ssh = Mock(side_effect=ssh)
+        with patch("haos.host.time.sleep"):
+            self.assertTrue(suite.restart_with("haos-ci-admin", "kept-in-omnigent-1", "changed in Omnigent",
+                                               save=False))
+        (only,) = suite.host.supervisor.call_args_list
+        self.assertEqual(only.args[:2], ("POST", "/addons/local_woow-omnigent/restart"))
+        self.assertEqual((suite.username, suite.password), ("haos-ci-admin", "kept-in-omnigent-1"))
+        suite.wait_addon.assert_called_once_with(host.CANDIDATE_VERSION)
+
+    def test_configuration_credentials_requires_revocation_kept_sessions_and_the_later_change(self):
         class Client:
             def __init__(self, me=200, admin=True):
-                self.me, self.admin = me, admin
+                self.me, self.admin, self.calls = me, admin, []
             def request(self, method, path, body=None):
                 return (self.me, None)
             def ok(self, method, path, body=None):
+                self.calls.append((method, path, body))
                 return {"is_admin": self.admin}
-        for broken in (None, "old session", "old password", "plain restart", "leak"):
+        renamed = "haos-ci-admin-renamed"
+        for broken in (None, "old session", "old password", "plain restart", "leak",
+                       "omnigent change replaced", "not cleared", "other options changed", "typed ignored"):
             with self.subTest(broken=broken):
                 suite = self.credentials_fixture()
                 before = Client(me=200 if broken == "old session" else 401)
                 current = Client(me=401 if broken == "plain restart" else 200)
-                suite.api = Mock(side_effect=[before, Client(), current, Client()])
-                logins = []
+                changer = Client()
+                suite.api = Mock(side_effect=[before, Client(), current, Client(), changer])
                 def login_status(body):
-                    logins.append(body)
-                    if body["password"] == "original-password":
+                    account = (body["username"], body["password"])
+                    if account == ("haos-ci-admin", "original-password"):
                         return 200 if broken == "old password" else 401
+                    if account == (renamed, "configured-pw"):  # after the change in Omnigent
+                        return 200 if broken == "omnigent change replaced" else 401
+                    if account == (renamed, "omnigent-pw"):  # after a value was typed again
+                        return 200 if broken == "typed ignored" else 401
                     return 200
                 suite.hooks = SimpleNamespace(Client=lambda base: SimpleNamespace(
                     request=lambda method, path, body: (login_status(body), None)))
-                suite.restart_with = Mock(side_effect=[True, True, broken != "leak"])
-                if broken is None:
+                options = {"admin_username": renamed, "admin_password": ""}
+                if broken == "not cleared":
+                    options["admin_password"] = "configured-pw"
+                if broken == "other options changed":
+                    options["admin_username"] = "haos-ci-admin"
+                suite.host.supervisor.return_value = {"state": "started", "options": options}
+                suite.restart_with = Mock(side_effect=[True, True, True, True, broken != "leak"])
+                with patch("haos.acceptance.secrets.token_urlsafe",
+                           side_effect=["changed-pw", "configured-pw", "omnigent-pw", "typed-pw"]):
+                    if broken is not None:
+                        with self.assertRaises(RuntimeError):
+                            suite.configuration_credentials()
+                        continue
                     suite.configuration_credentials()
-                    self.assertEqual((suite.username, suite.password), ("haos-ci-admin", "original-password"))
-                    self.assertTrue(all(suite.evidence["configuration_credentials"].values()))
-                    markers = [c.args[2] for c in suite.restart_with.call_args_list]
-                    self.assertEqual(markers, ["set the password of 'haos-ci-admin'", "nothing was changed",
-                                               "created the admin account 'haos-ci-admin-renamed'"])
-                else:
-                    with self.assertRaises(RuntimeError):
-                        suite.configuration_credentials()
+                self.assertEqual((suite.username, suite.password), ("haos-ci-admin", "original-password"))
+                self.assertTrue(all(suite.evidence["configuration_credentials"].values()))
+                calls = suite.restart_with.call_args_list
+                self.assertEqual([c.args for c in calls], [
+                    ("haos-ci-admin", "changed-pw", "set the password of 'haos-ci-admin'"),
+                    ("haos-ci-admin", "changed-pw", "nothing was changed"),
+                    (renamed, "configured-pw", "created the admin account '" + renamed + "'"),
+                    (renamed, "omnigent-pw", "changed in Omnigent"),
+                    (renamed, "typed-pw", "set the password of '" + renamed + "'")])
+                self.assertEqual(calls[3].kwargs, {"save": False}, "a change in Omnigent must not be saved")
+                self.assertEqual(changer.calls, [("POST", "/auth/users/me/password",
+                                                  {"old_password": "configured-pw", "new_password": "omnigent-pw"})])
+                suite.host.supervisor.assert_called_once_with("GET", "/addons/local_woow-omnigent/info", timeout=30)
 
     def test_cold_backup_requires_observed_container_restart(self):
         suite = acceptance.Acceptance.__new__(acceptance.Acceptance)

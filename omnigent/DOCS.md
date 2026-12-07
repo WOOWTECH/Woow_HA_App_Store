@@ -30,7 +30,7 @@ the log; start it again, or set a password yourself first.
 | Option           | Default              | Purpose                                                                                        |
 |------------------|----------------------|------------------------------------------------------------------------------------------------|
 | `admin_username` | `woow`               | The admin account. Created before the server accepts requests on first boot; since 0.1.28 also created (and made an admin) at a later start if it does not exist |
-| `admin_password` | *(empty)*            | Password of that account, used for the web UI. Since 0.1.28 a changed value becomes the account's password at the next start. Empty on a new install: a random one is generated on the first start and saved here. Empty on an existing install: nothing is generated, the account keeps its current password |
+| `admin_password` | *(empty)*            | Password of that account, used for the web UI. Since 0.1.28 a changed value becomes the account's password at the next start; since 0.1.29 a password changed inside Omnigent later is kept and this option is emptied. Empty on a new install: a random one is generated on the first start and saved here. Empty on an existing install: nothing is generated, the account keeps its current password |
 | `base_url`       | *(empty)*            | Public URL runners dial in on. Empty = `http://homeassistant.local:8000`                       |
 | `mcp_public_base_url` | *(empty)* | Complete external MCP base URL, including any deployment prefix. Passed as `OMNIGENT_MCP_PUBLIC_BASE_URL` |
 | `features`       | `usage_page,harness_install` | Comma-separated feature flags forwarded as `OMNIGENT_FEATURES=…`                       |
@@ -38,9 +38,10 @@ the log; start it again, or set a password yourself first.
 
 ### Changing the admin username or password
 
-Since 0.1.28 the Configuration tab is what signs in. Change `admin_username`
-or `admin_password`, press **Save**, then **Restart** the add-on. At every
-start, after the server is up, the add-on makes the account match the options:
+You can change the admin password in either place, and since 0.1.29 the later
+change wins: on the Configuration tab (press **Save**, then **Restart** the
+add-on), or inside Omnigent (Account menu → Change password). At every start,
+after the server is up, the add-on compares the options with the account:
 
 - **Password changed**: the account gets the new password. As after a password
   change inside Omnigent, everything signed in with the old one stops working:
@@ -55,6 +56,16 @@ start, after the server is up, the add-on makes the account match the options:
 - **An existing member named in `admin_username`** becomes an admin and gets
   `admin_password`.
 - **Nothing changed**: nothing is written, and nobody is signed out.
+- **Password changed inside Omnigent** after the add-on last applied
+  `admin_password`: the account keeps it, and nothing signed in with it stops
+  working. The add-on empties `admin_password` on the Configuration tab, which
+  cannot show a password set inside Omnigent (Omnigent stores only a hash of
+  it). While the option is empty the account keeps its password. To set the
+  password from the Configuration tab again, type one there (even the earlier
+  one), **Save** and **Restart**. An `admin_password` that refers to a secret
+  (`!secret name`) is left as it is: the account keeps its password until the
+  value of that secret in `secrets.yaml` changes, and the new value is applied
+  at the next start.
 
 A new password needs 8 to 1024 characters, as in Omnigent. If the options
 cannot be applied (for example a shorter password), the add-on stops and the
@@ -64,13 +75,20 @@ server's own notice `admin already exists — ignoring the supplied password`
 appears just before them at every start; it is expected, because the add-on
 applies the password itself.
 
-A password changed inside Omnigent (Account menu → Change password) is
-replaced by `admin_password` at the next start of the add-on. Change the admin
-password on the Configuration tab instead. The one exception is the default
-that releases up to 0.1.15 documented publicly (see *Security*): the add-on
-never sets it. While `admin_password` is still that value, an account with
-another password keeps it and no account is created with it; the log shows a
-warning and the add-on keeps running.
+The add-on decides when it starts. **Save** on the Configuration tab and
+**Restart** right away: a password changed inside Omnigent between the two is
+replaced by the saved value. To know what it applied last, the add-on keeps a
+record in `/data/admin-sync.json` (an Omnigent password hash, never the
+password; it is part of backups). The first start after updating from 0.1.28
+or earlier has no such record: if `admin_password` is not the account's
+password, the add-on cannot tell which was changed last, so the account keeps
+its password, nothing is signed out, and `admin_password` is emptied. To use
+the Configuration tab value instead, type it there again and restart.
+
+The default that releases up to 0.1.15 documented publicly (see *Security*) is
+never set: when it would have to be applied, an account with another password
+keeps it and no account is created with it; the log shows a warning and the
+add-on keeps running.
 
 `admin_username` is lowercased, as at sign-in. A value Omnigent does not
 accept as a username (allowed: lowercase letters, digits, `.`, `_` and `-`,
@@ -251,9 +269,12 @@ icon to show the password).
 **The Configuration tab password does not sign in** — the options take effect
 when the add-on starts: press **Save**, then **Restart**. Check the log for the
 `[init-admin-sync]` lines of that start. Up to 0.1.27 the options were read only
-on first boot; update the add-on. If the browser offers to fill in the
-Configuration tab, make sure it did not replace the values with a saved Home
-Assistant login.
+on first boot; update the add-on. If `admin_password` is empty, the password was
+changed inside Omnigent (or the first start after an update kept the account's
+password): sign in with that one, or type a new password on the Configuration
+tab and restart. If the browser offers to fill in the Configuration tab, make
+sure it did not replace the values with a saved Home Assistant login: a saved
+value is applied at the next start.
 
 **Web UI shows an empty host list** — expected. Add-on doesn't bundle a
 runner. Register at least one from the LAN or over a Cloudflared route

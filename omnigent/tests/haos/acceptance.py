@@ -472,19 +472,22 @@ http {{
         self.data_preserved()
         self.hooks.verify_profiles(self.api(), self.state)
 
-    def restart_with(self, username, password, marker):
+    def restart_with(self, username, password, marker, *, save=True):
         """Save admin options through the Supervisor, as the Configuration tab does, and restart.
 
-        Waits until init-admin-sync logged *marker* during this container start (the server
-        answers before init-admin-sync has run), then signs in with the saved options. Returns
-        whether the password stayed out of the add-on log of this start.
+        With save=False it only restarts, as after a password change inside Omnigent: *password*
+        is then the one the account is expected to keep. Waits until init-admin-sync logged
+        *marker* during this container start (the server answers before init-admin-sync has
+        run), then signs in with *username* and *password*. Returns whether the password stayed
+        out of the add-on log of this start.
         """
         container = self.host.verify_guest_image(self.new_image["Id"])
         started_at = shlex.join(["docker", "inspect", "--format", "{{.State.StartedAt}}", container])
         before = self.host.ssh(started_at).stdout.strip()
-        options = dict(self.config["options"], admin_username=username, admin_password=password,
-                       mcp_public_base_url=PUBLIC_BASE)
-        self.host.supervisor("POST", f"/addons/{ADDON}/options", {"options": options})
+        if save:
+            options = dict(self.config["options"], admin_username=username, admin_password=password,
+                           mcp_public_base_url=PUBLIC_BASE)
+            self.host.supervisor("POST", f"/addons/{ADDON}/options", {"options": options})
         self.host.supervisor("POST", f"/addons/{ADDON}/restart", {})
 
         def applied():
@@ -501,10 +504,13 @@ http {{
         return password not in logs
 
     def configuration_credentials(self):
-        """admin_password / admin_username saved on the Configuration tab apply at the next start.
+        """The later of a Configuration tab change and a password change in Omnigent wins.
 
-        The baseline rollback that follows restores the earlier options and database from its
-        backup, so the original credentials are expected again afterwards.
+        admin_password / admin_username saved on the Configuration tab apply at the next start;
+        a password changed in Omnigent after that is kept at the next start, which clears
+        admin_password on the tab; a value typed there again wins over it. The baseline rollback
+        that follows restores the earlier options and database from its backup, so the
+        original credentials are expected again afterwards.
         """
         original = (self.username, self.password)
 
@@ -522,17 +528,32 @@ http {{
         clean = self.restart_with(self.username, changed, "nothing was changed") and clean
         require(current.request("GET", "/auth/me")[0] == 200, "a restart without changes signed the admin out")
 
-        renamed = original[0] + "-renamed"
-        clean = self.restart_with(renamed, secrets.token_urlsafe(24),
-                                  "created the admin account '" + renamed + "'") and clean
+        renamed, configured = original[0] + "-renamed", secrets.token_urlsafe(24)
+        clean = self.restart_with(renamed, configured, "created the admin account '" + renamed + "'") and clean
         require(self.api().ok("GET", "/auth/me").get("is_admin") is True, "the renamed account is not an admin")
         require(login(original[0], changed) == 200, "a new admin_username changed the earlier admin")
+
+        # A password changed in Omnigent after that is the later change: a restart keeps it and
+        # clears admin_password on the Configuration tab, which cannot show it.
+        in_omnigent = secrets.token_urlsafe(24)
+        self.api().ok("POST", "/auth/users/me/password", {"old_password": configured, "new_password": in_omnigent})
+        clean = self.restart_with(renamed, in_omnigent, "changed in Omnigent", save=False) and clean
+        require(login(renamed, configured) == 401, "a restart set the Configuration tab password again")
+        options = self.host.supervisor("GET", f"/addons/{ADDON}/info", timeout=30).get("options") or {}
+        require(options.get("admin_password") == "", "admin_password was not cleared on the Configuration tab")
+        require(options.get("admin_username") == renamed, "clearing admin_password changed other options")
+
+        # A password typed on the Configuration tab after that wins again.
+        clean = self.restart_with(renamed, secrets.token_urlsafe(24),
+                                  "set the password of '" + renamed + "'") and clean
+        require(login(renamed, in_omnigent) == 401, "the Configuration tab did not replace the password set in Omnigent")
         require(clean, "the admin password reached the add-on log")
         self.username, self.password = original
         self.evidence["configuration_credentials"] = {
             "password_change_applied": True, "old_password_refused": True, "old_session_revoked": True,
             "unchanged_restart_kept_session": True, "renamed_admin_created": True,
-            "earlier_admin_kept": True, "password_not_logged": True}
+            "earlier_admin_kept": True, "omnigent_change_kept": True, "configuration_password_cleared": True,
+            "typed_after_clear_applied": True, "password_not_logged": True}
 
     def run(self):
         self.evidence["host"] = self.step("KVM and physical disk preflight", self.host.preflight)

@@ -8,10 +8,13 @@ Supervisor, PostgreSQL, Alpine or aarch64; the HAOS acceptance job does.
 
 Each step stands for "change the Configuration tab, restart the add-on": the
 server restarts with the new values in OMNIGENT_ACCOUNTS_INIT_ADMIN_* (which it
-ignores once an admin exists), then admin_sync.py runs with them.
+ignores once an admin exists), then admin_sync.py runs with them. A small HTTP
+server stands in for the Supervisor API, so clearing admin_password on the
+Configuration tab is exercised too.
 """
 import argparse
 import contextlib
+import http.server
 import json
 import os
 from pathlib import Path
@@ -19,6 +22,7 @@ import secrets
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 
@@ -31,6 +35,53 @@ PROFILES = hooks.PROFILE_API
 # The default releases up to 0.1.15 documented publicly, assembled (as in
 # test-admin-password.sh) so that this file is not a plain-text copy of it.
 RETIRED = "woowtech" + "2026"
+TOKEN = secrets.token_hex(16)
+
+
+class Supervisor(http.server.ThreadingHTTPServer):
+    """GET /addons/self/info and POST /addons/self/options, as the add-on calls them."""
+
+    def __init__(self):
+        self.options, self.requests = {}, []
+        super().__init__(("127.0.0.1", 0), SupervisorHandler)
+
+
+class SupervisorHandler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):  # keep the test output free of request lines
+        pass
+
+    def reply(self, status, payload):
+        body = json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def authorized(self):
+        good = self.headers.get("Authorization") == "Bearer " + TOKEN
+        self.server.requests.append((self.command, self.path, good))
+        if not good:
+            self.reply(401, {"result": "error"})
+            return False
+        return True
+
+    def do_GET(self):
+        if self.authorized():
+            if self.path == "/addons/self/info":
+                self.reply(200, {"result": "ok", "data": {"options": dict(self.server.options)}})
+            else:
+                self.reply(404, {"result": "error"})
+
+    def do_POST(self):
+        if self.authorized():
+            length = int(self.headers.get("Content-Length", "0"))
+            body = json.loads(self.rfile.read(length) or b"{}")
+            if self.path == "/addons/self/options" and isinstance(body.get("options"), dict):
+                self.server.options = body["options"]
+                self.reply(200, {"result": "ok", "data": {}})
+            else:
+                self.reply(400, {"result": "error"})
 
 
 def main():
@@ -98,9 +149,20 @@ def main():
                     proc.kill()
                     proc.wait(timeout=5)
 
-    def sync(username, password, *, rc=0, database_url=database):
+    state_file = root / "runtime/admin-sync.json"
+    supervisor = Supervisor()
+    threading.Thread(target=supervisor.serve_forever, daemon=True).start()
+    supervisor_url = f"http://127.0.0.1:{supervisor.server_address[1]}"
+
+    def sync(username, password, *, rc=0, database_url=database, option=None):
+        # What the Configuration tab holds at this start. *option* is the admin_password the
+        # Supervisor API returns when it is not the value the add-on gets (a !secret reference).
+        supervisor.options = {"admin_username": username, "admin_password": password if option is None else option,
+                              "mcp_public_base_url": public_base}
         env = {**clean, "HOME": str(root / "runtime"), "OMNIGENT_ADMIN_USERNAME": username,
-               "OMNIGENT_ACCOUNTS_INIT_ADMIN_USERNAME": username, "OMNIGENT_ADMIN_PASSWORD": password}
+               "OMNIGENT_ACCOUNTS_INIT_ADMIN_USERNAME": username, "OMNIGENT_ADMIN_PASSWORD": password,
+               "OMNIGENT_ADMIN_SYNC_STATE": str(state_file), "SUPERVISOR_TOKEN": TOKEN,
+               "OMNIGENT_ADDON_SUPERVISOR_URL": supervisor_url}
         if database_url:
             env["DATABASE_URL"] = database_url
         result = subprocess.run([python, "-I", str(SYNC)], env=env, capture_output=True, text=True, timeout=180)
@@ -166,6 +228,57 @@ def main():
         ok("upper case and spaces in admin_username name the same account",
            "nothing was changed" in sync("  Sync-Admin ", pw_b) and "WARNING" not in sync("Sync-Admin", pw_b))
 
+    pw_ui, pw_x = secrets.token_urlsafe(18), secrets.token_urlsafe(18)
+    with server("changed-in-omnigent", "sync-admin", pw_b):
+        signed_in("sync-admin", pw_b).ok("POST", "/auth/users/me/password",
+                                          {"old_password": pw_b, "new_password": pw_ui})
+        out = sync("sync-admin", pw_b)
+        ok("a password changed in Omnigent is the later change: a restart keeps it",
+           "changed in Omnigent" in out and login_status("sync-admin", pw_ui) == 200
+           and login_status("sync-admin", pw_b) == 401)
+        ok("admin_password is cleared on the Configuration tab through the Supervisor API",
+           "cleared admin_password" in out and supervisor.options.get("admin_password") == ""
+           and supervisor.options.get("mcp_public_base_url") == public_base
+           and json.loads(state_file.read_text()) == {"username": None, "password_hash": None})
+        out = sync("sync-admin", "")
+        ok("while admin_password is empty the account keeps the password set in Omnigent",
+           "keeps its current password" in out and login_status("sync-admin", pw_ui) == 200)
+        out = sync("sync-admin", pw_b)
+        ok("a password typed on the Configuration tab after that is applied, even the earlier one",
+           "set the password of 'sync-admin'" in out and login_status("sync-admin", pw_b) == 200
+           and login_status("sync-admin", pw_ui) == 401)
+        state_file.unlink()
+        out = sync("sync-admin", pw_x)
+        ok("without a record (first start after the update) a different password is kept and "
+           "admin_password cleared", "no record" in out and login_status("sync-admin", pw_b) == 200
+           and login_status("sync-admin", pw_x) == 401 and supervisor.options.get("admin_password") == "")
+        out = sync("sync-admin", pw_b)
+        ok("a matching password is recorded again", "nothing was changed" in out
+           and json.loads(state_file.read_text())["username"] == "sync-admin")
+
+        # admin_password refers to a secret in Home Assistant (!secret): the add-on gets the
+        # value of the secret, while the Supervisor API returns the reference.
+        reference = "!secret omnigent_admin"
+        for record in ("with a record", "without a record"):
+            if record == "without a record":
+                state_file.unlink()
+            pw_omnigent, pw_secret = secrets.token_urlsafe(18), secrets.token_urlsafe(18)
+            signed_in("sync-admin", pw_b).ok("POST", "/auth/users/me/password",
+                                              {"old_password": pw_b, "new_password": pw_omnigent})
+            out = sync("sync-admin", pw_b, option=reference) + sync("sync-admin", pw_b, option=reference)
+            ok(f"admin_password refers to a secret ({record}): a password changed in Omnigent is kept at "
+               "every start, and the reference stays on the Configuration tab",
+               out.count("refers to a secret") == 2 and login_status("sync-admin", pw_omnigent) == 200
+               and login_status("sync-admin", pw_b) == 401 and supervisor.options.get("admin_password") == reference)
+            out = sync("sync-admin", pw_secret, option=reference)
+            ok(f"admin_password refers to a secret ({record}): a new value of the secret is applied",
+               "set the password of 'sync-admin'" in out and login_status("sync-admin", pw_secret) == 200
+               and login_status("sync-admin", pw_omnigent) == 401)
+            sync("sync-admin", pw_b)  # back to the typed value the later steps use
+
+        ok("the record holds a password hash, never the password",
+           pw_b not in state_file.read_text() and state_file.stat().st_mode & 0o777 == 0o600)
+
     with server("username-changed", "sync-admin2", pw_c):
         out = sync("sync-admin2", pw_c)
         ok("changed admin_username: a new admin account is created", "created the admin account 'sync-admin2'" in out)
@@ -204,6 +317,11 @@ def main():
         out = sync("sync-admin", pw_b, rc=1, database_url="")
         ok("a missing DATABASE_URL stops the add-on", "FATAL: DATABASE_URL is not set" in out)
 
+    supervisor.shutdown()
+    supervisor.server_close()
+    ok("every Supervisor call went to /addons/self/ with the add-on token",
+       supervisor.requests and all(path.startswith("/addons/self/") and good
+                                   for _, path, good in supervisor.requests))
     print(f"PASS all {len(passed)} admin sync checks against an actual server (SQLite)")
 
 

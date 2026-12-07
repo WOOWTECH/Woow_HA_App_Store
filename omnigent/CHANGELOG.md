@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.29
+
+- The admin password now works from either side, and the later change wins.
+  A password changed on the Configuration tab is still applied at the next
+  start, as in 0.1.28. A password changed inside Omnigent (Account menu →
+  Change password) is no longer set back at the next start: the account keeps
+  it, and the add-on empties `admin_password` on the Configuration tab, which
+  cannot show a password set inside Omnigent. To set the password from the
+  Configuration tab again, type one there and restart.
+- An `admin_password` that refers to a secret (`!secret name`) is left as it
+  is: a password changed inside Omnigent is kept until the value of that
+  secret in `secrets.yaml` changes, and the new value is applied at the next
+  start.
+- The add-on decides at start: save on the Configuration tab and restart right
+  away. It records the value it last applied as a password hash in
+  `/data/admin-sync.json` (part of backups; never the password).
+- The first start after this update has no such record. If `admin_password`
+  is not the account's password, the account keeps its password (nothing is
+  signed out) and `admin_password` is emptied; type the password there again
+  and restart to use it instead.
+- Other accounts, the server (Omnigent 0.23.0) and its database stay the same;
+  no migration runs. Ingress asset URLs are refreshed for 0.1.29.
+
 ## 0.1.28
 
 - Fix: a username or password changed on the Configuration tab now takes
