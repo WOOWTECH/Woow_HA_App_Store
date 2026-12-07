@@ -4,7 +4,9 @@ import http.client
 import json
 import os
 from pathlib import Path
+import re
 import selectors
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -247,6 +249,130 @@ def bridges(_):
     return dict(success=all(v == 'passed' for v in results.values()), routes=results)
 
 
+def paseo_start_pair(request, target='paseo', wait=120, interval=3, sleep=time.sleep, clock=time.monotonic, timeline=None):
+    """Start Agent Connect and make its pairing link through the add-on's own HTTP bridge, as the settings page does:
+    page (token) -> status -> start -> poll until running and reachable -> pair. `request(method, path, body, headers)`
+    returns (status, text). Asserts only the shape of the link and never returns, prints or stores it. 0.15.31 passed
+    every other check while this one failed: the runtime directory belonged to root, the plugin's chmod of it failed
+    (EPERM) at every start, the service never became ready and the page never offered a link."""
+    rows = timeline if timeline is not None else []
+    def step(name, method, path, body=None, extra=None):
+        began = clock()
+        status, text = request(method, path, body, extra or {})
+        try:
+            data = json.loads(text)
+        except ValueError:
+            data = None
+        error = data.get('error') if isinstance(data, dict) else None
+        rows.append(dict(step=name, status=status, code=error.get('code') if isinstance(error, dict) else None,
+                         phase=data.get('phase') if isinstance(data, dict) else None, ms=int((clock() - began) * 1000)))
+        return status, text, data
+    status, page, _ = step('page', 'GET', '/paseo/')
+    found = re.search(r'<meta name="paseo-token" content="([0-9a-f]{64})"', page)
+    assert status == 200 and found, f'settings page gave no token (status {status})'
+    auth = {'X-Paseo-Token': found.group(1), 'Sec-Fetch-Site': 'same-origin'}
+    status, _, state = step('status', 'GET', '/api/paseo', None, auth)
+    assert status == 200 and state.get('enabled') is True, f'Agent Connect is not enabled (status {status}, phase {state and state.get("phase")})'
+    status, _, state = step('start', 'POST', '/api/paseo', dict(action='start', target=target), auth)
+    assert status == 200, f'start refused (status {status}, code {rows[-1]["code"]})'
+    deadline = clock() + wait
+    while True:
+        sleep(interval)
+        status, _, state = step('poll', 'GET', '/api/paseo', None, auth)
+        assert status == 200, f'status failed (status {status}, code {rows[-1]["code"]})'
+        if state.get('running') and state.get('reachable') and not state.get('configurationPending') and state.get('phase') in ('running', 'ready'):
+            break
+        assert state.get('phase') != 'error', 'service never became ready: phase=error, the page button stays disabled'
+        assert clock() < deadline, f'service not ready in {wait}s: phase={state.get("phase")}'
+    status, _, data = step('pair', 'POST', '/api/paseo', dict(action='pair', target=target), auth)
+    assert status == 200 and isinstance(data, dict), f'pair failed (status {status}, code {rows[-1]["code"]})'
+    origin = dict(paseo='https://app.paseo.sh', woowtech='https://smart.woowtech.io', apporo='https://smart.apporo.ai')[target]
+    url = data.get('url')
+    assert isinstance(url, str) and data.get('target') == target and url.startswith(origin + '/#offer='), 'pairing link is not <origin>/#offer=...'
+    offer = url[len(origin) + len('/#offer='):]
+    assert re.fullmatch(r'[A-Za-z0-9_-]{16,}', offer), 'pairing offer is not base64url'
+    return dict(target=target, origin=origin, offerPrefix=True, offerLength=len(offer), base64url=True, steps=len(rows))
+
+
+def unix_request(socket_path):
+    import socket
+
+    def request(method, path, body=None, headers=None):
+        class Connection(http.client.HTTPConnection):
+            def connect(self):
+                self.sock = socket.socket(socket.AF_UNIX)
+                self.sock.settimeout(60)
+                self.sock.connect(socket_path)
+        connection = Connection('localhost')
+        sent = dict(headers or {})
+        payload = None
+        if body is not None:
+            payload = json.dumps(body)
+            sent['Content-Type'] = 'application/json'
+        try:
+            connection.request(method, path, payload, sent)
+            reply = connection.getresponse()
+            return reply.status, reply.read().decode()
+        finally:
+            connection.close()
+    return request
+
+
+def agent_connect_pair(context):
+    """The runtime user starts Agent Connect in a throwaway data directory (the installed Paseo runtime, no provider
+    login, no model call) and gets a pairing link. Separate from the service's own data volume, so the strict
+    comparisons of the other seams stay as they are. Never prints the link."""
+    root = Path(tempfile.mkdtemp(prefix='ha-paseo-pair-', dir='/tmp'))
+    os.chown(root, 1000, 1000)
+    os.chmod(root, 0o700)
+    home = root / 'home'
+    env = {k: v for k, v in context['env'].items() if k not in ('PI_PASEO_RUNTIME_DIR', 'PI_PASEO_AUTO_SETUP')}
+    env.update(HOME=str(home), PI_CODING_AGENT_DIR=str(root), PI_AGENT_DATA_DIR=str(root),
+               npm_config_cache=str(home / '.cache/npm'), UV_CACHE_DIR=str(home / '.cache/uv'), XDG_CACHE_HOME=str(home / '.cache'))
+    prepare = subprocess.run(LAUNCHER + ['/bin/mkdir', '-p', str(home)], env=env, capture_output=True, text=True, timeout=20)
+    assert prepare.returncode == 0, prepare.stderr
+    socket_path = str(root / 'bridge.sock')
+    bridge = subprocess.Popen(LAUNCHER + ['node', '/ha-nonroot/paseo-bridge.mjs', socket_path], env=env,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    try:
+        for _ in range(60):
+            if os.path.exists(socket_path):
+                break
+            assert bridge.poll() is None, 'Agent Connect bridge exited: ' + bridge.stderr.read()[-400:]
+            time.sleep(0.5)
+        rows = []
+        try:
+            shape = paseo_start_pair(unix_request(socket_path), timeline=rows)
+        except AssertionError as error:
+            state = root / 'pi-paseo/state.json'
+            code = (json.loads(state.read_text()).get('lastError') or {}).get('code') if state.is_file() else None
+            return dict(success=False, error=str(error), lastErrorCode=code, timeline=rows)
+        return dict(shape, ranAs=1000, timeline=rows)
+    finally:
+        try:  # ask the plugin to stop its daemon first
+            request = unix_request(socket_path)
+            _, page = request('GET', '/paseo/')
+            token = re.search(r'name="paseo-token" content="([0-9a-f]{64})"', page).group(1)
+            request('POST', '/api/paseo', dict(action='stop'), {'X-Paseo-Token': token, 'Sec-Fetch-Site': 'same-origin'})
+        except Exception:
+            pass
+        bridge.terminate()
+        try:
+            bridge.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            bridge.kill()
+        # Whatever this seam started (the daemon renames itself) is found by its environment and ended: no leftover.
+        for entry in Path('/proc').iterdir():
+            if entry.name.isdecimal():
+                try:
+                    if f'PI_CODING_AGENT_DIR={root}'.encode() in (entry / 'environ').read_bytes().split(b'\0'):
+                        os.kill(int(entry.name), 15)
+                except (OSError, ProcessLookupError):
+                    pass
+        time.sleep(2)
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def cli_initialize(context):
     # Drain bytes directly: text readline can hide buffered control responses
     # behind a selector that is watching only the underlying file descriptor.
@@ -290,6 +416,7 @@ def cli_initialize(context):
 
 def main():
     seams = dict(preservation=preservation, bridges=bridges)
+    seams['agent-connect-pair'] = agent_connect_pair
     for name in ('caches', 'next-cache', 'pty', 'native-runtime', 'omnigent-python', 'shared-enabled'):
         seams[name] = lambda context, name=name: child_seam(name, context['env'])
     seams['official-cli'] = cli_initialize

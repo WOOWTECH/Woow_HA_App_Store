@@ -1,3 +1,13 @@
+## 0.15.32
+
+- 修正 0.15.31：在「Agent Connect」頁按「啟動服務」後一直停在未完成，「產生連線連結」按鈕不會亮，也產生不了配對連結。原因：服務改以 UID 1000 執行後，內建 Paseo 執行環境的兩個目錄仍屬 root，Agent Connect 每次啟動都要改這兩個目錄的權限而被拒絕（`EPERM`），因此服務從未就緒。映像只把這兩個目錄（不含任何檔案、不遞迴）交給 UID/GID 1000；執行環境內的程式碼仍屬 root、執行使用者不可寫。
+- 新增兩道檢查：映像建置時以 UID/GID 1000 檢查上述兩類目錄可寫、其餘一律為 root 所有且不可寫；已安裝映像的 CI 現在會真的啟動 Agent Connect、等到就緒並產生配對連結（只檢查連結格式，不記錄連結）。CI 容器記憶體上限由 1 GiB 調為 2 GiB，因為官方 Paseo daemon 會一起啟動。
+- 受影響：所有使用內建執行環境（`/opt/woow/paseo-runtime`）的安裝，包括 0.15.31 全新安裝與由 0.15.30 升級者；已配對的手機或瀏覽器在服務沒有啟動期間無法連線。暫時處置見 `docs/NONROOT_RUNTIME.md` 的〈回復〉。
+
+- Fix the 0.15.31 regression where, on the Agent Connect page, starting the service never finished and no pairing link could be made. Cause: once the services ran as UID 1000, the bundled Paseo runtime directory (`/opt/woow/paseo-runtime`) and its release directory stayed root-owned. At every start Agent Connect chmods the runtime directory to 0700 and replaces the receipt `<release>/.pi-paseo-runtime.json` (plugin `privateDirectory`/`atomicJson`, from `installRuntime` and `markRuntimeReady`); a non-owner's chmod fails with `EPERM`, the plugin recorded phase `error`, and the page's 產生連線連結 button stayed disabled. The image now gives exactly those two kinds of directory (the runtime directory and each directory under `releases/`; not recursive, no file, not `releases/` itself) to UID/GID 1000. Every file stays root-owned and not writable by the runtime user, so the runtime's code cannot be swapped by it, and no 0.7 GB layer is duplicated.
+- Two new checks. The image build runs a check as UID/GID 1000 (`patches/assert-paseo-runtime-owner.mjs`, offline test `tests/paseo-runtime-owner.test.mjs`): those directories are owned and writable, everything else in the runtime and in the plugin is root-owned and not writable. The installed-image CI (`tests/ha-nonroot/verify.py`, seam `agent-connect-pair`) now starts Agent Connect for real as the runtime user in a throwaway data directory through the add-on's own HTTP bridge, waits until it is running and reachable, and asks for a pairing link; it asserts only the shape `<origin>/#offer=<base64url>` and never prints it. The CI container memory limit is raised from 1 GiB to 2 GiB because the real Paseo daemon runs next to Pi Web.
+- Affected: every install that uses the bundled runtime, new installs of 0.15.31 and upgrades from 0.15.30 alike. While the service cannot start, an already paired phone or browser cannot connect. Interim options are in `docs/NONROOT_RUNTIME.md` (回復).
+
 ## 0.15.31
 
 - Pi Web、Paseo、provider、原生 worker 與終端機改以固定 UID/GID 1000 執行，保留官方 Claude root guard。

@@ -16,7 +16,7 @@ cleanup() {
   docker volume rm "$name-data" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
-docker run --detach --name "$name" --network none --add-host supervisor:127.0.0.1 --memory 1g --pids-limit 256 \
+docker run --detach --name "$name" --network none --add-host supervisor:127.0.0.1 --memory 2g --pids-limit 256 \
   --mount "type=volume,source=$name-data,target=/data" \
   --mount "type=bind,source=${payload},target=/ha-nonroot,readonly" \
   --entrypoint /usr/bin/python3 "$image_id" -I -B /ha-nonroot/prepare.py >/dev/null

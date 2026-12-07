@@ -13,6 +13,7 @@ Pi Web → Paseo → Omnigent → provider／原生 worker／瀏覽器終端機�
 Next 的 `.next/cache` 連至容器內 UID/GID 1000、0700 的 `/var/cache/pi-agent-next`；
 此可重建快取不含帳號資料，其他建置程式碼維持 root 所有且不可由 runtime 寫入。
 Pi Web 每次啟動輪替的預覽密鑰檔（`prerender-manifest.json` 與 Next 16.4 實際讀取的 `server/preview-props.json`）放在 UID/GID 1000、0700 的 `/var/cache/pi-agent-preview`，`.next` 內只留連結。建置期間 root 執行的冒煙測試會啟動真正的 Pi Web 並重寫這些檔案（新 inode、擁有者 root、0600）；映像最後一步把它們還原為 UID/GID 1000 擁有的 0600 檔，並在仍有他人所有的檔案時讓建置失敗，否則第一次啟動讀不到而一直重啟。輪替失敗時記錄會附錯誤代碼（如 `EACCES`），不含路徑。
+唯一例外：Agent Connect 每次啟動都會改內建 Paseo 執行環境兩類目錄的權限並換掉其中的收據檔，因此只有 `/opt/woow/paseo-runtime` 與 `releases/` 下的各 release 目錄（不遞迴、不含任何檔案）屬 UID/GID 1000；其內所有檔案仍屬 root 且不可由執行使用者寫入，建置時以 UID 1000 檢查（`patches/assert-paseo-runtime-owner.mjs`）。0.15.31 沒有這一步，服務永遠無法就緒（修正見 0.15.32）。
 影像內的 npm、Python、uv、CLI 與套件仍由 root 安裝並供一般使用者讀取／執行；
 split 前只將公開 runtime 程式碼／receipt 正規化為 `a+rX,go-w`，並以數字 UID 1000
 實際檢查 `runtimeReady`；不改套件位元組或使用者資料。執行期間的安裝只可寫入使用者 HOME。既有 Supervisor 環境整合維持原路徑。
@@ -74,6 +75,10 @@ Omnigent Python 及快取寫入。已安裝 Next 的 `FileSystemCache` 使用 `f
 對 custom MCP、auth、身分與歷史維持嚴格原檔比對。另一個獨立合成 HOME/data
 以同映像原版 shared-state helper／SDK 驗證 enabled：只新增預期 memory entry，
 保留 custom MCP、以 UID 1000 寫入，並連續初始化兩次檢查穩定性。
+因為上述 fixture 停用 Agent Connect，0.15.31 沒有測到它的啟動；0.15.32 起另有 `agent-connect-pair` seam：
+在 /tmp 下的另一個合成資料目錄，經 `pi-agent-as-user` 以 UID 1000 執行本 add-on 的設定頁橋接，
+真的啟動 Agent Connect、等到就緒並產生 Paseo 配對連結，只檢查連結格式、不輸出連結，結束時停止 daemon；
+不影響上述嚴格原檔比對。
 健康、marker、實際 UID/GID／capabilities／no-new-privileges、無授權與 root guard
 是硬前置條件；通過後各 seam 分別記錄，普通失敗仍收齊其餘 seam 與重啟證據，
 任一失敗最終仍非零退出。硬前置條件失敗立即停止，不啟動後續 probes。

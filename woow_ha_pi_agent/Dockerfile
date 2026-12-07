@@ -573,6 +573,20 @@ RUN install -o 1000 -g 1000 -m 0600 /opt/piweb-source/prerender-manifest.templat
     && test -z "$(find /var/cache/pi-agent-preview /var/cache/pi-agent-next ! -user 1000 -print -quit)" \
     && test "$(stat -c '%u:%g:%a' /var/cache/pi-agent-preview/prerender-manifest.json /var/cache/pi-agent-preview/preview-props.json | tr '\n' ' ')" = '1000:1000:600 1000:1000:600 '
 
+# Agent Connect runs as UID 1000. At every start it chmods the runtime directory to 0700 and replaces the receipt
+# <release>/.pi-paseo-runtime.json (plugin src/state.mjs privateDirectory/atomicJson, run by installRuntime and
+# markRuntimeReady). chmod is refused (EPERM) for a non-owner, so with these two directories root-owned the service
+# never became ready and no pairing link could be made (0.15.31). Only the runtime directory and each release
+# directory under releases/ change owner, not recursively: no file does, so the runtime's code stays root-owned
+# and read-only for the runtime user (docs/NONROOT_RUNTIME.md). A chown -R would copy the 0.7 GB runtime into a
+# new layer. The check runs as UID/GID 1000 and fails the build if more or less than that is writable. This comes
+# after the smoke tests above, which run as root, so what they check is unchanged.
+COPY patches/assert-paseo-runtime-owner.mjs /tmp/assert-runtime-owner.mjs
+RUN chown 1000:1000 /opt/woow/paseo-runtime /opt/woow/paseo-runtime/releases/*/ \
+    && setpriv --reuid=1000 --regid=1000 --clear-groups -- \
+       node /tmp/assert-runtime-owner.mjs /opt/woow/paseo-runtime /opt/woow/pi-paseo-plugin \
+    && rm -f /tmp/assert-runtime-owner.mjs
+
 # SHELL is what pi-web 0.9.0's browser terminal spawns:
 #     process.env.SHELL || "/bin/sh"   with argv ["-l"]
 # Debian's /bin/sh is dash, so leaving SHELL unset hands every terminal session
