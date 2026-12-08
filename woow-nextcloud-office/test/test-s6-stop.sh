@@ -8,15 +8,19 @@
 # configuration waits for coolwsd and runs a dozen occ calls; on slow hardware that took
 # minutes, and every stop during it ended in 137.
 #
-# The test slows down only the occ calls made by the richdocuments configuration (each waits
-# OCC_DELAY seconds) to stand in for slow hardware, and checks:
+# The test slows down only the occ calls made by the richdocuments configuration (each holds a
+# PostgreSQL connection for OCC_DELAY seconds before it runs) to stand in for slow hardware and
+# for `occ app:install richdocuments` on a first install, and checks:
 #   1. s6 startup finishes soon after nginx is up, while richdocuments is still being configured;
-#   2. a stop at that point finishes within the Supervisor limit, exit code 0, postgres shut down;
+#   2. a stop while such an occ call is running finishes within the Supervisor limit, exit code 0,
+#      postgres shut down. Before 0.2.10 the occ call outlived its service and PostgreSQL's default
+#      (smart) shutdown waited for its connection: 7.5-11.2 s on the reference boxes, often 137
+#      (pipeline unattended-pipeline/312);
 #   3. on the next start (no delay) richdocuments ends up enabled with the WOPI settings, and
 #      a stop after that is also clean.
 set -euo pipefail
 IMAGE=$1
-OCC_DELAY=${OCC_DELAY:-8}
+OCC_DELAY=${OCC_DELAY:-20}
 NAME=nc-s6-stop-$$
 work=$(mktemp -d)
 trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true; docker run --rm -v "$work:/w" --entrypoint rm "$IMAGE" -rf /w/data /w/share >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
@@ -26,11 +30,13 @@ cat > "$work/data/options.json" <<JSON
 JSON
 echo "$OCC_DELAY" > "$work/data/test-occ-delay"
 # Same as the image's occ, plus a delay for calls whose parent is the richdocuments configuration.
+# During the delay the call holds a database connection, as a running occ call does.
 cat > "$work/occ" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ -s /data/test-occ-delay ]] && grep -q richdocuments "/proc/$PPID/cmdline" 2>/dev/null; then
-  sleep "$(cat /data/test-occ-delay)"
+  echo "test-occ: holding a database connection for $(cat /data/test-occ-delay) s" >&2
+  gosu postgres psql -h /run/postgresql -d postgres -qAtc "select pg_sleep($(cat /data/test-occ-delay))" >/dev/null
 fi
 cd /var/www/nextcloud
 exec gosu www-data php occ "$@"
@@ -69,7 +75,9 @@ wait_for "$since1" 'service svc-nginx successfully started' 900 || fail "nginx d
 # On failure, still stop now: the stop result is the second half of the check.
 stage2=ok
 wait_for "$since1" 'legacy-services successfully started' 30 || stage2=
-sleep 3
+# Stop while a richdocuments occ call is running (it starts once coolwsd answers).
+wait_for "$since1" '^test-occ: holding' 300 || fail "the richdocuments configuration made no occ call"
+sleep 2
 stopped=ok
 stop_clean "$since1" "during richdocuments configuration" || stopped=
 [[ -n "$stage2" ]] || fail "s6 startup did not finish within 30 s of nginx starting (a slow step holds stage2 open)"

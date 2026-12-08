@@ -3,8 +3,33 @@
 # s6-overlay's stop waits for a start step that is still running, so as a oneshot it held s6
 # startup open and every stop during it was SIGKILLed (exit 137, pipeline unattended-pipeline/224).
 # s6-supervise restarts a longrun that exits, so stay up on every path.
+#
+# On SIGTERM end the configuration and everything it started (its own process group), then exit 0.
+# Otherwise bash dies alone and the running occ call (on a first install `occ app:install`) keeps
+# its PostgreSQL connection, which held PostgreSQL's shutdown and the whole stop past Supervisor's
+# 10 s (exit 137, pipeline unattended-pipeline/312). An interrupted configuration runs again at the
+# next start.
 source /run/woow-office/env
+config_pid=
+stop_config() {
+  trap - TERM INT HUP
+  if [[ -n "$config_pid" ]] && kill -0 -- "-$config_pid" 2>/dev/null; then
+    echo "richdocuments configuration interrupted by the stop; it runs again at the next start"
+    kill -TERM -- "-$config_pid" 2>/dev/null
+    for _ in {1..20}; do
+      kill -0 -- "-$config_pid" 2>/dev/null || break
+      /bin/sleep 0.1
+    done
+    kill -KILL -- "-$config_pid" 2>/dev/null
+  fi
+  exit 0
+}
+trap stop_config TERM INT HUP
 if [[ "$ENABLE_COLLABORA" == "true" ]]; then
-  woow-richdocuments-config || echo "richdocuments configuration exited $?; Office stays unavailable until the add-on restarts" >&2
+  # setsid: the configuration and its occ/php/curl processes share one process group.
+  setsid woow-richdocuments-config &
+  config_pid=$!
+  wait "$config_pid" || echo "richdocuments configuration exited $?; Office stays unavailable until the add-on restarts" >&2
 fi
+trap - TERM INT HUP
 exec sleep infinity

@@ -9,8 +9,10 @@ The docker counterpart is test-s6-stop.sh.
 """
 import os
 import re
+import signal
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -131,6 +133,77 @@ class RunScript(unittest.TestCase):
     def test_collabora_disabled_skips_configuration_and_stays_up(self):
         result, calls = self.run_service('false')
         self.assertEqual(calls, ['sleep infinity'], result.stderr)
+
+
+
+def alive(pid):
+    """True while pid exists and is not a zombie."""
+    try:
+        state = Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0]
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+    return state != 'Z'
+
+
+class StopDuringConfiguration(unittest.TestCase):
+    """A stop ends the richdocuments configuration and everything it started (unattended-pipeline/312).
+
+    The configuration runs occ calls (on a first install `occ app:install richdocuments`, which
+    downloads the app). An occ call holds a PostgreSQL connection. When s6 stopped the service, bash
+    died and the configuration and its occ call kept running; PostgreSQL's shutdown then waited for
+    that connection and the stop took 7.5-11.2 s on the reference boxes, often SIGKILL (exit 137).
+    The run script now ends the configuration's whole process group on SIGTERM and exits 0.
+    """
+
+    def test_term_ends_the_configuration_and_its_children(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        bindir = root / 'bin'
+        bindir.mkdir()
+        # Stand-in for the configuration: starts a child (an occ call) and waits for it.
+        (bindir / 'woow-richdocuments-config').write_text(
+            '#!/bin/bash\n/bin/sleep 300 &\necho $! > "$DIR/occ"\necho $$ > "$DIR/config"\nwait\n')
+        (bindir / 'woow-richdocuments-config').chmod(0o700)
+        (root / 'env').write_text("ENABLE_COLLABORA='true'\n")
+        script = root / 'run'
+        script.write_text(RUN.read_text().replace('/run/woow-office/env', str(root / 'env')))
+        env = dict(os.environ, PATH=f'{bindir}:/usr/bin:/bin', DIR=str(root))
+        proc = subprocess.Popen(['/bin/bash', str(script)], env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True)
+        self.addCleanup(lambda: proc.poll() is None and proc.kill())
+        deadline = time.monotonic() + 10
+        while not (root / 'occ').exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertTrue((root / 'occ').exists(), 'stub configuration did not start')
+        time.sleep(0.2)  # let the run script reach its wait
+        pids = [int((root / f).read_text()) for f in ('config', 'occ')]
+        self.addCleanup(lambda: [os.kill(p, signal.SIGKILL) for p in pids if alive(p)])
+        t0 = time.monotonic()
+        proc.send_signal(signal.SIGTERM)
+        out, _ = proc.communicate(timeout=10)
+        self.assertLess(time.monotonic() - t0, 3, out)
+        self.assertEqual(proc.returncode, 0, out)
+        deadline = time.monotonic() + 3
+        while any(alive(p) for p in pids) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertFalse(alive(pids[0]), 'the configuration is still running')
+        self.assertFalse(alive(pids[1]), 'its occ call is still running')
+        self.assertNotIn('ERROR', out)
+
+
+class PostgresStop(unittest.TestCase):
+    """PostgreSQL stops with a fast shutdown (unattended-pipeline/312).
+
+    s6 sends SIGTERM by default, which is PostgreSQL's smart shutdown: it waits for every client to
+    disconnect, with no time limit, so any client left over (an occ call, a `docker exec occ`) held
+    the add-on's stop until Supervisor's SIGKILL. SIGINT is the fast shutdown: clients are
+    disconnected, open transactions rolled back, and the server still writes its shutdown
+    checkpoint and exits cleanly ("database system is shut down").
+    """
+
+    def test_down_signal_is_sigint(self):
+        self.assertEqual((RC / 'svc-postgres/down-signal').read_text().strip(), 'SIGINT')
 
 
 if __name__ == '__main__':

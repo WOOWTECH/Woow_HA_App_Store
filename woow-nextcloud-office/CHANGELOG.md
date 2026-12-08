@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.10
+
+- 開機後不久（Office 設定還在跑時）停止 add-on，不再要 7.5–11 秒、不再被強制結束（exit 137）。Office（richdocuments）的設定會執行 `occ` 指令，首次安裝時還有 `occ app:install richdocuments`（下載 app）；原本停止時只有外層的 script 結束，正在跑的 `occ` 留下來，PostgreSQL 預設的停止方式（smart shutdown）會等所有連線結束才關，整個停止就跟著等，超過 Supervisor 的 10 秒被 SIGKILL。現在停止時連同設定啟動的所有 process 一起結束（最多等 2 秒），被中斷的設定在下次啟動時重跑。
+- PostgreSQL 改用 fast shutdown（SIGINT）停止：還連著的連線會被中斷、沒完成的交易回復，資料庫照樣寫完 checkpoint 正常關閉；不再因為某個留下來的連線（例如手動的 `docker exec … occ`）卡住停止。
+- 實測（本機 docker，首次安裝、`occ app:install` 進行中停止）：0.2.9 8.3–9.9 秒；本版 1.35–1.57 秒，exit 0。下次啟動 richdocuments 照樣裝好、啟用，WOPI 設定正確。
+- 一般停止、開著文件時停止（0.2.8）、開機期間停止（0.2.7）不變。Nextcloud 版本不變（35.0.1）。
+
 ## 0.2.9
 
 - `NEXTCLOUD_PUBLIC_URL` 用 http 時也能使用：原本不論 public URL 是 http 或 https，add-on 一律當成 https（Nextcloud 的 `overwriteprotocol`、轉給 Collabora 的 `X-Forwarded-Proto`、FastCGI 的 `HTTPS`、coolwsd 的 `ssl.termination`），經 http 登入會一直繞回登入頁，文件打不開（`Invalid WOPI proof`）。現在這幾處都跟著 public URL 的 scheme（不分大小寫）；http 以外（https 或無法辨識）照舊是 https。
