@@ -5,6 +5,15 @@ DATA_DIR=/data/pi-agent
 # /data is Supervisor's private mount. Refuse a substituted private-tree root.
 [ ! -L "${DATA_DIR}" ] || { bashio::log.fatal "Private data root must be a directory"; exit 1; }
 mkdir -p "${DATA_DIR}"
+# Directory of the two settings sockets that nginx proxies to (Omnigent, Agent
+# Connect). nginx's worker (nobody) needs search permission on every directory
+# of a socket path, so the sockets stay out of the private data root whatever
+# its mode: 0711 lets nginx reach a socket by name, nobody can list it. /run
+# belongs to root: no other account can create or replace this entry. Without
+# it only the two settings pages are unavailable, so Pi Web still starts.
+SOCKET_DIR=/run/pi-agent-settings
+install -d -o 1000 -g 1000 -m 0711 "${SOCKET_DIR}" \
+  || bashio::log.warning "Could not prepare ${SOCKET_DIR}; the Omnigent and Agent Connect settings pages will be unavailable"
 supervisor_options_post() {
   local body="$1" success_msg="$2" failure_msg="$3"
   # `:-` is load-bearing. bashio runs under `set -u`, so a bare

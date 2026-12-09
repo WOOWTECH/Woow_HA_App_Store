@@ -18,6 +18,14 @@ Pi Web 每次啟動輪替的預覽密鑰檔（`prerender-manifest.json` 與 Next
 split 前只將公開 runtime 程式碼／receipt 正規化為 `a+rX,go-w`，並以數字 UID 1000
 實際檢查 `runtimeReady`；不改套件位元組或使用者資料。執行期間的安裝只可寫入使用者 HOME。既有 Supervisor 環境整合維持原路徑。
 
+兩個設定頁（Omnigent、Agent Connect）的 bridge 監聽 Unix socket，由 nginx 轉送。nginx 的 worker 以 `nobody` 執行，
+連到 socket 需要路徑上每一層資料夾的「穿越」權限；0.15.32 以前 socket 在 `/data/pi-agent` 裡，資料根一旦是 700
+（合理的私有設定），nginx 就得到 `EACCES`，Home Assistant 顯示 502。0.15.33 起 socket 改放
+`/run/pi-agent-settings/{omnigent,paseo}-ha.sock`：`pi-agent-init` 每次啟動以 root 建立此資料夾（UID/GID 1000、
+0711：可穿越、不可列出，裡面只有這兩個 socket，socket 為 0666）；bridge 只接受真正的資料夾（不是連結）且屬自己，
+權限不對就改回 0711，並移除 0.15.32 以前留在資料根的同名 socket（只移除 socket，其他檔案不動）。資料根的權限
+不再影響設定頁，add-on 也不會為此放寬資料根。nginx 維持 `nobody`，不取得資料根的存取權。
+
 root 僅負責 s6、nginx、`video-tools` 的外層殼（只啟動並等待降權後的安裝程式），以及啟動前的 Supervisor 選項、時區與維護作業。
 `pi-agent-init` 是 Pi Web 與 `video-tools`（0.15.30 起的影片工具背景服務）共同的必要前置作業；
 先完成資料所有權移轉，再處理明確設定的 video reset。`video-tools` 仍由 root 的 s6 長駐服務
@@ -42,8 +50,8 @@ root 僅負責 s6、nginx、`video-tools` 的外層殼（只啟動並等待降�
 
 移轉器使用不跟隨 symlink 的 descriptor，完整驗證後才變更所有權，不跨裝置，
 並拒絕 `/data/pi-agent` 本身或樹內的 mount（包含同裝置 bind mount）、
-未能完整清點的 hard link、setuid/setgid、非預期 UID/GID、特殊檔案；兩個 HA bridge 的
-已知殘留 socket 交由原 bridge 取代。symlink 的目標不會被讀取或更改。
+未能完整清點的 hard link、setuid/setgid、非預期 UID/GID、特殊檔案；兩個 HA bridge 在
+0.15.32 以前留在資料根的 socket 不移轉，交由 bridge 啟動時移除。symlink 的目標不會被讀取或更改。
 合法的私有樹內 hard link 會先按 device/inode 完整清點，要求觀察到的路徑數
 等於 `st_nlink`；每個 inode 只 chown 一次，保留共同 inode、內容與模式，
 不複製或拆散憑證／套件的共用連結。含外部或未知 alias 的 inode 在任何所有權

@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import selectors
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,7 @@ import urllib.request
 
 LAUNCHER = ['/usr/local/bin/pi-agent-as-user']
 CLI = '/opt/pi-clis/claude/node_modules/.bin/claude'
+SETTINGS_SOCKETS = Path('/run/pi-agent-settings')  # rootfs/usr/local/lib/pi-launch/settings-socket.mjs
 
 
 def preview_id_statuses(build_time_id, live_id, port=30141, wait=30):
@@ -237,8 +239,48 @@ def preservation(context, data=Path('/data/pi-agent')):
                 sharedRuntimeChoice='disabled')
 
 
-def bridges(_):
-    results = {}
+def nginx_worker_ids():
+    """UID/GID of the running nginx worker: the account that has to reach the settings sockets."""
+    for entry in Path('/proc').iterdir():
+        if not entry.name.isdecimal():
+            continue
+        try:
+            if (entry / 'cmdline').read_bytes().startswith(b'nginx: worker process'):
+                status = (entry / 'status').read_text().splitlines()
+                return tuple(int(next(line for line in status if line.startswith(field)).split()[1]) for field in ('Uid:', 'Gid:'))
+        except (FileNotFoundError, ProcessLookupError):
+            pass
+    raise AssertionError('no nginx worker process')
+
+
+def reaches(uid, gid, directory_mode):
+    """Can `uid` connect to a 0666 socket in a root-owned directory with this mode? (connected, refused)"""
+    import socket
+    with tempfile.TemporaryDirectory(dir='/run') as directory:
+        os.chmod(directory, directory_mode)
+        path = os.path.join(directory, 'probe.sock')
+        server = socket.socket(socket.AF_UNIX)
+        try:
+            server.bind(path)
+            os.chmod(path, 0o666)
+            server.listen(1)
+            probe = subprocess.run(['/usr/bin/setpriv', f'--reuid={uid}', f'--regid={gid}', '--clear-groups', '--',
+                                    '/usr/bin/python3', '-I', '-c',
+                                    'import socket, sys; socket.socket(socket.AF_UNIX).connect(sys.argv[1])', path],
+                                   capture_output=True, text=True, timeout=15)
+        finally:
+            server.close()
+    return probe.returncode == 0, 'PermissionError' in probe.stderr
+
+
+def bridges(_, data=Path('/data/pi-agent')):
+    """Both settings pages through the installed nginx, with the fixture's private (0700) data root.
+
+    Up to 0.15.32 their sockets were in the data root, and nginx's worker (nobody) needs search
+    permission on every directory of a socket path: at 0700 every request was a 502. The control
+    shows that this container enforces that too, so a socket moved back under a private directory
+    fails this seam instead of passing by accident."""
+    results, errors = {}, []
     for route in ('/omnigent/', '/paseo/'):
         try:
             with urllib.request.urlopen('http://127.0.0.1:30142' + route, timeout=5) as reply:
@@ -246,7 +288,29 @@ def bridges(_):
             results[route] = 'passed'
         except Exception as error:
             results[route] = str(error)
-    return dict(success=all(v == 'passed' for v in results.values()), routes=results)
+    info = data.stat()
+    if (info.st_uid, info.st_gid, info.st_mode & 0o7777) != (1000, 1000, 0o700):
+        errors.append(f'data root is {info.st_uid}:{info.st_gid} {info.st_mode & 0o7777:o}, expected the fixture\'s 1000:1000 700')
+    directory = SETTINGS_SOCKETS.lstat()
+    if not stat.S_ISDIR(directory.st_mode) or (directory.st_uid, directory.st_gid, directory.st_mode & 0o7777) != (1000, 1000, 0o711):
+        errors.append(f'{SETTINGS_SOCKETS} is {directory.st_uid}:{directory.st_gid} {directory.st_mode:o}, expected a 1000:1000 directory 711')
+    for name in ('omnigent-ha.sock', 'paseo-ha.sock'):
+        try:
+            socket_info = (SETTINGS_SOCKETS / name).lstat()
+            if not stat.S_ISSOCK(socket_info.st_mode) or (socket_info.st_uid, socket_info.st_mode & 0o777) != (1000, 0o666):
+                errors.append(f'{name} is {socket_info.st_uid} {socket_info.st_mode:o}, expected a UID 1000 socket 666')
+        except FileNotFoundError:
+            errors.append(f'{name} is missing from {SETTINGS_SOCKETS}')
+        if os.path.lexists(data / name):
+            errors.append(f'{name} of 0.15.32 is still in the data root')
+    uid, gid = nginx_worker_ids()
+    private, searchable = reaches(uid, gid, 0o700), reaches(uid, gid, 0o711)
+    control = dict(worker=[uid, gid], privateDirectory='refused' if private == (False, True) else str(private),
+                   searchableDirectory='connected' if searchable[0] else str(searchable))
+    if uid == 0 or control['privateDirectory'] != 'refused' or control['searchableDirectory'] != 'connected':
+        errors.append(f'control did not behave as on a real install: {control}')
+    return dict(success=not errors and all(v == 'passed' for v in results.values()),
+                routes=results, control=control, errors=errors)
 
 
 def paseo_start_pair(request, target='paseo', wait=120, interval=3, sleep=time.sleep, clock=time.monotonic, timeline=None):

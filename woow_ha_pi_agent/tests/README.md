@@ -53,10 +53,27 @@ stand-in for the Omnigent launcher: it must serve `/paseo/setup` on its private
 socket, start its child by its own location, restore the lifecycle even when
 registration fails, and stop inside its 5 s budget. `node --check` only parses
 that file; a renamed export passes every unit test and then fails at link time.
+With the data directory at 0700 its socket must be in a directory of its own
+(0711, socket 0666), the socket 0.15.32 left in the data directory must be gone,
+and a socket directory replaced by a link must be refused while Pi Web starts.
 `omnigent-image-smoke.mjs` starts the same entry point in the built image with
 the real Omnigent launcher and Pi Web (`PI_PASEO_AUTO_SETUP=false`, so no
 daemon), reads `/paseo/setup` and `/api/paseo` from `paseo-ha.sock`, and fails
 on a SyntaxError, a missing module or a failed-start line in the launcher log.
+
+`tests/settings-socket.test.mjs` covers the helper both bridges listen through
+(`rootfs/usr/local/lib/pi-launch/settings-socket.mjs`): nginx's worker runs as
+`nobody` and needs search permission on every directory of a socket path, so
+the sockets live in `/run/pi-agent-settings` (created by `pi-agent-init`, UID
+1000, 0711), never under `/data/pi-agent`. It checks the modes, the replacement
+of stale sockets, that only a socket is ever removed from the data directory,
+the refusal of a link or file, and that nginx, `pi-agent-init` and both
+launchers name the same directory. The installed-image seam `bridges`
+(`tests/ha-nonroot/verify.py`) opens both pages through the real nginx with the
+fixture's data root at 0700, checks owners and modes, that the old sockets the
+fixture seeds in the data root are gone, and runs a control: as nginx's worker,
+a socket behind a 0700 directory is refused and behind 0711 is reached, so a
+socket moved back under a private directory fails the seam.
 
 The native browser suite also saves separate Omnigent and Paseo fixture
 conversations through the real SDK, plus a stale `onboarding.json` naming the

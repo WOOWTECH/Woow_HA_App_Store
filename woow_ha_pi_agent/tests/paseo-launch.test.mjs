@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -32,15 +32,25 @@ function layout(t) {
     `import fs from 'node:fs';\nfs.writeFileSync(${JSON.stringify(marker)}, JSON.stringify({ argv: process.argv.slice(2), runtime: process.env.PI_PASEO_RUNTIME_DIR }));\nsetTimeout(() => process.exit(0), 120_000); // idles like Pi Web; never outlives a failed test for long\n`);
   const agentDir = path.join(base, 'a');
   fs.mkdirSync(path.join(agentDir, 'home'), { recursive: true });
-  const socket = path.join(agentDir, 'paseo-ha.sock');
+  // Private, as found on a real install (woowtech-ha, 12-08): the settings page must not depend on it.
+  fs.chmodSync(agentDir, 0o700);
+  // The image's /run/pi-agent-settings (made by pi-agent-init). Not created here: the launcher makes a missing one.
+  const socketDir = path.join(base, 's');
+  const socket = path.join(socketDir, 'paseo-ha.sock');
   assert.ok(Buffer.byteLength(socket) < 100, `${socket} is too long for a Unix socket; set TMPDIR to a shorter directory`);
-  return { prefix, marker, agentDir, socket, launcher: path.join(prefix, 'lib/pi-paseo-ha/launch.mjs') };
+  return { base, prefix, marker, agentDir, socketDir, socket, launcher: path.join(prefix, 'lib/pi-paseo-ha/launch.mjs') };
+}
+/** A socket file that nothing listens on, as a killed 0.15.32 launcher leaves one (closing a Node server would remove it). */
+function staleSocket(file) {
+  const made = spawnSync(process.execPath, ['-e', "require('node:net').createServer().listen(process.argv[1], () => process.kill(process.pid, 'SIGKILL'))", file], { timeout: 15000 });
+  assert.equal(made.signal, 'SIGKILL', String(made.stderr));
+  assert.ok(fs.lstatSync(file).isSocket());
 }
 /** Start the launcher as s6 does (plain node, no extra flags). By default PI_PASEO_AUTO_SETUP=false: nothing registers, no daemon. */
 function start(t, f, { args = [], register = false, env = {} } = {}) {
   // Its own process group: a failed test kills the launcher and the stand-in together, and the pipes close.
   const child = spawn(process.execPath, [f.launcher, ...args], { detached: true, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { PATH: process.env.PATH, HOME: path.join(f.agentDir, 'home'), PI_CODING_AGENT_DIR: f.agentDir, ...(register ? {} : { PI_PASEO_AUTO_SETUP: 'false' }), ...env } });
+    env: { PATH: process.env.PATH, HOME: path.join(f.agentDir, 'home'), PI_CODING_AGENT_DIR: f.agentDir, PI_HA_SETTINGS_SOCKET_DIR: f.socketDir, ...(register ? {} : { PI_PASEO_AUTO_SETUP: 'false' }), ...env } });
   const run = { child, stdout: '', stderr: '' };
   child.stdout.setEncoding('utf8').on('data', chunk => { run.stdout += chunk; });
   child.stderr.setEncoding('utf8').on('data', chunk => { run.stderr += chunk; });
@@ -94,6 +104,34 @@ test('the s6 entry point starts, serves its page on the private socket, starts i
   run.child.kill('SIGTERM');
   assert.deepEqual(await ended(run), { code: 0, signal: null }, 'a requested stop is a clean exit');
   assert.ok(Date.now() - stopped < 5000, 'inside the launcher\'s 5 s stop budget');
+  assert.doesNotMatch(run.stderr, FAILURE, run.stderr);
+});
+
+test('the page does not depend on the data directory\'s mode: its socket has a directory of its own, and 0.15.32\'s socket there is removed', { timeout: 60_000 }, async t => {
+  // woowtech-ha 12-08: a 0700 data directory kept nginx (nobody) from the socket inside it, and HA showed 502.
+  const f = layout(t);
+  staleSocket(path.join(f.agentDir, 'paseo-ha.sock'));
+  const run = start(t, f);
+  await until(run, 'the launcher never served /paseo/setup', async () => (await get(f.socket, '/paseo/setup')).status === 200);
+  assert.equal(fs.statSync(f.socketDir).mode & 0o7777, 0o711, 'nginx may search the socket directory, nobody may list it');
+  assert.equal(fs.statSync(f.socket).mode & 0o777, 0o666);
+  assert.deepEqual(fs.readdirSync(f.socketDir), ['paseo-ha.sock']);
+  assert.equal(fs.statSync(f.agentDir).mode & 0o7777, 0o700, 'the data directory stays private');
+  assert.equal(fs.existsSync(path.join(f.agentDir, 'paseo-ha.sock')), false, 'the socket of 0.15.32 is gone from the data directory');
+  run.child.kill('SIGTERM'); assert.deepEqual(await ended(run), { code: 0, signal: null });
+  assert.doesNotMatch(run.stderr, FAILURE, run.stderr);
+});
+
+test('a socket directory replaced by a link is refused, its target untouched, and Pi Web still starts', { timeout: 60_000 }, async t => {
+  const f = layout(t);
+  const elsewhere = path.join(f.base, 'elsewhere');
+  fs.mkdirSync(elsewhere, { mode: 0o700 }); fs.chmodSync(elsewhere, 0o700);
+  fs.symlinkSync(elsewhere, f.socketDir);
+  const run = start(t, f);
+  await until(run, 'the launcher never started its child', () => fs.existsSync(f.marker));
+  await until(run, 'the refusal was never logged', () => /Paseo settings socket unavailable; Pi Web remains available\./.test(run.stderr));
+  assert.deepEqual(fs.readdirSync(elsewhere), []); assert.equal(fs.statSync(elsewhere).mode & 0o7777, 0o700);
+  run.child.kill('SIGTERM'); assert.deepEqual(await ended(run), { code: 0, signal: null });
   assert.doesNotMatch(run.stderr, FAILURE, run.stderr);
 });
 

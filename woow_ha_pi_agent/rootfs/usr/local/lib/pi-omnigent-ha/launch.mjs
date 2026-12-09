@@ -1,13 +1,10 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { seed, loadPlugin, BUNDLE } from './lifecycle.mjs';
 import { createServer } from './server.mjs';
 import { startBootWorker } from './worker.mjs';
 import { superviseChild } from '../pi-launch/child-shutdown.mjs';
+import { listenSettingsSocket } from '../pi-launch/settings-socket.mjs';
 
-const agentDir = process.env.PI_CODING_AGENT_DIR;
-const socket = path.join(agentDir, 'omnigent-ha.sock');
 // Codes only: an error message can carry paths or server responses.
 const logCode = error => [error?.code, error?.name].find(value => typeof value === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(value)) || 'unknown';
 let plugin, worker, child, stopWatching, shuttingDown = false, activeRoot = null;
@@ -49,11 +46,9 @@ try {
 // restrictions remain the browser authentication boundary.
 const server = createServer();
 server.on('error', error => console.error(`Omnigent settings socket unavailable (${logCode(error)}).`));
-try {
-  try { if (fs.lstatSync(socket).isSocket()) fs.unlinkSync(socket); else throw new Error('Socket path occupied'); }
-  catch (error) { if (error.code !== 'ENOENT') throw error; }
-  server.listen(socket, () => fs.chmodSync(socket, 0o666));
-} catch (error) { console.error(`Omnigent settings socket unavailable (${logCode(error)}); Pi Web remains available.`); }
+// Outside the data directory, so its mode never decides whether nginx reaches the page (settings-socket.mjs).
+try { listenSettingsSocket(server, 'omnigent-ha.sock'); }
+catch (error) { console.error(`Omnigent settings socket unavailable (${logCode(error)}); Pi Web remains available.`); }
 // Use the pinned image runtime; never install/rebuild the plugin's Pi Web 0.10 overlay.
 child = spawn('/usr/local/bin/pi-web', process.argv.slice(2), { stdio: 'inherit', env: process.env });
 child.once('error', () => console.error('Pi Web failed to start.'));

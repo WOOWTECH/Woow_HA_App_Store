@@ -96,7 +96,7 @@ const nginxConfig = nginx.replace('pid /var/run/nginx.pid;', `pid ${evidence}/ng
   .replace('include /etc/nginx/mime.types;', `include ${process.env.NGINX_MIME_TYPES || '/etc/nginx/mime.types'};`)
   .replace('listen 172.30.32.1:30142', `listen 127.0.0.1:${nginxPort}`)
   .replace('allow 172.30.32.2;', 'allow 127.0.0.1;')
-  .replaceAll('/data/pi-agent/omnigent-ha.sock', omniSocket).replaceAll('/data/pi-agent/paseo-ha.sock', paseoSocket)
+  .replaceAll('/run/pi-agent-settings/omnigent-ha.sock', omniSocket).replaceAll('/run/pi-agent-settings/paseo-ha.sock', paseoSocket)
   .replaceAll('127.0.0.1:30141', `127.0.0.1:${port}`)
   .replace('http {', `http { client_body_temp_path ${evidence}/body-temp; proxy_temp_path ${evidence}/proxy-temp; fastcgi_temp_path ${evidence}/fastcgi-temp; uwsgi_temp_path ${evidence}/uwsgi-temp; scgi_temp_path ${evidence}/scgi-temp;`);
 fs.writeFileSync(path.join(evidence, 'nginx.conf'), nginxConfig);

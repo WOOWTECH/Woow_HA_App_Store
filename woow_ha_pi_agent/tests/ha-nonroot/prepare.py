@@ -29,7 +29,10 @@ if Path('/data/options.json').exists():
     os.execv('/init', ['/init'])
 Path('/data/options.json').write_text(json.dumps(dict(log_level='info', timezone='', reset_video_tools=False, env_vars=[])))
 data = Path('/data/pi-agent')
-data.mkdir(mode=0o755)
+# Private, as found on a real install (woowtech-ha 12-08). The settings pages must load through nginx
+# (worker: nobody) whatever this mode is: seam `bridges` checks both pages with it at 0700.
+data.mkdir(mode=0o700)
+data.chmod(0o700)
 files = {
     'auth.json': '{}\n',
     'models.json': '{"providers":{}}\n',
@@ -66,6 +69,13 @@ for name in ('omnigent-plugin/internal-link-a', 'omnigent-plugin/internal-link-b
     source = data / 'auth.json'
     os.link(source, p)
     manifest[name] = dict(payload=source.read_text(), mode=0o600, ino=source.stat().st_ino, mtime=source.stat().st_mtime_ns)
+# The two settings sockets as 0.15.32 leaves them in the data root (UID 1000, nothing listening).
+# The bridges listen in /run/pi-agent-settings and remove these; seam `bridges` checks they are gone.
+for name in ('omnigent-ha.sock', 'paseo-ha.sock'):
+    legacy = socket.socket(socket.AF_UNIX)
+    legacy.bind(str(data / name))
+    legacy.close()  # Python leaves the socket file
+    os.chown(data / name, 1000, 1000, follow_symlinks=False)
 # Avoid downloads; a venv python symlink is an existing cache, not authentication.
 venv = data / 'venv/bin'
 venv.mkdir(parents=True)

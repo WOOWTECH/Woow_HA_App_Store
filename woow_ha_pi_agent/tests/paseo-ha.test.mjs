@@ -398,7 +398,8 @@ test('nginx answers the retired /paseo-web paths itself, and only the settings p
   assert.match(serverHead, /listen 172\.30\.32\.1:30142[^;]*;\s*allow 172\.30\.32\.2;\s*deny all;/, 'the Supervisor-only rules sit at server level, before every location');
   assert.equal((conf.match(/^\s*(?:allow|deny)\s/gm) || []).length, 2, 'no location adds or relaxes an allow/deny');
   const paseo = nginxPick(locations, '/paseo/setup');
-  assert.match(paseo, /proxy_pass http:\/\/unix:\/data\/pi-agent\/paseo-ha\.sock;/);
+  assert.match(paseo, /proxy_pass http:\/\/unix:\/run\/pi-agent-settings\/paseo-ha\.sock;/);
+  assert.doesNotMatch(conf, /unix:\/data\//, 'no settings socket under the data directory, whose mode must not decide whether the pages load');
   for (const request of ['/paseo', '/paseo/', '/paseo/setup', '/paseo/app.js', '/paseo/style.css', '/api/paseo']) assert.equal(nginxPick(locations, request), paseo, request);
   const retired = locations.filter(item => /paseo-web/.test(item.pattern));
   assert.equal(retired.length, 1); assert.equal(retired[0].modifier, '~');
@@ -408,7 +409,7 @@ test('nginx answers the retired /paseo-web paths itself, and only the settings p
   }
   // Near misses are neither the retired path nor the bridge; they keep their usual route.
   for (const request of ['/paseo-webx', '/paseox', '/api/paseo-web', '/api/paseox', '/']) assert.ok(![paseo, retired[0].body].includes(nginxPick(locations, request)), request);
-  assert.match(nginxPick(locations, '/omnigent'), /omnigent-ha\.sock/);
+  assert.match(nginxPick(locations, '/omnigent'), /proxy_pass http:\/\/unix:\/run\/pi-agent-settings\/omnigent-ha\.sock;/);
 });
 test('nothing the image ships or builds refers to the retired bundled web client', () => {
   const walk = directory => fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(path.join(directory, entry.name)) : [path.join(directory, entry.name)]);

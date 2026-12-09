@@ -11,6 +11,7 @@ import { seed, loadPlugin, BUNDLE } from '/usr/local/lib/pi-omnigent-ha/lifecycl
 const pins = JSON.parse(fs.readFileSync('/usr/local/share/woow-ha-pi-agent/versions.json', 'utf8'));
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'omnigent-image-smoke-'));
 Object.assign(process.env, { HOME: path.join(temporary, 'home'), PI_CODING_AGENT_DIR: temporary,
+  PI_HA_SETTINGS_SOCKET_DIR: path.join(temporary, 'settings-sockets'),
   PI_OMNIGENT_STATE_DIR: path.join(temporary, 'omnigent-plugin'), OMNIGENT_CONFIG_HOME: path.join(temporary, 'omni'),
   OMNIGENT_DATA_DIR: path.join(temporary, 'omni'), PI_OMNIGENT_SDK_ROOT: '/usr/local/lib/node_modules/@agegr/pi-web' });
 fs.mkdirSync(process.env.HOME);
@@ -115,7 +116,9 @@ try {
   assert.equal(webReady, true, `real Pi Web starts\n${logTail()}`);
   // The Paseo launcher is the process that was started: its settings page must answer on its private socket
   // (a link-time failure such as a renamed export kills it before Pi Web ever starts).
-  const paseoSocket = path.join(temporary, 'paseo-ha.sock');
+  // Outside the data directory (rootfs/usr/local/lib/pi-launch/settings-socket.mjs); the image uses /run/pi-agent-settings.
+  const paseoSocket = path.join(process.env.PI_HA_SETTINGS_SOCKET_DIR, 'paseo-ha.sock');
+  assert.equal(fs.existsSync(path.join(temporary, 'paseo-ha.sock')), false, 'no settings socket in the data directory');
   const paseoGet = (route, headers = {}) => new Promise((resolve, reject) => {
     const request = http.request({ socketPath: paseoSocket, path: route, headers, timeout: 5000 }, response => {
       const chunks = [];
