@@ -1,3 +1,13 @@
+## 0.15.34
+
+- 修正：在對話與「設定」之間切換時，Pi Web 每次都把所有外掛重新載入一遍（woowtech-ha 裝了 8 個外掛，一次 25.9 秒），這段時間 Pi Web 不回應，MCP 頁會顯示「Pi Web 沒有及時回應」。原因：上游 `@earendil-works/pi-coding-agent`（1.1.0；到 1.8.0 仍未修）只替「一個」工作資料夾保留外掛快取，換資料夾就整個清空；對話用專案資料夾，設定、模型清單、登入／登出與 MCP 連線測試用 `/data/pi-agent`。映像在建置時修補 SDK 的 `extensions/loader.js`：每個資料夾各留一份快取（最近用過的 4 個）。同一個資料夾的行為不變；明確要求重新載入時仍會重讀全部外掛；每個資料夾第一次使用時仍會載入一次（不做預先載入）。
+- 修補逐段比對上游程式碼，必須完全相符；Pi Web 或 SDK 升級（`PI_WEB_VERSION`、`patches/pi-web-source/build-pins.json`）後若 loader 的寫法變了，建置會失敗，不會在沒有修正的情況下出貨。
+- 新增檢查：`patches/tests/extension-cache-patch.test.mjs`（離線：只套用一次、半套或其他寫法會被拒、任一檔案被拒時一個檔案都不寫、每資料夾一份快取、最近 4 個、重新載入後不會拿到舊的）；`patches/tests/extension-cache-live.test.mjs` 在每次建置的真 SDK 上計數：對話與設定交替時，一個外掛在每個資料夾只執行一次（含 Pi Web 實際呼叫的 `createAgentSessionServices`）。
+
+- Fix Pi Web evaluating every installed extension again on each move between a chat and Settings (25.9 s with eight extensions on woowtech-ha), during which Pi Web answered nothing and the MCP page reported "Pi Web 沒有及時回應". Upstream `@earendil-works/pi-coding-agent` (1.1.0; unchanged as of 1.8.0) caches extension code for one working folder and empties the cache when a load asks for another. Pi Web opens chats in the project folder, while Settings, the model list, login/logout and the MCP connection test use `/data/pi-agent`. The image patches the SDK's `extensions/loader.js` at build time to keep one cache per folder, for the four most recently used folders. Within one folder nothing changes, an explicit reload still reads every extension again, and the first use of each folder still loads the extensions once (nothing is preloaded).
+- The patch asserts every hunk against the upstream text, so a Pi Web or SDK bump (`PI_WEB_VERSION`, `patches/pi-web-source/build-pins.json`) that reshapes the loader fails the build instead of shipping without the fix.
+- New checks: `patches/tests/extension-cache-patch.test.mjs` (offline: applies once; a half-patched or other shape is refused; the CLI writes no file when any file is refused; one cache per folder, four most recent, nothing from before a reload is served) and `patches/tests/extension-cache-live.test.mjs`, which counts evaluations on the SDK of every build: alternating a chat and Settings evaluates an extension once per folder, including through `createAgentSessionServices` as Pi Web calls it.
+
 ## 0.15.33
 
 - 修正：`/data/pi-agent` 的權限是 700 時（只有擁有者能進的私有設定，例如 woowtech-ha），經 Home Assistant 打開「Omnigent」與「Agent Connect」設定頁一律得到 502。原因：nginx 的工作程序以 `nobody` 執行，連到 Unix socket 需要路徑上每一層資料夾的穿越權限，而兩個設定頁的 socket 放在資料夾裡。現在 socket 改放 `/run/pi-agent-settings`（`pi-agent-init` 每次啟動建立，UID/GID 1000、0711：可穿越、不可列出，裡面只有這兩個 socket）；資料夾維持原本的權限，add-on 不會為此放寬，nginx 也維持最低權限。0.15.32 以前留在資料夾裡的舊 socket 會在啟動時移除（只移除 socket，同名的其他檔案不動）。

@@ -1,5 +1,25 @@
 # Smoke tests
 
+## Extension cache per working folder
+
+`patches/fix-extension-cache-per-cwd.mjs` patches the SDK's
+`dist/core/extensions/loader.js` (see DOCS.md, "Moving between a chat and
+Settings"). `patches/tests/extension-cache-patch.test.mjs` runs offline: the
+hunks match the 1.1.0 shape exactly once, any other or half-patched shape fails,
+the CLI exits 1 and writes no file when any file is refused, and the patched
+logic keeps one cache per folder (four most recent), empties all of them on a
+reload and never serves a load from before that reload.
+`patches/tests/extension-cache-live.test.mjs` needs `PI_WEB_ROOT` at an installed,
+patched Pi Web package and fails on an unpatched one. Through the real SDK,
+including `createAgentSessionServices` as Pi Web calls it for a chat and for
+Settings, it counts how often an extension module is evaluated.
+
+```sh
+node --test patches/tests/extension-cache-patch.test.mjs
+node patches/fix-extension-cache-per-cwd.mjs /path/to/package/node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/loader.js
+PI_WEB_ROOT=/path/to/package node --test patches/tests/extension-cache-live.test.mjs
+```
+
 ## HA native Omnigent settings
 
 `patches/tests/omnigent-settings.test.mjs` requires `PI_WEB_ROOT` to point at a

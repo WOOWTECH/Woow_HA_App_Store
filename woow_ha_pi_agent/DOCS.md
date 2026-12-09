@@ -88,6 +88,14 @@ Since v0.14.0 the image patches this at build time (`patches/fix-unicode-space-p
 
 Still unfixed upstream as of pi-coding-agent 0.85.1.
 
+## Moving between a chat and Settings
+
+Upstream `@earendil-works/pi-coding-agent` caches extension code for **one** working folder and empties that cache whenever a load asks for another folder. Pi Web opens chats in the project folder, but Settings, the model list, login/logout and the MCP connection test use `/data/pi-agent`. Every move between a chat and Settings therefore evaluated every installed extension again: 25.9 s with eight extensions on a real install, during which Pi Web answered nothing and the MCP page reported "Pi Web 沒有及時回應".
+
+The image keeps one cache per folder, for the four most recently used folders (`patches/fix-extension-cache-per-cwd.mjs`). Within one folder nothing changes, and an explicit reload still reads every extension again. The patch asserts every hunk it applies, so a Pi Web or SDK bump (`PI_WEB_VERSION`, `patches/pi-web-source/build-pins.json`) that changes the loader fails the build rather than shipping without the fix. `patches/tests/extension-cache-live.test.mjs` checks the SDK of every build: a chat and Settings, alternating, evaluate an extension once each.
+
+Still unfixed upstream as of pi-coding-agent 1.8.0.
+
 ## Video pipeline (v0.11.0+)
 
 The addon ships every CLI the `pitch_video` workflow (TTS → capture → segments → xfade → SRT → burn → verify → Drive upload) needs. Split across two layers:
