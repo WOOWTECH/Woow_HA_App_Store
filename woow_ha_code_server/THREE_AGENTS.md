@@ -1,8 +1,8 @@
 # 三代理與共用工具
 
-套件預裝 Pi 0.99.1、Claude Code 2.1.285、Codex CLI 0.167.0。
-ACP 面板對應 `pi-code`、`claude-agent-acp` 0.84.0、`codex-code`
-（Codex ACP 2.6.0）。登入與模型訂閱仍由各代理分別管理。
+套件預裝 Pi 1.7.0、Claude Code 2.1.331、Codex CLI 0.172.0。
+ACP 面板對應 `pi-code`、`claude-agent-acp` 0.114.0、`codex-code`
+（Codex ACP 2.12.1）。登入與模型訂閱仍由各代理分別管理。
 ACP 切換代理時會出現 `Switch Agent` 確認，斷開上一代理並清空面板顯示；
 各代理的對話記錄仍分開儲存，不會自動轉交對話上下文。
 

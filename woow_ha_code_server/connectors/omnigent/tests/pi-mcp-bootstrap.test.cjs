@@ -13,7 +13,7 @@ if (!packagePath || !vendor) throw new Error('PI_TEST_PACKAGE and OMNIGENT_TEST_
 
 async function fixture(t) {
   const api = await import(pathToFileURL(path.join(packagePath, 'dist/bundle/index.js')));
-  assert.equal(api.VERSION, '0.99.1');
+  assert.equal(api.VERSION, '1.7.0');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-mcp-bootstrap-'));
   fs.chmodSync(dir, 0o700);
   fs.mkdirSync(path.join(dir, 'inbox'));
@@ -58,7 +58,7 @@ test('actual original Omnigent/Jiti legacy poller retired without consuming inbo
   t.after(() => clearInterval(unrelated));
   const pending = path.join(h.dir, 'inbox', 'preserved.json');
   fs.writeFileSync(pending, JSON.stringify({ id: 'pending-original', type: 'user_message', content: 'preserve-this-input' }));
-  h.loaded.runtime.invalidate(); // Exactly what Pi0.99.1 reload does before loading new extensions.
+  h.loaded.runtime.invalidate(); // Exactly what Pi 1.7.0 reload does before loading new extensions.
   assert.equal(retireLegacyPoller(), 1);
   assert.equal(unrelated._destroyed, false);
   assert.equal(retireLegacyPoller({ expectedMatches: 0 }), 0);

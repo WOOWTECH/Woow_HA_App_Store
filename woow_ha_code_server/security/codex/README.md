@@ -60,6 +60,23 @@ image works under an explicitly provisioned profile; it does **not** install
 or validate a Supervisor-managed production policy. A normal add-on upgrade
 alone must not be described as completing that host integration.
 
+## HA add-on under Supervisor: sandbox does not work (observed)
+
+On 2026-12-03 the four-case probe was run inside the real HA add-on, installed
+by the Supervisor with its own add-on profile, on 0.1.19 (Codex 0.172.0) and
+again after reinstalling 0.1.18 (Codex 0.167.0). All four cases failed on both
+versions with `bwrap: Failed to make / slave: Permission denied`; ordinary
+sandboxed Codex commands sent through ACP also exited 1. Commands the user
+approves, or that Codex runs with escalated permissions, ran normally. So on the
+HA add-on there is no Codex sandbox, and this is not a 0.1.19 regression.
+
+The likely cause, not verified, is that the Supervisor's AppArmor/seccomp
+policy for add-ons blocks the mount propagation change nested bubblewrap
+needs. The add-on does not change its AppArmor profile or request
+`privileged`; whether to do so is a separate security decision. Podman and
+PaaS have not been re-probed on these versions; run `codex-sandbox-live.py`
+there on first real use.
+
 ## Verification
 
 `node --test tests/codex-sandbox-compat.test.mjs` checks diagnostics, exit codes,
@@ -75,6 +92,7 @@ Docker test container, and the PaaS QA deployment. PaaS additionally completed
 a native authenticated Codex conversation: shared skill read, shell arithmetic,
 and a successful Home Assistant MCP call, with `workspace-write` and approvals
 set to `never`. No production HA add-on profile was replaced by these tests.
+The HA add-on itself, under the Supervisor, fails the probe; see above.
 
 Sources:
 - https://github.com/openai/codex/blob/rust-v0.167.0/codex-rs/linux-sandbox/src/linux_run_main.rs

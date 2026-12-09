@@ -22,7 +22,7 @@ This add-on layers on `ghcr.io/hassio-addons/vscode/{amd64,aarch64}:7.2.0` and a
 ## What `init-woow` does, in order
 
 1. Log level, timezone, `env_vars` — same idioms as the sibling `Woow_ha_pi_agent_add_on`'s `pi-web/run` (the `${SUPERVISOR_TOKEN:-}` guard under `set -u`, the `[A-Za-z_][A-Za-z0-9_]*` name validation).
-2. POST `{"ingress_panel": true}` to the Supervisor API — auto-enables the sidebar entry.
+2. Read `ingress_panel` from the Supervisor API (`/addons/self/info`) and POST `{"ingress_panel": true}` only when it is false (`/usr/local/bin/woow-ingress-panel`) — auto-enables the sidebar entry once. A POST while the panel is already on makes HA Core log `Overwriting panel` at ERROR (pipeline #279). If the info call fails, nothing is sent.
 3. `reset_pi_state`: if true, wipe `/data/pi-agent` and auto-revert the option.
 4. Create `config_path` (default `/share/projects`) and seed a `pi` task into its `.vscode/tasks.json` if none exists — the F1 webview fallback.
 5. Run `pi-seed` (shared byte-for-byte with the podman package and the k3s chart) to materialise `/data/pi-agent` from `/opt/pi-agent-skel`.

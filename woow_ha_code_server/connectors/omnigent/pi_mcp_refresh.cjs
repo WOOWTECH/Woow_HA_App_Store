@@ -1,5 +1,5 @@
 'use strict';
-// In-process MCP reload using Pi 0.99.1's public createMcpExtension factory.
+// In-process MCP reload using Pi 1.7.0's public createMcpExtension factory.
 // No terminal input, new session, transcript rewrite, abort, or provider changes.
 const fs = require('node:fs');
 const net = require('node:net');
@@ -14,6 +14,11 @@ const known = new Set(['SESSION_BUSY', 'MCP_NATIVE_ID_CHANGED', 'MCP_PERSISTENCE
   'MCP_NATIVE_UNAVAILABLE', 'MCP_CONFIG_INVALID', 'MCP_PREPARE_FAILED',
   'MCP_REQUEST_EXPIRED', 'MCP_REFRESH_FAILED', 'MCP_INVALID_REQUEST']);
 const codeOf = error => known.has(error?.code) ? error.code : 'MCP_REFRESH_FAILED';
+// Pi 1.7.0 connects MCP servers in the background after session_start. Its
+// tool_call handler waits for every server a tool can reach before the tool
+// runs (ToolDefinition.reachesTools). This staged-only tool reaches all of them,
+// so preparation waits through Pi's own readiness path. Never registered.
+const READY_PROBE = Object.freeze({ name: 'woow_mcp_refresh_ready', exposure: 'hidden', reachesTools: () => 'all' });
 
 // Omnigent 0.16 forgot to dispose its inbox interval on extension reload. Node
 // offers no public timer enumerator. This bounded Node22-only bootstrap shim
@@ -58,7 +63,7 @@ function createController(pi, config, createMcpExtension, options = {}) {
   const socketPath = path.join(config.bridgeDir, 'woow-mcp.sock');
   const factoryOptions = options.factoryOptions || {};
 
-  function runtime() {
+  function runtime(initial = false) {
     const state = { mode: 'staged', definitions: new Map(), handlers: new Map(),
       commands: new Map(), additions: new Set(), notices: false };
     const api = Object.create(pi);
@@ -67,6 +72,9 @@ function createController(pi, config, createMcpExtension, options = {}) {
       state.handlers.get(event).push(handler);
     };
     api.registerCommand = (name, command) => state.commands.set(name, command);
+    // Pi 1.7.0's factory registers a stateless mcp__* renderer. Renderers
+    // cannot be unregistered, so only the first runtime's reaches Pi.
+    api.registerToolRenderer = resolver => { if (initial) pi.registerToolRenderer(resolver); };
     api.registerTool = definition => {
       if (state.mode === 'retired') return;
       state.definitions.set(definition.name, definition);
@@ -81,6 +89,7 @@ function createController(pi, config, createMcpExtension, options = {}) {
     api.getAllTools = () => {
       const all = new Map(pi.getAllTools().map(tool => [tool.name, tool]));
       for (const [name, definition] of state.definitions) all.set(name, definition);
+      if (state.mode === 'staged') all.set(READY_PROBE.name, READY_PROBE);
       return [...all.values()];
     };
     createMcpExtension({ ...factoryOptions, startupWaitMs: options.startupWaitMs ?? 10000 })(api);
@@ -146,7 +155,28 @@ function createController(pi, config, createMcpExtension, options = {}) {
       // Keep only a boolean; never forward these messages to UI/logs/results.
       Object.defineProperty(prepareUI, 'notify', { value: () => { staged.notices = true; } });
       await staged.emit({ type: 'session_start', reason: 'reload' }, prepareContext);
-      await staged.emit({ type: 'before_agent_start' }, prepareContext);
+      // Wait for every staged connection attempt, bounded by the startup wait
+      // and the request deadline. On expiry the abort ends Pi's wait; the
+      // staged session is then shut down, so late callbacks never publish.
+      const waitMs = Math.min(options.startupWaitMs ?? 10000, request.deadlineMs - Date.now());
+      const readiness = new AbortController();
+      Object.defineProperty(prepareContext, 'signal', { value: readiness.signal });
+      let timer;
+      let expired = false;
+      await Promise.race([
+        staged.emit({ type: 'tool_call', toolCallId: READY_PROBE.name, toolName: READY_PROBE.name, input: {} }, prepareContext),
+        new Promise(resolve => { timer = setTimeout(() => { expired = true; readiness.abort(); resolve(); }, Math.max(0, waitMs)); }),
+      ]);
+      clearTimeout(timer);
+      // Pi reports failed or sign-in-needing servers in a promise reaction once
+      // the attempts settle; one macrotask turn lets that report arrive.
+      await new Promise(resolve => timers.setImmediate(resolve));
+      if (expired || staged.notices) throw fail('MCP_PREPARE_FAILED');
+      // Pi 1.7.0 adds its mcp_servers section to systemPromptOptions.sections
+      // here. This throwaway object is discarded; live prompts get the section
+      // from the published runtime through the forwarded real event.
+      await staged.emit({ type: 'before_agent_start', prompt: '', systemPrompt: '',
+        systemPromptOptions: { sections: {} } }, prepareContext);
       if (staged.notices) throw fail('MCP_PREPARE_FAILED');
       if (!alive() || request.deadlineMs <= Date.now()) throw fail('MCP_REQUEST_EXPIRED');
       if (epoch !== generation) throw fail('SESSION_BUSY');
@@ -230,7 +260,7 @@ function createController(pi, config, createMcpExtension, options = {}) {
     });
   }
 
-  current = runtime();
+  current = runtime(true);
   current.mode = 'live';
   // Pi performs asynchronous auth/compaction preparation before it marks the
   // agent run active. Track that admission window too. A failed prompt can

@@ -27,9 +27,21 @@ An unbootstrapped resident extension returns `MCP_NATIVE_UNAVAILABLE`.
 
 ## Preparation and publication
 
-Pi 0.99.1 exports its built-in `createMcpExtension`. The helper stages that real
-factory with buffered registrations and waits for its startup barrier. A failed
-connection or timeout closes staged connections and preserves old tools. Native
+Pi 1.7.0 exports its built-in `createMcpExtension`. The helper stages that real
+factory with buffered registrations. Since Pi 1.x the factory connects servers in
+the background after `session_start` and `before_agent_start` waits only for
+servers with `direct` tools, so the helper waits through Pi's own readiness path:
+it offers a staged-only, never-registered tool whose `reachesTools` returns
+`"all"` and emits `tool_call` for it, which makes the factory wait for every
+enabled server's connection attempt. That wait is bounded by the startup wait and
+the request deadline (abort through `ctx.signal`). One macrotask turn then lets
+the factory report failed or sign-in-needing servers. Only then does it emit
+`before_agent_start` with a throwaway `systemPromptOptions.sections`; live
+prompts get the `mcp_servers` section from the published runtime through the
+forwarded real event. The factory's stateless `mcp__*` tool renderer is
+registered once, by the first runtime; staged copies do not add more. Any notice,
+a failed connection or a timeout closes staged connections and preserves old
+tools. Native
 `ctx.isIdle()`, pending messages, input/agent events, native UUID, and the existing
 session file header are checked again immediately before synchronous publication.
 No await occurs between the final checks and registration. Removed tools become
@@ -48,7 +60,7 @@ the build patch against a shared live installation.
 
 The extension uses an ESM import so Pi's Jiti loader supplies the actual Pi API
 and evaluates the updated source on `/reload`; a plain CommonJS require can use
-the stale native module cache. It requires Pi 0.99.1 and Node 22.
+the stale native module cache. It requires Pi 1.7.0 and Node 22.
 On reload it also invalidates only the packaged helper's own CommonJS cache
 entry, so an updated helper is actually evaluated. Other modules stay cached.
 
@@ -81,7 +93,7 @@ is required before bootstrap can be considered.
 ## Tests
 
 Set `PI_TEST_PACKAGE` to an isolated npm installation of
-`@earendil-works/pi-coding-agent@0.99.1` and
+`@earendil-works/pi-coding-agent@1.7.0` and
 `OMNIGENT_TEST_SITE_PACKAGES` to an unmodified Omnigent 0.16.0 fixture:
 
 ```sh

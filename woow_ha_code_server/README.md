@@ -5,7 +5,7 @@
 
 [![HA add-on](https://img.shields.io/badge/Home%20Assistant-Add--on-41BDF5)](https://www.home-assistant.io/)
 [![code-server](https://img.shields.io/badge/code--server-4.139.1-blueviolet)](https://github.com/coder/code-server)
-[![pi-coding-agent](https://img.shields.io/badge/pi--coding--agent-0.99.1-blue)](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
+[![pi-coding-agent](https://img.shields.io/badge/pi--coding--agent-1.7.0-blue)](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
 [![ACP](https://img.shields.io/badge/ACP%20client-formulahendry.acp--client%400.2.0-green)](https://open-vsx.org/extension/formulahendry/acp-client)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -25,9 +25,9 @@ pi's state here is **private to this add-on** — not shared with the separate `
 |---|---|
 | **UI** | Home Assistant sidebar (ingress), auto-enabled on first boot |
 | **IDE** | code-server 4.139.1 layered on `hassio-addons/vscode:7.2.0` — HA/YAML/MDI extensions, `ha` CLI, oh-my-zsh all still present |
-| **Agent** | pi 0.99.1 in the ACP right-side chat panel, and as `pi` on every terminal PATH |
-| **Claude Code** | Claude Code 2.1.285: `claude` on every terminal PATH, a second **Claude Code** agent in the ACP chat panel (`claude-agent-acp` 0.84.0), and the official extension. Sign in once with `claude` in the terminal, or set the optional `anthropic_api_key` option; state lives in `/data/pi-agent/claude` |
-| **Codex** | Codex CLI 0.167.0 in every terminal and `codex-acp` 2.6.0 as a separate ACP sidebar agent. Sign in with `codex login`; both use the backed-up `/data/pi-agent/codex` directory. Pi's `openai-codex` login remains separate. |
+| **Agent** | pi 1.7.0 in the ACP right-side chat panel, and as `pi` on every terminal PATH |
+| **Claude Code** | Claude Code 2.1.331: `claude` on every terminal PATH, a second **Claude Code** agent in the ACP chat panel (`claude-agent-acp` 0.114.0), and the official extension. Sign in once with `claude` in the terminal, or set the optional `anthropic_api_key` option; state lives in `/data/pi-agent/claude` |
+| **Codex** | Codex CLI 0.172.0 in every terminal and `codex-acp` 2.12.1 as a separate ACP sidebar agent. Sign in with `codex login`; both use the backed-up `/data/pi-agent/codex` directory. Pi's `openai-codex` login remains separate. |
 | **Workspace** | Configurable `config_path` (default `/share/projects`) |
 | **Persistence** | pi state in this add-on's own `/data/pi-agent`; IDE settings in `/data/vscode` (both Supervisor-managed, both backed up) |
 | **Fallback** | If the chat webview ever doesn't render for you: a seeded terminal `pi` task (always available) and an optional direct HTTP-Basic-gated port (opt-in) |
@@ -110,7 +110,7 @@ translations/{en,zh-tw}.yaml     HA UI strings for every option
 SSHHA=/path/to/sshha.sh HA_ADDON_CONTAINER=app_woow_ha_code_server \
   PARITY_TARGET=ha bash tests/smoke-container.sh
 PARITY_TARGET=ha bash tests/smoke-acp.sh
-PARITY_TARGET=ha EXPECTED_PI_VERSION=0.99.1 bash tests/smoke-pi-integration.sh
+PARITY_TARGET=ha EXPECTED_PI_VERSION=1.7.0 bash tests/smoke-pi-integration.sh
 
 # Against the Supervisor's own view of the add-on:
 HA_URL=https://your-ha-host HA_TOKEN=... bash tests/smoke-addon.sh
@@ -142,6 +142,8 @@ MIT
 ### Codex container sandbox compatibility
 
 Native Codex and the ACP adapter use the same scoped bubblewrap compatibility launcher. See [sandbox setup and isolation verification](security/codex/README.md) for optional host profiles and the live probe. Existing sandbox and login settings are retained.
+
+**On this HA add-on the Codex sandbox does not work.** Under the HA Supervisor, bubblewrap cannot set up its mounts: every sandboxed Codex command (terminal or ACP sidebar) fails with `bwrap: Failed to make / slave: Permission denied`. Commands you approve, or that Codex runs with escalated permissions, do run, outside the sandbox. This was already the case in 0.1.18 (observed 2026-12-03 on 0.1.18 and 0.1.19); it is not a regression. The add-on does not change its AppArmor profile or ask for `privileged` to work around it.
 
 ## 50-project regression and application lab
 

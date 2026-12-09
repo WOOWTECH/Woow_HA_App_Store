@@ -287,7 +287,7 @@ class LifecycleTests(unittest.TestCase):
     def test_engine_failure_or_cleanup_failure_never_verifies(self):
         plugin = self.plugin("verify", engine="pi")
         self.authorize(plugin)
-        current = {"engines": {"pi": {"version": "0.99.1"}}}
+        current = {"engines": {"pi": {"version": "1.7.0"}}}
         with patch.object(core.Plugin, "status", return_value=current), \
                 patch.object(core.Plugin, "verify", return_value={"ok": True, "reply": core.SENTINEL, "cleanup": "stop_failed"}):
             self.assertFalse(plugin.verify_connector()["ok"])

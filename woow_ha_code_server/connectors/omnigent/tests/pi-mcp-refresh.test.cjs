@@ -1,5 +1,5 @@
 'use strict';
-// PI_TEST_PACKAGE points at an isolated npm install of Pi 0.99.1.
+// PI_TEST_PACKAGE points at an isolated npm install of Pi 1.7.0.
 // Uses its actual bundled createMcpExtension and actual pi-mcp JSON-RPC client.
 const assert = require('node:assert/strict');
 const test = require('node:test');
@@ -9,8 +9,8 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { createController } = require('../pi_mcp_refresh.cjs');
 const packagePath = process.env.PI_TEST_PACKAGE;
-if (!packagePath) throw new Error('Set PI_TEST_PACKAGE to an isolated @earendil-works/pi-coding-agent@0.99.1 installation');
-assert.equal(JSON.parse(fs.readFileSync(path.join(packagePath, 'package.json'))).version, '0.99.1');
+if (!packagePath) throw new Error('Set PI_TEST_PACKAGE to an isolated @earendil-works/pi-coding-agent@1.7.0 installation');
+assert.equal(JSON.parse(fs.readFileSync(path.join(packagePath, 'package.json'))).version, '1.7.0');
 const nativeId = '01234567-89ab-4cde-8f01-23456789abcd';
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function until(predicate) {
@@ -20,9 +20,13 @@ async function until(predicate) {
 
 async function harness(t, { socket = false, timeout = 1000 } = {}) {
   const { createMcpExtension, ExtensionRunner, VERSION } = await import(pathToFileURL(path.join(packagePath, 'dist/bundle/index.js')));
-  assert.equal(VERSION, '0.99.1');
-  const { createInMemoryTransportPair } = await import(pathToFileURL(path.join(packagePath,
-    'node_modules/@earendil-works/pi-mcp/dist/testing/index.js')));
+  assert.equal(VERSION, '1.7.0');
+  // Pi's own pi-mcp: nested under the package (0.99.1 shipped a shrinkwrap) or,
+  // since 1.0.1, hoisted next to it in the same install.
+  const piMcp = [path.join(packagePath, 'node_modules/@earendil-works/pi-mcp'), path.join(packagePath, '../pi-mcp')]
+    .find(dir => fs.existsSync(path.join(dir, 'package.json')));
+  assert.equal(JSON.parse(fs.readFileSync(path.join(piMcp, 'package.json'))).version, VERSION);
+  const { createInMemoryTransportPair } = await import(pathToFileURL(path.join(piMcp, 'dist/testing/index.js')));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-mcp-reload-'));
   fs.chmodSync(dir, 0o700);
   const file = path.join(dir, 'original.jsonl');
@@ -30,10 +34,12 @@ async function harness(t, { socket = false, timeout = 1000 } = {}) {
     + JSON.stringify({ type: 'message', id: 'old', message: { role: 'user', content: 'original-history-nonce' } }) + '\n';
   fs.writeFileSync(file, history, { mode: 0o600 });
   const handlers = new Map(), commands = new Map(), definitions = new Map();
-  let active = ['local_tool'];
+  let active = ['local_tool', 'codemode'];
   const state = { idle: true, pending: false, id: nativeId, file, fail: false, gate: null,
-    entries: [{ name: 'old', nonce: 'before', tools: ['echo'] }], transports: [], notifications: [] };
+    entries: [{ name: 'old', nonce: 'before', tools: ['echo'] }], transports: [], notifications: [], renderers: [] };
   definitions.set('local_tool', { name: 'local_tool', exposure: 'direct' });
+  // Pi 1.7.0's built-in codemode tool reaches every MCP tool (reachesTools).
+  definitions.set('codemode', { name: 'codemode', exposure: 'direct', reachesTools: () => 'all' });
   const pi = {
     on(name, handler) { if (!handlers.has(name)) handlers.set(name, []); handlers.get(name).push(handler); },
     registerCommand(name, value) { commands.set(name, value); },
@@ -46,6 +52,7 @@ async function harness(t, { socket = false, timeout = 1000 } = {}) {
     getActiveTools: () => [...active],
     setActiveTools(names) { active = names.filter(name => definitions.get(name)?.exposure !== 'hidden'); },
     getMcpServers: () => [],
+    registerToolRenderer(resolver) { state.renderers.push(resolver); },
   };
   const ui = { notify: message => state.notifications.push(message) };
   // Use the actual native context implementation, including its lazy getter-only
@@ -58,14 +65,14 @@ async function harness(t, { socket = false, timeout = 1000 } = {}) {
   runner.abortFn = () => assert.fail('Never abort');
   const ctx = runner.createContext();
   ctx.newSession = () => assert.fail('Never create a fresh session');
-  const emit = async type => { for (const fn of handlers.get(type) || []) await fn({ type, reason: 'startup' }, ctx); };
+  const emit = async (type, extra = {}) => { for (const fn of handlers.get(type) || []) await fn({ type, reason: 'startup', ...extra }, ctx); };
   const controller = createController(pi, { bridgeDir: dir, sessionId: 'conv_test' }, createMcpExtension, {
     noSocket: !socket, startupWaitMs: timeout,
     factoryOptions: {
       credentials: {},
       logPath: path.join(dir, 'private-mcp.log'),
       loadConfig: () => ({ servers: state.entries.map(entry => ({ name: entry.name, scope: 'global', source: 'fixture',
-        config: { command: 'in-memory-only', exposure: 'direct', nonce: entry.nonce, tools: entry.tools } })), errors: [] }),
+        config: { command: 'in-memory-only', exposure: entry.exposure ?? 'direct', nonce: entry.nonce, tools: entry.tools } })), errors: [] }),
       createTransport(entry) {
         const pair = createInMemoryTransportPair();
         const record = { ...pair, name: entry.name, nonce: entry.config.nonce, calls: [] };
@@ -76,6 +83,7 @@ async function harness(t, { socket = false, timeout = 1000 } = {}) {
           const send = result => pair.server.send({ jsonrpc: '2.0', id: message.id, result }).catch(() => {});
           if (message.method === 'initialize') {
             if (state.gate) await state.gate;
+            if (state.connectDelayMs) await delay(state.connectDelayMs);
             if (state.fail) {
               await pair.server.send({ jsonrpc: '2.0', id: message.id, error: { code: -32603, message: 'secret-not-for-output' } });
             } else await send({ protocolVersion: message.params.protocolVersion, capabilities: { tools: {} },
@@ -202,7 +210,7 @@ test('empty configuration withdraws all old MCP tools without changing unrelated
   h.state.entries = [];
   assert.equal((await h.request()).state, 'applied');
   assert.equal(h.definitions.get('mcp__old__echo').exposure, 'hidden');
-  assert.deepEqual(h.pi.getActiveTools(), ['local_tool']);
+  assert.deepEqual(h.pi.getActiveTools(), ['local_tool', 'codemode']);
 });
 
 test('private Unix socket speaks the same identity-checked protocol', async t => {
@@ -276,4 +284,39 @@ test('post-publication transport close failure does not falsely claim rollback',
   assert.equal(h.definitions.get('mcp__old__echo').exposure, 'hidden');
   assert.ok(!JSON.stringify(result).includes('private'));
   old.close = close;
+});
+
+test('Pi 1.7.0 background connections: refresh waits for codemode-only servers too', async t => {
+  const h = await harness(t);
+  // 1.7.0's before_agent_start waits only for servers with direct tools.
+  h.state.connectDelayMs = 50;
+  h.state.entries = [{ name: 'old', nonce: 'before', tools: ['echo'] },
+    { name: 'lazy', nonce: 'lazy-nonce', tools: ['scan'], exposure: 'codemode' }];
+  const result = await h.request();
+  assert.equal(result.state, 'applied');
+  // Pi registers codemode-only MCP tools with tool exposure 'deferred'.
+  assert.equal(h.definitions.get('mcp__lazy__scan').exposure, 'deferred');
+  assert.ok(!h.pi.getActiveTools().includes('mcp__lazy__scan'));
+  assert.equal(await h.call('mcp__lazy__scan'), 'lazy-nonce');
+  assert.equal(h.definitions.has('woow_mcp_refresh_ready'), false);
+});
+
+test('Pi 1.7.0 renderer: only the first runtime registers one; refreshes add none', async t => {
+  const h = await harness(t);
+  assert.equal(h.state.renderers.length, 1);
+  h.state.entries = [{ name: 'old', nonce: 'second', tools: ['echo'] }];
+  assert.equal((await h.request()).state, 'applied');
+  assert.equal((await h.request()).state, 'applied');
+  assert.equal(h.state.renderers.length, 1);
+  assert.equal(h.state.renderers[0]('mcp__old__echo', () => undefined) !== undefined, true);
+});
+
+test('Pi 1.7.0 prompt section: forwarded real before_agent_start gets the published servers', async t => {
+  const h = await harness(t);
+  h.state.entries = [{ name: 'lazy', nonce: 'n', tools: ['scan'], exposure: 'codemode' }];
+  assert.equal((await h.request()).state, 'applied');
+  const sections = {};
+  await h.emit('before_agent_start', { systemPromptOptions: { sections } });
+  assert.match(sections.mcp_servers || '', /mcp__lazy \(codemode\)/);
+  await h.emit('agent_settled');
 });

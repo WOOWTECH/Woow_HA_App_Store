@@ -1,9 +1,10 @@
-// Explicit Pi 0.99.1 cold resume. Never used by ordinary ensure or MCP refresh.
+// Explicit Pi 1.7.0 cold resume. Never used by ordinary ensure or MCP refresh.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
+export const PI_VERSION = '1.7.0'; // exact; any other Pi fails closed
 const fail = code => { throw new Error(code); };
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
@@ -37,7 +38,7 @@ export function verifyHistory(ticket) {
 }
 
 export function installStrictOpen(api, ticket) {
-  if (api.VERSION !== '0.99.1' || api.CURRENT_SESSION_VERSION !== 3) fail('PI_RESUME_VERSION_UNSUPPORTED');
+  if (api.VERSION !== PI_VERSION || api.CURRENT_SESSION_VERSION !== 3) fail('PI_RESUME_VERSION_UNSUPPORTED');
   const Manager = api.SessionManager;
   const original = Manager.open;
   let opened = false;

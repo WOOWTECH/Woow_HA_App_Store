@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build-only pinned Omnigent 0.16 / Pi 0.99.1 MCP reload extension backport.
+"""Build-only pinned Omnigent 0.16 / Pi 1.7.0 MCP reload extension backport.
 
 No runner/central API changes or restart. Never run against a live installation.
 Existing native sessions require a coordinator-owned, idle /reload bootstrap;
@@ -54,7 +54,7 @@ JS_PREAMBLE = 'import * as mcpApi from "@earendil-works/pi-coding-agent";\n'
 JS_HOOK = '''  // WOOW_PI_MCP_REFRESH_V1: replace only the built-in MCP extension.
   // Pi's replaceable builtin:mcp yields to this extension's /mcp registration.
   // Jiti resolves this public API to the same Pi instance loading the extension.
-  if (mcpApi.VERSION !== "0.99.1" || typeof mcpApi.createMcpExtension !== "function" || !config)
+  if (mcpApi.VERSION !== "1.7.0" || typeof mcpApi.createMcpExtension !== "function" || !config)
     throw new Error("MCP_NATIVE_UNAVAILABLE");
   // Invalidate only this packaged helper, so a supported /reload can load an
   // updated helper without retaining its old CommonJS implementation.

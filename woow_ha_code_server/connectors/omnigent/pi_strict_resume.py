@@ -21,6 +21,8 @@ import tempfile
 import time
 import uuid
 
+PI_VERSION = "1.7.0"  # exact; any other installed Pi fails closed
+
 
 class PiResumeError(Exception):
     def __init__(self, code):
@@ -134,7 +136,7 @@ def inspect_pi_recovery(session_id, info, expected):
     """Read an explicit original snapshot; accept no caller-selected file paths.
 
     The backup naming scheme is the task's already-created private persistent
-    history store. Destination filename follows Pi 0.99.1 SessionManager's
+    history store. Destination filename follows Pi 1.7.0 SessionManager's (unchanged since 0.99.1)
     header timestamp convention. Neither this check nor recovery synthesizes
     any JSONL record or copies provider credentials.
     """
@@ -271,7 +273,7 @@ def prepare_pi_cold_resume(session_id, authorized_info, *, expected=None):
                 require(expected.get('workspace') == str(cwd), 'PI_RESUME_IDENTITY_CHANGED')
             executable = Path(shutil.which('pi') or '').resolve()
             package = executable.parent.parent.parent
-            require(json.loads((package / 'package.json').read_text())['version'] == '0.99.1', 'PI_RESUME_VERSION_UNSUPPORTED')
+            require(json.loads((package / 'package.json').read_text())['version'] == PI_VERSION, 'PI_RESUME_VERSION_UNSUPPORTED')
             node = str(Path(shutil.which('node')).resolve())
             extension = owner_path(bridge / 'omnigent_pi_native_extension.js')
             require('woow_pi_mcp_refresh.cjs' in extension.read_text(), 'PI_RESUME_EXTENSION_NOT_READY')

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.19
+
+- Update the agents: Pi 1.7.0 (pi-acp 0.0.35), Claude Code 2.1.331 (terminal, sidebar adapter 0.114.0 and extension), and Codex 0.172.0 (codex-acp 2.12.1). Same versions as the podman and PaaS code-server packages (PARITY_CONTRACT 1.4).
+- Terminal `pi` keeps its usual scrolling screen. Pi 1.x opens full-screen by default; at every start the add-on adds `"tuiMode": "regular"` to `/data/pi-agent/settings.json` if the key is missing. A value you set yourself, including `"fullscreen"`, is never changed.
+- If your Pi default model is `openai-codex` `gpt-5.5`, which Pi 1.4 removed, it becomes `gpt-5.6-sol` at the next start. Other providers and models are left alone. Your logins and Pi history are kept.
+- Pi now installs from a locked dependency list, so every build of this version has exactly the same Pi files.
+- Omnigent's "Refresh shared MCP" works with the new Pi and Claude Code. Pi refresh now also waits for servers whose tools are only reached through codemode.
+- A bash command that pi runs and that is killed by a signal is now reported as failed (exit code 143 for SIGTERM). This was fixed in Pi itself, so the old check script `f4-signal-repro.mjs` is gone.
+- Start no longer makes Home Assistant log `ValueError: Overwriting panel local_woow_ha_code_server` (and the Supervisor `Failed to update the Ingress panel`). The add-on asked to turn the sidebar panel on at every start; it now checks first and asks only when the panel is off, so a new install still gets the panel. This also happened on 0.1.18.
+- Known limitation, documented: on the Home Assistant add-on Codex's own sandbox (bubblewrap) does not work under the HA Supervisor. A sandboxed Codex command fails with `bwrap: Failed to make / slave: Permission denied`; commands you approve, or that Codex runs with escalated permissions, do run. 0.1.18 behaves the same, so this is not a regression. The add-on's AppArmor profile and privileges are unchanged. Details: `security/codex/README.md`.
+- Options, the base image and the data layout are unchanged.
+
 ## 0.1.18
 
 - Add `bzip2` to the image. Paseo's local speech models (dictation and voice mode) are `.tar.bz2` archives, and GNU tar needs the `bzip2` program to unpack them. Without it every model download failed with `tar exited with code 2` and the downloaded archive stayed in `/data`. When Agent Connect (Paseo) runs with dictation left on, which is Paseo's default, its next start downloads and unpacks the default English dictation model (about 660 MB in `/data`); an archive left by an earlier failed download is reused and then removed. For Chinese, open the Paseo web app's host **Voice** settings and choose SenseVoice for Speech-to-text, and Kokoro (Chinese and English) for Speaking. The build now unpacks a test archive.

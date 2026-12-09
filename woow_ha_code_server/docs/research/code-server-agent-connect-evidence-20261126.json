@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "status": "RELEASED_20261128_CLAUDE_CODEX_ACCEPTED_20261129_REAL_MICROPHONE_PENDING",
+  "status": "RELEASE_ALIGNMENT_COMPLETE_WITH_DOCUMENTED_ACCEPTANCE_LIMITS",
   "candidate": {
     "package": "4.139.1-10",
     "extension": "0.2.0",
@@ -14517,11 +14517,9 @@
     }
   },
   "remainingGates": [
-    "Released 2026-11-28: Podman #28, HA #31 (0.1.17 in the WOOW HA App Store), k3s #14 and PaaS #805 (code-server:20261127.2035; platform template from 18.0.2.0.43; two existing production tenants upgraded).",
-    "Accepted 2026-11-29: Claude and Codex positive cases on the three 0.18.1 clients, MCP-02 permission-wait (approve and deny), N-13, Tasks board and schedule execution. Open: Codex TOOL-01 on Apporo (Codex sandbox on the PaaS node, see followup20261129.findings).",
-    "Voice: images lacked bzip2 (fixed in Podman 4.139.1-11, HA 0.1.18 and the next PaaS image; verified on PaaS candidate 20261129.0442 including the Chinese models chosen in the Web client); real-microphone dictation/voice mode is not accepted.",
-    "Real hosts: not covered are physical HA hardware, arm64 HA OS, installation/update through the WOOW HA App Store, and company-owned hosts.",
-    "Web client behaviour (not branch defects): the first Enter after a page reload can be ignored (still on 0.18.1), and a message sent right after an MCP refresh triggered from another client can leave the working indicator stuck until reload."
+    "本輪版本對齊已完成；真人麥克風辨識與完整語音對話未驗收，依使用者範圍延後。",
+    "已知失敗／限制：Codex-Apporo TOOL-01 FAIL、Apporo MCP-01 UI 不同步、重整後第一次 Enter 可能未送出；未宣稱修好。",
+    "未測覆蓋：實體 HA 設備、完整 arm64 HAOS、HA 商店原地更新、公司自有主機；排程已結束篩選顯示未判定。"
   ],
   "r3ExtendedComparativeBaseline": {
     "initial32PerClient": {
@@ -16265,6 +16263,41 @@
       "embeddedJsonPointer": "/followup20261129/receipts/bzip2-candidate-voice",
       "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
       "exactReconstruction": "Python json.dumps(value, indent=2, ensure_ascii=False) + chr(10), UTF-8 (round-trip verified)"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129b/realhost/haos-store-amd64.json",
+      "sha256": "ca8f83ea54eb4f2d17885031f7671a47cd6b68be45fda4d963c229e09d318194",
+      "embeddedJsonPointer": "/bzip2Release20261129/realHostAcceptance/receipts/haos-store-amd64",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129b/realhost/podman-fresh-build-amd64.json",
+      "sha256": "8449030213865a4601d5e295fa913f2b96d0bd705a4ed5899bdefa69358ac1e2",
+      "embeddedJsonPointer": "/bzip2Release20261129/realHostAcceptance/receipts/podman-fresh-build-amd64",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129b/realhost/podman-fresh-build-arm64.json",
+      "sha256": "e2a07133c531a62617b0128e458f75059d5b44f7a4000914e1045f1d48e79607",
+      "embeddedJsonPointer": "/bzip2Release20261129/realHostAcceptance/receipts/podman-fresh-build-arm64",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129b/realhost/podman-upgrade-amd64.json",
+      "sha256": "3fd3cb5d3cc0f2582b0f8e605d3d069a951c4e4b7509a1c4688492dfde458348",
+      "embeddedJsonPointer": "/bzip2Release20261129/realHostAcceptance/receipts/podman-upgrade-amd64",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8"
+    },
+    {
+      "sourceReceipt": "evidence/qa1129b/realhost/podman-upgrade-arm64.json",
+      "sha256": "ea1e5776e7ec6ae50d3a099edc2393238d42636777447a629d5b495acb5c19bc",
+      "embeddedJsonPointer": "/bzip2Release20261129/realHostAcceptance/receipts/podman-upgrade-arm64",
+      "resolution": "Embedded in this public JSON; original workspace path is provenance, not a repository file link.",
+      "exactReconstruction": "Python json.dumps(value, indent=2) + chr(10), UTF-8"
     }
   ],
   "artifactAvailabilityNote": "Original evidence/ paths are provenance identifiers. Use embeddedJsonPointer to resolve published receipts. Two reviewed R4 screenshots are published in this directory; dark/light captures are retained locally and are not public links.",
@@ -19600,5 +19633,2989 @@
         "privacy": "no pairing offer, password, token, browser storage or audio recorded; screenshots kept outside the repository"
       }
     }
+  },
+  "completedGates20261129": [
+    "Claude/Codex positive cases (with the explicit TOOL-01 exception), MCP-02 permission wait, N-13, Tasks and schedule execution have been tested.",
+    "bzip2 product fixes were merged, built, approved and released: Podman 4.139.1-11, HA 0.1.18, PaaS/k3s 20261129.0523.",
+    "Podman fresh-build and preserving upgrade on amd64/arm64; real HAOS amd64 WOOW store installation, restart and host reboot have passed their recorded suites.",
+    "Tenant 408 upgraded through the platform to approved image 20261129.0523; pod ready, daemon reachable, PVCs/identity/extensions and workspace file count/bytes preserved. Both existing services now run the same approved image with explicit pins."
+  ],
+  "currentDeployment20261129": {
+    "checkedAt": "2026-11-29T09:59:12.013874+00:00",
+    "platformVersion": "18.0.2.0.46",
+    "templates": [
+      {
+        "chart": "0.1.12",
+        "imageTag": "20261127.2035@sha256:4dabc680dd93ef2be1aeb366825faef93eb85ecf6966f8b7f5d1bb290f107dce"
+      }
+    ],
+    "services": [
+      {
+        "serviceId": 12,
+        "state": "running",
+        "deploymentPolicy": "pinned",
+        "observedChartVersion": "0.1.12",
+        "observedHelmRevision": 15,
+        "storedImageTag": "20261129.0523@sha256:d6701dba2d830cb1f53ca475ce465ea6d8a7569ccbc8b9f69a7bd89e1a2fb39b",
+        "busy": {
+          "redeployQueued": false,
+          "initLeaseActive": false,
+          "verifyPending": false,
+          "initPending": false
+        },
+        "hasErrorMessage": false
+      },
+      {
+        "serviceId": 408,
+        "state": "running",
+        "deploymentPolicy": "pinned",
+        "observedChartVersion": "0.1.12",
+        "observedHelmRevision": 6,
+        "storedImageTag": "20261129.0523@sha256:d6701dba2d830cb1f53ca475ce465ea6d8a7569ccbc8b9f69a7bd89e1a2fb39b",
+        "busy": {
+          "redeployQueued": false,
+          "initLeaseActive": false,
+          "verifyPending": false,
+          "initPending": false
+        },
+        "hasErrorMessage": false
+      }
+    ],
+    "snapshotOnly": true,
+    "pending": "平台範本正式換版後，12 與 408 號都改回 template，目標不得改變。",
+    "releasePr": "https://git-prod.woowtech.io/odoo-addons/woow_paas_platform/pulls/2632",
+    "supersededBy": "currentDeployment20261130",
+    "historicalSnapshot": true
+  },
+  "bzip2Release20261129": {
+    "image": "jcr-prod.woowtech.io/woow-paas-docker-local/code-server:20261129.0523@sha256:d6701dba2d830cb1f53ca475ce465ea6d8a7569ccbc8b9f69a7bd89e1a2fb39b",
+    "runtime": "0.17.5-r4-2b20ef5fac0a",
+    "extension": "0.2.0",
+    "source": {
+      "podman": "3191fe2866afaebfc387f5fc63179765179f01f4",
+      "ha": "50c9a946154a0f2ecd5ab5bd91adfb527f3e3c45",
+      "k3s": "fd08949adb39f7a22f8343487e282a981764e64d",
+      "paas": "26fa31c3fd6e116303ca0f2a38e39f663bf9fbe4"
+    },
+    "build": "https://git-prod.woowtech.io/woow-paas/paas-odoo-ci/actions/runs/51700",
+    "approval": "https://git-prod.woowtech.io/woow-paas/paas-odoo-ci/issues/841",
+    "promotion": "https://git-prod.woowtech.io/woow-paas/paas-odoo-ci/actions/runs/51704",
+    "candidateSameDigest": true,
+    "candidateVoiceAcceptance": {
+      "schema": "agent-connect-bzip2-candidate-voice-v1",
+      "recordedAt": "2026-11-29T04:56:50.473289+00:00",
+      "fixture": "dev-sandbox-cs-bzip2-1129 (chart 0.1.12, local-path PVCs, node z0v3w; deleted after the run)",
+      "candidate": {
+        "image": "jcr-prod.woowtech.io/woow-paas-docker-local/code-server:20261129.0442-pending-approval@sha256:d6701dba2d830cb1f53ca475ce465ea6d8a7569ccbc8b9f69a7bd89e1a2fb39b",
+        "sourceCommit": "a3fcb863760c7ae2a5c9447a3715a72a381b7e4b",
+        "build": "https://git-prod.woowtech.io/woow-paas/paas-odoo-ci/actions/runs/51666",
+        "buildNotes": "all layers cached except the bzip2 step; bzip2 1.0.8-6 (trixie); build-time .tar.bz2 probe and Verify built image passed",
+        "approvalIssue": "https://git-prod.woowtech.io/woow-paas/paas-odoo-ci/issues/840 (test candidate, not to be approved)"
+      },
+      "runtime": "0.17.5-r4-2b20ef5fac0a",
+      "steps": {
+        "releasedBaseline": {
+          "image": "20261127.2035@sha256:4dabc680",
+          "bzip2": null,
+          "features": {
+            "webUi": {
+              "enabled": true
+            }
+          },
+          "defaultDictationArchiveBytes": 482440461,
+          "downloadSeconds": "about 20",
+          "result": "Model download failed: tar exited with code 2; archive left in models/local-speech/.downloads"
+        },
+        "samePvcUpgradeToCandidate": {
+          "secondsUntilReady": 13,
+          "samePvcs": true,
+          "bzip2": "/usr/bin/bzip2",
+          "result": "daemon restarted by the connector service; the leftover archive was reused (no new download), extracted in about 40 s and removed",
+          "installedDir": "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+          "installedBytes": 661531226,
+          "newErrors": 0
+        },
+        "webClientVoiceSettings": {
+          "client": "https://app.paseo.sh 0.18.1 (fresh browser context, newly paired)",
+          "defaultsShown": {
+            "speechToText": "Local · Parakeet v2",
+            "voiceMode": false,
+            "listening": "Local · Parakeet v2",
+            "speaking": "Local · Kokoro (English)"
+          },
+          "speechToTextDialog": "Provider Local/OpenAI, Language Auto-detect, local models with size and Download: Parakeet v2 (Recommended, 482 MB), Parakeet Small, Parakeet v3, Whisper Tiny (English), Whisper Base, Whisper Turbo, SenseVoice (166 MB), Dolphin, GigaAM v3 (Russian), Parakeet (Japanese)",
+          "speakingDialogIncludes": "Kokoro (Chinese and English) 147 MB",
+          "selected": {
+            "speechToText": "sense-voice-int8",
+            "voiceMode": true,
+            "listening": "sense-voice-int8",
+            "speaking": "kokoro-int8-multi-lang-v1_1"
+          },
+          "savedEachDialog": true,
+          "shownAfter": {
+            "speechToText": "Local · SenseVoice",
+            "listening": "Local · SenseVoice",
+            "speaking": "Local · Kokoro (Chinese and English)"
+          }
+        },
+        "daemonAfterSelection": {
+          "configFeatures": {
+            "dictation": {
+              "stt": {
+                "provider": "local",
+                "model": "sense-voice-int8"
+              }
+            },
+            "voiceMode": {
+              "enabled": true,
+              "stt": {
+                "provider": "local",
+                "model": "sense-voice-int8"
+              },
+              "tts": {
+                "provider": "local",
+                "model": "kokoro-int8-multi-lang-v1_1"
+              }
+            }
+          },
+          "installed": [
+            {
+              "dir": "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09",
+              "bytes": 243957894
+            },
+            {
+              "dir": "kokoro-int8-multi-lang-v1_1",
+              "bytes": 215227172
+            }
+          ],
+          "secondsFromSaveToInstalled": "under 60",
+          "pendingDownloads": 0,
+          "newErrors": 0
+        },
+        "daemonRestart": {
+          "redownloads": 0,
+          "speechWorkerRunning": false,
+          "daemonRssKiB": 237232,
+          "errorsLast10Min": 0,
+          "note": "the local speech worker is forked on first use and stops after 5 idle minutes (Paseo DEFAULT_IDLE_TTL_MS)"
+        }
+      },
+      "notTested": {
+        "realMicrophone": "needs a person speaking; synthetic speech as a fake microphone is not used",
+        "headlessDictationButton": "no microphone device in the headless browser"
+      },
+      "privacy": "no pairing offer, password, token, browser storage or audio recorded; screenshots kept outside the repository"
+    },
+    "realHostAcceptance": {
+      "result": "PASS",
+      "scope": "Only these real-host suite cases; not all model/UI cases.",
+      "podmanRun": "https://github.com/WOOWTECH/Woow_podman_code_server_package/actions/runs/46232154215",
+      "haStoreRun": "https://github.com/WOOWTECH/Woow_podman_code_server_package/actions/runs/46233117771",
+      "haStoreInitialHarnessFailure": {
+        "run": 46232154230,
+        "stage": "add_store",
+        "cause": "checks.add stage field collided with say(stage)",
+        "fixedBy": "2f2a968"
+      },
+      "receipts": {
+        "haos-store-amd64": {
+          "schemaVersion": 1,
+          "gate": "haos-store-amd64",
+          "modelCalls": 0,
+          "accountLogins": 0,
+          "qaBranchHead": "2f2a968a784454ebc80ef4363bf6d210db4d2ef3",
+          "checks": [
+            {
+              "id": "haos_ova_booted_under_kvm",
+              "result": "PASS",
+              "haosVersion": "18.3",
+              "seconds": 15
+            },
+            {
+              "id": "ha_core_installed_and_onboarded_by_api",
+              "result": "PASS",
+              "seconds": 121
+            },
+            {
+              "id": "real_supervisor_ready",
+              "result": "PASS",
+              "supervisor": "2026.11.0",
+              "core": "2026.11.3",
+              "os": "18.3",
+              "supported": true,
+              "healthy": true
+            },
+            {
+              "id": "woow_store_added_and_offers_code_server",
+              "result": "PASS",
+              "repository": "1b7b4ce7",
+              "slug": "1b7b4ce7_woow_ha_code_server",
+              "version": "0.1.18",
+              "catalogStage": "stable",
+              "arch": [
+                "amd64",
+                "aarch64"
+              ]
+            },
+            {
+              "id": "supervisor_installs_0_1_18_from_store",
+              "result": "PASS",
+              "imageId": "sha256:3915214d4025c4162073683203810ae8af058f341edc85be3b3e5d4007c9d8c8",
+              "manifestDigest": "sha256:3915214d4025c4162073683203810ae8af058f341edc85be3b3e5d4007c9d8c8",
+              "seconds": 142,
+              "ingress": true,
+              "boot": "auto",
+              "watchdog": false
+            },
+            {
+              "id": "bzip2_round_trip_in_addon_container",
+              "result": "PASS",
+              "bzip2": "/usr/bin/bzip2"
+            },
+            {
+              "id": "agent_connect_runtime_ready",
+              "result": "PASS",
+              "revision": "0.17.5-r4-2b20ef5fac0a"
+            },
+            {
+              "id": "voice_default_dictation_model_unpacks",
+              "result": "PASS",
+              "bzip2": "/usr/bin/bzip2",
+              "installed": [
+                [
+                  "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                  661531226
+                ]
+              ],
+              "tarFailureLines": 0
+            },
+            {
+              "id": "voice_sensevoice_selected_downloads_and_unpacks",
+              "result": "PASS",
+              "installed": [
+                [
+                  "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                  661531226
+                ],
+                [
+                  "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09",
+                  243957894
+                ]
+              ],
+              "dictation": {
+                "stt": {
+                  "provider": "local",
+                  "model": "sense-voice-int8"
+                }
+              },
+              "daemonReachable": true,
+              "errorLines": 0
+            },
+            {
+              "id": "voice_models_and_choice_kept_after_restarts_and_reboot",
+              "result": "PASS",
+              "dirs": [
+                "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09"
+              ],
+              "downloadsPending": 0
+            }
+          ],
+          "runUrl": "https://github.com/WOOWTECH/Woow_podman_code_server_package/actions/runs/46233117771",
+          "runnerHost": {
+            "machine": "x86_64",
+            "kernel": "7.0.0-1020-azure",
+            "os": "Ubuntu 24.04.5 LTS",
+            "systemd": "systemd 255 (255.4-1ubuntu8.19)",
+            "podman": "podman version 4.9.3",
+            "cpus": 4,
+            "memoryGiB": 15.6,
+            "runner": {
+              "environment": "github-hosted",
+              "os": "Linux",
+              "arch": "X64",
+              "imageVersion": "20261122.23.1"
+            }
+          },
+          "haos": {
+            "supervisor": "2026.11.0",
+            "core": "2026.11.3",
+            "os": "18.3",
+            "arch": "amd64",
+            "machine": "qemux86-64",
+            "supported": true,
+            "healthy": true,
+            "unsupported": [],
+            "unhealthy": []
+          },
+          "fixtureSha256": {
+            "README.md": "921e6bc26330f649e211bebf885e1ecd54147f1b00d4aec4ad9aa1b35c20db59",
+            "proof.txt": "733e80c0980fd6d15ea6d7f55839c8eade4e92d231f7255be0e563b78324e0cf",
+            "binary.bin": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880",
+            "fixture.zip": "7e03992934de3b72b06bfe63b3368ca259af2f41631008980122ac19dac406c7"
+          },
+          "coreSuite": {
+            "runtime": "0.17.5-r4-2b20ef5fac0a",
+            "modelCalls": 0,
+            "clients": [
+              {
+                "target": "paseo",
+                "origin": "https://app.paseo.sh",
+                "cases": [
+                  {
+                    "id": "profile_lifecycle_and_disabled_restore",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "exact_origin_v2_relay_tls_and_security",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_explicit_browser_pair",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "authenticated_workspace_and_text_read",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "actual_browser_download_proof.txt",
+                    "result": "PASS",
+                    "sha256": "733e80c0980fd6d15ea6d7f55839c8eade4e92d231f7255be0e563b78324e0cf"
+                  },
+                  {
+                    "id": "actual_browser_download_fixture.zip",
+                    "result": "PASS",
+                    "sha256": "7e03992934de3b72b06bfe63b3368ca259af2f41631008980122ac19dac406c7"
+                  },
+                  {
+                    "id": "actual_browser_download_binary.bin",
+                    "result": "PASS",
+                    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+                  },
+                  {
+                    "id": "paired_context_reload_without_new_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "file_created_edited_saved_to_real_workspace",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "real_pty_output_without_matching_command_echo",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "terminal_and_buffer_retained_after_browser_reload",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_terminal_exit_and_cleanup",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "same_browser_trust_after_daemon_restart_reads_fresh_server_bytes",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_file_ui_delete_confirmed_on_server",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_unpaired_context_cannot_read_fixture",
+                    "result": "PASS"
+                  }
+                ],
+                "freshBrowserContext": true,
+                "stage": "unpaired_isolation",
+                "runtimeIdentity": {
+                  "managed": "0.17.5-r4-2b20ef5fac0a",
+                  "recorded": "0.17.5-r4-2b20ef5fac0a",
+                  "actual": "0.17.5-r4-2b20ef5fac0a",
+                  "ready": true,
+                  "runtimeDir": "/opt/woow-connectors/paseo/runtime"
+                },
+                "visibleVersions": [],
+                "serverIdentitySha256": "7dbc1778da742d92a3dbdbae599d595f749a0405a35223e8c98d556379708ef8",
+                "result": "PASS_FOR_EXECUTED_CASES",
+                "pageErrors": [],
+                "durationSeconds": 50
+              },
+              {
+                "target": "woowtech",
+                "origin": "https://smart.woowtech.io",
+                "cases": [
+                  {
+                    "id": "pending_target_refuses_private_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "profile_lifecycle_and_disabled_restore",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "exact_origin_v2_relay_tls_and_security",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_explicit_browser_pair",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "authenticated_workspace_and_text_read",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "actual_browser_download_proof.txt",
+                    "result": "PASS",
+                    "sha256": "733e80c0980fd6d15ea6d7f55839c8eade4e92d231f7255be0e563b78324e0cf"
+                  },
+                  {
+                    "id": "actual_browser_download_fixture.zip",
+                    "result": "PASS",
+                    "sha256": "7e03992934de3b72b06bfe63b3368ca259af2f41631008980122ac19dac406c7"
+                  },
+                  {
+                    "id": "actual_browser_download_binary.bin",
+                    "result": "PASS",
+                    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+                  },
+                  {
+                    "id": "paired_context_reload_without_new_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "file_created_edited_saved_to_real_workspace",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "real_pty_output_without_matching_command_echo",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "terminal_and_buffer_retained_after_browser_reload",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_terminal_exit_and_cleanup",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "same_browser_trust_after_daemon_restart_reads_fresh_server_bytes",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_file_ui_delete_confirmed_on_server",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_unpaired_context_cannot_read_fixture",
+                    "result": "PASS"
+                  }
+                ],
+                "freshBrowserContext": true,
+                "stage": "unpaired_isolation",
+                "runtimeIdentity": {
+                  "managed": "0.17.5-r4-2b20ef5fac0a",
+                  "recorded": "0.17.5-r4-2b20ef5fac0a",
+                  "actual": "0.17.5-r4-2b20ef5fac0a",
+                  "ready": true,
+                  "runtimeDir": "/opt/woow-connectors/paseo/runtime"
+                },
+                "visibleVersions": [],
+                "serverIdentitySha256": "7dbc1778da742d92a3dbdbae599d595f749a0405a35223e8c98d556379708ef8",
+                "result": "PASS_FOR_EXECUTED_CASES",
+                "pageErrors": [],
+                "durationSeconds": 52
+              },
+              {
+                "target": "apporo",
+                "origin": "https://smart.apporo.ai",
+                "cases": [
+                  {
+                    "id": "pending_target_refuses_private_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "profile_lifecycle_and_disabled_restore",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "exact_origin_v2_relay_tls_and_security",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_explicit_browser_pair",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "authenticated_workspace_and_text_read",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "actual_browser_download_proof.txt",
+                    "result": "PASS",
+                    "sha256": "733e80c0980fd6d15ea6d7f55839c8eade4e92d231f7255be0e563b78324e0cf"
+                  },
+                  {
+                    "id": "actual_browser_download_fixture.zip",
+                    "result": "PASS",
+                    "sha256": "7e03992934de3b72b06bfe63b3368ca259af2f41631008980122ac19dac406c7"
+                  },
+                  {
+                    "id": "actual_browser_download_binary.bin",
+                    "result": "PASS",
+                    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+                  },
+                  {
+                    "id": "paired_context_reload_without_new_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "file_created_edited_saved_to_real_workspace",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "real_pty_output_without_matching_command_echo",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "terminal_and_buffer_retained_after_browser_reload",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_terminal_exit_and_cleanup",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "same_browser_trust_after_daemon_restart_reads_fresh_server_bytes",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_file_ui_delete_confirmed_on_server",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_unpaired_context_cannot_read_fixture",
+                    "result": "PASS"
+                  }
+                ],
+                "freshBrowserContext": true,
+                "stage": "unpaired_isolation",
+                "runtimeIdentity": {
+                  "managed": "0.17.5-r4-2b20ef5fac0a",
+                  "recorded": "0.17.5-r4-2b20ef5fac0a",
+                  "actual": "0.17.5-r4-2b20ef5fac0a",
+                  "ready": true,
+                  "runtimeDir": "/opt/woow-connectors/paseo/runtime"
+                },
+                "visibleVersions": [],
+                "serverIdentitySha256": "7dbc1778da742d92a3dbdbae599d595f749a0405a35223e8c98d556379708ef8",
+                "result": "PASS_FOR_EXECUTED_CASES",
+                "pageErrors": [],
+                "durationSeconds": 52
+              }
+            ],
+            "caseCount": 47,
+            "result": "PASS"
+          },
+          "haLoginForm": "real-login-form",
+          "haPanelPath": "/app/<slug>",
+          "nativePanel": {
+            "host": "haos-ingress",
+            "cases": [
+              {
+                "id": "workbench_loads_with_agent_connect_activity",
+                "result": "PASS"
+              },
+              {
+                "id": "native_panel_three_targets_read_only_url",
+                "result": "PASS"
+              },
+              {
+                "id": "native_status_read_through_front_door",
+                "result": "PASS",
+                "phase": "Connection: running"
+              }
+            ],
+            "backendActions": [
+              "status"
+            ],
+            "modelCalls": 0,
+            "result": "PASS"
+          },
+          "persistence": {
+            "target": "paseo",
+            "cases": [
+              {
+                "id": "paired_before_host_actions",
+                "result": "PASS"
+              },
+              {
+                "id": "supervisor_addon_restart_keeps_trust",
+                "daemonRunning": true,
+                "secondsUntilRestored": 36,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              },
+              {
+                "id": "supervisor_addon_stop_start_keeps_trust",
+                "daemonRunning": true,
+                "secondsUntilRestored": 35,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              },
+              {
+                "id": "agent_connect_disabled_stays_disabled_across_addon_restart",
+                "daemonRunning": false,
+                "secondsUntilRestored": 82,
+                "result": "PASS"
+              },
+              {
+                "id": "agent_connect_reenabled_same_identity",
+                "daemonRunning": true,
+                "secondsUntilRestored": 10,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              },
+              {
+                "id": "haos_host_reboot_boot_auto_keeps_trust",
+                "daemonRunning": true,
+                "secondsUntilRestored": 72,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              }
+            ],
+            "modelCalls": 0,
+            "serverIdentitySha256": "7dbc1778da742d92a3dbdbae599d595f749a0405a35223e8c98d556379708ef8",
+            "result": "PASS"
+          },
+          "haosFinal": {
+            "supervisor": "2026.11.0",
+            "core": "2026.11.3",
+            "os": "18.3",
+            "arch": "amd64",
+            "machine": "qemux86-64",
+            "supported": true,
+            "healthy": true,
+            "unsupported": [],
+            "unhealthy": []
+          },
+          "addonLogErrorLines": 0,
+          "result": "PASS"
+        },
+        "podman-fresh-build-amd64": {
+          "schemaVersion": 1,
+          "gate": "podman-fresh-build-amd64",
+          "modelCalls": 0,
+          "accountLogins": 0,
+          "qaBranchHead": "06f561366ba9ef08d546a1e25624d7107b33eef4",
+          "runUrl": "https://github.com/WOOWTECH/Woow_podman_code_server_package/actions/runs/46232154215",
+          "checks": [
+            {
+              "id": "readme_default_install_builds_image_locally",
+              "result": "PASS",
+              "version": "4.139.1-11",
+              "seconds": 207.4,
+              "localImageId": "sha256:82b0fd761cfd01a096de432ca2baaca97196aeb303d9a047564b88d88c96f5cd",
+              "image": "localhost/woow-code-server:4.139.1-11",
+              "unit": "active",
+              "healthTimer": "active",
+              "linger": true,
+              "quadletSource": true,
+              "rootless": true
+            },
+            {
+              "id": "agent_connect_runtime_ready",
+              "result": "PASS",
+              "revision": "0.17.5-r4-2b20ef5fac0a"
+            },
+            {
+              "id": "voice_default_dictation_model_unpacks",
+              "result": "PASS",
+              "bzip2": "/usr/bin/bzip2",
+              "installed": [
+                [
+                  "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                  661531226
+                ]
+              ],
+              "tarFailureLines": 0
+            },
+            {
+              "id": "voice_sensevoice_selected_downloads_and_unpacks",
+              "result": "PASS",
+              "installed": [
+                [
+                  "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                  661531226
+                ],
+                [
+                  "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09",
+                  243957894
+                ]
+              ],
+              "dictation": {
+                "stt": {
+                  "provider": "local",
+                  "model": "sense-voice-int8"
+                }
+              },
+              "daemonReachable": true,
+              "errorLines": 0
+            },
+            {
+              "id": "voice_models_and_choice_kept_after_persistence",
+              "result": "PASS",
+              "dirs": [
+                "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09"
+              ],
+              "downloadsPending": 0
+            }
+          ],
+          "host": {
+            "machine": "x86_64",
+            "kernel": "7.0.0-1018-aws",
+            "os": "Ubuntu 24.04.5 LTS",
+            "systemd": "systemd 255 (255.4-1ubuntu8.19)",
+            "podman": "podman version 4.9.3",
+            "cpus": 4,
+            "memoryGiB": 15.3,
+            "runner": {
+              "environment": "github-hosted",
+              "os": "Linux",
+              "arch": "X64",
+              "imageVersion": "20261122.23.1"
+            }
+          },
+          "fixtureSha256": {
+            "README.md": "921e6bc26330f649e211bebf885e1ecd54147f1b00d4aec4ad9aa1b35c20db59",
+            "proof.txt": "77e66a849868dc320bdfcf343da6f836f25c70f2d7ba6918cf6f2fb0ab60edfa",
+            "binary.bin": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880",
+            "fixture.zip": "633a65b98d26ce7c3666a3be1e0d6fd926cd4951c6cf5940ba4ad22508b537c9"
+          },
+          "coreSuite": {
+            "runtime": "0.17.5-r4-2b20ef5fac0a",
+            "modelCalls": 0,
+            "clients": [
+              {
+                "target": "paseo",
+                "origin": "https://app.paseo.sh",
+                "cases": [
+                  {
+                    "id": "profile_lifecycle_and_disabled_restore",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "exact_origin_v2_relay_tls_and_security",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_explicit_browser_pair",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "authenticated_workspace_and_text_read",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "actual_browser_download_proof.txt",
+                    "result": "PASS",
+                    "sha256": "77e66a849868dc320bdfcf343da6f836f25c70f2d7ba6918cf6f2fb0ab60edfa"
+                  },
+                  {
+                    "id": "actual_browser_download_fixture.zip",
+                    "result": "PASS",
+                    "sha256": "633a65b98d26ce7c3666a3be1e0d6fd926cd4951c6cf5940ba4ad22508b537c9"
+                  },
+                  {
+                    "id": "actual_browser_download_binary.bin",
+                    "result": "PASS",
+                    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+                  },
+                  {
+                    "id": "paired_context_reload_without_new_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "file_created_edited_saved_to_real_workspace",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "real_pty_output_without_matching_command_echo",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "terminal_and_buffer_retained_after_browser_reload",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_terminal_exit_and_cleanup",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "same_browser_trust_after_daemon_restart_reads_fresh_server_bytes",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_file_ui_delete_confirmed_on_server",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_unpaired_context_cannot_read_fixture",
+                    "result": "PASS"
+                  }
+                ],
+                "freshBrowserContext": true,
+                "stage": "unpaired_isolation",
+                "runtimeIdentity": {
+                  "managed": "0.17.5-r4-2b20ef5fac0a",
+                  "recorded": "0.17.5-r4-2b20ef5fac0a",
+                  "actual": "0.17.5-r4-2b20ef5fac0a",
+                  "ready": true,
+                  "runtimeDir": "/opt/woow-connectors/paseo/runtime"
+                },
+                "visibleVersions": [],
+                "serverIdentitySha256": "72d60ed5423631c56c3c38e5fc22e8deb0b49ce31fe4325c64a0e1d40fcde349",
+                "result": "PASS_FOR_EXECUTED_CASES",
+                "pageErrors": [],
+                "durationSeconds": 42
+              },
+              {
+                "target": "woowtech",
+                "origin": "https://smart.woowtech.io",
+                "cases": [
+                  {
+                    "id": "pending_target_refuses_private_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "profile_lifecycle_and_disabled_restore",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "exact_origin_v2_relay_tls_and_security",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_explicit_browser_pair",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "authenticated_workspace_and_text_read",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "actual_browser_download_proof.txt",
+                    "result": "PASS",
+                    "sha256": "77e66a849868dc320bdfcf343da6f836f25c70f2d7ba6918cf6f2fb0ab60edfa"
+                  },
+                  {
+                    "id": "actual_browser_download_fixture.zip",
+                    "result": "PASS",
+                    "sha256": "633a65b98d26ce7c3666a3be1e0d6fd926cd4951c6cf5940ba4ad22508b537c9"
+                  },
+                  {
+                    "id": "actual_browser_download_binary.bin",
+                    "result": "PASS",
+                    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+                  },
+                  {
+                    "id": "paired_context_reload_without_new_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "file_created_edited_saved_to_real_workspace",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "real_pty_output_without_matching_command_echo",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "terminal_and_buffer_retained_after_browser_reload",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_terminal_exit_and_cleanup",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "same_browser_trust_after_daemon_restart_reads_fresh_server_bytes",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_file_ui_delete_confirmed_on_server",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_unpaired_context_cannot_read_fixture",
+                    "result": "PASS"
+                  }
+                ],
+                "freshBrowserContext": true,
+                "stage": "unpaired_isolation",
+                "runtimeIdentity": {
+                  "managed": "0.17.5-r4-2b20ef5fac0a",
+                  "recorded": "0.17.5-r4-2b20ef5fac0a",
+                  "actual": "0.17.5-r4-2b20ef5fac0a",
+                  "ready": true,
+                  "runtimeDir": "/opt/woow-connectors/paseo/runtime"
+                },
+                "visibleVersions": [],
+                "serverIdentitySha256": "72d60ed5423631c56c3c38e5fc22e8deb0b49ce31fe4325c64a0e1d40fcde349",
+                "result": "PASS_FOR_EXECUTED_CASES",
+                "pageErrors": [],
+                "durationSeconds": 38
+              },
+              {
+                "target": "apporo",
+                "origin": "https://smart.apporo.ai",
+                "cases": [
+                  {
+                    "id": "pending_target_refuses_private_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "profile_lifecycle_and_disabled_restore",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "exact_origin_v2_relay_tls_and_security",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_explicit_browser_pair",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "authenticated_workspace_and_text_read",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "actual_browser_download_proof.txt",
+                    "result": "PASS",
+                    "sha256": "77e66a849868dc320bdfcf343da6f836f25c70f2d7ba6918cf6f2fb0ab60edfa"
+                  },
+                  {
+                    "id": "actual_browser_download_fixture.zip",
+                    "result": "PASS",
+                    "sha256": "633a65b98d26ce7c3666a3be1e0d6fd926cd4951c6cf5940ba4ad22508b537c9"
+                  },
+                  {
+                    "id": "actual_browser_download_binary.bin",
+                    "result": "PASS",
+                    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+                  },
+                  {
+                    "id": "paired_context_reload_without_new_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "file_created_edited_saved_to_real_workspace",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "real_pty_output_without_matching_command_echo",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "terminal_and_buffer_retained_after_browser_reload",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_terminal_exit_and_cleanup",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "same_browser_trust_after_daemon_restart_reads_fresh_server_bytes",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_file_ui_delete_confirmed_on_server",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_unpaired_context_cannot_read_fixture",
+                    "result": "PASS"
+                  }
+                ],
+                "freshBrowserContext": true,
+                "stage": "unpaired_isolation",
+                "runtimeIdentity": {
+                  "managed": "0.17.5-r4-2b20ef5fac0a",
+                  "recorded": "0.17.5-r4-2b20ef5fac0a",
+                  "actual": "0.17.5-r4-2b20ef5fac0a",
+                  "ready": true,
+                  "runtimeDir": "/opt/woow-connectors/paseo/runtime"
+                },
+                "visibleVersions": [],
+                "serverIdentitySha256": "72d60ed5423631c56c3c38e5fc22e8deb0b49ce31fe4325c64a0e1d40fcde349",
+                "result": "PASS_FOR_EXECUTED_CASES",
+                "pageErrors": [],
+                "durationSeconds": 40
+              }
+            ],
+            "caseCount": 47,
+            "result": "PASS"
+          },
+          "nativePanel": {
+            "host": "podman-amd64",
+            "cases": [
+              {
+                "id": "workbench_loads_with_agent_connect_activity",
+                "result": "PASS"
+              },
+              {
+                "id": "native_panel_three_targets_read_only_url",
+                "result": "PASS"
+              },
+              {
+                "id": "native_status_read_through_front_door",
+                "result": "PASS",
+                "phase": "Connection: running"
+              }
+            ],
+            "backendActions": [
+              "status"
+            ],
+            "modelCalls": 0,
+            "result": "PASS"
+          },
+          "persistence": {
+            "target": "paseo",
+            "cases": [
+              {
+                "id": "paired_before_host_actions",
+                "result": "PASS"
+              },
+              {
+                "id": "systemctl_user_restart_keeps_trust",
+                "daemonRunning": true,
+                "secondsUntilRestored": 22,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              },
+              {
+                "id": "container_crash_restart_always_keeps_trust",
+                "daemonRunning": true,
+                "secondsUntilRestored": 47,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              },
+              {
+                "id": "agent_connect_disabled_stays_disabled_across_restart",
+                "daemonRunning": false,
+                "secondsUntilRestored": 55,
+                "result": "PASS"
+              },
+              {
+                "id": "agent_connect_reenabled_same_identity",
+                "daemonRunning": true,
+                "secondsUntilRestored": 6,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              },
+              {
+                "id": "user_manager_restart_with_linger_like_boot",
+                "daemonRunning": true,
+                "secondsUntilRestored": 35,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              }
+            ],
+            "modelCalls": 0,
+            "serverIdentitySha256": "72d60ed5423631c56c3c38e5fc22e8deb0b49ce31fe4325c64a0e1d40fcde349",
+            "result": "PASS"
+          },
+          "finalSystemd": {
+            "image": "localhost/woow-code-server:4.139.1-11",
+            "unit": "active",
+            "healthTimer": "active",
+            "linger": true,
+            "quadletSource": true,
+            "rootless": true
+          },
+          "journalErrorLines": 1,
+          "journalErrorSamples": [
+            "[2026-11-29T06:16:14.433Z] error Failed to get latest version \u001b[38;2;140;140;140m{\"error\":\"https://api.github.com/[path] 403\"}\u001b[0m"
+          ],
+          "result": "PASS"
+        },
+        "podman-fresh-build-arm64": {
+          "schemaVersion": 1,
+          "gate": "podman-fresh-build-arm64",
+          "modelCalls": 0,
+          "accountLogins": 0,
+          "qaBranchHead": "06f561366ba9ef08d546a1e25624d7107b33eef4",
+          "runUrl": "https://github.com/WOOWTECH/Woow_podman_code_server_package/actions/runs/46232154215",
+          "checks": [
+            {
+              "id": "readme_default_install_builds_image_locally",
+              "result": "PASS",
+              "version": "4.139.1-11",
+              "seconds": 221.0,
+              "localImageId": "sha256:f65e73239208329fa22e190cb8668f82fc715d4b879282b7f6d6cc42fdcb5033",
+              "image": "localhost/woow-code-server:4.139.1-11",
+              "unit": "active",
+              "healthTimer": "active",
+              "linger": true,
+              "quadletSource": true,
+              "rootless": true
+            },
+            {
+              "id": "agent_connect_runtime_ready",
+              "result": "PASS",
+              "revision": "0.17.5-r4-2b20ef5fac0a"
+            },
+            {
+              "id": "voice_default_dictation_model_unpacks",
+              "result": "PASS",
+              "bzip2": "/usr/bin/bzip2",
+              "installed": [
+                [
+                  "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                  661531226
+                ]
+              ],
+              "tarFailureLines": 0
+            },
+            {
+              "id": "voice_sensevoice_selected_downloads_and_unpacks",
+              "result": "PASS",
+              "installed": [
+                [
+                  "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                  661531226
+                ],
+                [
+                  "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09",
+                  243957894
+                ]
+              ],
+              "dictation": {
+                "stt": {
+                  "provider": "local",
+                  "model": "sense-voice-int8"
+                }
+              },
+              "daemonReachable": true,
+              "errorLines": 0
+            },
+            {
+              "id": "voice_models_and_choice_kept_after_persistence",
+              "result": "PASS",
+              "dirs": [
+                "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09"
+              ],
+              "downloadsPending": 0
+            }
+          ],
+          "host": {
+            "machine": "aarch64",
+            "kernel": "7.0.0-1020-azure",
+            "os": "Ubuntu 24.04.5 LTS",
+            "systemd": "systemd 255 (255.4-1ubuntu8.19)",
+            "podman": "podman version 4.9.3",
+            "cpus": 4,
+            "memoryGiB": 15.6,
+            "runner": {
+              "environment": "github-hosted",
+              "os": "Linux",
+              "arch": "ARM64",
+              "imageVersion": "20261122.193.1"
+            }
+          },
+          "fixtureSha256": {
+            "README.md": "921e6bc26330f649e211bebf885e1ecd54147f1b00d4aec4ad9aa1b35c20db59",
+            "proof.txt": "621afa39f81c1c2f347162cfcc9e069a727e6ba456d0d8cb67d5338dfe03ca8b",
+            "binary.bin": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880",
+            "fixture.zip": "cb2a448806858240e2410ce4d2601bbe76f2c3fd8634474fa54429049d6377f7"
+          },
+          "coreSuite": {
+            "runtime": "0.17.5-r4-2b20ef5fac0a",
+            "modelCalls": 0,
+            "clients": [
+              {
+                "target": "paseo",
+                "origin": "https://app.paseo.sh",
+                "cases": [
+                  {
+                    "id": "profile_lifecycle_and_disabled_restore",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "exact_origin_v2_relay_tls_and_security",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_explicit_browser_pair",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "authenticated_workspace_and_text_read",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "actual_browser_download_proof.txt",
+                    "result": "PASS",
+                    "sha256": "621afa39f81c1c2f347162cfcc9e069a727e6ba456d0d8cb67d5338dfe03ca8b"
+                  },
+                  {
+                    "id": "actual_browser_download_fixture.zip",
+                    "result": "PASS",
+                    "sha256": "cb2a448806858240e2410ce4d2601bbe76f2c3fd8634474fa54429049d6377f7"
+                  },
+                  {
+                    "id": "actual_browser_download_binary.bin",
+                    "result": "PASS",
+                    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+                  },
+                  {
+                    "id": "paired_context_reload_without_new_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "file_created_edited_saved_to_real_workspace",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "real_pty_output_without_matching_command_echo",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "terminal_and_buffer_retained_after_browser_reload",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_terminal_exit_and_cleanup",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "same_browser_trust_after_daemon_restart_reads_fresh_server_bytes",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_file_ui_delete_confirmed_on_server",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_unpaired_context_cannot_read_fixture",
+                    "result": "PASS"
+                  }
+                ],
+                "freshBrowserContext": true,
+                "stage": "unpaired_isolation",
+                "runtimeIdentity": {
+                  "managed": "0.17.5-r4-2b20ef5fac0a",
+                  "recorded": "0.17.5-r4-2b20ef5fac0a",
+                  "actual": "0.17.5-r4-2b20ef5fac0a",
+                  "ready": true,
+                  "runtimeDir": "/opt/woow-connectors/paseo/runtime"
+                },
+                "visibleVersions": [],
+                "serverIdentitySha256": "f8990c824d6a6c5fc9c7912962262ca6a0dac9737b05d5ebabdd9bd4d34ed5cf",
+                "result": "PASS_FOR_EXECUTED_CASES",
+                "pageErrors": [],
+                "durationSeconds": 40
+              },
+              {
+                "target": "woowtech",
+                "origin": "https://smart.woowtech.io",
+                "cases": [
+                  {
+                    "id": "pending_target_refuses_private_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "profile_lifecycle_and_disabled_restore",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "exact_origin_v2_relay_tls_and_security",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_explicit_browser_pair",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "authenticated_workspace_and_text_read",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "actual_browser_download_proof.txt",
+                    "result": "PASS",
+                    "sha256": "621afa39f81c1c2f347162cfcc9e069a727e6ba456d0d8cb67d5338dfe03ca8b"
+                  },
+                  {
+                    "id": "actual_browser_download_fixture.zip",
+                    "result": "PASS",
+                    "sha256": "cb2a448806858240e2410ce4d2601bbe76f2c3fd8634474fa54429049d6377f7"
+                  },
+                  {
+                    "id": "actual_browser_download_binary.bin",
+                    "result": "PASS",
+                    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+                  },
+                  {
+                    "id": "paired_context_reload_without_new_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "file_created_edited_saved_to_real_workspace",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "real_pty_output_without_matching_command_echo",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "terminal_and_buffer_retained_after_browser_reload",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_terminal_exit_and_cleanup",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "same_browser_trust_after_daemon_restart_reads_fresh_server_bytes",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_file_ui_delete_confirmed_on_server",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_unpaired_context_cannot_read_fixture",
+                    "result": "PASS"
+                  }
+                ],
+                "freshBrowserContext": true,
+                "stage": "unpaired_isolation",
+                "runtimeIdentity": {
+                  "managed": "0.17.5-r4-2b20ef5fac0a",
+                  "recorded": "0.17.5-r4-2b20ef5fac0a",
+                  "actual": "0.17.5-r4-2b20ef5fac0a",
+                  "ready": true,
+                  "runtimeDir": "/opt/woow-connectors/paseo/runtime"
+                },
+                "visibleVersions": [],
+                "serverIdentitySha256": "f8990c824d6a6c5fc9c7912962262ca6a0dac9737b05d5ebabdd9bd4d34ed5cf",
+                "result": "PASS_FOR_EXECUTED_CASES",
+                "pageErrors": [],
+                "durationSeconds": 46
+              },
+              {
+                "target": "apporo",
+                "origin": "https://smart.apporo.ai",
+                "cases": [
+                  {
+                    "id": "pending_target_refuses_private_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "profile_lifecycle_and_disabled_restore",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "exact_origin_v2_relay_tls_and_security",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_explicit_browser_pair",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "authenticated_workspace_and_text_read",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "actual_browser_download_proof.txt",
+                    "result": "PASS",
+                    "sha256": "621afa39f81c1c2f347162cfcc9e069a727e6ba456d0d8cb67d5338dfe03ca8b"
+                  },
+                  {
+                    "id": "actual_browser_download_fixture.zip",
+                    "result": "PASS",
+                    "sha256": "cb2a448806858240e2410ce4d2601bbe76f2c3fd8634474fa54429049d6377f7"
+                  },
+                  {
+                    "id": "actual_browser_download_binary.bin",
+                    "result": "PASS",
+                    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+                  },
+                  {
+                    "id": "paired_context_reload_without_new_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "file_created_edited_saved_to_real_workspace",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "real_pty_output_without_matching_command_echo",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "terminal_and_buffer_retained_after_browser_reload",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_terminal_exit_and_cleanup",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "same_browser_trust_after_daemon_restart_reads_fresh_server_bytes",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_file_ui_delete_confirmed_on_server",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_unpaired_context_cannot_read_fixture",
+                    "result": "PASS"
+                  }
+                ],
+                "freshBrowserContext": true,
+                "stage": "unpaired_isolation",
+                "runtimeIdentity": {
+                  "managed": "0.17.5-r4-2b20ef5fac0a",
+                  "recorded": "0.17.5-r4-2b20ef5fac0a",
+                  "actual": "0.17.5-r4-2b20ef5fac0a",
+                  "ready": true,
+                  "runtimeDir": "/opt/woow-connectors/paseo/runtime"
+                },
+                "visibleVersions": [],
+                "serverIdentitySha256": "f8990c824d6a6c5fc9c7912962262ca6a0dac9737b05d5ebabdd9bd4d34ed5cf",
+                "result": "PASS_FOR_EXECUTED_CASES",
+                "pageErrors": [],
+                "durationSeconds": 45
+              }
+            ],
+            "caseCount": 47,
+            "result": "PASS"
+          },
+          "nativePanel": {
+            "host": "podman-arm64",
+            "cases": [
+              {
+                "id": "workbench_loads_with_agent_connect_activity",
+                "result": "PASS"
+              },
+              {
+                "id": "native_panel_three_targets_read_only_url",
+                "result": "PASS"
+              },
+              {
+                "id": "native_status_read_through_front_door",
+                "result": "PASS",
+                "phase": "Connection: running"
+              }
+            ],
+            "backendActions": [
+              "status"
+            ],
+            "modelCalls": 0,
+            "result": "PASS"
+          },
+          "persistence": {
+            "target": "paseo",
+            "cases": [
+              {
+                "id": "paired_before_host_actions",
+                "result": "PASS"
+              },
+              {
+                "id": "systemctl_user_restart_keeps_trust",
+                "daemonRunning": true,
+                "secondsUntilRestored": 20,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              },
+              {
+                "id": "container_crash_restart_always_keeps_trust",
+                "daemonRunning": true,
+                "secondsUntilRestored": 31,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              },
+              {
+                "id": "agent_connect_disabled_stays_disabled_across_restart",
+                "daemonRunning": false,
+                "secondsUntilRestored": 72,
+                "result": "PASS"
+              },
+              {
+                "id": "agent_connect_reenabled_same_identity",
+                "daemonRunning": true,
+                "secondsUntilRestored": 7,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              },
+              {
+                "id": "user_manager_restart_with_linger_like_boot",
+                "daemonRunning": true,
+                "secondsUntilRestored": 35,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              }
+            ],
+            "modelCalls": 0,
+            "serverIdentitySha256": "f8990c824d6a6c5fc9c7912962262ca6a0dac9737b05d5ebabdd9bd4d34ed5cf",
+            "result": "PASS"
+          },
+          "finalSystemd": {
+            "image": "localhost/woow-code-server:4.139.1-11",
+            "unit": "active",
+            "healthTimer": "active",
+            "linger": true,
+            "quadletSource": true,
+            "rootless": true
+          },
+          "journalErrorLines": 0,
+          "journalErrorSamples": [],
+          "result": "PASS"
+        },
+        "podman-upgrade-amd64": {
+          "schemaVersion": 1,
+          "gate": "podman-upgrade-amd64",
+          "modelCalls": 0,
+          "accountLogins": 0,
+          "qaBranchHead": "06f561366ba9ef08d546a1e25624d7107b33eef4",
+          "runUrl": "https://github.com/WOOWTECH/Woow_podman_code_server_package/actions/runs/46232154215",
+          "checks": [
+            {
+              "id": "old_image_pulled_by_digest",
+              "result": "PASS",
+              "reference": "ghcr.io/woowtech/woow-code-server-amd64@sha256:b9100d27e01a770a43875e8600645caed1be83700c8ffed2a5e98e55e5ff8449",
+              "configDigest": "sha256:ca85fcaecb4f18bf46508e74390661d9deadc17e1182a43dffcadb419714e51f",
+              "sourceCommitLabel": "d5df23d59e4fc08b04b2f26b7feb04f6db9bb20a",
+              "compressedBytes": 2872500513,
+              "seconds": 51.7
+            },
+            {
+              "id": "main_installed_with_install_sh",
+              "result": "PASS",
+              "version": "4.139.1-10",
+              "seconds": 35.2,
+              "image": "localhost/woow-code-server:4.139.1-10",
+              "unit": "active",
+              "healthTimer": "active",
+              "linger": true,
+              "quadletSource": true,
+              "rootless": true
+            },
+            {
+              "id": "data_seeded_in_three_volumes_and_workspace",
+              "result": "PASS",
+              "markers": [
+                "extensions",
+                "hostWorkspace",
+                "ideUser",
+                "piState"
+              ]
+            },
+            {
+              "id": "new_image_pulled_by_digest",
+              "result": "PASS",
+              "reference": "ghcr.io/woowtech/woow-code-server-amd64@sha256:52227d35dbb62c53c65306c83d1f1edc4fdf152523c6b778709137b0f8cc707a",
+              "configDigest": "sha256:da50439cdcb41f7d94fac05a569bd58126da0e8527cfb0ef89b1e93069c0edd7",
+              "sourceCommitLabel": "3191fe2866afaebfc387f5fc63179765179f01f4",
+              "compressedBytes": 2873050209,
+              "seconds": 32.1
+            },
+            {
+              "id": "legacy_daemon_paired_with_official_client",
+              "result": "PASS",
+              "legacyPaseoVersion": "0.17.5"
+            },
+            {
+              "id": "legacy_browser_reads_workspace_before_upgrade",
+              "result": "PASS"
+            },
+            {
+              "id": "voice_baseline_without_bzip2_fails_to_unpack",
+              "result": "PASS",
+              "tarFailureLines": 2,
+              "leftover": [
+                [
+                  "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2",
+                  482440461
+                ]
+              ]
+            },
+            {
+              "id": "upgraded_daemon_restored_by_connector_service",
+              "result": "PASS",
+              "newDaemonVersion": "0.17.5",
+              "runtimeRevision": "0.17.5-r4-2b20ef5fac0a"
+            },
+            {
+              "id": "legacy_server_id_and_keypair_preserved",
+              "result": "PASS",
+              "serverIdSha256": "39eb8e7eb433d69af0ca66ced8942dbac57d7f8613ccc96a63500070beb51212"
+            },
+            {
+              "id": "legacy_browser_trust_survives_upgrade_without_new_offer",
+              "result": "PASS",
+              "attempts": 1,
+              "freshServerBytesRead": true,
+              "hostNameShown": false
+            },
+            {
+              "id": "upgrade_sh_to_candidate_keeps_data_password_and_rollback_point",
+              "result": "PASS",
+              "version": "4.139.1-11",
+              "runningConfigDigest": "sha256:da50439cdcb41f7d94fac05a569bd58126da0e8527cfb0ef89b1e93069c0edd7",
+              "markersUnchanged": [
+                "extensions",
+                "hostWorkspace",
+                "ideUser",
+                "piState"
+              ],
+              "rollbackSnapshots": 1,
+              "previousImageKept": true,
+              "backupEntries": 1,
+              "seconds": 58,
+              "image": "localhost/woow-code-server:4.139.1-11",
+              "unit": "active",
+              "healthTimer": "active",
+              "linger": true,
+              "quadletSource": true,
+              "rootless": true
+            },
+            {
+              "id": "agent_connect_runtime_ready",
+              "result": "PASS",
+              "revision": "0.17.5-r4-2b20ef5fac0a"
+            },
+            {
+              "id": "voice_default_dictation_model_unpacks",
+              "result": "PASS",
+              "bzip2": "/usr/bin/bzip2",
+              "installed": [
+                [
+                  "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                  661531226
+                ]
+              ],
+              "tarFailureLines": 2
+            },
+            {
+              "id": "voice_sensevoice_selected_downloads_and_unpacks",
+              "result": "PASS",
+              "installed": [
+                [
+                  "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                  661531226
+                ],
+                [
+                  "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09",
+                  243957894
+                ]
+              ],
+              "dictation": {
+                "stt": {
+                  "provider": "local",
+                  "model": "sense-voice-int8"
+                }
+              },
+              "daemonReachable": true,
+              "errorLines": 2
+            },
+            {
+              "id": "voice_models_and_choice_kept_after_persistence",
+              "result": "PASS",
+              "dirs": [
+                "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09"
+              ],
+              "downloadsPending": 0
+            }
+          ],
+          "host": {
+            "machine": "x86_64",
+            "kernel": "7.0.0-1020-azure",
+            "os": "Ubuntu 24.04.5 LTS",
+            "systemd": "systemd 255 (255.4-1ubuntu8.19)",
+            "podman": "podman version 4.9.3",
+            "cpus": 4,
+            "memoryGiB": 15.6,
+            "runner": {
+              "environment": "github-hosted",
+              "os": "Linux",
+              "arch": "X64",
+              "imageVersion": "20261122.23.1"
+            }
+          },
+          "fixtureSha256": {
+            "README.md": "921e6bc26330f649e211bebf885e1ecd54147f1b00d4aec4ad9aa1b35c20db59",
+            "proof.txt": "10431b5dd9844cfe40dc3ad91a27240fac71f0092bdd3d25cb7749542ba69c3f",
+            "binary.bin": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880",
+            "fixture.zip": "c63c27441805e36483d189e117b8d0ad90bead3ba8e73423c4a8d5efc21c6a44"
+          },
+          "voiceBaselineFailures": 2,
+          "upgradeSeconds": 58,
+          "coreSuite": {
+            "runtime": "0.17.5-r4-2b20ef5fac0a",
+            "modelCalls": 0,
+            "clients": [
+              {
+                "target": "paseo",
+                "origin": "https://app.paseo.sh",
+                "cases": [
+                  {
+                    "id": "profile_lifecycle_and_disabled_restore",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "exact_origin_v2_relay_tls_and_security",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_explicit_browser_pair",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "authenticated_workspace_and_text_read",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "actual_browser_download_proof.txt",
+                    "result": "PASS",
+                    "sha256": "9d9d333187870d8f005645a7cd3d902f99575db8817aeff692b01e2c6086f3cc"
+                  },
+                  {
+                    "id": "actual_browser_download_fixture.zip",
+                    "result": "PASS",
+                    "sha256": "c63c27441805e36483d189e117b8d0ad90bead3ba8e73423c4a8d5efc21c6a44"
+                  },
+                  {
+                    "id": "actual_browser_download_binary.bin",
+                    "result": "PASS",
+                    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+                  },
+                  {
+                    "id": "paired_context_reload_without_new_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "file_created_edited_saved_to_real_workspace",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "real_pty_output_without_matching_command_echo",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "terminal_and_buffer_retained_after_browser_reload",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_terminal_exit_and_cleanup",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "same_browser_trust_after_daemon_restart_reads_fresh_server_bytes",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_file_ui_delete_confirmed_on_server",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_unpaired_context_cannot_read_fixture",
+                    "result": "PASS"
+                  }
+                ],
+                "freshBrowserContext": true,
+                "stage": "unpaired_isolation",
+                "runtimeIdentity": {
+                  "managed": "0.17.5-r4-2b20ef5fac0a",
+                  "recorded": "0.17.5-r4-2b20ef5fac0a",
+                  "actual": "0.17.5-r4-2b20ef5fac0a",
+                  "ready": true,
+                  "runtimeDir": "/opt/woow-connectors/paseo/runtime"
+                },
+                "visibleVersions": [],
+                "serverIdentitySha256": "39eb8e7eb433d69af0ca66ced8942dbac57d7f8613ccc96a63500070beb51212",
+                "result": "PASS_FOR_EXECUTED_CASES",
+                "pageErrors": [],
+                "durationSeconds": 47
+              },
+              {
+                "target": "woowtech",
+                "origin": "https://smart.woowtech.io",
+                "cases": [
+                  {
+                    "id": "pending_target_refuses_private_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "profile_lifecycle_and_disabled_restore",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "exact_origin_v2_relay_tls_and_security",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_explicit_browser_pair",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "authenticated_workspace_and_text_read",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "actual_browser_download_proof.txt",
+                    "result": "PASS",
+                    "sha256": "9d9d333187870d8f005645a7cd3d902f99575db8817aeff692b01e2c6086f3cc"
+                  },
+                  {
+                    "id": "actual_browser_download_fixture.zip",
+                    "result": "PASS",
+                    "sha256": "c63c27441805e36483d189e117b8d0ad90bead3ba8e73423c4a8d5efc21c6a44"
+                  },
+                  {
+                    "id": "actual_browser_download_binary.bin",
+                    "result": "PASS",
+                    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+                  },
+                  {
+                    "id": "paired_context_reload_without_new_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "file_created_edited_saved_to_real_workspace",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "real_pty_output_without_matching_command_echo",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "terminal_and_buffer_retained_after_browser_reload",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_terminal_exit_and_cleanup",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "same_browser_trust_after_daemon_restart_reads_fresh_server_bytes",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_file_ui_delete_confirmed_on_server",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_unpaired_context_cannot_read_fixture",
+                    "result": "PASS"
+                  }
+                ],
+                "freshBrowserContext": true,
+                "stage": "unpaired_isolation",
+                "runtimeIdentity": {
+                  "managed": "0.17.5-r4-2b20ef5fac0a",
+                  "recorded": "0.17.5-r4-2b20ef5fac0a",
+                  "actual": "0.17.5-r4-2b20ef5fac0a",
+                  "ready": true,
+                  "runtimeDir": "/opt/woow-connectors/paseo/runtime"
+                },
+                "visibleVersions": [],
+                "serverIdentitySha256": "39eb8e7eb433d69af0ca66ced8942dbac57d7f8613ccc96a63500070beb51212",
+                "result": "PASS_FOR_EXECUTED_CASES",
+                "pageErrors": [],
+                "durationSeconds": 50
+              },
+              {
+                "target": "apporo",
+                "origin": "https://smart.apporo.ai",
+                "cases": [
+                  {
+                    "id": "pending_target_refuses_private_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "profile_lifecycle_and_disabled_restore",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "exact_origin_v2_relay_tls_and_security",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_explicit_browser_pair",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "authenticated_workspace_and_text_read",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "actual_browser_download_proof.txt",
+                    "result": "PASS",
+                    "sha256": "9d9d333187870d8f005645a7cd3d902f99575db8817aeff692b01e2c6086f3cc"
+                  },
+                  {
+                    "id": "actual_browser_download_fixture.zip",
+                    "result": "PASS",
+                    "sha256": "c63c27441805e36483d189e117b8d0ad90bead3ba8e73423c4a8d5efc21c6a44"
+                  },
+                  {
+                    "id": "actual_browser_download_binary.bin",
+                    "result": "PASS",
+                    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+                  },
+                  {
+                    "id": "paired_context_reload_without_new_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "file_created_edited_saved_to_real_workspace",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "real_pty_output_without_matching_command_echo",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "terminal_and_buffer_retained_after_browser_reload",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_terminal_exit_and_cleanup",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "same_browser_trust_after_daemon_restart_reads_fresh_server_bytes",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_file_ui_delete_confirmed_on_server",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_unpaired_context_cannot_read_fixture",
+                    "result": "PASS"
+                  }
+                ],
+                "freshBrowserContext": true,
+                "stage": "unpaired_isolation",
+                "runtimeIdentity": {
+                  "managed": "0.17.5-r4-2b20ef5fac0a",
+                  "recorded": "0.17.5-r4-2b20ef5fac0a",
+                  "actual": "0.17.5-r4-2b20ef5fac0a",
+                  "ready": true,
+                  "runtimeDir": "/opt/woow-connectors/paseo/runtime"
+                },
+                "visibleVersions": [],
+                "serverIdentitySha256": "39eb8e7eb433d69af0ca66ced8942dbac57d7f8613ccc96a63500070beb51212",
+                "result": "PASS_FOR_EXECUTED_CASES",
+                "pageErrors": [],
+                "durationSeconds": 49
+              }
+            ],
+            "caseCount": 47,
+            "result": "PASS"
+          },
+          "nativePanel": {
+            "host": "podman-amd64",
+            "cases": [
+              {
+                "id": "workbench_loads_with_agent_connect_activity",
+                "result": "PASS"
+              },
+              {
+                "id": "native_panel_three_targets_read_only_url",
+                "result": "PASS"
+              },
+              {
+                "id": "native_status_read_through_front_door",
+                "result": "PASS",
+                "phase": "Connection: running"
+              }
+            ],
+            "backendActions": [
+              "status"
+            ],
+            "modelCalls": 0,
+            "result": "PASS"
+          },
+          "persistence": {
+            "target": "paseo",
+            "cases": [
+              {
+                "id": "paired_before_host_actions",
+                "result": "PASS"
+              },
+              {
+                "id": "systemctl_user_restart_keeps_trust",
+                "daemonRunning": true,
+                "secondsUntilRestored": 23,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              },
+              {
+                "id": "container_crash_restart_always_keeps_trust",
+                "daemonRunning": true,
+                "secondsUntilRestored": 50,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              },
+              {
+                "id": "agent_connect_disabled_stays_disabled_across_restart",
+                "daemonRunning": false,
+                "secondsUntilRestored": 82,
+                "result": "PASS"
+              },
+              {
+                "id": "agent_connect_reenabled_same_identity",
+                "daemonRunning": true,
+                "secondsUntilRestored": 9,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              },
+              {
+                "id": "user_manager_restart_with_linger_like_boot",
+                "daemonRunning": true,
+                "secondsUntilRestored": 35,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              }
+            ],
+            "modelCalls": 0,
+            "serverIdentitySha256": "39eb8e7eb433d69af0ca66ced8942dbac57d7f8613ccc96a63500070beb51212",
+            "result": "PASS"
+          },
+          "finalSystemd": {
+            "image": "localhost/woow-code-server:4.139.1-11",
+            "unit": "active",
+            "healthTimer": "active",
+            "linger": true,
+            "quadletSource": true,
+            "rootless": true
+          },
+          "journalErrorLines": 0,
+          "journalErrorSamples": [],
+          "result": "PASS"
+        },
+        "podman-upgrade-arm64": {
+          "schemaVersion": 1,
+          "gate": "podman-upgrade-arm64",
+          "modelCalls": 0,
+          "accountLogins": 0,
+          "qaBranchHead": "06f561366ba9ef08d546a1e25624d7107b33eef4",
+          "runUrl": "https://github.com/WOOWTECH/Woow_podman_code_server_package/actions/runs/46232154215",
+          "checks": [
+            {
+              "id": "old_image_pulled_by_digest",
+              "result": "PASS",
+              "reference": "ghcr.io/woowtech/woow-code-server-arm64@sha256:5f23c1f039c2acc7129e6d4c4b3bc127874a3a4554f9a26dcb72548188fa81b7",
+              "configDigest": "sha256:b67638ca4af1d8e8e2b8b92a33364dfa5461d5b131a1fbbddf8cd6fb507a6590",
+              "sourceCommitLabel": "d5df23d59e4fc08b04b2f26b7feb04f6db9bb20a",
+              "compressedBytes": 2840792971,
+              "seconds": 39.5
+            },
+            {
+              "id": "main_installed_with_install_sh",
+              "result": "PASS",
+              "version": "4.139.1-10",
+              "seconds": 44.9,
+              "image": "localhost/woow-code-server:4.139.1-10",
+              "unit": "active",
+              "healthTimer": "active",
+              "linger": true,
+              "quadletSource": true,
+              "rootless": true
+            },
+            {
+              "id": "data_seeded_in_three_volumes_and_workspace",
+              "result": "PASS",
+              "markers": [
+                "extensions",
+                "hostWorkspace",
+                "ideUser",
+                "piState"
+              ]
+            },
+            {
+              "id": "new_image_pulled_by_digest",
+              "result": "PASS",
+              "reference": "ghcr.io/woowtech/woow-code-server-arm64@sha256:e338e0a437624210663ba72cf6ca5b9772dead0b28d8d29ef27bc256c9b56281",
+              "configDigest": "sha256:f5a006d56ca7a8752fef5f5276458de10523d4b0910359f4638b86f8904d16f9",
+              "sourceCommitLabel": "3191fe2866afaebfc387f5fc63179765179f01f4",
+              "compressedBytes": 2840853012,
+              "seconds": 30.5
+            },
+            {
+              "id": "legacy_daemon_paired_with_official_client",
+              "result": "PASS",
+              "legacyPaseoVersion": "0.17.5"
+            },
+            {
+              "id": "legacy_browser_reads_workspace_before_upgrade",
+              "result": "PASS"
+            },
+            {
+              "id": "voice_baseline_without_bzip2_fails_to_unpack",
+              "result": "PASS",
+              "tarFailureLines": 2,
+              "leftover": [
+                [
+                  "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2",
+                  482440461
+                ]
+              ]
+            },
+            {
+              "id": "upgraded_daemon_restored_by_connector_service",
+              "result": "PASS",
+              "newDaemonVersion": "0.17.5",
+              "runtimeRevision": "0.17.5-r4-2b20ef5fac0a"
+            },
+            {
+              "id": "legacy_server_id_and_keypair_preserved",
+              "result": "PASS",
+              "serverIdSha256": "7ed022a767177e72427e4dbac5f3b4864513c8501f8f103954f12763c2b820fd"
+            },
+            {
+              "id": "legacy_browser_trust_survives_upgrade_without_new_offer",
+              "result": "PASS",
+              "attempts": 1,
+              "freshServerBytesRead": true,
+              "hostNameShown": false
+            },
+            {
+              "id": "upgrade_sh_to_candidate_keeps_data_password_and_rollback_point",
+              "result": "PASS",
+              "version": "4.139.1-11",
+              "runningConfigDigest": "sha256:f5a006d56ca7a8752fef5f5276458de10523d4b0910359f4638b86f8904d16f9",
+              "markersUnchanged": [
+                "extensions",
+                "hostWorkspace",
+                "ideUser",
+                "piState"
+              ],
+              "rollbackSnapshots": 1,
+              "previousImageKept": true,
+              "backupEntries": 1,
+              "seconds": 82,
+              "image": "localhost/woow-code-server:4.139.1-11",
+              "unit": "active",
+              "healthTimer": "active",
+              "linger": true,
+              "quadletSource": true,
+              "rootless": true
+            },
+            {
+              "id": "agent_connect_runtime_ready",
+              "result": "PASS",
+              "revision": "0.17.5-r4-2b20ef5fac0a"
+            },
+            {
+              "id": "voice_default_dictation_model_unpacks",
+              "result": "PASS",
+              "bzip2": "/usr/bin/bzip2",
+              "installed": [
+                [
+                  "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                  661531226
+                ]
+              ],
+              "tarFailureLines": 2
+            },
+            {
+              "id": "voice_sensevoice_selected_downloads_and_unpacks",
+              "result": "PASS",
+              "installed": [
+                [
+                  "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                  661531226
+                ],
+                [
+                  "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09",
+                  243957894
+                ]
+              ],
+              "dictation": {
+                "stt": {
+                  "provider": "local",
+                  "model": "sense-voice-int8"
+                }
+              },
+              "daemonReachable": true,
+              "errorLines": 2
+            },
+            {
+              "id": "voice_models_and_choice_kept_after_persistence",
+              "result": "PASS",
+              "dirs": [
+                "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09"
+              ],
+              "downloadsPending": 0
+            }
+          ],
+          "host": {
+            "machine": "aarch64",
+            "kernel": "7.0.0-1020-azure",
+            "os": "Ubuntu 24.04.5 LTS",
+            "systemd": "systemd 255 (255.4-1ubuntu8.19)",
+            "podman": "podman version 4.9.3",
+            "cpus": 4,
+            "memoryGiB": 15.6,
+            "runner": {
+              "environment": "github-hosted",
+              "os": "Linux",
+              "arch": "ARM64",
+              "imageVersion": "20261122.193.1"
+            }
+          },
+          "fixtureSha256": {
+            "README.md": "921e6bc26330f649e211bebf885e1ecd54147f1b00d4aec4ad9aa1b35c20db59",
+            "proof.txt": "c1d15053c213747a845807f52c07650c0924b3b7b8db6426a9c7041e046a2b7e",
+            "binary.bin": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880",
+            "fixture.zip": "e1796414b2b0513786cbf2a495daf1beb6667ec1847b77b468cd5bf5f5c57406"
+          },
+          "voiceBaselineFailures": 2,
+          "upgradeSeconds": 82,
+          "coreSuite": {
+            "runtime": "0.17.5-r4-2b20ef5fac0a",
+            "modelCalls": 0,
+            "clients": [
+              {
+                "target": "paseo",
+                "origin": "https://app.paseo.sh",
+                "cases": [
+                  {
+                    "id": "profile_lifecycle_and_disabled_restore",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "exact_origin_v2_relay_tls_and_security",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_explicit_browser_pair",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "authenticated_workspace_and_text_read",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "actual_browser_download_proof.txt",
+                    "result": "PASS",
+                    "sha256": "7446865994a7b58f5b5326c16286f79e2053dfe63ca3badd48981ce1767752eb"
+                  },
+                  {
+                    "id": "actual_browser_download_fixture.zip",
+                    "result": "PASS",
+                    "sha256": "e1796414b2b0513786cbf2a495daf1beb6667ec1847b77b468cd5bf5f5c57406"
+                  },
+                  {
+                    "id": "actual_browser_download_binary.bin",
+                    "result": "PASS",
+                    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+                  },
+                  {
+                    "id": "paired_context_reload_without_new_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "file_created_edited_saved_to_real_workspace",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "real_pty_output_without_matching_command_echo",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "terminal_and_buffer_retained_after_browser_reload",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_terminal_exit_and_cleanup",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "same_browser_trust_after_daemon_restart_reads_fresh_server_bytes",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_file_ui_delete_confirmed_on_server",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_unpaired_context_cannot_read_fixture",
+                    "result": "PASS"
+                  }
+                ],
+                "freshBrowserContext": true,
+                "stage": "unpaired_isolation",
+                "runtimeIdentity": {
+                  "managed": "0.17.5-r4-2b20ef5fac0a",
+                  "recorded": "0.17.5-r4-2b20ef5fac0a",
+                  "actual": "0.17.5-r4-2b20ef5fac0a",
+                  "ready": true,
+                  "runtimeDir": "/opt/woow-connectors/paseo/runtime"
+                },
+                "visibleVersions": [],
+                "serverIdentitySha256": "7ed022a767177e72427e4dbac5f3b4864513c8501f8f103954f12763c2b820fd",
+                "result": "PASS_FOR_EXECUTED_CASES",
+                "pageErrors": [],
+                "durationSeconds": 41
+              },
+              {
+                "target": "woowtech",
+                "origin": "https://smart.woowtech.io",
+                "cases": [
+                  {
+                    "id": "pending_target_refuses_private_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "profile_lifecycle_and_disabled_restore",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "exact_origin_v2_relay_tls_and_security",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_explicit_browser_pair",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "authenticated_workspace_and_text_read",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "actual_browser_download_proof.txt",
+                    "result": "PASS",
+                    "sha256": "7446865994a7b58f5b5326c16286f79e2053dfe63ca3badd48981ce1767752eb"
+                  },
+                  {
+                    "id": "actual_browser_download_fixture.zip",
+                    "result": "PASS",
+                    "sha256": "e1796414b2b0513786cbf2a495daf1beb6667ec1847b77b468cd5bf5f5c57406"
+                  },
+                  {
+                    "id": "actual_browser_download_binary.bin",
+                    "result": "PASS",
+                    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+                  },
+                  {
+                    "id": "paired_context_reload_without_new_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "file_created_edited_saved_to_real_workspace",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "real_pty_output_without_matching_command_echo",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "terminal_and_buffer_retained_after_browser_reload",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_terminal_exit_and_cleanup",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "same_browser_trust_after_daemon_restart_reads_fresh_server_bytes",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_file_ui_delete_confirmed_on_server",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_unpaired_context_cannot_read_fixture",
+                    "result": "PASS"
+                  }
+                ],
+                "freshBrowserContext": true,
+                "stage": "unpaired_isolation",
+                "runtimeIdentity": {
+                  "managed": "0.17.5-r4-2b20ef5fac0a",
+                  "recorded": "0.17.5-r4-2b20ef5fac0a",
+                  "actual": "0.17.5-r4-2b20ef5fac0a",
+                  "ready": true,
+                  "runtimeDir": "/opt/woow-connectors/paseo/runtime"
+                },
+                "visibleVersions": [],
+                "serverIdentitySha256": "7ed022a767177e72427e4dbac5f3b4864513c8501f8f103954f12763c2b820fd",
+                "result": "PASS_FOR_EXECUTED_CASES",
+                "pageErrors": [],
+                "durationSeconds": 45
+              },
+              {
+                "target": "apporo",
+                "origin": "https://smart.apporo.ai",
+                "cases": [
+                  {
+                    "id": "pending_target_refuses_private_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "profile_lifecycle_and_disabled_restore",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "exact_origin_v2_relay_tls_and_security",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_explicit_browser_pair",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "authenticated_workspace_and_text_read",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "actual_browser_download_proof.txt",
+                    "result": "PASS",
+                    "sha256": "7446865994a7b58f5b5326c16286f79e2053dfe63ca3badd48981ce1767752eb"
+                  },
+                  {
+                    "id": "actual_browser_download_fixture.zip",
+                    "result": "PASS",
+                    "sha256": "e1796414b2b0513786cbf2a495daf1beb6667ec1847b77b468cd5bf5f5c57406"
+                  },
+                  {
+                    "id": "actual_browser_download_binary.bin",
+                    "result": "PASS",
+                    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+                  },
+                  {
+                    "id": "paired_context_reload_without_new_offer",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "file_created_edited_saved_to_real_workspace",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "real_pty_output_without_matching_command_echo",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "terminal_and_buffer_retained_after_browser_reload",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_terminal_exit_and_cleanup",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "same_browser_trust_after_daemon_restart_reads_fresh_server_bytes",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "owned_file_ui_delete_confirmed_on_server",
+                    "result": "PASS"
+                  },
+                  {
+                    "id": "fresh_unpaired_context_cannot_read_fixture",
+                    "result": "PASS"
+                  }
+                ],
+                "freshBrowserContext": true,
+                "stage": "unpaired_isolation",
+                "runtimeIdentity": {
+                  "managed": "0.17.5-r4-2b20ef5fac0a",
+                  "recorded": "0.17.5-r4-2b20ef5fac0a",
+                  "actual": "0.17.5-r4-2b20ef5fac0a",
+                  "ready": true,
+                  "runtimeDir": "/opt/woow-connectors/paseo/runtime"
+                },
+                "visibleVersions": [],
+                "serverIdentitySha256": "7ed022a767177e72427e4dbac5f3b4864513c8501f8f103954f12763c2b820fd",
+                "result": "PASS_FOR_EXECUTED_CASES",
+                "pageErrors": [],
+                "durationSeconds": 44
+              }
+            ],
+            "caseCount": 47,
+            "result": "PASS"
+          },
+          "nativePanel": {
+            "host": "podman-arm64",
+            "cases": [
+              {
+                "id": "workbench_loads_with_agent_connect_activity",
+                "result": "PASS"
+              },
+              {
+                "id": "native_panel_three_targets_read_only_url",
+                "result": "PASS"
+              },
+              {
+                "id": "native_status_read_through_front_door",
+                "result": "PASS",
+                "phase": "Connection: running"
+              }
+            ],
+            "backendActions": [
+              "status"
+            ],
+            "modelCalls": 0,
+            "result": "PASS"
+          },
+          "persistence": {
+            "target": "paseo",
+            "cases": [
+              {
+                "id": "paired_before_host_actions",
+                "result": "PASS"
+              },
+              {
+                "id": "systemctl_user_restart_keeps_trust",
+                "daemonRunning": true,
+                "secondsUntilRestored": 19,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              },
+              {
+                "id": "container_crash_restart_always_keeps_trust",
+                "daemonRunning": true,
+                "secondsUntilRestored": 28,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              },
+              {
+                "id": "agent_connect_disabled_stays_disabled_across_restart",
+                "daemonRunning": false,
+                "secondsUntilRestored": 72,
+                "result": "PASS"
+              },
+              {
+                "id": "agent_connect_reenabled_same_identity",
+                "daemonRunning": true,
+                "secondsUntilRestored": 8,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              },
+              {
+                "id": "user_manager_restart_with_linger_like_boot",
+                "daemonRunning": true,
+                "secondsUntilRestored": 35,
+                "sameServerIdentity": true,
+                "pairedBrowserReconnectedWithoutNewOffer": true,
+                "reloadAttempts": 1,
+                "result": "PASS"
+              }
+            ],
+            "modelCalls": 0,
+            "serverIdentitySha256": "7ed022a767177e72427e4dbac5f3b4864513c8501f8f103954f12763c2b820fd",
+            "result": "PASS"
+          },
+          "finalSystemd": {
+            "image": "localhost/woow-code-server:4.139.1-11",
+            "unit": "active",
+            "healthTimer": "active",
+            "linger": true,
+            "quadletSource": true,
+            "rootless": true
+          },
+          "journalErrorLines": 1,
+          "journalErrorSamples": [
+            "[14:16:47] [File Watcher (universal)] restarting watcher after unexpected error: terminated by itself with code null, signal: SIGTERM (ETERM)"
+          ],
+          "result": "PASS"
+        }
+      }
+    },
+    "realMicrophone": "NOT_TESTED_PENDING_HUMAN",
+    "nodeUsernsObservation": {
+      "sameOsAndKernelNodes": 4,
+      "restrictionValueReadOnNodes": 3,
+      "restrictionValue": 1,
+      "fourthNodeDirectRead": false
+    }
+  },
+  "tenant408Upgrade20261129": {
+    "result": "PASS",
+    "serviceId": 408,
+    "helmRevisionBefore": "5",
+    "helmRevisionAfter": "6",
+    "image": "code-server:20261129.0523@sha256:d6701dba2d830cb1f53ca475ce465ea6d8a7569ccbc8b9f69a7bd89e1a2fb39b",
+    "pvcsUnchanged": true,
+    "serverIdAndKeypairUnchanged": true,
+    "workspaceFileCountAndBytesUnchanged": true,
+    "extensionsUnchanged": true,
+    "daemonRunningAndReachable": true,
+    "podReady": "2/2",
+    "bzip2": "/usr/bin/bzip2",
+    "piDataBytesDelta": 109606,
+    "realMicrophoneTested": false,
+    "beforeReceipt": "rollout/receipts/svc-9f997d05-before-bzip2-20261129.json",
+    "afterReceipt": "rollout/receipts/svc-9f997d05-after-bzip2-20261129.json"
+  },
+  "currentDeployment20261130": {
+    "checkedAt": "2026-11-30T13:03:06.209857+00:00",
+    "platformVersion": "18.0.2.0.48",
+    "platformImage": "jcr-prod.woowtech.io/woow-paas-docker-local/paas-odoo-official:20261130.0759@sha256:80f5f80856324c3c1f2a220c174dde6541db86138fb580c19de53c90068a1192",
+    "platformSourceTag": "v18.0.2.0.48",
+    "platformSourceCommit": "68fce74ff08ea834901ffa5b61f778b4f959932d",
+    "templates": [
+      {
+        "chart": "0.1.12",
+        "imageTag": "20261129.0523@sha256:d6701dba2d830cb1f53ca475ce465ea6d8a7569ccbc8b9f69a7bd89e1a2fb39b"
+      }
+    ],
+    "services": [
+      {
+        "serviceId": 12,
+        "state": "running",
+        "deploymentPolicy": "template",
+        "observedChartVersion": "0.1.12",
+        "observedHelmRevision": 15,
+        "storedImageTag": "20261129.0523@sha256:d6701dba2d830cb1f53ca475ce465ea6d8a7569ccbc8b9f69a7bd89e1a2fb39b",
+        "busy": {
+          "redeployQueued": false,
+          "initLeaseActive": false,
+          "verifyPending": false,
+          "initPending": false
+        },
+        "hasErrorMessage": false
+      },
+      {
+        "serviceId": 408,
+        "state": "running",
+        "deploymentPolicy": "template",
+        "observedChartVersion": "0.1.12",
+        "observedHelmRevision": 6,
+        "storedImageTag": "20261129.0523@sha256:d6701dba2d830cb1f53ca475ce465ea6d8a7569ccbc8b9f69a7bd89e1a2fb39b",
+        "busy": {
+          "redeployQueued": false,
+          "initLeaseActive": false,
+          "verifyPending": false,
+          "initPending": false
+        },
+        "hasErrorMessage": false
+      }
+    ],
+    "pendingModules": 0,
+    "releaseAlignmentComplete": true,
+    "realMicrophoneDeferred": true
+  },
+  "alignmentCloseout20261130": {
+    "recordedAt": "2026-11-30T13:03:06.209857+00:00",
+    "scope": "產品來源、平台範本與既有服務版本對齊；不代表所有產品測試通過。",
+    "sourcePrsMerged": [
+      2622,
+      2623,
+      2632
+    ],
+    "unpublished47SupersededAndClosed": 2631,
+    "platformTag": "v18.0.2.0.48",
+    "platformSourceCommit": "68fce74ff08ea834901ffa5b61f778b4f959932d",
+    "platformImage": "jcr-prod.woowtech.io/woow-paas-docker-local/paas-odoo-official:20261130.0759@sha256:80f5f80856324c3c1f2a220c174dde6541db86138fb580c19de53c90068a1192",
+    "buildRun": "https://git-prod.woowtech.io/woow-paas/paas-odoo-ci/actions/runs/52801",
+    "humanBuildApproval": "https://git-prod.woowtech.io/woow-paas/paas-odoo-ci/issues/864",
+    "stagingCd": {
+      "pr": 635,
+      "mergeCommit": "ba653a61ea2af55161e7e9fff27952cb5f30dbc2"
+    },
+    "productionCd": {
+      "pr": 636,
+      "mergeCommit": "1954c711b59e77c585074adad64cad12595920cc"
+    },
+    "stagingAcceptance": {
+      "checkedAt": "2026-11-30T09:34:03.957608+00:00",
+      "environment": "stg",
+      "targetDigest": "sha256:80f5f80856324c3c1f2a220c174dde6541db86138fb580c19de53c90068a1192",
+      "pods": {
+        "server": {
+          "name": "paas-odoo-platform-stg-77546487c6-w6jjz",
+          "imageID": "jcr-prod.woowtech.io/woow-paas-docker-local/paas-odoo-official@sha256:80f5f80856324c3c1f2a220c174dde6541db86138fb580c19de53c90068a1192",
+          "ready": true,
+          "restarts": 0,
+          "gate": "upgrade-gate",
+          "gateExit": 0,
+          "gateFinishedAt": "2026-11-30T09:28:33Z"
+        },
+        "cron": {
+          "name": "paas-odoo-platform-stg-cron-6f48db7f6d-w7ggt",
+          "imageID": "jcr-prod.woowtech.io/woow-paas-docker-local/paas-odoo-official@sha256:80f5f80856324c3c1f2a220c174dde6541db86138fb580c19de53c90068a1192",
+          "ready": true,
+          "restarts": 0,
+          "gate": "cron-wait",
+          "gateExit": 0,
+          "gateFinishedAt": "2026-11-30T09:28:43Z"
+        }
+      },
+      "fleet": [
+        {
+          "name": "paas-app-bundle-paas-odoo-platform-stg",
+          "namespace": "cluster-fleet-local-local-1a3d67d0a899",
+          "appliedEqualsDesired": true,
+          "ready": true,
+          "modified": 0
+        },
+        {
+          "name": "paas-app-bundle-paas-odoo-platform-stg-guardrails",
+          "namespace": "cluster-fleet-local-local-1a3d67d0a899",
+          "appliedEqualsDesired": true,
+          "ready": true,
+          "modified": 0
+        },
+        {
+          "name": "paas-app-bundle-paas-netpol-stg",
+          "namespace": "cluster-fleet-local-local-1a3d67d0a899",
+          "appliedEqualsDesired": true,
+          "ready": true,
+          "modified": 0
+        },
+        {
+          "name": "paas-app-bundle-paas-odoo-edge-stg",
+          "namespace": "cluster-fleet-local-local-1a3d67d0a899",
+          "appliedEqualsDesired": true,
+          "ready": true,
+          "modified": 0
+        }
+      ],
+      "publicHealth": {
+        "/web/health": 200,
+        "/web/login": 200,
+        "/woow": 303
+      },
+      "platformVersion": {
+        "version": "18.0.2.0.48",
+        "state": "installed"
+      },
+      "pendingModules": 0,
+      "templateHasNewImage": true,
+      "upgradeDoneDigest": "sha256:80f5f80856324c3c1f2a220c174dde6541db86138fb580c19de53c90068a1192",
+      "upgradeGate": {
+        "lineCount": 1568,
+        "errorCount": 0,
+        "knownBarcodeTestImportErrors": 0,
+        "unknownErrorCount": 0,
+        "highlights": [
+          "2026-11-30T09:27:12Z [upgrade-gate.sh] INFO  upgrade plan: {\"modules\": \"all\", \"reason\": \"uninstalled_addon_changed\"}",
+          "2026-11-30T09:28:24Z [upgrade-gate.sh] INFO  upgrade: exit 0",
+          "[verify-modules] post-verify OK: 110 installed module(s), all depends installed, versions match",
+          "2026-11-30T09:28:24Z [upgrade-gate.sh] INFO  verify-modules --post-verify: {\"installed\": 110, \"unmet\": [], \"version_mismatch\": [], \"inconsistent\": [], \"missing_manifest\": []}",
+          "2026-11-30T09:28:33Z [upgrade-gate.sh] INFO  gate released: \"woow_stg\" upgraded to image sha256:80f5f80856324c3c1f2a220c174dde6541db86138fb580c19de53c90068a1192 (core_date 18.0.20250807) on attempt 1/3"
+        ],
+        "tracebackCount": 0
+      },
+      "haOauth": {
+        "found": true,
+        "mode": "ha_callback",
+        "platformWildcardRegistered": true,
+        "nabuCasaWildcardRegistered": true
+      }
+    },
+    "productionAcceptance": {
+      "checkedAt": "2026-11-30T13:00:31.142302+00:00",
+      "environment": "prod",
+      "targetDigest": "sha256:80f5f80856324c3c1f2a220c174dde6541db86138fb580c19de53c90068a1192",
+      "pods": {
+        "server": {
+          "name": "paas-odoo-platform-677c6444f5-77wg7",
+          "imageID": "jcr-prod.woowtech.io/woow-paas-docker-local/paas-odoo-official@sha256:80f5f80856324c3c1f2a220c174dde6541db86138fb580c19de53c90068a1192",
+          "ready": true,
+          "restarts": 0,
+          "gate": "upgrade-gate",
+          "gateExit": 0,
+          "gateFinishedAt": "2026-11-30T12:57:57Z"
+        },
+        "cron": {
+          "name": "paas-odoo-platform-cron-595464489f-7j7km",
+          "imageID": "jcr-prod.woowtech.io/woow-paas-docker-local/paas-odoo-official@sha256:80f5f80856324c3c1f2a220c174dde6541db86138fb580c19de53c90068a1192",
+          "ready": true,
+          "restarts": 0,
+          "gate": "cron-wait",
+          "gateExit": 0,
+          "gateFinishedAt": "2026-11-30T12:58:05Z"
+        }
+      },
+      "fleet": [
+        {
+          "name": "paas-app-bundle-paas-odoo-platform",
+          "namespace": "cluster-fleet-local-local-1a3d67d0a899",
+          "appliedEqualsDesired": true,
+          "ready": true,
+          "modified": 0
+        }
+      ],
+      "publicHealth": {
+        "/web/health": 200,
+        "/web/login": 200,
+        "/woow": 303
+      },
+      "platformVersion": {
+        "version": "18.0.2.0.48",
+        "state": "installed"
+      },
+      "pendingModules": 0,
+      "templateHasNewImage": true,
+      "upgradeDoneDigest": "sha256:80f5f80856324c3c1f2a220c174dde6541db86138fb580c19de53c90068a1192",
+      "upgradeGate": {
+        "lineCount": 267,
+        "errorCount": 0,
+        "knownBarcodeTestImportErrors": 0,
+        "unknownErrorCount": 0,
+        "tracebackCount": 0,
+        "highlights": [
+          "2026-11-30T12:57:31Z [upgrade-gate.sh] INFO  upgrade plan: {\"modules\": \"payment_ecpay,payment_ecpay_ecpg,woow_line_base,woow_odoo_line_liff,woow_odoo_livechat_line,woow_paas_platform,woow_wallet\", \"reason\": \"changed_installed_addons\"}",
+          "2026-11-30T12:57:48Z [upgrade-gate.sh] INFO  upgrade: exit 0",
+          "[verify-modules] post-verify OK: 225 installed module(s), all depends installed, versions match",
+          "2026-11-30T12:57:49Z [upgrade-gate.sh] INFO  verify-modules --post-verify: {\"installed\": 225, \"unmet\": [], \"version_mismatch\": [], \"inconsistent\": [], \"missing_manifest\": []}",
+          "2026-11-30T12:57:57Z [upgrade-gate.sh] INFO  gate released: \"woow_prod\" upgraded to image sha256:80f5f80856324c3c1f2a220c174dde6541db86138fb580c19de53c90068a1192 (core_date 18.0.20250807) on attempt 1/3"
+        ]
+      },
+      "haOauth": {
+        "found": true,
+        "mode": "ha_callback",
+        "platformWildcardRegistered": true,
+        "nabuCasaWildcardRegistered": true
+      }
+    },
+    "restoreAnchors": {
+      "snapshots": [
+        {
+          "name": "snap-paas-odoo-platform-fs-pre48-202611301238",
+          "volume": "pvc-f507f3ad-f9ff-4e40-b77f-9fd41aff0014",
+          "createdAt": "2026-11-30T12:38:18Z",
+          "readyToUse": true,
+          "markRemoved": false,
+          "creationTime": "2026-11-30T12:38:18Z",
+          "labels": {
+            "woow.paas/backup-phase": "pre48",
+            "woow.paas/task": "code-server-seed-release48-20261130"
+          }
+        },
+        {
+          "name": "snap-paas-odoo-platform-pg-pre48-202611301238",
+          "volume": "pvc-d3e226cc-994c-4e10-9692-9ea556bd52ae",
+          "createdAt": "2026-11-30T12:38:16Z",
+          "readyToUse": true,
+          "markRemoved": false,
+          "creationTime": "2026-11-30T12:38:16Z",
+          "labels": {
+            "woow.paas/backup-phase": "pre48",
+            "woow.paas/task": "code-server-seed-release48-20261130"
+          }
+        }
+      ],
+      "backupId": "pre-upgrade/2026-11-30T12:38:31Z",
+      "backupJob": "paas-odoo-platform-preupgrade-48-202611301238",
+      "verified": true,
+      "backedUpDigest": "sha256:cdb569f6576bda347f534e6f4045fc18c6984f968e20412e0a82d9a4ca22454b",
+      "skippedReasonPresent": false
+    },
+    "independentImageProof": {
+      "platformSourceFilesMatched": 1573,
+      "platformSourceFilesExpected": 1573,
+      "walletVersion": "18.0.1.0.1",
+      "coreVersion": "18.0-20250807"
+    },
+    "targetedRegression": {
+      "platformBatches": [
+        191,
+        137
+      ],
+      "platformBatchCountsOverlap": true,
+      "codeServerSeed": 11,
+      "publishedImageDependencyTests": 21,
+      "failures": 0,
+      "errors": 0,
+      "fullOdooSuiteRerun": false
+    },
+    "tenantFollow": {
+      "services": [
+        {
+          "serviceId": 12,
+          "state": "running",
+          "deploymentPolicy": "template",
+          "observedChartVersion": "0.1.12",
+          "observedHelmRevision": 15,
+          "storedImageTag": "20261129.0523@sha256:d6701dba2d830cb1f53ca475ce465ea6d8a7569ccbc8b9f69a7bd89e1a2fb39b",
+          "busy": {
+            "redeployQueued": false,
+            "initLeaseActive": false,
+            "verifyPending": false,
+            "initPending": false
+          },
+          "hasErrorMessage": false
+        },
+        {
+          "serviceId": 408,
+          "state": "running",
+          "deploymentPolicy": "template",
+          "observedChartVersion": "0.1.12",
+          "observedHelmRevision": 6,
+          "storedImageTag": "20261129.0523@sha256:d6701dba2d830cb1f53ca475ce465ea6d8a7569ccbc8b9f69a7bd89e1a2fb39b",
+          "busy": {
+            "redeployQueued": false,
+            "initLeaseActive": false,
+            "verifyPending": false,
+            "initPending": false
+          },
+          "hasErrorMessage": false
+        }
+      ],
+      "targetUnchanged": true,
+      "noRedeploy": true,
+      "podUidAndImageAndRestartsUnchanged": true,
+      "pvcUidsAndPvsUnchanged": true
+    },
+    "validationEnvironmentRemoved": true,
+    "realMicrophone": "NOT_TESTED_PENDING_HUMAN",
+    "knownProductFailuresReclassified": false
   }
 }

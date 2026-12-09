@@ -95,25 +95,32 @@ RUN set -euo pipefail; \
 # add-on must agree so pi's session/skill/model schema never drifts between
 # them (there is no shared state any more, but the SCHEMA must still match
 # in case of a future migration tool).
-ARG PI_CODING_AGENT_VERSION=0.99.1
-ARG PI_ACP_VERSION=0.0.34
+#
+# Since contract 1.4 they install with `npm ci` from their own lockfile in
+# /opt/woow-pi (a §2.4 shared file, identical to the podman package), not
+# with an unpinned global install: pi 1.0.1 stopped shipping
+# npm-shrinkwrap.json, so a global install would let every indirect
+# dependency float with the build date. The Codex tools keep their separate
+# lockfile in /opt/woow-agent-tools.
+ARG PI_CODING_AGENT_VERSION=1.7.0
+ARG PI_ACP_VERSION=0.0.35
+COPY rootfs/opt/woow-pi/package*.json /opt/woow-pi/
 RUN set -euo pipefail; \
-    /opt/node22/bin/npm install -g --omit=dev --no-fund --no-audit --prefix /opt/node22 \
-      "@earendil-works/pi-coding-agent@${PI_CODING_AGENT_VERSION}" \
-      "pi-acp@${PI_ACP_VERSION}"; \
-    ln -sf /opt/node22/bin/pi     /usr/local/bin/pi; \
-    ln -sf /opt/node22/bin/pi-acp /usr/local/bin/pi-acp
+    /opt/node22/bin/npm ci --prefix /opt/woow-pi --omit=dev --no-fund --no-audit; \
+    ln -sf /opt/woow-pi/node_modules/.bin/pi     /usr/local/bin/pi; \
+    ln -sf /opt/woow-pi/node_modules/.bin/pi-acp /usr/local/bin/pi-acp
 RUN test "$(pi --version)" = "${PI_CODING_AGENT_VERSION}"
+RUN test "$(node -p 'require("/opt/woow-pi/node_modules/pi-acp/package.json").version')" = "${PI_ACP_VERSION}"
 RUN command -v pi-acp >/dev/null
 
 # --- Claude Code CLI + its ACP adapter (PARITY_CONTRACT.md 1.1) ------------
 # Same packages and pins as the podman/k3s image: `claude` on PATH and
-# `claude-agent-acp` as the sidebar's second agent. Installed into the same
-# /opt/node22 prefix as pi and symlinked into /usr/local/bin. State lives in
+# `claude-agent-acp` as the sidebar's second agent. Installed into the
+# /opt/node22 prefix and symlinked into /usr/local/bin. State lives in
 # CLAUDE_CONFIG_DIR=/data/pi-agent/claude (image ENV above, plus
 # /run/s6/container_environment from init-woow and /etc/profile.d/claude.sh).
-ARG CLAUDE_CODE_VERSION=2.1.285
-ARG CLAUDE_AGENT_ACP_VERSION=0.84.0
+ARG CLAUDE_CODE_VERSION=2.1.331
+ARG CLAUDE_AGENT_ACP_VERSION=0.114.0
 RUN set -euo pipefail; \
     /opt/node22/bin/npm install -g --omit=dev --no-fund --no-audit --prefix /opt/node22 \
       "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
@@ -127,8 +134,8 @@ RUN set -euo pipefail; \
       | grep -q "@${CLAUDE_AGENT_ACP_VERSION}"
 
 # Codex CLI and ACP versions are locked with the shared tools below.
-ARG CODEX_CLI_VERSION=0.167.0
-ARG CODEX_ACP_VERSION=2.6.0
+ARG CODEX_CLI_VERSION=0.172.0
+ARG CODEX_ACP_VERSION=2.12.1
 
 # --- Stop silent Unicode-space path corruption -------------------------------
 # pi folds U+00A0, U+2000-200A, U+202F, U+205F and U+3000 to an ASCII space on
@@ -156,11 +163,11 @@ ARG CODEX_ACP_VERSION=2.6.0
 # script fails the build on any hunk that does not match exactly once, on an
 # unrecognised file, and when a required shape (module core tools, bundle
 # core tools) is missing from the list — that replaced the old ">= 2
-# path-utils.js" count, which pi 1.x would fail for the wrong reason.
+# path-utils.js" count; pi 1.x has a single path-utils.js and one bundle chunk
+# (checked on 1.7.0 for contract 1.4: both hunks still apply).
 #
-# patches/ is byte-identical with Woow_podman_code_server_package. The only
-# difference here is the search root: this add-on installs pi with
-# `--prefix /opt/node22`, the podman image uses npm's default /usr prefix.
+# patches/ is byte-identical with Woow_podman_code_server_package, and since
+# contract 1.4 so is the search root: both install pi into /opt/woow-pi.
 #
 # f1-verify.mjs ships alongside it, and tests/smoke-pi-integration.sh runs it
 # against the LIVE add-on. That check is the important half: the original
@@ -169,7 +176,7 @@ ARG CODEX_ACP_VERSION=2.6.0
 # own read/write/edit tools, not just the module files.
 COPY patches/ /opt/patches/
 RUN set -euo pipefail; \
-    ROOT=/opt/node22/lib/node_modules/@earendil-works; \
+    ROOT=/opt/woow-pi/node_modules/@earendil-works; \
     { find "${ROOT}" -path '*/dist/*/tools/path-utils.js' -print0; \
       find "${ROOT}" -path '*/pi-coding-agent/dist/bundle/chunks/*.js' \
         -exec grep -lZE 'function (resolveToCwd|normalizeToolPath)\(' {} +; } \
@@ -180,9 +187,9 @@ RUN set -euo pipefail; \
 # Same path as the podman package and the k3s chart, deliberately: with three
 # deployments the recipe "install a CLI tool and use it" has to be one recipe.
 #
-# Declared AFTER the pi install above, which pins its own `--prefix
-# /opt/node22` and symlinks pi/pi-acp into /usr/local/bin, so this cannot move
-# them. What it fixes is the user-facing half: npm's prefix here was
+# Declared AFTER the pi and Claude installs above, which use their own
+# locations (/opt/woow-pi, /opt/node22) and symlink into /usr/local/bin, so
+# this cannot move them. What it fixes is the user-facing half: npm's prefix here was
 # /opt/node22, whose bin dir is NOT on the login PATH (only the two symlinks
 # are), so `npm install -g <pkg>` reported success and the binary was then
 # "command not found" in the very terminal it was installed from. Verified on
@@ -219,7 +226,7 @@ RUN set -euo pipefail; \
 # The official Claude Code extension, same pin as podman/k3s. Open VSX ships
 # it per target platform; the VSIX carries its own native claude binary
 # (mode 0755 in the archive — re-asserted below in case an unzip drops it).
-ARG CLAUDE_CODE_EXTENSION_VERSION=2.1.285
+ARG CLAUDE_CODE_EXTENSION_VERSION=2.1.331
 RUN set -euo pipefail; \
     case "${BUILD_ARCH}" in \
       amd64)   TP=linux-x64 ;; \

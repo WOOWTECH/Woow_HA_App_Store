@@ -159,7 +159,7 @@ class Validation(Fixture, unittest.TestCase):
         self.code("STRICT_NATIVE_ID_CHANGED", lambda: plan.before_launch("claude", ("--resume",), self.workspace, False))
         self.code("STRICT_LAUNCH_CONFIG_CHANGED", lambda: plan.before_launch("custom-wrapper", ("--resume", NID), self.workspace, False))
         self.code("STRICT_LAUNCH_CONFIG_CHANGED", lambda: plan.before_launch("claude", ("--resume", NID), self.workspace, True))
-        plan.before_launch("/home/coder/.local/share/claude/versions/2.1.285", ("--resume", NID), self.workspace, False)
+        plan.before_launch("/home/coder/.local/share/claude/versions/2.1.331", ("--resume", NID), self.workspace, False)
 
     def test_collision_guard_all_observed_and_installer_launch_forms(self):
         proc = self.base / "proc"
@@ -169,8 +169,8 @@ class Validation(Fixture, unittest.TestCase):
         (entry / "cwd").symlink_to(self.workspace, target_is_directory=True)
         examples = [
             ([b"claude", b"--resume", NID.encode()], "/usr/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe"),
-            ([b"2.1.285", b"--resume=" + NID.encode()], "/home/coder/.local/share/claude/versions/2.1.285"),
-            ([b"/home/coder/.local/share/claude/versions/2.1.285"], "/home/coder/.local/share/claude/versions/2.1.285"),
+            ([b"2.1.331", b"--resume=" + NID.encode()], "/home/coder/.local/share/claude/versions/2.1.331"),
+            ([b"/home/coder/.local/share/claude/versions/2.1.331"], "/home/coder/.local/share/claude/versions/2.1.331"),
             ([b"node", b"/usr/lib/node_modules/@anthropic-ai/claude-code/cli.js"], "/usr/bin/node"),
             ([b"claude-native"], "/usr/local/bin/claude-native"),
         ]

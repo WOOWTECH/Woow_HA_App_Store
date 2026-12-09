@@ -45,12 +45,13 @@ const IDEO = "　"; // U+3000 IDEOGRAPHIC SPACE — ordinary in zh-TW/ja filenam
 const NBSP = " "; // U+00A0 NO-BREAK SPACE — what a paste from a web page yields
 const NNBSP = " "; // U+202F NARROW NO-BREAK SPACE — macOS screenshot names
 
-// The pi install lives in a different prefix per deployment (/usr/lib on the
-// podman/k3s image, /opt/node22/lib on the HA add-on), so discover it rather
-// than hard-coding one.
+// Since PARITY_CONTRACT 1.4 every deployment installs pi from its lockfile in
+// /opt/woow-pi. The older global prefixes (/usr/lib on the podman/k3s image,
+// /opt/node22/lib on the HA add-on) stay in the search list so an image built
+// before 1.4 can still be checked.
 const ROOTS = (process.env.F1_NODE_MODULES
   ? process.env.F1_NODE_MODULES.split(":")
-  : ["/usr/lib/node_modules", "/usr/local/lib/node_modules", "/opt/node22/lib/node_modules"]
+  : ["/opt/woow-pi/node_modules", "/usr/lib/node_modules", "/usr/local/lib/node_modules", "/opt/node22/lib/node_modules"]
 ).filter((d) => d && existsSync(d) && statSync(d).isDirectory());
 
 if (ROOTS.length === 0) {

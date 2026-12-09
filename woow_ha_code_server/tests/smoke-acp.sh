@@ -22,7 +22,7 @@ else
     bad "extension NOT installed (checked via EXT_INSTALLED for PARITY_TARGET=${PARITY_TARGET})"
 fi
 if CLAUDE_EXT_INSTALLED; then
-    ok "Claude Code extension installed at 2.1.285"
+    ok "Claude Code extension installed at 2.1.331"
 else
     bad "Claude Code extension missing or at the wrong version"
 fi
@@ -39,22 +39,22 @@ else
     bad "Codex CLI, ACP adapter, or persistent state path missing"
 fi
 CODEX_VERSION="$(CX sh -lc 'codex --version' 2>/dev/null | awk 'NR==1 {print $2}')"
-if [ "${CODEX_VERSION}" = "0.167.0" ]; then
-    ok "Codex CLI = 0.167.0"
+if [ "${CODEX_VERSION}" = "0.172.0" ]; then
+    ok "Codex CLI = 0.172.0"
 else
-    bad "Codex CLI = ${CODEX_VERSION:-unavailable} (expected 0.167.0)"
+    bad "Codex CLI = ${CODEX_VERSION:-unavailable} (expected 0.172.0)"
 fi
 CLAUDE_VERSION="$(CX sh -lc 'claude --version' 2>/dev/null | awk 'NR==1 {print $1}')"
-if [ "${CLAUDE_VERSION}" = "2.1.285" ]; then
-    ok "Claude Code CLI = 2.1.285"
+if [ "${CLAUDE_VERSION}" = "2.1.331" ]; then
+    ok "Claude Code CLI = 2.1.331"
 else
-    bad "Claude Code CLI = ${CLAUDE_VERSION:-unavailable} (expected 2.1.285)"
+    bad "Claude Code CLI = ${CLAUDE_VERSION:-unavailable} (expected 2.1.331)"
 fi
 
 # Expansions intentionally run inside the container.
 # shellcheck disable=SC2016
-if CX sh -lc 'test "$(codex --version)" = "codex-cli 0.167.0" && command -v codex-acp >/dev/null && command -v codex-code >/dev/null'; then
-    ok "Codex CLI 0.167.0 and ACP adapter installed"
+if CX sh -lc 'test "$(codex --version)" = "codex-cli 0.172.0" && command -v codex-acp >/dev/null && command -v codex-code >/dev/null'; then
+    ok "Codex CLI 0.172.0 and ACP adapter installed"
 else
     bad "Codex CLI or ACP adapter missing"
 fi

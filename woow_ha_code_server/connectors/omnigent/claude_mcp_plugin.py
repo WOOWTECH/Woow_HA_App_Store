@@ -1,4 +1,4 @@
-"""Same-process Claude 2.1.285 direct MCP refresh (legacy filename).
+"""Same-process Claude 2.1.331 direct MCP refresh (legacy filename).
 
 Uses the supported non-immediate /reload-plugins --force command. Missing direct
 servers otherwise survive this command, so retired managed names receive a
@@ -58,12 +58,24 @@ def assert_native_contract(native):
            and all(callable(getattr(native, name)) for name in NATIVE_APIS - constants), 'MCP_RUNTIME_UNSUPPORTED')
 
 
+CLAUDE_VERSION = "2.1.331"
+
+
 def claude_config_path(workspace, environment):
-    """Claude 2.1.285 path rules; does not depend on a newer runner API.
+    """Claude 2.1.331 global-config path rules (Linux); no newer runner API.
 
     Resolve using the attached process's environment/cwd, never this connector's
-    login home. Existing legacy .config.json takes precedence. Do not expand ~,
-    interpret shell text, transfer credentials, or create a fallback config.
+    login home. Do not expand ~, interpret shell text, transfer credentials, or
+    create a fallback config.
+
+    Since 2.1.299 a legacy <config dir>/.config.json no longer wins just by
+    existing (an empty one left by a sandboxed command used to hide the real
+    config). Mirrors 2.1.331's resolver:
+    - legacy missing, not a regular file, or empty with no write bit: new file;
+    - legacy empty but writable: legacy only while the new file is missing,
+      unreadable, or itself an empty read-only single-link file; else new file;
+    - legacy with content: legacy, unless the new file exists with content and
+      the legacy name is not listed in its directory (case-folding FS).
     """
     home = environment.get('HOME')
     _check(isinstance(home, str) and os.path.isabs(home), 'MCP_CONFIG_HOME_MISSING')
@@ -73,10 +85,37 @@ def claude_config_path(workspace, environment):
         return Path(value) if os.path.isabs(value) else Path(workspace) / value
     legacy_base = os.path.join(home, '.claude') if directory is None else directory
     legacy = resolved(unicodedata.normalize('NFC', legacy_base), '.config.json')
-    if legacy.exists():
-        return legacy
     suffix = '-custom-oauth' if environment.get('CLAUDE_CODE_CUSTOM_OAUTH_URL') else ''
-    return resolved(directory or home, '.claude' + suffix + '.json')
+    current = resolved(directory or home, '.claude' + suffix + '.json')
+    try:
+        old = legacy.stat()
+    except OSError:
+        return current
+    if not stat.S_ISREG(old.st_mode) or not (old.st_size > 0 or old.st_mode & 0o222):
+        return current
+    try:
+        new = current.stat()
+    except FileNotFoundError:
+        return legacy
+    except OSError:
+        if old.st_size == 0:
+            return legacy
+        new = None
+    if old.st_size == 0:
+        if new is not None and (stat.S_ISREG(new.st_mode) and new.st_size == 0
+                                and not new.st_mode & 0o222 and new.st_nlink == 1):
+            return legacy
+        return current
+    if new is not None and (not stat.S_ISREG(new.st_mode) or new.st_size == 0):
+        return legacy
+    try:
+        if legacy.name not in os.listdir(legacy.parent):
+            return current
+    except FileNotFoundError:
+        return current
+    except OSError:
+        pass
+    return legacy
 
 def _owned(path, *, directory=False, private=False):
     s = Path(path).lstat()
@@ -148,7 +187,8 @@ def merge_direct_config(existing, *, workspace, projected, managed_names, ledger
 
 @contextmanager
 def _directory_lock(path):
-    # Claude 2.1.285 uses proper-lockfile's mkdir(<config>.lock) protocol.
+    # Claude 2.1.331 still uses the proper-lockfile mkdir(<config>.lock) protocol
+    # (10 s stale threshold), as 2.1.285 did.
     # Never steal/delete an existing lock. Our bounded write is below its stale
     # threshold; model/provider work and synchronize() run outside this lock.
     path = Path(path)
@@ -235,7 +275,7 @@ def submit_native_reload(bridge_dir, *, native_session_id, eligibility,
     """Submit exactly one supported command without Escape, clear, or fallback.
 
     Command-only integration primitive used by refresh_claude. Claude
-    2.1.285 declares reload-plugins as non-immediate local: its submit controller
+    2.1.331 (like 2.1.285) declares reload-plugins as non-immediate local: its submit controller
     enqueues it when the turn guard is active. The native event loop therefore
     owns busy handling; this function never interrupts a turn to obtain idleness.
 
@@ -248,7 +288,7 @@ def submit_native_reload(bridge_dir, *, native_session_id, eligibility,
     """
     _check(eligibility.get("state") == "eligible" and
            eligibility.get("nativeSessionId") == native_session_id, "MCP_CLAUDE_NOT_ELIGIBLE")
-    _check(claude_version == "2.1.285", "MCP_CLAUDE_CLI_UNVERIFIED")
+    _check(claude_version == CLAUDE_VERSION, "MCP_CLAUDE_CLI_UNVERIFIED")
     if native is None:
         from omnigent.harnesses.claude_native import bridge as native
     bridge_dir = Path(bridge_dir)
@@ -327,7 +367,7 @@ def native_reload_receipt(records, *, native_session_id):
     for record in records:
         if record.get("sessionId") != native_session_id:
             continue
-        # Installed 2.1.285 persists the submitted slash command as a user
+        # Installed 2.1.331 (as 2.1.285) persists the submitted slash command as a user
         # message, then its trusted native result as system/local_command.
         # A user marker alone is never a receipt; assistant prose cannot supply
         # the result. Records must be read from the native JSONL after the
@@ -413,7 +453,7 @@ def _native_process(native, bridge, native_id):
             offset = args.index(flag)
             _check(offset + 1 < len(args) and args[offset + 1] == native_id, 'MCP_NATIVE_ID_CHANGED')
     version = subprocess.run([str(exe), '--version'], capture_output=True, timeout=5)
-    _check(version.returncode == 0 and re.match(rb'2\.1\.285(?:\s|$)', version.stdout), 'MCP_CLI_UNVERIFIED')
+    _check(version.returncode == 0 and re.match(re.escape(CLAUDE_VERSION.encode()) + rb'(?:\s|$)', version.stdout), 'MCP_CLI_UNVERIFIED')
     workspace = str((proc / 'cwd').resolve(strict=True))
     transcript = native.read_transcript_path(bridge)
     _check(transcript is not None and transcript.name == native_id + '.jsonl', 'MCP_PERSISTENCE_MISSING')
@@ -568,7 +608,7 @@ def _refresh_claude(session_id, info, *, sync):
                        'configurationHash': digest, 'state': 'submission-unknown', **counts}
             _atomic(pending_path, pending)  # Persist before possible Enter; no blind resubmission.
             submitted = submit_native_reload(bridge, native_session_id=native_id,
-                eligibility={'state': 'eligible', 'nativeSessionId': native_id}, claude_version='2.1.285',
+                eligibility={'state': 'eligible', 'nativeSessionId': native_id}, claude_version=CLAUDE_VERSION,
                 native=native, _locked=True, _identity_check=lambda: _assert_same(native, bridge, native_id, context))
             pending['state'] = submitted['state']
             _atomic(pending_path, pending)

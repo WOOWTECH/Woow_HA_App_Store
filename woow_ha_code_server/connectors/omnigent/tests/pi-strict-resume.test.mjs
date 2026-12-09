@@ -12,7 +12,7 @@ const packageDir = process.env.PI_TEST_PACKAGE;
 if (!packageDir) throw Error('PI_TEST_PACKAGE required');
 const bundle = pathToFileURL(path.join(packageDir, 'dist/bundle/index.js')).href;
 const api = await import(bundle);
-assert.equal(api.VERSION, '0.99.1');
+assert.equal(api.VERSION, '1.7.0');
 function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-cold-'));
   const children = [];

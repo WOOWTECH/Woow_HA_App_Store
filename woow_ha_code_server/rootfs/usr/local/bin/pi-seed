@@ -2,12 +2,12 @@
 # pi-seed — idempotently materialise the pi state store at PI_AGENT_DATA_DIR.
 #
 # Shared byte-for-byte across all three WOOWTECH code-server deployments
-# (podman, HA add-on, k3s chart) — see PARITY_CONTRACT.md. On podman it
-# runs implicitly at build time (a named volume is seeded from image
-# content on first mount); the HA add-on runs it from an s6 oneshot and
-# the k3s chart runs it from an initContainer, both at every start, which
-# is why every step below must be safe to repeat and must never overwrite
-# state a real pi login has already written.
+# (podman, HA add-on, k3s chart) — see PARITY_CONTRACT.md. All three run it
+# at every start: podman from woow-code-server-entry before code-server
+# (its named volume is also pre-filled from image content on first mount),
+# the HA add-on from the init-woow s6 oneshot, and the k3s chart from its
+# pi-seed initContainer. So every step below must be safe to repeat and
+# must never overwrite state a real pi login has already written.
 set -eu
 
 : "${PI_AGENT_DATA_DIR:=/data/pi-agent}"
@@ -26,13 +26,64 @@ ln -sfn "${PI_AGENT_DATA_DIR}/skills" "${PI_AGENT_DATA_DIR}/home/.pi/agent/skill
 # fsGroup + a pod-private PVC already made moot. Never fatal.
 chmod 700 "${PI_AGENT_DATA_DIR}" 2>/dev/null || true
 
-# Seed the model choice only on a store that has none. pi rewrites this
-# file itself once the user logs in, so we must not fight it.
-if [ ! -f "${PI_AGENT_DATA_DIR}/settings.json" ] && [ -n "${PI_DEFAULT_MODEL:-}" ]; then
-    printf '{"defaultProvider":"%s","defaultModel":"%s"}\n' \
-        "${PI_DEFAULT_PROVIDER:-openai-codex}" "${PI_DEFAULT_MODEL}" \
-        > "${PI_AGENT_DATA_DIR}/settings.json"
+# Seed settings.json only on a store that has none. pi rewrites this file
+# itself once the user logs in, so we must not fight it. tuiMode "regular"
+# keeps pi 1.x in the scrolling terminal UI the deployments always had
+# (pi 1.0.0 made fullscreen the default).
+if [ ! -f "${PI_AGENT_DATA_DIR}/settings.json" ]; then
+    if [ -n "${PI_DEFAULT_MODEL:-}" ]; then
+        printf '{"defaultProvider":"%s","defaultModel":"%s","tuiMode":"regular"}\n' \
+            "${PI_DEFAULT_PROVIDER:-openai-codex}" "${PI_DEFAULT_MODEL}" \
+            > "${PI_AGENT_DATA_DIR}/settings.json"
+    else
+        printf '{"tuiMode":"regular"}\n' > "${PI_AGENT_DATA_DIR}/settings.json"
+    fi
     chmod 600 "${PI_AGENT_DATA_DIR}/settings.json"
+fi
+
+# Settings migration for stores seeded before pi 1.x (PARITY_CONTRACT 1.4).
+# Runs on every start and changes nothing the second time:
+#   - no tuiMode key: add "regular". A tuiMode the user set is never touched.
+#   - defaultProvider "openai-codex" with defaultModel exactly "gpt-5.5"
+#     (removed from openai-codex in pi 1.4.0): use "gpt-5.6-sol".
+# Every other key is left as it is. The file keeps its mode and owner and is
+# replaced atomically, and only when something changed. It must never fail
+# the start: unreadable or invalid JSON, or no node, is a warning and the
+# file is left alone.
+if [ -f "${PI_AGENT_DATA_DIR}/settings.json" ]; then
+    if command -v node >/dev/null 2>&1; then
+        PI_SEED_SETTINGS="${PI_AGENT_DATA_DIR}/settings.json" node -e '
+const fs = require("fs");
+const file = process.env.PI_SEED_SETTINGS;
+const warn = (m) => console.error("pi-seed: warning: " + file + ": " + m + "; left unchanged");
+let st, data;
+try {
+  st = fs.lstatSync(file);
+  if (!st.isFile()) { warn("not a regular file"); process.exit(0); }
+  data = JSON.parse(fs.readFileSync(file, "utf8"));
+} catch (e) { warn(e.code || "not valid JSON"); process.exit(0); }
+if (data === null || typeof data !== "object" || Array.isArray(data)) { warn("not a JSON object"); process.exit(0); }
+const changes = [];
+if (!Object.prototype.hasOwnProperty.call(data, "tuiMode")) { data.tuiMode = "regular"; changes.push("tuiMode=regular"); }
+if (data.defaultProvider === "openai-codex" && data.defaultModel === "gpt-5.5") {
+  data.defaultModel = "gpt-5.6-sol"; changes.push("defaultModel gpt-5.5 -> gpt-5.6-sol");
+}
+if (changes.length === 0) process.exit(0);
+const tmp = file + ".pi-seed-" + process.pid;
+try {
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + "\n", { mode: st.mode & 0o777, flag: "wx" });
+  fs.chmodSync(tmp, st.mode & 0o777);
+  if (process.getuid() === 0) fs.chownSync(tmp, st.uid, st.gid);
+  fs.renameSync(tmp, file);
+  console.error("pi-seed: migrated " + file + ": " + changes.join(", "));
+} catch (e) {
+  try { fs.unlinkSync(tmp); } catch {}
+  warn("could not write (" + (e.code || e.message) + ")");
+}
+' || echo "pi-seed: warning: settings.json migration did not run; left unchanged" >&2
+    else
+        echo "pi-seed: warning: node not found; settings.json migration skipped" >&2
+    fi
 fi
 
 # Optional API-key providers (none in use today; models.json is {"providers":{}}).

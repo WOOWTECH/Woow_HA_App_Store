@@ -6,11 +6,11 @@
 
 | | |
 |---|---|
-| Version | **1.3 (2026-11-13)** — adds Codex CLI/ACP as the third agent, deployment-private shared skills and MCP, and common migration checks; no existing §2 value changes. Changes are listed in §9. Runtime deployment and account authorization are tracked separately; this contract states the required behavior. 1.2 (2026-10-01) made the k3s leg the WOOW PaaS code-server cloud service; 1.1 (2026-09-30) moved the baseline to code-server 4.139.1, pi 0.99.1, pi-acp 0.0.34 and added Claude Code; 1.0 was 2026-09-10. |
+| Version | **1.4 (2026-12-02)** — moves pi to 1.7.0 / pi-acp 0.0.35 in a locked `/opt/woow-pi` install, Claude Code to 2.1.331 / claude-agent-acp 0.114.0, Codex to 0.172.0 / codex-acp 2.12.1, and adds the pi `settings.json` migration (`tuiMode`, `gpt-5.5`). Changes are listed in §9. 1.3 (2026-11-13) added Codex CLI/ACP as the third agent, deployment-private shared skills and MCP, and common migration checks. Runtime deployment and account authorization are tracked separately; this contract states the required behavior. 1.2 (2026-10-01) made the k3s leg the WOOW PaaS code-server cloud service; 1.1 (2026-09-30) moved the baseline to code-server 4.139.1, pi 0.99.1, pi-acp 0.0.34 and added Claude Code; 1.0 was 2026-09-10. |
 | Baseline | `Woow_podman_code_server_package` @ `2df94fc` — parity is levelled **UP** to this feature set |
 | Targets | `Woow_podman_code_server_package`, `Woow_ha_code_server_add_on`, `Woow_k3s_code_server_package` (since 1.2 a read-only mirror of the WOOW PaaS code-server cloud service; source of truth on the internal Gitea) |
 | Authority | Where this file and a recon report, a README, or `docs/K3S_BLUEPRINT.md` disagree, **this file wins.** `docs/K3S_BLUEPRINT.md` is stale (StatefulSet / ingress-nginx / oauth2-proxy / Velero) and is superseded here by the realized `Woow_k3s_pi_agent_package` + `opendesign-2.0.0` house style. |
-| Change control | Any change to §2 or §3 is one PR per repo, opened the same day, referencing the same contract version bump. A target may not ship a §2 value the other two do not have. |
+| Change control | Any change to §2 or §3 is one PR per repo, opened the same day (Asia/Taipei), referencing the same contract version bump. A target may not ship a §2 value the other two do not have. |
 
 ---
 
@@ -38,17 +38,17 @@ These are identical on every platform. A target that cannot reach one of these v
 | Key | Value | Notes |
 |---|---|---|
 | `CODE_SERVER_VERSION` | `4.139.1` | Code `1.139.1`. Matches the HA base `hassio-addons/vscode` v7.2.0, which ships 4.139.1 (its Dockerfile `CODE_SERVER_VERSION`). |
-| `PI_CODING_AGENT_VERSION` | `0.99.1` | npm `@earendil-works/pi-coding-agent@0.99.1`. Bumped with `pi-acp@0.0.34` + `acp-client@0.2.0` in 1.1; `patches/fix-unicode-space-paths.mjs` patches every `path-utils.js` plus the `dist/bundle/chunks/` chunk(s) the `pi` CLI actually loads (picked by content); it requires the module-core and bundle-core shapes and fails on any hunk that doesn't match exactly once (see `KNOWN_UPSTREAM_ISSUES.md` F1). Bumping it is a three-repo, same-day operation (§8). |
-| `PI_ACP_VERSION` | `0.0.34` | npm `pi-acp@0.0.34`. 0.0.x — expect churn; pin hard. |
-| `CLAUDE_CODE_VERSION` | `2.1.285` | npm `@anthropic-ai/claude-code@2.1.285` (native binary via its optionalDependencies). Installed in npm's default prefix like pi. Self-update off (`DISABLE_AUTOUPDATER=1`). |
-| `CLAUDE_AGENT_ACP_VERSION` | `0.84.0` | npm `@agentclientprotocol/claude-agent-acp@0.84.0` — the ACP adapter the sidebar's `claude` agent runs. |
-| `CODEX_CLI_VERSION` | `0.167.0` | npm `@openai/codex@0.167.0` (1.3), locked with its transitive dependencies in the shared `/opt/woow-agent-tools/package-lock.json`. `codex` on `PATH` is the `woow-codex` wrapper around this CLI (§2.3). |
-| `CODEX_ACP_VERSION` | `2.6.0` | npm `@agentclientprotocol/codex-acp@2.6.0` (1.3) — the ACP adapter the sidebar's `codex` agent runs through `codex-code`. Same lockfile. |
-| `CLAUDE_CODE_EXTENSION_VERSION` | `2.1.285` | `anthropic.claude-code`, from **open-vsx only**, per-platform build (linux-x64 / linux-arm64). |
+| `PI_CODING_AGENT_VERSION` | `1.7.0` | npm `@earendil-works/pi-coding-agent@1.7.0` (1.4), installed with `npm ci` from the shared `/opt/woow-pi/package.json` + `package-lock.json` (§2.4), separate from the Codex lockfile; `/usr/local/bin/pi` links into it. `patches/fix-unicode-space-paths.mjs` patches the `path-utils.js` module and the bundle chunk the CLI runs. Bumping it is a three-repo operation on the same Asia/Taipei day (§8). |
+| `PI_ACP_VERSION` | `0.0.35` | npm `pi-acp@0.0.35` (1.4), same `/opt/woow-pi` lockfile; `/usr/local/bin/pi-acp` links into it. 0.0.x — expect churn; pin hard. |
+| `CLAUDE_CODE_VERSION` | `2.1.331` | npm `@anthropic-ai/claude-code@2.1.331` (1.4; the npm `stable` tag on the day of the bump) (native binary via its optionalDependencies). Installed in npm's default prefix like pi. Self-update off (`DISABLE_AUTOUPDATER=1`). |
+| `CLAUDE_AGENT_ACP_VERSION` | `0.114.0` | npm `@agentclientprotocol/claude-agent-acp@0.114.0` (1.4) — the ACP adapter the sidebar's `claude` agent runs. |
+| `CODEX_CLI_VERSION` | `0.172.0` | npm `@openai/codex@0.172.0` (1.4; the version `codex-acp` 2.12.1 depends on, so the lockfile holds a single copy), locked with its transitive dependencies in the shared `/opt/woow-agent-tools/package-lock.json`. `codex` on `PATH` is the `woow-codex` wrapper around this CLI (§2.3). |
+| `CODEX_ACP_VERSION` | `2.12.1` | npm `@agentclientprotocol/codex-acp@2.12.1` (1.4) — the ACP adapter the sidebar's `codex` agent runs through `codex-code`. Same lockfile. |
+| `CLAUDE_CODE_EXTENSION_VERSION` | `2.1.331` | `anthropic.claude-code`, from **open-vsx only**, per-platform build (linux-x64 / linux-arm64). |
 | `ACP_CLIENT_VERSION` | `0.2.0` | `formulahendry.acp-client`, fetched from **open-vsx only**. |
 | `NODE_MAJOR` | `22` | pi runs as a subprocess and needs Node ≥ 22. code-server's own bundled Node is never touched. |
 | Extension gallery | `https://open-vsx.org/vscode/gallery` / `https://open-vsx.org/vscode/item` | MS Marketplace ToS forbids third-party clients. Never `marketplace.visualstudio.com`. |
-| Installed extension set | exactly `formulahendry.acp-client@0.2.0` + `anthropic.claude-code@2.1.285` (+ whatever the platform's base image already ships) | Three ACP adapters are pre-configured: `pi`, `claude`, and `codex`. See THREE_AGENTS.md for shared skills/MCP and separate authorization. |
+| Installed extension set | exactly `formulahendry.acp-client@0.2.0` + `anthropic.claude-code@2.1.331` (+ whatever the platform's base image already ships) | Three ACP adapters are pre-configured: `pi`, `claude`, and `codex`. See THREE_AGENTS.md for shared skills/MCP and separate authorization. |
 
 The three-agent baseline (1.3) adds deployment-private shared skills and MCP; this contract is a requirement, not a claim that a running tenant has been upgraded.
 
@@ -58,7 +58,7 @@ The three-agent baseline (1.3) adds deployment-private shared skills and MCP; th
 /data/pi-agent/                        # PI_AGENT_DATA_DIR / PI_CODING_AGENT_DIR. Must be a directory
 ├── .woow-pi-store                     #   marker shipped in the skeleton; proves the store was seeded
 ├── auth.json          0600            #   THE credential. OAuth pair, rewritten by pi on refresh -> must be RW, never a read-only Secret mount
-├── settings.json      0600            #   {defaultProvider, defaultModel, packages[], theme}
+├── settings.json      0600            #   {defaultProvider, defaultModel, tuiMode, packages[], theme}; pi-seed migrates it (§7)
 ├── models.json        0600            #   provider overrides; {"providers":{}} today
 ├── models-store.json  0600            #   refetchable catalogue cache — never migrated, never backed up
 ├── claude/            0700            #   CLAUDE_CONFIG_DIR (1.1): Claude Code login + settings + .claude.json, shared by terminal claude, the sidebar agent and the extension
@@ -78,11 +78,11 @@ Image also ships `/opt/pi-agent-skel/` — the canonical empty skeleton (`home/.
 |---|---|---|
 | `PI_AGENT_DATA_DIR` | `/data/pi-agent` | container env (default inside `pi-code` too) |
 | `PI_CODING_AGENT_DIR` | `/data/pi-agent` | container env **and** `/etc/profile.d/pi.sh` |
-| `PI_TELEMETRY` | `0` | container env + `pi.sh` + `pi-code` |
+| `PI_TELEMETRY` | `0` | container env + `pi.sh` + `pi-code`. pi 1.7.0 removed telemetry reporting and this variable, so it is a no-op since 1.4. Kept so the three environments stay identical without a PaaS chart change and so a pi build that still reads it stays opted out; drop it in all three together. |
 | `PI_SKIP_VERSION_CHECK` | `1` | container env + `pi.sh` + `pi-code` |
 | `CLAUDE_CONFIG_DIR` | `/data/pi-agent/claude` | container env **and** `/etc/profile.d/claude.sh` (1.1). Must reach the code-server process so the extension host, the sidebar adapter and the Claude Code extension all inherit it. |
-| `CODEX_HOME` | `/data/pi-agent/codex` | container env + `codex.sh`; ACP and terminal use one private Codex state |
-| `CODEX_PATH` | `/usr/local/bin/codex` | container env + `codex-code`. ACP uses the same CLI as the terminal: `/usr/local/bin/codex` is the `woow-codex` wrapper, which puts the bubblewrap compatibility shim on `PATH` and execs the pinned CLI at `/opt/woow-agent-tools/node_modules/.bin/codex` (since HA #19 / podman #19 / k3s #7). |
+| `CODEX_HOME` (1.3) | `/data/pi-agent/codex` | container env + `codex.sh`; ACP and terminal use one private Codex state |
+| `CODEX_PATH` (1.3) | `/usr/local/bin/codex` | container env + `codex-code`. ACP uses the same CLI as the terminal: `/usr/local/bin/codex` is the `woow-codex` wrapper, which puts the bubblewrap compatibility shim on `PATH` and execs the pinned CLI at `/opt/woow-agent-tools/node_modules/.bin/codex` (since HA #19 / podman #19 / k3s #7). |
 | `DISABLE_AUTOUPDATER` | `1` | container env + `claude.sh` (1.1) |
 | `TZ` | `Asia/Taipei` | container env |
 | `LANG`, `LC_ALL` | `C.UTF-8` | container env |
@@ -93,14 +93,16 @@ Image also ships `/opt/pi-agent-skel/` — the canonical empty skeleton (`home/.
 
 ### 2.4 Shared files — byte-identical across the three repos
 
-Podman and HA vendor the common files at the same paths and check `rootfs/opt/SHA256SUMS`. PaaS inherits those files from its digest-pinned Podman base. The manifest also covers `codex-code`, `woow-agent-sync`, `codex.sh`, and the shared tools/lockfile. Changes must reach all three source sets.
+Podman and HA vendor the common files at the same paths and check `rootfs/opt/SHA256SUMS`. PaaS inherits those files from its digest-pinned Podman base. The manifest also covers `codex-code`, `woow-agent-sync`, `codex.sh`, and the shared tools/lockfile. Changes must reach all three source sets. Since 1.4 the manifest also covers `/opt/woow-pi/package.json` and `/opt/woow-pi/package-lock.json`.
 
 | Path | sha256 (current) | Role |
 |---|---|---|
-| `/usr/local/bin/pi-code` | `3c39a8ad4934210fb34fffdf5a6fb9640994c843845f4ed5c48cce508ec64e73` | the Pi ACP entrypoint. exits `78` if `$PI_AGENT_DATA_DIR` is not a dir; exports `HOME`, `PI_CODING_AGENT_DIR`, `PI_TELEMETRY`, `PI_SKIP_VERSION_CHECK`, and `GIT_CONFIG_GLOBAL` (pointed at the **login** HOME's `.gitconfig`, captured before `HOME` is overwritten — see P45); `exec pi-acp "$@"`. |
+| `/usr/local/bin/pi-code` | `8c8c840803a42c8b5c4d494d423320563a87e87326768326ea4e96e722d91f17` | the Pi ACP entrypoint. exits `78` if `$PI_AGENT_DATA_DIR` is not a dir; exports `HOME`, `PI_CODING_AGENT_DIR`, `PI_TELEMETRY`, `PI_SKIP_VERSION_CHECK`, and `GIT_CONFIG_GLOBAL` (pointed at the **login** HOME's `.gitconfig`, captured before `HOME` is overwritten — see P45); `exec pi-acp "$@"`. |
 | `/etc/profile.d/pi.sh` | `8be97cdabbf7998db582b64382e5e4c5bc01ef494b967d6131c35772c60d4116` | terminal-pi env. Exports the three PI_* vars, deliberately **not** `HOME`. |
-| `/usr/local/bin/pi-seed` | `bbba98a7a123b76950c9f9f6ebd1250e01dcfa098b8353574722d4867ea5b18a` | idempotent `cp -an /opt/pi-agent-skel/. "$PI_AGENT_DATA_DIR"/` + `chmod 700` + optional `settings.json` defaults from `PI_DEFAULT_PROVIDER`/`PI_DEFAULT_MODEL`. Never overwrites. |
+| `/usr/local/bin/pi-seed` | `3185ea206886586b1e6aa5c3c358bb84dcada49238e238d49e1dc3fc262a61f4` | idempotent `cp -an /opt/pi-agent-skel/. "$PI_AGENT_DATA_DIR"/` + `chmod 700`; seeds an absent `settings.json` with `tuiMode: "regular"` plus `PI_DEFAULT_PROVIDER`/`PI_DEFAULT_MODEL` when set (only `{"tuiMode":"regular"}` without a model); migrates an existing one (1.4, §7). Runs at every start. |
 | `/etc/profile.d/claude.sh` | `40cb570db992ef5bc64c8712cbf325d260268643ae2860ce51c104b6b4deb6b8` | terminal-claude env (1.1): `CLAUDE_CONFIG_DIR` + `DISABLE_AUTOUPDATER`. |
+| `/opt/woow-pi/package.json` | `32b592da1ca6631aedde12f7623adeae7402f3cac816f9c1202816d23186c381` | pi + pi-acp exact pins (1.4). |
+| `/opt/woow-pi/package-lock.json` | `a947548c37eb62ce10bb875071aa69691966af971442385f991a8eebbfe70b40` | the full pi dependency tree, installed with `npm ci` (1.4). |
 | `settings.json` seed | `00fab09d47e6015e28df5322e928e17ff6499d44266b4d014fc69239ca5e312a` (podman form; 1.0 was `399023d5…`; HA and k3s merge the seven keys of §2.5 instead of seeding this file) | see §2.5. |
 
 ### 2.5 Required VS Code settings keys
@@ -130,13 +132,13 @@ Cosmetic, podman only since 1.2 (HA and k3s merge only the seven keys; see §6):
 
 | Name | Resolves to | Present on |
 |---|---|---|
-| `pi` | pi CLI 0.99.1 | all three |
-| `pi-acp` | pi-acp 0.0.34 | all three |
-| `claude` | Claude Code CLI 2.1.285 | all three (1.1) |
-| `claude-agent-acp` | claude-agent-acp 0.84.0 | all three (1.1) |
+| `pi` | pi CLI 1.7.0 (link into `/opt/woow-pi`) | all three |
+| `pi-acp` | pi-acp 0.0.35 (link into `/opt/woow-pi`) | all three |
+| `claude` | Claude Code CLI 2.1.331 | all three (1.1) |
+| `claude-agent-acp` | claude-agent-acp 0.114.0 | all three (1.1) |
 | `pi-code` | `/usr/local/bin/pi-code` | all three |
 | `pi-seed` | `/usr/local/bin/pi-seed` | all three |
-| `codex` / `codex-acp` | Codex CLI 0.167.0 / ACP 2.6.0 | all three |
+| `codex` / `codex-acp` | Codex CLI 0.172.0 / ACP 2.12.1 | all three |
 | `codex-code` | `/usr/local/bin/codex-code` | all three |
 | `woow-agent-sync` | shared skills/MCP migration | all three |
 | `node` | Node 22.x | all three |
@@ -196,9 +198,9 @@ BASE=https://paas-cs-<workspace>-<id>.woowtech.io
 | # | Assertion | Command | Expected |
 |---|---|---|---|
 | P01 | code-server version | `CX code-server --version \| head -1` | starts `4.139.1`, contains `with Code 1.139.1` |
-| P02 | pi version | `CX pi --version` | `0.99.1` exactly |
+| P02 | pi version | `CX pi --version` | `1.7.0` exactly |
 | P03 | pi-acp on PATH | `CX sh -c 'command -v pi-acp'` | non-empty |
-| P04 | pi-acp version | `CX sh -c 'pi-acp --version 2>/dev/null \|\| npm ls -g --depth 0 pi-acp'` | contains `0.0.34` |
+| P04 | pi-acp version | `CX jq -r .version /opt/woow-pi/node_modules/pi-acp/package.json` | `0.0.35` exactly (1.4: no longer a global npm package) |
 | P05 | Node ≥ 22 | `CX node --version` | `v22.` prefix |
 | P06 | Timezone | `CX sh -c 'echo $TZ; date +%Z'` | `Asia/Taipei` / `CST` |
 | P07 | Base tooling | `CX sh -c 'for b in git ssh jq curl python3 python pip3 node npm pi pi-acp pi-code pi-seed claude claude-agent-acp; do command -v $b >/dev/null \|\| echo MISSING:$b; done'` | empty output |
@@ -213,12 +215,12 @@ BASE=https://paas-cs-<workspace>-<id>.woowtech.io
 | P11 | Workspace Trust fully off (4 keys) | `CX jq -e '.["security.workspace.trust.enabled"]==false and .["security.workspace.trust.startupPrompt"]=="never" and .["security.workspace.trust.banner"]=="never" and .["security.workspace.trust.emptyWindow"]==false' "$SETTINGS"` | exit 0 |
 | P12 | Extension auto-update off | `CX jq -e '.["extensions.autoUpdate"]=="off"' "$SETTINGS"` | exit 0 — **the string `"off"`, not `false`**. code-server 4.135.0 declares this setting as `{type:"string", enum:["on","off"], default:"on"}` and decides with `getAutoUpdateValue() !== "off"`, so a boolean leaves auto-update ON. |
 | P13 | `pi-code` present + executable | `CX test -x /usr/local/bin/pi-code` | exit 0 |
-| P14 | `pi-code` is byte-identical everywhere | `CX sha256sum /usr/local/bin/pi-code` | `3c39a8ad4934210fb34fffdf5a6fb9640994c843845f4ed5c48cce508ec64e73` |
+| P14 | `pi-code` is byte-identical everywhere | `CX sha256sum /usr/local/bin/pi-code` | `8c8c840803a42c8b5c4d494d423320563a87e87326768326ea4e96e722d91f17` |
 | P15 | `pi-code` re-scopes HOME | `CX grep -c '^export HOME="${PI_AGENT_DATA_DIR}/home"' /usr/local/bin/pi-code` | `1` |
 | P16 | `pi-code` execs the adapter, not pi | `CX grep -c '^exec pi-acp' /usr/local/bin/pi-code` | `1` |
 | P17 | `pi-code` guard fires when the store is gone | `CX sh -c 'PI_AGENT_DATA_DIR=/nonexistent pi-code; echo $?'` | `78` |
 | P18 | `/usr/local/bin` is on the extension host PATH | `CX sh -c 'echo $PATH \| tr : "\n" \| grep -qx /usr/local/bin'` | exit 0 |
-| P40 | Claude Code version (1.1) | `CX sh -lc 'claude --version'` | starts `2.1.285` |
+| P40 | Claude Code version (1.1) | `CX sh -lc 'claude --version'` | starts `2.1.331` |
 | P41 | Claude extension at the pin (1.1) | `CLAUDE_EXT_INSTALLED` (target-specific built-in extension directory check in `tests/lib/parity.sh`) | exit 0 |
 | P42 | Sidebar claude agent (1.1) | `CX jq -e '.[\"acp.agents\"].claude.command==\"claude-agent-acp\"' \"$SETTINGS\"` | exit 0 |
 | P43 | Claude state on the pi volume (1.1) | `CX sh -lc 'echo $CLAUDE_CONFIG_DIR; stat -c %a \"$CLAUDE_CONFIG_DIR\"'` | `/data/pi-agent/claude` / `700` |
@@ -373,10 +375,12 @@ below ~60 s** — that, not the 100 s figure, is the real margin.
 
 **Two operational gotchas found while doing this, both worth knowing:**
 
-- **`pi --model gpt-5.5` silently picks an unauthenticated provider.** The bare
-  model name resolves to `azure-openai-responses`, and the TUI dies with
-  `No API key found for azure-openai-responses`. Only `openai-codex` is logged
-  in. Always qualify: **`--model openai-codex/gpt-5.5`**. `settings.json` is
+- **A bare `pi --model <name>` can pick an unauthenticated provider.** In the
+  2026-09 test the bare `gpt-5.5` resolved to Azure (named
+  `azure-openai-responses` then; `azure` since pi 1.0.3), and the TUI died with
+  `No API key found for …`. Only `openai-codex` is logged in. Always qualify:
+  **`--model openai-codex/gpt-5.6-sol`** (`gpt-5.5` left the openai-codex
+  catalog in pi 1.4.0). `settings.json` is
   unaffected because it stores `defaultProvider` separately — which is exactly
   why this only bites on the command line.
 - **`pip install --user` is blocked by PEP 668** on this Debian base
@@ -465,7 +469,7 @@ Consequences, binding on all three targets:
 2. **Default provisioning = one interactive `pi login` per deployment**, run once in that deployment's own terminal. Three deployments, three logins. This is the only design that is safe under rotating refresh tokens.
 3. **Copying `auth.json` between deployments is opt-in and warned.** A refresh in one copy may invalidate the others. `scripts/migrate-pi-state.sh` exists for the podman cut-over but defaults to *not* copying `auth.json`.
 4. **API-key providers are supported but not required.** If a key-based provider is ever adopted, it is injected as `models.json` `providers.*` by `pi-seed` from `PI_PROVIDER_KEYS_JSON` (k3s Secret / HA option / a podman secret added to the podman unit). Nothing to do today.
-5. **Model/provider defaults are seeded, not copied.** `pi-seed` writes `settings.json` `{defaultProvider, defaultModel}` only if the file is absent, from `PI_DEFAULT_PROVIDER` / `PI_DEFAULT_MODEL` (all three packages seed `openai-codex` / `gpt-5.6-sol`). **Do not expect the live machines to match that.** Because the seed is write-if-absent and `pi login` writes `settings.json` itself about a second after `auth.json`, whoever ran the login picked the live value: as of the 2026-09 field test k3s was on `gpt-5.6-terra` and podman/HA on `gpt-5.5`, i.e. none of the three ran the seeded value. That is by design, not drift — but it means **any cross-platform comparison must pin the model explicitly** (`pi --model <m>`), or differences get misattributed to packaging.
+5. **Model/provider defaults are seeded, not copied.** `pi-seed` writes `settings.json` `{defaultProvider, defaultModel, tuiMode: "regular"}` only if the file is absent (just `{"tuiMode":"regular"}` when no default model is set), from `PI_DEFAULT_PROVIDER` / `PI_DEFAULT_MODEL` (all three packages seed `openai-codex` / `gpt-5.6-sol`). **Do not expect the live machines to match that.** Because the seed is write-if-absent and `pi login` writes `settings.json` itself about a second after `auth.json`, whoever ran the login picked the live value: as of the 2026-09 field test k3s was on `gpt-5.6-terra` and podman/HA on `gpt-5.5`, i.e. none of the three ran the seeded value. That is by design, not drift — but it means **any cross-platform comparison must pin the model explicitly** (`pi --model <m>`), or differences get misattributed to packaging. **Since 1.4 `pi-seed` also migrates an existing `settings.json` at every start, idempotently:** it adds `tuiMode: "regular"` when the key is missing (pi 1.x defaults to the full-screen TUI; a user-set value is never changed), and replaces `defaultModel` `gpt-5.5` with `gpt-5.6-sol` only when `defaultProvider` is `openai-codex`. It writes only when something changes, keeps the file mode and owner, skips a symlink or non-regular file, and never fails the start (invalid JSON is left alone with a warning).
 6. **The `woowtech-odoo-mcp` package** referenced by the live `settings.json` `packages[]` is pi-web state that code-server inherited by accident. It is **not** part of the parity set. If it is wanted later, it is added as an explicit `pi-seed` input, not by copying a `pi-cwd-*` worktree.
 7. **Claude Code (1.1) follows the same rules.** Its login lives in `$CLAUDE_CONFIG_DIR` (`/data/pi-agent/claude`), is rewritten on refresh, and is **one `claude` login per deployment** in that deployment's own terminal — never copied between deployments by default. An API key is the platform-specific alternative (`ANTHROPIC_API_KEY` env: k3s = the PaaS service page's optional key, which lands in the chart Secret / HA option / podman env file); nothing is required for the image to start.
 
@@ -473,7 +477,7 @@ Consequences, binding on all three targets:
 
 ## 8. Version-bump procedure
 
-One PR set, same day, three repos, in this order:
+One PR set, three repos, opened on the same Asia/Taipei day, in this order:
 
 1. `Woow_podman_code_server_package`: bump the `ARG` in `Containerfile`, regenerate `rootfs/SHA256SUMS`, run the three smoke tests against a rebuilt image, tag → CI publishes `ghcr.io/woowtech/woow-code-server-{amd64,arm64}:<ver>`.
 2. k3s (PaaS): copy the new podman image into JCR (`paas-odoo-ci` `mirror-image.yml`), bump `ARG BASE` in `paas-odoo-ci` `code-server/Dockerfile` (and its verify step's version assertions), build + approve, pin the new `code-server:<tag>@sha256` in the platform template (and the chart if it changes), smoke-test a tenant instance, then run `scripts/sync-from-gitea.sh` in `Woow_k3s_code_server_package`.
@@ -485,6 +489,27 @@ Never bump one target alone. The old lockstep rationale ("the shared volume sche
 ---
 
 ## 9. Contract changelog
+
+### 1.4 — 2026-12-02
+
+Target versions were re-checked on 2026-12-02 (latest stable; npm `stable` tag for Claude Code) and are the same in all three repos:
+
+| Pin | 1.3 | 1.4 | Released |
+|---|---|---|---|
+| `PI_CODING_AGENT_VERSION` | 0.99.1 | **1.7.0** | 2026-11-27 |
+| `PI_ACP_VERSION` | 0.0.34 | **0.0.35** | 2026-11-21 |
+| `CLAUDE_CODE_VERSION` / `CLAUDE_CODE_EXTENSION_VERSION` | 2.1.285 | **2.1.331** | 2026-11-23 (npm `stable`; open-vsx linux-x64 and linux-arm64) |
+| `CLAUDE_AGENT_ACP_VERSION` | 0.84.0 | **0.114.0** | 2026-12-01 |
+| `CODEX_CLI_VERSION` | 0.167.0 | **0.172.0** | 2026-11-24 |
+| `CODEX_ACP_VERSION` | 2.6.0 | **2.12.1** | 2026-11-26 |
+
+- **pi moves to its own locked install.** pi and pi-acp are installed with `npm ci` from `/opt/woow-pi/package.json` + `package-lock.json` (new §2.4 files, source of truth in podman), separate from the Codex lockfile; `/usr/local/bin/pi` and `/usr/local/bin/pi-acp` are links into it. pi 1.0.1 dropped its `npm-shrinkwrap.json`, so the lockfile is what keeps two builds identical. P04 reads the pi-acp version from that install.
+- **pi `settings.json` migration** in the shared `pi-seed` (§2.4, §7): `tuiMode: "regular"` keeps the scrolling terminal UI that pi 1.0.0 replaced with a full-screen default; openai-codex `gpt-5.5`, removed in pi 1.4.0, becomes `gpt-5.6-sol`. A fresh seed includes `tuiMode: "regular"`.
+- §2.3 `PI_TELEMETRY`: pi 1.7.0 removed telemetry reporting and the variable; it is kept as a no-op (reason in §2.3).
+- Codex 0.172.0 is the version codex-acp 2.12.1 depends on, so `/opt/woow-agent-tools/package-lock.json` holds a single `@openai/codex` (1.3 had a second, nested copy under codex-acp).
+- §2.3: `CODEX_HOME` and `CODEX_PATH` are marked as added in 1.3.
+- Model example and the Azure provider name (`azure-openai-responses` → `azure`, pi 1.0.3) updated in §4.
+- "Same day" is now written into Change control, §2.1 and §8 as the Asia/Taipei day (recorded in 1.3, §9).
 
 ### 1.3 — 2026-11-13
 

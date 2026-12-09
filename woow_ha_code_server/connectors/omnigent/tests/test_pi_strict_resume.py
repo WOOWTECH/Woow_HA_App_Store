@@ -43,7 +43,7 @@ class StrictPiTests(unittest.TestCase):
             (self.bridge / name).write_text(data); (self.bridge / name).chmod(0o600)
         package = self.root / 'package'
         (package / 'dist/bundle').mkdir(parents=True)
-        (package / 'package.json').write_text('{"version":"0.99.1"}')
+        (package / 'package.json').write_text('{"version":"1.7.0"}')
         self.pi = package / 'dist/bundle/cli.js'; self.pi.touch()
         self.patches = [patch.object(helper, '_bridge', return_value=self.bridge),
                         patch.object(helper, '_check_no_native'), patch.object(Path, 'home', return_value=self.root),

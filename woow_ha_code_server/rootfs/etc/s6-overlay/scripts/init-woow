@@ -50,22 +50,16 @@ fi
 
 # --- 2. Sidebar panel -------------------------------------------------------
 # Every user who installs this add-on wants the sidebar entry; the ingress
-# token handshake works the same whether or not the panel is shown, so this
-# is a pure convenience with no downside. No-op once already enabled.
-if [ -n "${SUPERVISOR_TOKEN:-}" ]; then
-    if curl -sSL --max-time 5 -o /dev/null -w '%{http_code}' \
-        -X POST \
-        -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
-        -H "Content-Type: application/json" \
-        -d '{"ingress_panel": true}' \
-        http://supervisor/addons/self/options 2>/dev/null | grep -q '^200$'; then
-        bashio::log.info "init-woow: sidebar panel enabled via Supervisor API"
-    else
-        bashio::log.warning "init-woow: could not auto-enable sidebar — toggle 'Show in sidebar' manually if it's missing"
-    fi
-else
-    bashio::log.warning "init-woow: no SUPERVISOR_TOKEN — skipping sidebar auto-enable (expected outside HA, e.g. a local test run)"
-fi
+# token handshake works the same whether or not the panel is shown. The
+# helper POSTs only when the panel is off: re-POSTing while it is on makes
+# HA Core log "Overwriting panel" at ERROR on every start (pipeline #279).
+case "$(/usr/local/bin/woow-ingress-panel || true)" in
+    already)  bashio::log.info "init-woow: sidebar panel already enabled" ;;
+    enabled)  bashio::log.info "init-woow: sidebar panel enabled via Supervisor API" ;;
+    no-token) bashio::log.warning "init-woow: no SUPERVISOR_TOKEN — skipping sidebar auto-enable (expected outside HA, e.g. a local test run)" ;;
+    unknown)  bashio::log.warning "init-woow: could not read the sidebar panel state — left as is; toggle 'Show in sidebar' manually if it's missing" ;;
+    *)        bashio::log.warning "init-woow: could not auto-enable sidebar — toggle 'Show in sidebar' manually if it's missing" ;;
+esac
 
 # --- 3. reset_pi_state (one-shot maintenance) -------------------------------
 if bashio::config.true 'reset_pi_state'; then

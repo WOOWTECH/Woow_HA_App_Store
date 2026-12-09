@@ -1,0 +1,12 @@
+"0.1.19":
+  accepted_vulnerabilities:
+    - id: GHSA-cf2h-pxjq-68xw
+      package: minimatch
+      reason: >-
+        minimatch 11.0.3 is pinned by pi-coding-agent 1.7.0 through the shared
+        woow-pi lockfile (PARITY_CONTRACT §2.4; podman is the source of truth).
+        The flaw is quadratic compile time on long wildcard patterns: CPU use
+        only, no code execution. Pi's patterns are not long user-controlled
+        strings. Fix planned at the next contract change: an npm override
+        minimatch >=11.0.7 in podman woow-pi/package.json, changed in podman,
+        k3s and HA together.

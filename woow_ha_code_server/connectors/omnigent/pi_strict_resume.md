@@ -60,7 +60,7 @@ Concurrent preparation uses flock; concurrent launcher starts use an exclusive
 private directory claim. A killed process can leave that claim behind; recovery
 must prove the original process is absent before removing only that claim.
 
-Pi 0.99.1's public bundled `main` and `SessionManager` share the same implementation.
+Pi 1.7.0's public bundled `main` and `SessionManager` share the same implementation.
 The launcher wraps the synchronous initial `SessionManager.open`, verifies the
 exact file hash and UUID, and temporarily refuses `newSession` and `_rewriteFile`.
 It then verifies every loaded entry and the unchanged original file. The guard
@@ -103,7 +103,7 @@ full original prefix after native attachment and after the acceptance turn.
 ## Tests
 
 ```sh
-PI_TEST_PACKAGE=/path/to/exact/pi-0.99.1 node --test connectors/omnigent/tests/pi-strict-resume.test.mjs
+PI_TEST_PACKAGE=/path/to/exact/pi-1.7.0 node --test connectors/omnigent/tests/pi-strict-resume.test.mjs
 OMNIGENT_TEST_SITE_PACKAGES=/path/to/pinned/omnigent/site-packages python -m unittest discover -s connectors/omnigent/tests -p test_pi_strict_resume.py -v
 ```
 

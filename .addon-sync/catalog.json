@@ -736,24 +736,24 @@
     "woow_ha_code_server": {
       "id": "woow_ha_code_server",
       "name": "Woow Code Server",
-      "version": "0.1.18",
+      "version": "0.1.19",
       "repository": "WOOWTECH/Woow_ha_code_server_add_on",
-      "source_sha": "50c9a946154a0f2ecd5ab5bd91adfb527f3e3c45",
+      "source_sha": "bfecda51bf764eb6bdc8704a5db751ae83486e81",
       "source_path": ".",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:4aceb550a0f3f516fc5608bde81cec06caa4bb45f385c942f920e4f01343302f",
-      "archive_sha256": "sha256:bf31e38f46dab89b7986d1f5db26c218ff286d3d4075947deddaaaad127cf080",
-      "context_fingerprint": "sha256:08830f9a65fc9f50f15c205c308d661b40d152a263ad495b3f892c3b63d2e299",
-      "material_fingerprint": "sha256:8d63f173b627668b80909459ef3963aa729dfc74c5c06907b52fd8d8ba996997",
+      "config_sha256": "sha256:9e8f58c1f3becc5d4b36f53b4a5f7882ed3a6d2ba53a3e5c8dbbb360fde69b66",
+      "archive_sha256": "sha256:fd3ecceaf1eadbdd66c80bdcd04c9bee24e704cc43496ed6507f95f8877eac2c",
+      "context_fingerprint": "sha256:791efdc6723904e39500f25151da733ab6bada3074632fc02b865225463340d6",
+      "material_fingerprint": "sha256:5bc6f832c2b7f298fa6a8e2de545013b55f2eabe079d3630ceef16b31ffebcbf",
       "architectures": [
         "amd64",
         "aarch64"
       ],
       "config": {
         "name": "Woow Code Server",
-        "version": "0.1.18",
+        "version": "0.1.19",
         "slug": "woow_ha_code_server",
-        "description": "code-server 4.139.1 with Pi (0.99.1), Claude Code (2.1.285), and Codex (0.167.0) as terminal and ACP sidebar agents — WOOWTECH build layered on the Home Assistant Community vscode add-on",
+        "description": "code-server 4.139.1 with Pi (1.7.0), Claude Code (2.1.331), and Codex (0.172.0) as terminal and ACP sidebar agents — WOOWTECH build layered on the Home Assistant Community vscode add-on",
         "url": "https://github.com/WOOWTECH/Woow_ha_code_server_add_on",
         "arch": [
           "amd64",
@@ -862,21 +862,21 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-code-server-amd64:0.1.18",
-          "index_digest": "sha256:3915214d4025c4162073683203810ae8af058f341edc85be3b3e5d4007c9d8c8",
-          "digest": "sha256:3915214d4025c4162073683203810ae8af058f341edc85be3b3e5d4007c9d8c8",
-          "source_revision": "50c9a946154a0f2ecd5ab5bd91adfb527f3e3c45"
+          "reference": "ghcr.io/woowtech/woow-ha-code-server-amd64:0.1.19",
+          "index_digest": "sha256:62cb644d3cf2fda07446fb09d9274f44ca14400b5fa756220d3018099072d48f",
+          "digest": "sha256:62cb644d3cf2fda07446fb09d9274f44ca14400b5fa756220d3018099072d48f",
+          "source_revision": "bfecda51bf764eb6bdc8704a5db751ae83486e81"
         },
         "aarch64": {
-          "reference": "ghcr.io/woowtech/woow-ha-code-server-aarch64:0.1.18",
-          "index_digest": "sha256:1d3fe505eb4f7deaed8f1b02c558f332cad753a2016faa853ba51432935309bb",
-          "digest": "sha256:1d3fe505eb4f7deaed8f1b02c558f332cad753a2016faa853ba51432935309bb",
-          "source_revision": "50c9a946154a0f2ecd5ab5bd91adfb527f3e3c45"
+          "reference": "ghcr.io/woowtech/woow-ha-code-server-aarch64:0.1.19",
+          "index_digest": "sha256:988c8a80a876afd23b157180041d2329c0e070abbf2a05a65c386fd7d77e5bc2",
+          "digest": "sha256:988c8a80a876afd23b157180041d2329c0e070abbf2a05a65c386fd7d77e5bc2",
+          "source_revision": "bfecda51bf764eb6bdc8704a5db751ae83486e81"
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "46229591410",
+      "publisher_run_id": "48254590313",
       "channel": "stable",
       "store_path": "woow_ha_code_server"
     },
@@ -3340,5 +3340,5 @@
       "store_path": "woow_mcp_headscale"
     }
   },
-  "catalog_id": "sha256:50428afe644d5da13f7351afbdf0be70c2aa6d90fb1aa571b888f8680cf5ccdb"
+  "catalog_id": "sha256:9bddbb246b3f4092d3e7f7d970b577fc867c7d940b747f90528bf94a303a1eb1"
 }

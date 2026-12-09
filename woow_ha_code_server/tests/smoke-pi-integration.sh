@@ -7,7 +7,8 @@ set -uo pipefail
 
 . "$(dirname "$0")/lib/parity.sh"
 
-EXPECTED_PI_VERSION="${EXPECTED_PI_VERSION:-0.99.1}"
+EXPECTED_PI_VERSION="${EXPECTED_PI_VERSION:-1.7.0}"
+EXPECTED_PI_ACP_VERSION="${EXPECTED_PI_ACP_VERSION:-0.0.35}"
 PASS_N=0; FAIL_N=0
 
 ok()   { printf '  \033[32mPASS\033[0m  %s\n' "$*"; PASS_N=$((PASS_N+1)); }
@@ -27,6 +28,20 @@ if CX which pi-acp >/dev/null 2>&1; then
     ok "pi-acp on PATH"
 else
     bad "pi-acp not on PATH"
+fi
+
+# PARITY_CONTRACT 1.4: pi and pi-acp come from the locked /opt/woow-pi install.
+V="$(CX node -p 'require("/opt/woow-pi/node_modules/pi-acp/package.json").version' 2>/dev/null)"
+if [ "${V}" = "${EXPECTED_PI_ACP_VERSION}" ]; then
+    ok "pi-acp = ${V} (from /opt/woow-pi)"
+else
+    bad "pi-acp = ${V:-unavailable} (expected ${EXPECTED_PI_ACP_VERSION} in /opt/woow-pi)"
+fi
+# shellcheck disable=SC2016
+if CX sh -lc 'test "$(readlink -f "$(command -v pi)")" = /opt/woow-pi/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js'; then
+    ok "terminal pi resolves to the locked /opt/woow-pi install"
+else
+    bad "terminal pi does not resolve into /opt/woow-pi"
 fi
 
 if CX test -x /usr/local/bin/pi-code; then
@@ -58,6 +73,20 @@ if CX test -d /data/pi-agent; then
     fi
 else
     bad "/data/pi-agent NOT present — pi state will be lost on container restart"
+fi
+
+# pi 1.x defaults to a fullscreen TUI; pi-seed keeps the scrolling one unless
+# the user chose otherwise (PARITY_CONTRACT 1.4 §2.2).
+if CX test -f /data/pi-agent/settings.json; then
+    MODE="$(CX_ROOT node -p 'JSON.parse(require("fs").readFileSync("/data/pi-agent/settings.json","utf8")).tuiMode' 2>/dev/null)"
+    case "${MODE}" in
+        regular|fullscreen) ok "  settings.json has tuiMode=${MODE}" ;;
+        *) bad "  settings.json has no tuiMode (pi-seed migration did not run)" ;;
+    esac
+    PERM="$(CX_ROOT stat -c '%a' /data/pi-agent/settings.json 2>/dev/null || echo '?')"
+    if [ "${PERM}" = "600" ]; then ok "  settings.json mode 600"; else bad "  settings.json mode ${PERM} (expected 600)"; fi
+else
+    skip "  settings.json absent"
 fi
 
 echo

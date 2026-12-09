@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.7.0",
+    "pi-acp": "0.0.35"
+  }
+}

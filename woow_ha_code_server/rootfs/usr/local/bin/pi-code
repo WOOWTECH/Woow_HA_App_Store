@@ -49,6 +49,6 @@ if [ -z "${GIT_CONFIG_GLOBAL:-}" ] \
 fi
 unset _pi_login_home
 
-# pi-acp finds pi via PATH. That's the launcher npm installed into the
-# default prefix's bin dir — nothing else on PATH is called `pi`.
+# pi-acp finds pi via PATH: the /usr/local/bin/pi link into the locked
+# /opt/woow-pi install (PARITY_CONTRACT 1.4). Nothing else on PATH is `pi`.
 exec pi-acp "$@"

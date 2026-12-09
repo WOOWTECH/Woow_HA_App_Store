@@ -55,6 +55,34 @@ class NativeContract(unittest.TestCase):
             self.assertEqual(plugin.claude_config_path(root, env), root / 'private/.claude-custom-oauth.json')
             self.assertEqual(plugin.claude_config_path(root, {'HOME': str(root / 'home')}), root / 'home/.claude.json')
 
+    def test_path_follows_2_1_331_legacy_rules(self):
+        # Claude 2.1.299+: an empty or non-regular legacy .config.json no longer wins.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'cfg').mkdir()
+            env = {'HOME': str(root / 'home'), 'CLAUDE_CONFIG_DIR': str(root / 'cfg')}
+            legacy, current = root / 'cfg/.config.json', root / 'cfg/.claude.json'
+            legacy.mkdir()
+            self.assertEqual(plugin.claude_config_path(root, env), current, 'directory is not a legacy config')
+            legacy.rmdir()
+            legacy.write_text('')
+            os.chmod(legacy, 0o444)
+            self.assertEqual(plugin.claude_config_path(root, env), current, 'empty read-only legacy is ignored')
+            os.chmod(legacy, 0o600)
+            self.assertEqual(plugin.claude_config_path(root, env), legacy, 'empty writable legacy, no new file')
+            current.write_text('{"a":1}')
+            self.assertEqual(plugin.claude_config_path(root, env), current, 'empty legacy loses to an existing new file')
+            current.write_text('')
+            os.chmod(current, 0o444)
+            self.assertEqual(plugin.claude_config_path(root, env), legacy, 'new file is an empty read-only placeholder')
+            os.chmod(current, 0o600)
+            legacy.write_text('{"b":2}')
+            self.assertEqual(plugin.claude_config_path(root, env), legacy, 'legacy with content, empty new file')
+            current.write_text('{"a":1}')
+            self.assertEqual(plugin.claude_config_path(root, env), legacy, 'both with content: legacy stays in use')
+            current.unlink()
+            self.assertEqual(plugin.claude_config_path(root, env), legacy, 'legacy with content, no new file')
+
     def test_actual_installed_pinned_bridge_contract(self):
         try:
             version = importlib.metadata.version('omnigent')
@@ -326,7 +354,15 @@ class NativeSubmission(unittest.TestCase):
     def submit(self):
         with patch.object(plugin.time, "sleep", lambda _: None):
             return plugin.submit_native_reload(self.bridge, native_session_id=NATIVE_ID,
-                eligibility=self.eligibility, claude_version="2.1.285", native=self.native, timeout=0.01)
+                eligibility=self.eligibility, claude_version=plugin.CLAUDE_VERSION, native=self.native, timeout=0.01)
+
+    def test_other_claude_versions_fail_closed(self):
+        self.assertEqual(plugin.CLAUDE_VERSION, "2.1.331")
+        for version in ("2.1.285", "2.1.330", "2.1.332", "2.1.334", "2.1.3310"):
+            with self.assertRaisesRegex(plugin.PluginError, "^MCP_CLAUDE_CLI_UNVERIFIED$"):
+                plugin.submit_native_reload(self.bridge, native_session_id=NATIVE_ID,
+                    eligibility=self.eligibility, claude_version=version, native=self.native, timeout=0.01)
+        self.assertEqual([x for x in self.commands if x[0] in ("paste-buffer", "send-keys")], [])
 
     def test_only_one_enter_and_never_escape_clear_restart_or_model_text(self):
         result = self.submit()

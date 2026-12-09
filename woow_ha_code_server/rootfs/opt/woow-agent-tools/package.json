@@ -1,7 +1,7 @@
 {
   "dependencies": {
-    "@agentclientprotocol/codex-acp": "2.6.0",
-    "@openai/codex": "0.167.0",
+    "@agentclientprotocol/codex-acp": "2.12.1",
+    "@openai/codex": "0.172.0",
     "smol-toml": "1.9.1"
   }
 }
