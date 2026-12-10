@@ -883,15 +883,15 @@
     "dnsmasq-dhcp": {
       "id": "dnsmasq-dhcp",
       "name": "Dnsmasq-DHCP",
-      "version": "5.1.4",
+      "version": "5.1.6",
       "repository": "WOOWTECH/Woow_ha_dnsmasq_dhcp_add_on",
-      "source_sha": "b4e1963e76ad98a01a1fede4880f5c9eb4d766a7",
+      "source_sha": "461cec7699388130675bbb9bb1f06e493362a629",
       "source_path": "dnsmasq-dhcp",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:c5f4136c91dcf28a3a1d66afdf65229a45ee993226bfb21e3151dda141f3c841",
-      "archive_sha256": "sha256:2d94ae2e3083d187099764009c78a7a6a58327e1f99a23fe0218f8f4b20d554e",
-      "context_fingerprint": "sha256:2be75ac51c1f1dac95ad4b2f0bc4ff8375bdbaa0c421d79080fdcbd45d51973e",
-      "material_fingerprint": "sha256:ac1c83690389909bee8846a527651fbbb6a28ac1aa9a275511278b4cf72c340a",
+      "config_sha256": "sha256:c7d3092e522781822848ffb6dbfeb4f85090aa99211fb5ec1eb9f2e416586ee0",
+      "archive_sha256": "sha256:ff54e6099497bbf86b3975be8ff64dfc056991aa9fec60494112a9033f6c2362",
+      "context_fingerprint": "sha256:38fc58792591e66f46082af8a2a88689a48c39275c8e45af687e9c2dfcee9591",
+      "material_fingerprint": "sha256:d846f33800d3ae24883b46d3df32bfbf9045acb7d53e4cc3583bbe7233c444dc",
       "architectures": [
         "aarch64",
         "amd64"
@@ -899,7 +899,7 @@
       "config": {
         "description": "A DHCP/DNS server based on dnsmasq",
         "url": "https://github.com/f18m/ha-addon-dnsmasq-dhcp-server/tree/main",
-        "version": "5.1.4",
+        "version": "5.1.6",
         "slug": "dnsmasq-dhcp",
         "name": "Dnsmasq-DHCP",
         "stage": "stable",
@@ -1086,21 +1086,21 @@
       "source_build_supported": true,
       "images": {
         "aarch64": {
-          "reference": "ghcr.io/woowtech/ha-mirror-ghcr-io-f18m-addon-dnsmasq-dhcp:5.1.4",
-          "index_digest": "sha256:17a1053ef97ab0d32c65b0725160c16dd982a9650067f35533fcf2e4ab2e552a",
-          "digest": "sha256:8eb1b475c473a3dc0b217aa46b45b2031e5a67642419c8ecce6792e009c40d40",
+          "reference": "ghcr.io/woowtech/ha-mirror-ghcr-io-f18m-addon-dnsmasq-dhcp:5.1.6",
+          "index_digest": "sha256:99cee6a6e8118c48e1ae791372bfcc858950af7f774b39c10a59590a6bf4406a",
+          "digest": "sha256:a9d09901db176d55f3ec3031bd9e0919f5c170b7bf09480f31da44104bafdfde",
           "source_revision": null
         },
         "amd64": {
-          "reference": "ghcr.io/woowtech/ha-mirror-ghcr-io-f18m-addon-dnsmasq-dhcp:5.1.4",
-          "index_digest": "sha256:17a1053ef97ab0d32c65b0725160c16dd982a9650067f35533fcf2e4ab2e552a",
-          "digest": "sha256:fa998c4efcf3929d33968610ac4dbaba806bd8b90ad3be41d4fbbcec2e8c3e19",
+          "reference": "ghcr.io/woowtech/ha-mirror-ghcr-io-f18m-addon-dnsmasq-dhcp:5.1.6",
+          "index_digest": "sha256:99cee6a6e8118c48e1ae791372bfcc858950af7f774b39c10a59590a6bf4406a",
+          "digest": "sha256:3f483f2bd26852b0fb30fce506760951264996af60d14584fe9aeee0e2f5eea8",
           "source_revision": null
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "47266081373",
+      "publisher_run_id": "48614195033",
       "channel": "stable",
       "store_path": "dnsmasq-dhcp"
     },
@@ -3340,5 +3340,5 @@
       "store_path": "woow_mcp_headscale"
     }
   },
-  "catalog_id": "sha256:9bddbb246b3f4092d3e7f7d970b577fc867c7d940b747f90528bf94a303a1eb1"
+  "catalog_id": "sha256:4bae165588b8f2bb57fac177d07ae3c09ede7c77e411d9716b8278def73f9cf4"
 }
