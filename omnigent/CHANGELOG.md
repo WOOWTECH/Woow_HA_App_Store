@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.30
+
+- Fix the Supervisor logging `App local_woow-omnigent called the Supervisor
+  API over TCP` at start and raising a `deprecated_tcp_api_request` repair.
+  The Supervisor now counts a token request to `http://supervisor` as TCP; the
+  supported path is the app's own Unix socket (`SUPERVISOR_SOCKET`, no token).
+  The image installs bashio v0.20.0 (sha256 pinned), which uses the socket,
+  and the start banner calls `bashio::app.*`. The first-start password write
+  (`init-addon-config`) and the option clearing in `admin_sync.py` use the
+  socket first and fall back to TCP with the token only when there is no
+  socket.
+- Tested on HAOS 18.1 with Supervisor 2026.12.0: no `over TCP` and no repair
+  after a fresh install and after a stop and start; the generated admin
+  password is still saved to the options.
+
 ## 0.1.29
 
 - The admin password now works from either side, and the later change wins.

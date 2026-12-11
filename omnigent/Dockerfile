@@ -5,7 +5,7 @@
 #   - Postgres 16                 (bundled — no MariaDB add-on dependency)
 #   - nginx                       (HA Ingress path rewriter for the React SPA)
 #   - s6-overlay v3.2.1.0         (supervises the three long-lived processes)
-#   - bashio v0.18.1              (the base image's start banner; see below)
+#   - bashio v0.20.0              (the base image's start banner; see below)
 #
 # What's NOT inside (by design — Option 3 in the design doc):
 #   - No pi CLI      — external runners bring their own pi + auth
@@ -84,17 +84,23 @@ RUN sed -i 's/[<>=~].*$//' /etc/apk/world \
         py3-re2 \
         tzdata
 
-# --- bashio 0.18.1 over the base image's 0.18.0 ---------------------------
+# --- bashio 0.20.0 over the base image's 0.18.0 ---------------------------
 # The base image's start banner (base-addon-banner) reads this add-on's name
 # and version with bashio. bashio 0.18.0 asks the Supervisor for GET
 # /store/addons first, even for its own add-on, and the Supervisor refuses that
 # path to an add-on with the default hassio_role. Every start then logged
 # "ERROR: Unable to access the API, forbidden" four times, and the banner
 # showed an empty name and version. 0.18.1 reads /addons/self/info only
-# (upstream hassio-addons/bashio#287). Remove this block once BUILD_FROM is a
-# base image that ships bashio 0.18.1 or later (hassio-addons/base 21.x does).
-ARG BASHIO_VERSION=v0.18.1
-ARG BASHIO_SHA256=6b8df70b5284a34a74ff24c3afd00115f5bd75f79b06c6a2ff690ba698eeb77c
+# (upstream hassio-addons/bashio#287). 0.20.0 also calls the Supervisor over
+# the app's own Unix socket (SUPERVISOR_SOCKET) when the Supervisor provides
+# one (upstream hassio-addons/bashio#295): over TCP with the token, the
+# Supervisor logs "called the Supervisor API over TCP" and raises the repair
+# deprecated_tcp_api_request at every start (pipeline #328). 0.20.0 renamed
+# bashio::addon.* to bashio::app.* and warns about each old name, so the banner
+# is switched to the new names; the build fails if any old name is left. Remove
+# this block once BUILD_FROM is a base image that ships bashio 0.20.0 or later.
+ARG BASHIO_VERSION=v0.20.0
+ARG BASHIO_SHA256=af6247350f91753442a28b7f678bf05445b92fd7bd904941cbf7c3246e96d80b
 RUN curl -fsSL -o /tmp/bashio.tar.gz \
         "https://github.com/hassio-addons/bashio/archive/${BASHIO_VERSION}.tar.gz" \
  && echo "${BASHIO_SHA256}  /tmp/bashio.tar.gz" | sha256sum -c - \
@@ -104,7 +110,12 @@ RUN curl -fsSL -o /tmp/bashio.tar.gz \
  && mv /tmp/bashio/lib /usr/lib/bashio \
  && ln -sf /usr/lib/bashio/bashio /usr/bin/bashio \
  && rm -rf /tmp/bashio /tmp/bashio.tar.gz \
- && grep -qF '(! bashio::var.equals "${slug}" "self"' /usr/lib/bashio/apps.sh
+ && grep -qF '(! bashio::var.equals "${slug}" "self"' /usr/lib/bashio/apps.sh \
+ && grep -qF 'transport_args=(--unix-socket "${__BASHIO_SUPERVISOR_SOCKET}")' /usr/lib/bashio/api.sh \
+ && banner="$(echo /package/admin/s6-overlay-*/etc/s6-rc/scripts/base-addon-banner)" \
+ && test -f "${banner}" \
+ && sed -i 's/bashio::addon\./bashio::app./g' "${banner}" \
+ && ! grep -q 'bashio::addon' "${banner}"
 
 # --- omnigent (pinned WOOW MCP wheel) --------------------------------------
 # Keep the existing Alpine dependency assembly, then replace the package with

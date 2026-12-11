@@ -12,14 +12,17 @@ value); each copy must fail at least one check. The !secret checks likewise catc
 reference cleared like a typed value and a secret's value that is not recorded.
 """
 import contextlib
+import http.server
 import importlib.util
 import io
 import json
 import os
 from pathlib import Path
 import re
+import socketserver
 import sys
 import tempfile
+import threading
 import types
 import unittest
 import urllib.error
@@ -581,6 +584,57 @@ class MainTests(unittest.TestCase):
         module.TOKEN_FILE = str(Path(self.dir.name) / "no-token")
         with patch.dict(os.environ, {}, clear=True):
             self.assertEqual(module.clear_password_option(SECRET), "failed")
+
+    def test_clear_goes_over_the_supervisor_socket_without_a_token(self):
+        # #328: the Supervisor reports a token over TCP as deprecated; its socket identifies the app.
+        requests, options = [], {"admin_username": "woow", "admin_password": SECRET, "features": "usage_page"}
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def answer(self, data):
+                body = json.dumps({"result": "ok", "data": data}).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self):
+                requests.append(("GET", self.path, self.headers.get("Authorization"), self.headers.get("Host")))
+                self.answer({"options": dict(options)})
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                requests.append(("POST", self.path, self.headers.get("Authorization"), self.headers.get("Host")))
+                options.update(body["options"])
+                self.answer({})
+
+        path = str(Path(self.dir.name) / "supervisor.sock")
+        server = socketserver.UnixStreamServer(path, Handler)
+        self.addCleanup(server.server_close)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.shutdown)
+        module = load()
+        module.TOKEN_FILE = str(Path(self.dir.name) / "no-token")
+        for env in ({"SUPERVISOR_SOCKET": path, "SUPERVISOR_TOKEN": "tok", "HTTP_PROXY": "http://proxy.invalid:3128"},
+                    {"SUPERVISOR_SOCKET": path}):
+            with self.subTest(token="SUPERVISOR_TOKEN" in env):
+                requests.clear()
+                options["admin_password"] = SECRET
+                with patch.dict(os.environ, env, clear=True):
+                    self.assertEqual(module.clear_password_option(SECRET), "cleared")
+                self.assertEqual(requests, [("GET", "/addons/self/info", None, "localhost"),
+                                            ("POST", "/addons/self/options", None, "localhost")])
+                self.assertEqual(options["admin_password"], "")
+        # A socket path that is not there falls back to TCP with the token.
+        supervisor = FakeSupervisor({"admin_password": SECRET})
+        with patch.dict(os.environ, {"SUPERVISOR_SOCKET": path + ".missing", "SUPERVISOR_TOKEN": "tok"}, clear=True), \
+                patch("urllib.request.build_opener", supervisor.build_opener):
+            self.assertEqual(module.clear_password_option(SECRET), "cleared")
+        self.assertEqual([r[:3] for r in supervisor.requests],
+                         [("GET", "http://supervisor/addons/self/info", "Bearer tok"),
+                          ("POST", "http://supervisor/addons/self/options", "Bearer tok")])
 
     def test_an_unusable_record_is_treated_as_missing(self):
         for state in ("{not json", json.dumps({"username": "woow", "password_hash": "plain-text"}),

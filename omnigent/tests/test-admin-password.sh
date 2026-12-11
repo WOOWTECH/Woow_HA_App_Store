@@ -56,7 +56,8 @@ chmod +x "$TMP/supbin/curl"
 
 # run LABEL SCRIPT_COPY OPTIONS_JSON EXPECTED_EXIT [MUST_CONTAIN] [MUST_NOT_CONTAIN]
 # Environment knobs: DB=yes (database present); TOKEN (SUPERVISOR_TOKEN, default a test token, '' = none);
-# TOKEN_FILE (a token in the s6 environment directory instead); CURL_EXIT (the Supervisor's answer);
+# TOKEN_FILE (a token in the s6 environment directory instead); SOCK (SUPERVISOR_SOCKET, default none);
+# CURL_EXIT (the Supervisor's answer);
 # POSTED=yes|no (whether the options must have been saved).
 run() {
     label=$1; copy=$2; options=$3; want=$4; must=${5:-}; mustnot=${6:-}
@@ -64,7 +65,7 @@ run() {
     printf '%s' "$options" > "$TMP/options.json"
     if [ "${DB:-no}" = yes ]; then : > "$TMP/PG_VERSION"; fi
     if [ -n "${TOKEN_FILE:-}" ]; then mkdir -p "$TMP/s6env"; printf '%s' "$TOKEN_FILE" > "$TMP/s6env/SUPERVISOR_TOKEN"; fi
-    rc=0; env PATH="$TMP/supbin:$PATH" SUPERVISOR_TOKEN="${TOKEN-test-token}" CURL_EXIT="${CURL_EXIT:-0}" \
+    rc=0; env PATH="$TMP/supbin:$PATH" SUPERVISOR_TOKEN="${TOKEN-test-token}" SUPERVISOR_SOCKET="${SOCK:-}" CURL_EXIT="${CURL_EXIT:-0}" \
         CURL_ARGS="$TMP/curl.args" CURL_BODY="$TMP/curl.body" sh "$copy" > "$TMP/out.log" 2>&1 || rc=$?
     : > "$TMP/observed.env"
     for setting in "$TMP/s6env"/*; do
@@ -114,6 +115,14 @@ POSTED=yes run 'null password: generated'             "$TMP/current.sh" '{"admin
 check 'null: the saved password is the exported one' test "$(jq -r '.options.admin_password' "$TMP/curl.body")" = "$(exported OMNIGENT_ADMIN_PASSWORD)"
 TOKEN='' TOKEN_FILE=file-token POSTED=yes run 'a token only in the s6 environment directory is used' "$TMP/current.sh" "$FULL" 0 'generated a random password'
 check 'the s6 directory token is sent' grep -qx 'Authorization: Bearer file-token' "$TMP/curl.args"
+# The app's own Supervisor socket (#328): no token and no TCP, which the Supervisor reports as deprecated.
+python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$TMP/supervisor.sock"
+SOCK="$TMP/supervisor.sock" POSTED=yes run 'with a Supervisor socket the options are saved over it' "$TMP/current.sh" "$FULL" 0 'generated a random password' 'FATAL'
+check 'socket: POSTed over the Unix socket, without a token' sh -c 'grep -qx -- --unix-socket "$1" && grep -qxF "$2" "$1" && grep -qx "http://localhost/addons/self/options" "$1" && ! grep -q "Authorization" "$1" && ! grep -q "supervisor.test" "$1"' _ "$TMP/curl.args" "$TMP/supervisor.sock"
+check 'socket: the saved options carry the generated password' test "$(jq -r '.options.admin_password' "$TMP/curl.body")" = "$(exported OMNIGENT_ADMIN_PASSWORD)"
+TOKEN='' SOCK="$TMP/supervisor.sock" POSTED=yes run 'with a Supervisor socket no token is needed' "$TMP/current.sh" "$FULL" 0 'generated a random password' 'FATAL'
+SOCK="$TMP/no-such.sock" POSTED=yes run 'a socket path that does not exist falls back to TCP' "$TMP/current.sh" "$FULL" 0 'generated a random password' 'FATAL'
+check 'missing socket: POSTed over TCP with the token' sh -c 'grep -qx "http://supervisor.test/addons/self/options" "$1" && grep -qx "Authorization: Bearer test-token" "$1" && ! grep -q -- --unix-socket "$1"' _ "$TMP/curl.args"
 
 echo "== init-addon-config/run, new install: cannot save, so stop before anything is created =="
 CURL_EXIT=22 POSTED=yes run 'the Supervisor refuses: stop' "$TMP/current.sh" "$FULL" 1 "$SAVE_FATAL"

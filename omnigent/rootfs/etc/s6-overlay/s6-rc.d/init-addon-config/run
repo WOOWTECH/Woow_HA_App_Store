@@ -9,8 +9,9 @@
 # options.json to disk at boot, so we read the options from that file.
 # The one exception is a fresh install with no admin_password: the
 # generated password is written back through POST /addons/self/options
-# (with SUPERVISOR_TOKEN from the env or the s6 env dir), and a failed
-# save is fatal.
+# (over the app's Supervisor socket SUPERVISOR_SOCKET when the Supervisor
+# provides one, otherwise over TCP with SUPERVISOR_TOKEN from the env or the
+# s6 env dir), and a failed save is fatal.
 set -e
 umask 077
 
@@ -93,12 +94,24 @@ if [ -z "${ADMIN_PASSWORD}" ]; then
             exit 1
         fi
         # The value goes to jq through the environment and to curl on stdin, never on a command line.
+        # The Supervisor identifies the app by its own Unix socket (SUPERVISOR_SOCKET, no token);
+        # it reports a call over TCP with a token as deprecated (repair deprecated_tcp_api_request).
+        # TCP stays the fallback for a Supervisor that gives the app no socket.
+        sock="${SUPERVISOR_SOCKET:-}"
+        [ -n "${sock}" ] || sock=$(cat "${S6_ENV_DIR}/SUPERVISOR_SOCKET" 2>/dev/null || true)
         token="${SUPERVISOR_TOKEN:-}"
         [ -n "${token}" ] || token=$(cat "${S6_ENV_DIR}/SUPERVISOR_TOKEN" 2>/dev/null || true)
-        if [ -n "${token}" ] \
+        if [ -n "${sock}" ] && [ -S "${sock}" ]; then
+            set -- --unix-socket "${sock}" "http://localhost/addons/self/options"
+        elif [ -n "${token}" ]; then
+            set -- -H "Authorization: Bearer ${token}" "${SUPERVISOR_URL}/addons/self/options"
+        else
+            set --
+        fi
+        if [ "$#" -gt 0 ] \
             && WOOW_ADMIN_PASSWORD="${ADMIN_PASSWORD}" jq -c '{options: (. + {admin_password: env.WOOW_ADMIN_PASSWORD})}' "${OPTIONS_FILE}" \
-                | curl -fsS --max-time 15 -X POST -H "Authorization: Bearer ${token}" -H 'Content-Type: application/json' \
-                    --data @- "${SUPERVISOR_URL}/addons/self/options" >/dev/null; then
+                | curl -fsS --max-time 15 -X POST -H 'Content-Type: application/json' \
+                    --data @- "$@" >/dev/null; then
             log "admin_password was empty on a new install: generated a random password for '${ADMIN_USERNAME}' and saved it to the add-on options. Read it on the add-on Configuration tab."
         else
             log "FATAL: admin_password is empty, and a generated password could not be saved to the add-on options through the Supervisor API. Nothing was created. Start the add-on again, or set a strong password on the add-on Configuration tab first."

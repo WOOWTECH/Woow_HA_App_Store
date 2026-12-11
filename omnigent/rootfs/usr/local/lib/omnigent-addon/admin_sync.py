@@ -47,9 +47,11 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import http.client
 import inspect
 import json
 import os
+import socket
 import sys
 import urllib.request
 from collections.abc import Callable
@@ -73,6 +75,50 @@ STATE_FILE = "/data/admin-sync.json"
 CLEARED = {"username": None, "password_hash": None}
 SUPERVISOR_URL = "http://supervisor"
 TOKEN_FILE = "/run/s6/container_environment/SUPERVISOR_TOKEN"
+# The app's own Supervisor socket. The Supervisor identifies the app by it (no token) and
+# reports a call over TCP with a token as deprecated (repair deprecated_tcp_api_request).
+SOCKET_FILE = "/run/s6/container_environment/SUPERVISOR_SOCKET"
+
+
+class _UnixHTTPConnection(http.client.HTTPConnection):
+    """HTTP over the Supervisor's Unix socket."""
+
+    def __init__(self, path: str, **kwargs):
+        super().__init__("localhost", **kwargs)
+        self._socket_path = path
+
+    def connect(self) -> None:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        if self.timeout is not socket._GLOBAL_DEFAULT_TIMEOUT:  # noqa: SLF001 - http.client's sentinel
+            sock.settimeout(self.timeout)
+        try:
+            sock.connect(self._socket_path)
+        except OSError:
+            sock.close()
+            raise
+        self.sock = sock
+
+
+class _UnixHTTPHandler(urllib.request.HTTPHandler):
+    """Sends every http:// request of an opener over one Unix socket."""
+
+    def __init__(self, path: str):
+        super().__init__()
+        self._socket_path = path
+
+    def http_open(self, req):
+        return self.do_open(lambda _host, **kwargs: _UnixHTTPConnection(self._socket_path, **kwargs), req)
+
+
+def supervisor_socket() -> str:
+    """Return the path of the app's Supervisor socket, or "" when there is none."""
+    path = os.environ.get("SUPERVISOR_SOCKET", "")
+    if not path:
+        try:
+            path = Path(SOCKET_FILE).read_text(encoding="utf-8").strip()
+        except OSError:
+            return ""
+    return path if path and Path(path).is_socket() else ""
 
 
 class SyncError(Exception):
@@ -238,20 +284,29 @@ def clear_password_option(expected: str) -> str:
     the next start), "secret" (the option refers to a secret in Home Assistant, which is left
     as it is) or "failed". Neither the options nor any error text are logged.
     """
-    token = os.environ.get("SUPERVISOR_TOKEN", "")
-    if not token:
-        try:
-            token = Path(TOKEN_FILE).read_text(encoding="utf-8").strip()
-        except OSError:
-            return "failed"
-    base = os.environ.get("OMNIGENT_ADDON_SUPERVISOR_URL", SUPERVISOR_URL)
     # No proxy: env_vars may set one, and the Supervisor is only reachable directly.
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    handlers: list[urllib.request.BaseHandler] = [urllib.request.ProxyHandler({})]
+    headers = {"Content-Type": "application/json"}
+    if sock := supervisor_socket():
+        # The socket identifies the app: no token. TCP is only the fallback for a
+        # Supervisor that gives the app no socket.
+        base = "http://localhost"
+        handlers.append(_UnixHTTPHandler(sock))
+    else:
+        token = os.environ.get("SUPERVISOR_TOKEN", "")
+        if not token:
+            try:
+                token = Path(TOKEN_FILE).read_text(encoding="utf-8").strip()
+            except OSError:
+                return "failed"
+        base = os.environ.get("OMNIGENT_ADDON_SUPERVISOR_URL", SUPERVISOR_URL)
+        headers["Authorization"] = "Bearer " + token
+    opener = urllib.request.build_opener(*handlers)
 
     def call(method: str, path: str, body: object | None = None) -> dict:
         request = urllib.request.Request(
             base + path, method=method, data=None if body is None else json.dumps(body).encode(),
-            headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+            headers=headers)
         with opener.open(request, timeout=15) as response:
             return json.loads(response.read() or b"{}")
 
