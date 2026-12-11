@@ -16,19 +16,30 @@ install -d -o 1000 -g 1000 -m 0711 "${SOCKET_DIR}" \
   || bashio::log.warning "Could not prepare ${SOCKET_DIR}; the Omnigent and Agent Connect settings pages will be unavailable"
 supervisor_options_post() {
   local body="$1" success_msg="$2" failure_msg="$3"
+  local -a target
+  # The Supervisor identifies the app by its own Unix socket (SUPERVISOR_SOCKET,
+  # no token). A call over TCP with SUPERVISOR_TOKEN makes it log "called the
+  # Supervisor API over TCP" and raise the repair deprecated_tcp_api_request
+  # (pipeline #328), so TCP is only the fallback for a Supervisor without one.
   # `:-` is load-bearing. bashio runs under `set -u`, so a bare
   # ${SUPERVISOR_TOKEN} expansion aborts the script BEFORE this guard can
   # test it — which made the guard dead code and turned "no Supervisor" into
   # "pi-web never starts, nginx 502s forever". Only reachable outside HA (a
   # local `podman run` of the image), which is exactly when you are trying to
   # debug something and least want a misleading failure.
-  [ -z "${SUPERVISOR_TOKEN:-}" ] && { bashio::log.warning "${failure_msg} (no SUPERVISOR_TOKEN)"; return 1; }
+  if [ -n "${SUPERVISOR_SOCKET:-}" ] && [ -S "${SUPERVISOR_SOCKET}" ]; then
+    target=(--unix-socket "${SUPERVISOR_SOCKET}" http://localhost/addons/self/options)
+  elif [ -n "${SUPERVISOR_TOKEN:-}" ]; then
+    target=(-H "Authorization: Bearer ${SUPERVISOR_TOKEN}" http://supervisor/addons/self/options)
+  else
+    bashio::log.warning "${failure_msg} (no SUPERVISOR_SOCKET or SUPERVISOR_TOKEN)"
+    return 1
+  fi
   if curl -sSL --max-time 5 -o /dev/null -w '%{http_code}' \
       -X POST \
-      -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
       -H "Content-Type: application/json" \
       -d "${body}" \
-      http://supervisor/addons/self/options 2>/dev/null | grep -q '^200$'; then
+      "${target[@]}" 2>/dev/null | grep -q '^200$'; then
     bashio::log.info "${success_msg}"
   else
     bashio::log.warning "${failure_msg}"

@@ -605,6 +605,34 @@ RUN chown 1000:1000 /opt/woow/paseo-runtime /opt/woow/paseo-runtime/releases/*/ 
        node /tmp/assert-runtime-owner.mjs /opt/woow/paseo-runtime /opt/woow/pi-paseo-plugin \
     && rm -f /tmp/assert-runtime-owner.mjs
 
+# bashio 0.20.0 over the base image's older bashio. The Supervisor gives every
+# app its own Unix socket (SUPERVISOR_SOCKET) and identifies the app by it; a
+# call over TCP with SUPERVISOR_TOKEN makes it log "App ... called the
+# Supervisor API over TCP" and raise the repair deprecated_tcp_api_request
+# (pipeline #328). The base image's start banner (base-addon-banner) and every
+# bashio::config call here went over TCP; bashio 0.20.0 uses the socket when
+# the Supervisor provides one, TCP otherwise (upstream hassio-addons/bashio#295).
+# bashio 0.20.0 renamed bashio::addon.* to bashio::app.* and warns about each old
+# name, so the banner is switched to the new names; the build fails if any old
+# name is left. Remove this block once BUILD_FROM ships bashio 0.20.0 or later
+# (hassio-addons/debian-base 9.6.0 does).
+ARG BASHIO_VERSION=v0.20.0
+ARG BASHIO_SHA256=af6247350f91753442a28b7f678bf05445b92fd7bd904941cbf7c3246e96d80b
+RUN curl -fsSL -o /tmp/bashio.tar.gz \
+        "https://github.com/hassio-addons/bashio/archive/${BASHIO_VERSION}.tar.gz" \
+    && echo "${BASHIO_SHA256}  /tmp/bashio.tar.gz" | sha256sum --check --strict \
+    && mkdir /tmp/bashio \
+    && tar zxf /tmp/bashio.tar.gz --strip 1 -C /tmp/bashio \
+    && rm -rf /usr/lib/bashio \
+    && mv /tmp/bashio/lib /usr/lib/bashio \
+    && ln -sf /usr/lib/bashio/bashio /usr/bin/bashio \
+    && rm -rf /tmp/bashio /tmp/bashio.tar.gz \
+    && grep -qF 'transport_args=(--unix-socket "${__BASHIO_SUPERVISOR_SOCKET}")' /usr/lib/bashio/api.sh \
+    && banner="$(echo /package/admin/s6-overlay-*/etc/s6-rc/scripts/base-addon-banner)" \
+    && test -f "${banner}" \
+    && sed -i 's/bashio::addon\./bashio::app./g' "${banner}" \
+    && ! grep -q 'bashio::addon' "${banner}"
+
 # SHELL is what pi-web 0.9.0's browser terminal spawns:
 #     process.env.SHELL || "/bin/sh"   with argv ["-l"]
 # Debian's /bin/sh is dash, so leaving SHELL unset hands every terminal session

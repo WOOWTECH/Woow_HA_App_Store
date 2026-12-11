@@ -1,3 +1,11 @@
+## 0.15.35
+
+- 修正：啟動時 Supervisor 記下 `App local_woow_ha_pi_agent called the Supervisor API over TCP`，並建立 `deprecated_tcp_api_request` 修復提示。原因：Supervisor 現在把「帶 app token 經 `http://supervisor`」也算成經 TCP，正規路徑是 app 自己的 Unix socket（`SUPERVISOR_SOCKET`，不用 token）。映像改用 bashio v0.20.0（固定 sha256，會走 socket），基底的啟動 banner 改用 `bashio::app.*`，避免每次啟動出現 4 行棄用警告；`pi-agent-init` 寫入選項時也優先走 socket，沒有 socket 時才退回 TCP 加 token。
+- 新增檢查：`tests/supervisor-socket.test.py`（已加入 CI）。已在 HAOS 18.1、Supervisor 2026.12.0 實測：啟動以及停止後再啟動，都沒有 `over TCP`，也沒有修復提示；側邊欄選項照常寫入。
+
+- Fix the Supervisor logging `App local_woow_ha_pi_agent called the Supervisor API over TCP` at start and raising a `deprecated_tcp_api_request` repair. The Supervisor now counts a token request to `http://supervisor` as TCP; the supported path is the app's own Unix socket (`SUPERVISOR_SOCKET`, no token). The image installs bashio v0.20.0 (sha256 pinned), which uses the socket, and the base start banner calls `bashio::app.*`, so starting no longer prints four deprecation warnings. `pi-agent-init` also writes options over the socket first and falls back to TCP with the token only when there is no socket.
+- New check: `tests/supervisor-socket.test.py` (in CI). Tested on HAOS 18.1 with Supervisor 2026.12.0: no `over TCP` and no repair after a start and after a stop and start; the sidebar option is written as before.
+
 ## 0.15.34
 
 - 修正：在對話與「設定」之間切換時，Pi Web 每次都把所有外掛重新載入一遍（woowtech-ha 裝了 8 個外掛，一次 25.9 秒），這段時間 Pi Web 不回應，MCP 頁會顯示「Pi Web 沒有及時回應」。原因：上游 `@earendil-works/pi-coding-agent`（1.1.0；到 1.8.0 仍未修）只替「一個」工作資料夾保留外掛快取，換資料夾就整個清空；對話用專案資料夾，設定、模型清單、登入／登出與 MCP 連線測試用 `/data/pi-agent`。映像在建置時修補 SDK 的 `extensions/loader.js`：每個資料夾各留一份快取（最近用過的 4 個）。同一個資料夾的行為不變；明確要求重新載入時仍會重讀全部外掛；每個資料夾第一次使用時仍會載入一次（不做預先載入）。
