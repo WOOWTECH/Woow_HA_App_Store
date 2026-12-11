@@ -1,4 +1,4 @@
-> **UNVERIFIED-AT-WRITE-TIME markers.** Two rows in §4 are marked `GATE`. They are the only assertions in this document that no one has observed end to end. Everything else traces to a file path or a command output captured in the recon phase.
+> **UNVERIFIED-AT-WRITE-TIME markers.** `GATE` marks what no one had observed end to end when it was written: P32 and P33 in §4 (observed since 2026-09-11, §J) and, since 1.5, the one-time pi-state reset (its §3 row and paragraph, its §6 row, and P53–P55 in §4 K), which no target ships or has been observed doing yet. Everything else traces to a file path or a command output captured in the recon phase.
 
 # PARITY_CONTRACT.md
 
@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Version | **1.4 (2026-12-02)** — moves pi to 1.7.0 / pi-acp 0.0.35 in a locked `/opt/woow-pi` install, Claude Code to 2.1.331 / claude-agent-acp 0.114.0, Codex to 0.172.0 / codex-acp 2.12.1, and adds the pi `settings.json` migration (`tuiMode`, `gpt-5.5`). Changes are listed in §9. 1.3 (2026-11-13) added Codex CLI/ACP as the third agent, deployment-private shared skills and MCP, and common migration checks. Runtime deployment and account authorization are tracked separately; this contract states the required behavior. 1.2 (2026-10-01) made the k3s leg the WOOW PaaS code-server cloud service; 1.1 (2026-09-30) moved the baseline to code-server 4.139.1, pi 0.99.1, pi-acp 0.0.34 and added Claude Code; 1.0 was 2026-09-10. |
+| Version | **1.5 (2026-12-09)** — records the one-time pi-state reset on all three targets: what it removes and keeps (§3), each platform's trigger (§3), checks P53–P55 (§4 K) and what the PaaS additionally keeps (§6), all `GATE` until shipped and observed; and gives the three copies one identical §6. No §2 value changes. Changes are listed in §9. 1.4 (2026-12-02) moved pi to 1.7.0 / pi-acp 0.0.35 in a locked `/opt/woow-pi` install, Claude Code to 2.1.331 / claude-agent-acp 0.114.0, Codex to 0.172.0 / codex-acp 2.12.1, and added the pi `settings.json` migration (`tuiMode`, `gpt-5.5`). 1.3 (2026-11-13) added Codex CLI/ACP as the third agent, deployment-private shared skills and MCP, and common migration checks. Runtime deployment and account authorization are tracked separately; this contract states the required behavior. 1.2 (2026-10-01) made the k3s leg the WOOW PaaS code-server cloud service; 1.1 (2026-09-30) moved the baseline to code-server 4.139.1, pi 0.99.1, pi-acp 0.0.34 and added Claude Code; 1.0 was 2026-09-10. |
 | Baseline | `Woow_podman_code_server_package` @ `2df94fc` — parity is levelled **UP** to this feature set |
 | Targets | `Woow_podman_code_server_package`, `Woow_ha_code_server_add_on`, `Woow_k3s_code_server_package` (since 1.2 a read-only mirror of the WOOW PaaS code-server cloud service; source of truth on the internal Gitea) |
 | Authority | Where this file and a recon report, a README, or `docs/K3S_BLUEPRINT.md` disagree, **this file wins.** `docs/K3S_BLUEPRINT.md` is stale (StatefulSet / ingress-nginx / oauth2-proxy / Velero) and is superseded here by the realized `Woow_k3s_pi_agent_package` + `opendesign-2.0.0` house style. |
@@ -170,6 +170,15 @@ Cosmetic, podman only since 1.2 (HA and k3s merge only the seven keys; see §6):
 | Supervision | Quadlet `Restart=always` + health timer | HA Supervisor + `watchdog:` | Deployment + kubelet probes | the systemd health timer has **no** counterpart elsewhere and must not be recreated. |
 | Image | `localhost/woow-code-server:<VERSION>`, built locally by `scripts/install.sh` (`Pull=never`); the GHCR `main-<sha>` images from build.yml are not consumed by the podman target | `ghcr.io/woowtech/woow-ha-code-server-{arch}:<ver>` | `jcr-prod.woowtech.io/woow-paas-docker-local/code-server:<tag>@sha256:…` — a thin PaaS layer (`woow-paas/paas-odoo-ci` `code-server/`) on **the podman image** `ghcr.io/woowtech/woow-code-server-amd64`, consumed by digest through its JCR mirror | HA must layer on `ghcr.io/hassio-addons/vscode/<arch>:7.2.0` to keep ingress + s6 + `ha` CLI + the 8 vendored extensions; podman and k3s can and must share one base image so the pi layer cannot drift; the PaaS layer adds only non-§2 extras (§6). |
 | Public hostname | none by default (loopback `:18443`); optionally `https://<TS_HOSTNAME>.<tailnet>.ts.net/` through the tailscale sidecar | `https://woowtech-ha.woowtech.io/api/hassio_ingress/<token>/` | per tenant, `https://paas-cs-<workspace>-<id>.woowtech.io` | — |
+| One-time pi-state reset (1.5, `GATE`) | Cockpit maintenance action `reset-pi-state` (podman #33), i.e. `scripts/reset-pi-state.sh --yes`: stops a running `code-server.service`, removes the volume `woow-code-server-pi-data` (all of `/data/pi-agent`), lets its Quadlet volume unit create it empty and starts the service again; `pi-seed` seeds at start. One invocation is one reset. | add-on option `reset_pi_state`, then a restart: `init-woow` runs `woow-reset-pi-state` before `pi-seed` and before code-server starts. It removes `/data/pi-agent` and the 0.1.6 leftover `/data/claude` (which `migrate-claude-state` would otherwise copy back as an old Claude login), then turns the option off by saving the add-on's full options and reading them back; the receipt `/data/.woow-reset-pi-state` keeps a request whose option could not be turned off from running again. | service page「維護」button: the platform writes `maintenance.resetPiState` = `<32 hex>.<epoch s>` (chart 0.1.14); the pod is recreated and `files/maintenance.sh` runs in the `pi-seed` initContainer before the image's `pi-seed`. It removes everything under `/data/pi-agent` except `home/` (only `home/.pi` goes), `ide-user/`, `extensions/`, `omnigent/`, `.woow-maintenance/` and `lost+found/` (§6); receipts in `/data/pi-agent/.woow-maintenance/receipts`; a request is valid for 24 h and runs once. | Each platform triggers it from its own control surface (Cockpit action, Supervisor option, PaaS button), and on k3s the pi-data PVC also holds HOME, the IDE data and the Omnigent binding, which podman and HA keep elsewhere or do not have. What it removes and keeps: below, and §6. |
+
+**One-time pi-state reset (1.5, `GATE`).** One action per target signs all three agents out and empties their state. What it removes and keeps is the same on all three, except two directories the PaaS also keeps (last bullet but one, §6):
+
+- **Removed:** the agent state under `/data/pi-agent`: pi's login and state (`auth.json`, `settings.json`, `models.json`, `models-store.json`, `sessions/`, `skills/`, `.woow-pi-store`), the Claude Code login and settings (`claude/`, and on HA the 0.1.6 leftover `/data/claude`), the Codex login and state (`codex/`), the shared skills/MCP source (`shared/`), connector state (`connectors/`), the opt-in persistent npm prefix (`npm-global/`), any other agent state there, and pi's part of HOME (`home/.pi`).
+- **Kept:** the workspace, the IDE user settings and user-installed extensions, the front-door credential, the tenant's SSH keys and git identity, and the platform's other settings (podman env file, HA options, PaaS values).
+- **Then:** `pi-seed` seeds a fresh store (`PI_DEFAULT_*`, §7) before the IDE starts, and each agent needs one login again (§7). The reset never runs while the IDE runs, and one request runs once.
+- The PaaS also keeps `home/` (except `home/.pi`) and `omnigent/` under `/data/pi-agent`; §6 says why.
+- **Status (`GATE`):** written on 2026-12-09, before any target ships it. Podman #33 and the HA fix (`woow-reset-pi-state`, add-on 0.1.21) are unmerged; PaaS chart 0.1.14 is prepared but not yet published from the internal Gitea (nor mirrored here), and the platform button that writes the request has not shipped. No target has been observed doing it (P53–P55).
 
 ---
 
@@ -413,6 +422,16 @@ check caught it. They are part of **PARITY-A**.
 | P50 | `npm install -g` works as the run user, and the result is on PATH in a **login** shell | `CX sh -lc 'npm install -g --silent cowsay@1.6.0 && command -v cowsay'` | a path under the npm prefix |
 | P51 | `pi` is on PATH in a login shell, not only via the image ENV | `CX sh -lc 'command -v pi'` and `CX sh -c 'command -v pi'` | same path from both |
 
+### K. One-time pi-state reset (1.5)
+
+Trigger the reset the way §3 describes for the target, then check before anyone signs in again. These rows are `GATE` (header note) and join PARITY-A for a target once it ships the reset and they have been observed there.
+
+| # | Assertion | Command | Expected |
+|---|---|---|---|
+| P53 `GATE` | The reset signs every agent out and seeds a fresh store | `CX sh -c 'for f in auth.json claude/.credentials.json codex/auth.json; do test ! -e "/data/pi-agent/$f" \|\| echo LEFT:$f; done'`; HA also `CX sh -c 'test ! -e /data/claude \|\| echo LEFT:/data/claude'`; then re-run P27 | empty output; P27 passes |
+| P54 `GATE` | The reset keeps the tenant's work | before the reset write `p54` into the workspace and add an unrelated key to `$SETTINGS`; after it read both back and re-run P09–P12 | both present; P09–P12 pass. k3s also: files in `~` other than `~/.pi`, and `/data/pi-agent/omnigent/`, are still there (§6) |
+| P55 `GATE` | One request runs once | after the reset `CX sh -c 'touch /data/pi-agent/sessions/p55'`, then restart/recreate the container/pod (HA: restart the add-on) without a new request | `sessions/p55` still exists. HA: `reset_pi_state` reads back `false`, or the receipt `/data/.woow-reset-pi-state` exists and the log says the option could not be turned off; k3s: the last line of `/data/pi-agent/.woow-maintenance/receipts` is `resetPiState <request> done` |
+
 
 ---
 
@@ -456,6 +475,7 @@ The 1.0/1.1 single-instance chart (`charts/code-server` with its own cloudflared
 | Traditional Chinese UI | k3s (PaaS) only | The PaaS image carries the zh-hant language pack as a built-in extension (with its `languagepacks.json` registration) and the chart passes `--locale zh-tw`. |
 | Platform-managed password, optional Anthropic / OpenRouter keys and Git token | k3s (PaaS) only | Set from the PaaS service page into the chart Secret; podman and HA keep their own front doors (§3). |
 | `pi-agent-env.sh` sourcing in the pi wrapper | dropped | The pi-agent add-on's `/usr/local/bin/pi` sources a file it does not ship. This trio uses the real `pi` binary on PATH; no launcher shim, no silent no-op. |
+| What the one-time pi-state reset keeps (1.5, `GATE`) | k3s (PaaS) also keeps `/data/pi-agent/home/` except `home/.pi`, and `/data/pi-agent/omnigent/`; podman and HA remove all of `/data/pi-agent` | On the PaaS the pi-data volume is the tenant's whole HOME (`home/` is mounted at `/home/coder`: SSH keys, git identity, shell history, `npm install -g` into `~/.local`, dotfiles) and holds the platform-managed Omnigent host binding (`omnigent/`, `OMNIGENT_CONFIG_HOME`), besides the IDE data (`ide-user/`, `extensions/`) that every target keeps. On podman and HA `/data/pi-agent/home` is pi's private HOME only, and Omnigent or Agent Connect (Paseo) logins made through the bundled connectors live under `connectors/`, so both go with the rest of the store. Result: on the PaaS, files the agents wrote into HOME (other than `~/.pi`) and the Omnigent login survive a reset; on podman and HA they do not. |
 
 ---
 
@@ -489,6 +509,15 @@ Never bump one target alone. The old lockstep rationale ("the shared volume sche
 ---
 
 ## 9. Contract changelog
+
+### 1.5 — 2026-12-09
+
+- **One-time pi-state reset, recorded for all three targets.** §3 gains a row (each platform's trigger and mechanics) and a paragraph (what is removed and kept on every target), §4 gains K (P53–P55), and §6 a row for what the PaaS additionally keeps (`home/` except `.pi`, and `omnigent/`). Podman: Cockpit action `reset-pi-state` (podman #33). HA: the option `reset_pi_state`, now run by `woow-reset-pi-state`. k3s: chart 0.1.14 `maintenance.resetPiState`, written by the PaaS service page.
+- **The HA reset was broken in two ways; the HA PR of this set fixes both** (add-on 0.1.21). Its auto-revert POSTed `{"options": {"reset_pi_state": false}}`, which the Supervisor rejects because `packages`, `init_commands` and `env_vars` are required, while curl (no `--fail`) reported success: the option stayed on and every start wiped `/data/pi-agent` again. And `migrate-claude-state` copied the 0.1.6 leftover `/data/claude` back into the emptied store, restoring an old Claude login. The fix saves the full options, reads them back, keeps a receipt, and removes `/data/claude` with the store.
+- **One §6 in all three copies.** HA #21 (0.1.12, 2026-11-10) added a sentence to the "Runtime-installed extensions" row of HA's copy only (HA keeps upstream's `/data/vscode/extensions` instead of podman's volume), so the 1.3 and 1.4 copies differed in that sentence (1.4: HA sha256 `a45e7c85…`, podman and k3s `e9f1be65…`). 1.5 carries it in all three.
+- The header note on `GATE` covers the new rows.
+- No §2 value changes. `woow-reset-pi-state`, `scripts/reset-pi-state.sh` and the chart's `files/maintenance.sh` are platform files, not §2.4 shared files.
+- **Status:** every 1.5 row stays `GATE` until its target ships the reset and P53–P55 are observed there: PaaS chart 0.1.14 published from the internal Gitea and the platform button released, podman #33 merged, the HA fix released.
 
 ### 1.4 — 2026-12-02
 

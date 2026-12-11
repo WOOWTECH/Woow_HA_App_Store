@@ -1,0 +1,18 @@
+#!/bin/sh
+# Map the add-on's log_level (bashio's levels) to code-server's own --log level
+# (code-server 4.139.1 src/node/cli.ts LogLevel: trace, debug, info, warn,
+# error). The upstream run script, patched in the Dockerfile, passes the result
+# as --log. Without it log_level reached only the boot scripts: the upstream
+# run script passes no --log, and the LOG_LEVEL that the base image writes into
+# the s6 environment is bashio's numeric level, which code-server ignores (it
+# accepts LOG_LEVEL only as one of its own level names).
+#
+#   trace -> trace   debug -> debug   info, notice -> info
+#   warning -> warn  error, fatal -> error   anything else -> info
+case "${1:-}" in
+    trace) echo trace ;;
+    debug) echo debug ;;
+    warning) echo warn ;;
+    error | fatal) echo error ;;
+    *) echo info ;;
+esac

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.21
+
+- **`reset_pi_state` now runs once and really turns itself off.** It used to ask the Supervisor to save only `reset_pi_state: false`; the Supervisor checks a saved configuration against the whole option list and refused that one (other options are required), while the log still said "auto-reverted". The option stayed on, so every later start (restart, update, host reboot) wiped `/data/pi-agent` again, including logins made after the reset. Now the add-on saves all of its options with the switch off, reads them back, and logs the real outcome. If the switch still cannot be turned off, the log says so at error level and a receipt (`/data/.woow-reset-pi-state`) stops later starts from removing anything again until you turn the option off.
+- **A reset signs Claude Code out as well.** On add-ons that ran 0.1.6, the old Claude state in `/data/claude` was copied back into the emptied store right after a reset, so an old Claude login came back. A reset now removes `/data/claude` together with `/data/pi-agent`.
+- **`log_level` now also sets code-server's own log level** (`--log`): `trace`, `debug`, `info` and `error` as named, `notice` → `info`, `warning` → `warn`, `fatal` → `error`. Until now only the add-on's startup scripts followed it. The default (`info`) is code-server's normal level.
+- A reset removes the pi, Claude Code and Codex logins, sessions, skills, shared MCP and connector logins, and keeps the workspace, IDE settings and extensions, SSH keys and git identity, and the other options: the same as the podman package's reset. PARITY_CONTRACT 1.5 records the reset for all three code-server platforms.
+- Pi, Claude Code, Codex, extensions, the option list, the base image and the data layout are unchanged.
+
+### 繁體中文
+
+- **「重置 pi 狀態」現在只執行一次，並且真的會自己關掉。** 以前只請 Supervisor 存 `reset_pi_state: false` 這一項；Supervisor 會拿整份選項清單檢查，缺了必填選項就拒絕，日誌卻照樣寫「auto-reverted」。選項一直開著，之後每次啟動（重啟、更新、主機重開機）都會再清空一次 `/data/pi-agent`，連重置後重新登入的也會被清掉。現在會把全部選項連同關掉的開關一起存回去、再讀回確認，日誌寫實際結果；如果還是關不掉，會用 error 等級記錄，並留下收據（`/data/.woow-reset-pi-state`），在你手動關掉之前，之後的啟動都不會再刪任何東西。
+- **重置也會登出 Claude Code。** 跑過 0.1.6 的外掛，重置後會把 `/data/claude` 裡的舊 Claude 狀態複製回清空的目錄，舊的 Claude 登入因此又回來。現在重置會連同 `/data/pi-agent` 一起刪除 `/data/claude`。
+- **「日誌等級」現在也會設定 code-server 本身的記錄等級**（`--log`）：`trace`、`debug`、`info`、`error` 照原名，`notice` → `info`、`warning` → `warn`、`fatal` → `error`。以前只有外掛的開機腳本會照這個設定。預設值 `info` 就是 code-server 平常的等級。
+- 重置會刪除 pi、Claude Code、Codex 的登入、sessions、skills、共用 MCP 與連線器登入，保留工作區、IDE 設定與擴充套件、SSH 金鑰與 git 身分，以及其他選項，與 podman 套件的重置相同。三個 code-server 平台的重置記錄在 PARITY_CONTRACT 1.5。
+- Pi、Claude Code、Codex、擴充套件、選項清單、base image 與資料目錄結構都不變。
+
 ## 0.1.20
 
 - When Codex's sandbox is blocked inside the add-on, the error now starts with one line that says why and where to read more: `woow-codex: Codex's sandbox cannot start: this container's security policy (for example AppArmor) denies mounts. See security/codex/README.md in this image's source repository (on Home Assistant: the add-on Documentation, section "Codex sandbox").` bubblewrap's own error, the command's output and its exit code are unchanged, and nothing is printed when the sandbox works or fails for another reason.

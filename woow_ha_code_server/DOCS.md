@@ -24,7 +24,7 @@ pi's state (login, sessions, skills, model config) is **private to this add-on**
 
 | Option | Type | Default | Notes |
 |---|---|---|---|
-| `log_level` | `trace`\|`debug`\|`info`\|`notice`\|`warning`\|`error`\|`fatal` | `info` | bashio verbosity for `init-woow`'s own startup log. |
+| `log_level` | `trace`\|`debug`\|`info`\|`notice`\|`warning`\|`error`\|`fatal` | `info` | How much the add-on's startup scripts **and code-server itself** log. code-server gets `--log`: `trace`, `debug`, `info` and `error` as named, `notice` → `info`, `warning` → `warn`, `fatal` → `error`. Until 0.1.21 only the startup scripts followed it. |
 | `config_path` | string | `/share/projects` | The folder code-server opens on startup. Must exist under one of the mapped shares. |
 | `packages` | list of string | `[]` | Inherited from upstream. Escape hatch, unused by this add-on's own wiring. |
 | `init_commands` | list of string | `[]` | Inherited from upstream. Escape hatch, unused by this add-on's own wiring. |
@@ -32,7 +32,7 @@ pi's state (login, sessions, skills, model config) is **private to this add-on**
 | `pi_default_provider` | string (optional) | empty | Applied only when this add-on's pi has no `settings.json` yet — i.e. before the first `pi login`. |
 | `pi_default_model` | string (optional) | empty | Paired with `pi_default_provider`. |
 | `direct_password` | password (optional) | empty | **F2 fallback — see below.** Leave empty unless the ACP chat sidebar does not render under HA ingress for you. |
-| `reset_pi_state` | bool | `false` | One-shot: wipes `/data/pi-agent` on next boot, then auto-reverts to `false`. |
+| `reset_pi_state` | bool | `false` | One-shot: at the next start, before the IDE starts, removes `/data/pi-agent` (the pi, Claude Code and Codex logins, sessions, skills, shared MCP, connector logins) and the 0.1.6 leftover `/data/claude`, seeds a fresh store, then turns itself off by saving the add-on's options. Kept: your workspace, `/data/vscode` (IDE settings and extensions), SSH keys and git identity, and your other options. Sign in again afterwards (`pi login`, `claude`, `codex login --device-auth`). If it cannot turn itself off, the log says so and later starts remove nothing again; turn it off yourself, and for another reset turn it on again after one start with it off. |
 | `env_vars` | list of `{name, value}` | `[]` | Advanced escape hatch, exported to code-server, its extension host, and every integrated terminal. |
 
 ## Where state lives / what is backed up
@@ -40,6 +40,7 @@ pi's state (login, sessions, skills, model config) is **private to this add-on**
 - `/data/pi-agent` — pi's entire state: `auth.json` (the login credential, mode 600), `settings.json` (provider/model choice), `sessions/`, `skills/`, `home/.pi/` (the pi CLI's own homedir-relative files). Included in HA backups except `models-store.json` (a refetchable cache) and `sessions/*.jsonl.tmp`.
 - `/data/vscode` — code-server's own IDE settings, extensions the user installs into `/data` (not the built-in ones this add-on ships), and workbench state. Managed by upstream, unchanged by this add-on except the `settings.json` merge described below.
 - `config_path` (default `/share/projects`) — your actual workspace files. Not add-on-specific; it is whatever you pointed `config_path` at.
+- `/data/.woow-reset-pi-state` — exists only while a `reset_pi_state` request has already run but the option could not be turned off; it keeps that request from removing anything again. It goes as soon as the option is off.
 
 ## The ACP chat webview — status and fallback ladder
 

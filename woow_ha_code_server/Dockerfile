@@ -33,6 +33,23 @@ RUN set -euo pipefail; \
     sed -i 's|^export CLAUDE_CONFIG_DIR="/data/claude"$|export CLAUDE_CONFIG_DIR="/data/pi-agent/claude"|' "$run"; \
     grep -Fxq 'export CLAUDE_CONFIG_DIR="/data/pi-agent/claude"' "$run"
 
+# log_level also sets code-server's own log level. The upstream run script
+# passes no --log, and the LOG_LEVEL the base image writes into the s6
+# environment is bashio's numeric level, which code-server ignores (it accepts
+# only its own level names), so log_level used to reach the boot scripts only.
+# Add one line after the pinned --disable-update-check line;
+# woow-code-server-log-level maps bashio's levels to code-server's. Fail the
+# build if upstream changes that line so the flag is reviewed.
+RUN set -euo pipefail; \
+    run=/etc/s6-overlay/s6-rc.d/code-server/run; \
+    old='options+=(--disable-update-check)'; \
+    new="options+=(--log \"\$(/usr/local/bin/woow-code-server-log-level \"\$(bashio::config 'log_level' 'info')\")\")"; \
+    grep -Fxq "$old" "$run"; \
+    OLD="$old" NEW="$new" python3 -c 'import os,sys; p=sys.argv[1]; s=open(p).read(); o=os.environ["OLD"]+"\n"; assert s.count(o)==1; open(p,"w").write(s.replace(o, o+os.environ["NEW"]+"\n"))' "$run"; \
+    grep -Fxq "$new" "$run"; \
+    [ "$(grep -c -- '--log' "$run")" = 1 ]; \
+    bash -n "$run"
+
 # Upstream init-mysql and init-mosquitto probe the optional mysql / mqtt
 # services with `bashio::services.available`, i.e. GET /services/<name>. When
 # no provider is running, Supervisor answers "Service not enabled" and bashio
@@ -298,6 +315,8 @@ RUN chmod +x /usr/local/bin/pi-code /usr/local/bin/pi-seed \
              /usr/local/bin/woow-connectors /usr/local/bin/woow-connectors-service \
              /etc/s6-overlay/s6-rc.d/woow-connectors/run \
              /usr/local/bin/migrate-claude-state \
+             /usr/local/bin/woow-reset-pi-state \
+             /usr/local/bin/woow-code-server-log-level \
              /etc/s6-overlay/scripts/init-woow \
              /etc/s6-overlay/s6-rc.d/nginx-direct/run \
  && sha256sum -c /opt/SHA256SUMS

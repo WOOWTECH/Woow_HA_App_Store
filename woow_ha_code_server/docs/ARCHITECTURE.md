@@ -2,7 +2,7 @@
 
 ## Process model
 
-This add-on layers on `ghcr.io/hassio-addons/vscode/{amd64,aarch64}:7.2.0` and adds exactly one node to its s6-rc service graph. The services remain upstream; the image changes one assignment in the upstream `code-server/run` script so `CLAUDE_CONFIG_DIR=/data/pi-agent/claude` reaches the IDE and its extension host. The Dockerfile verifies the exact upstream line before patching it.
+This add-on layers on `ghcr.io/hassio-addons/vscode/{amd64,aarch64}:7.2.0` and adds exactly one node to its s6-rc service graph. The services remain upstream; the image changes one assignment in the upstream `code-server/run` script so `CLAUDE_CONFIG_DIR=/data/pi-agent/claude` reaches the IDE and its extension host, and (since 0.1.21) adds one `--log` option after its `--disable-update-check` line so `log_level` also sets code-server's own log level (`woow-code-server-log-level` maps bashio's levels to code-server's). The Dockerfile verifies the exact upstream lines before patching them.
 
 ```
                     ┌──────────────┐
@@ -23,7 +23,7 @@ This add-on layers on `ghcr.io/hassio-addons/vscode/{amd64,aarch64}:7.2.0` and a
 
 1. Log level, timezone, `env_vars` — same idioms as the sibling `Woow_ha_pi_agent_add_on`'s `pi-web/run` (the `${SUPERVISOR_TOKEN:-}` guard under `set -u`, the `[A-Za-z_][A-Za-z0-9_]*` name validation).
 2. Read `ingress_panel` from the Supervisor API (`/addons/self/info`) and POST `{"ingress_panel": true}` only when it is false (`/usr/local/bin/woow-ingress-panel`) — auto-enables the sidebar entry once. A POST while the panel is already on makes HA Core log `Overwriting panel` at ERROR (pipeline #279). If the info call fails, nothing is sent.
-3. `reset_pi_state`: if true, wipe `/data/pi-agent` and auto-revert the option.
+3. `reset_pi_state` (`/usr/local/bin/woow-reset-pi-state`, PARITY_CONTRACT §3): if true, remove `/data/pi-agent` and the 0.1.6 leftover `/data/claude` (otherwise step 5's `migrate-claude-state` copies that old Claude login back), write the receipt `/data/.woow-reset-pi-state`, then turn the option off by POSTing the add-on's **full** options with `reset_pi_state: false` and reading them back. The Supervisor validates a POSTed options object against the whole schema, so a body with only `reset_pi_state` is rejected (`packages`, `init_commands` and `env_vars` are required). The receipt goes once the option reads false; while it exists the request does not remove anything again.
 4. Create `config_path` (default `/share/projects`) and seed a `pi` task into its `.vscode/tasks.json` if none exists — the F1 webview fallback.
 5. Run `pi-seed` (shared byte-for-byte with the podman package and the k3s chart) to materialise `/data/pi-agent` from `/opt/pi-agent-skel`.
 6. Bridge `$HOME/.pi/agent/skills` ↔ `$PI_CODING_AGENT_DIR/skills` (the same HOME-relative-vs-env-relative trap `Woow_ha_pi_agent_add_on` documents) and symlink `/root/.pi` at the seeded store.
@@ -68,4 +68,4 @@ The upstream vscode image ships **no nginx at all** (verified: `/etc/nginx` does
 | Terminal `pi` prompts for login even after `pi login` in the chat panel | Check `/run/s6/container_environment/PI_CODING_AGENT_DIR` inside the container, and confirm the shell session's parent went through `with-contenv` |
 | ACP sidebar icon never appears | `settings.json`'s `security.workspace.trust.*` keys — verify with `tests/smoke-parity.sh` |
 | Chat webview blank | Follow the F1/F2 ladder in DOCS.md; check for `SecurityError`/`ServiceWorker` in the browser console per `tests/smoke-acp-webview.md` |
-| `reset_pi_state` seems to loop / re-wipe every boot | The Supervisor API POST to revert the option failed — check `SUPERVISOR_TOKEN` is present and the Supervisor is reachable |
+| `reset_pi_state` stays on after a reset | The add-on could not save its options (log: `could NOT turn the option off`). It does not remove anything again while `/data/.woow-reset-pi-state` exists; turn the option off in the Configuration tab, and check that `SUPERVISOR_TOKEN` is present and the Supervisor is reachable |

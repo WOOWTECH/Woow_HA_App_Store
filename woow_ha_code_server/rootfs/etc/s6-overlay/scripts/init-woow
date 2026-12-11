@@ -62,20 +62,34 @@ case "$(/usr/local/bin/woow-ingress-panel || true)" in
 esac
 
 # --- 3. reset_pi_state (one-shot maintenance) -------------------------------
+# woow-reset-pi-state removes ${DATA} and the 0.1.6 leftover /data/claude, then
+# turns the option off by saving the add-on's full options and reading them
+# back. Its receipt (/data/.woow-reset-pi-state) keeps one request from running
+# twice when the option cannot be turned off. It fails (and so stops this
+# start, as the plain rm -rf did) only when the store cannot be removed.
 if bashio::config.true 'reset_pi_state'; then
-    bashio::log.warning "init-woow: reset_pi_state=true — wiping ${DATA}"
-    rm -rf "${DATA}"
-    if [ -n "${SUPERVISOR_TOKEN:-}" ]; then
-        curl -sSL --max-time 5 -o /dev/null \
-            -X POST \
-            -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
-            -H "Content-Type: application/json" \
-            -d '{"options": {"reset_pi_state": false}}' \
-            http://supervisor/addons/self/options 2>/dev/null \
-        && bashio::log.info "init-woow: reset_pi_state auto-reverted to false" \
-        || bashio::log.warning "init-woow: could not auto-revert reset_pi_state — turn it OFF manually to avoid re-wiping next boot"
-    fi
+    RESET_REQUESTED=true
+else
+    RESET_REQUESTED=false
 fi
+RESET_RESULT="$(PI_AGENT_DATA_DIR="${DATA}" /usr/local/bin/woow-reset-pi-state "${RESET_REQUESTED}")"
+case "${RESET_RESULT}" in
+    idle) : ;;
+    cleared)
+        bashio::log.info "init-woow: reset_pi_state is off; removed the receipt of the last reset" ;;
+    "wiped reverted")
+        bashio::log.warning "init-woow: reset_pi_state: removed ${DATA} (pi, Claude Code and Codex logins, sessions, skills, shared MCP) and /data/claude; the option is off again" ;;
+    "wiped no-token")
+        bashio::log.warning "init-woow: reset_pi_state: removed ${DATA} and /data/claude; no SUPERVISOR_TOKEN, so the option stays on, but later starts do not remove anything again until it is off" ;;
+    "wiped revert-failed")
+        bashio::log.error "init-woow: reset_pi_state: removed ${DATA} and /data/claude, but could NOT turn the option off. Turn 'Reset pi state' off in the add-on's Configuration tab. Until then later starts do not remove anything again (receipt /data/.woow-reset-pi-state)." ;;
+    "skipped reverted")
+        bashio::log.info "init-woow: reset_pi_state: this reset already ran, nothing removed again; the option is off now" ;;
+    "skipped no-token" | "skipped revert-failed")
+        bashio::log.warning "init-woow: reset_pi_state is still on, but this reset already ran (receipt /data/.woow-reset-pi-state), so nothing was removed again. Turn the option off in the Configuration tab; to reset again later, turn it on once it has been off for a start." ;;
+    *)
+        bashio::log.warning "init-woow: reset_pi_state: unexpected result '${RESET_RESULT}'" ;;
+esac
 
 # --- 4. Workspace dir --------------------------------------------------------
 # Must happen before init-code-server, which bashio::exit.nok's if the
