@@ -13,6 +13,9 @@ function fixture(t) {
   t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
   const backend = path.join(dir, 'real-bwrap'), shim = path.join(dir, 'bwrap');
   fs.writeFileSync(backend, `#!/bin/bash
+if [ "$*" = '--unshare-user --ro-bind / / /bin/true' ]; then
+  printf '%s' "\${FIXTURE_PROBE_STDERR:-}" >&2; exit "\${FIXTURE_PROBE_STATUS:-0}"
+fi
 printf '%s\\0' "$@" > "$ARGV_FILE"
 printf '%s' "$FIXTURE_STDOUT"
 printf '%s' "$FIXTURE_STDERR" >&2
@@ -20,7 +23,7 @@ if [ "\${CHECK_FD:-}" = 1 ]; then cat <&3; cat; fi
 exit "\${FIXTURE_STATUS:-0}"
 `, {mode: 0o755});
   // Redirect the fixed executable only in the test copy, never via a runtime override.
-  assert.equal(shimSource.split('/usr/bin/bwrap').length - 1, 2);
+  assert.equal(shimSource.split('/usr/bin/bwrap').length - 1, 3);
   fs.writeFileSync(shim, shimSource.replaceAll('/usr/bin/bwrap', backend), {mode: 0o755});
   const run = (args, env = {}) => spawnSync(shim, args, {encoding: 'utf8',
     env: {...process.env, ARGV_FILE: path.join(dir, 'args'), ...env}});
@@ -52,6 +55,31 @@ test('real commands and unrecognized preflight failures pass through byte-for-by
   ]) {
     const r = run(['--', command], {FIXTURE_STDERR: error, FIXTURE_STDOUT: 'output', FIXTURE_STATUS: '23'});
     assert.equal(r.status, 23); assert.equal(r.stderr, error); assert.equal(r.stdout, 'output');
+  }
+});
+const MOUNT_DENIAL = 'bwrap: Failed to make / slave: Permission denied\n';
+const HINT = "woow-codex: Codex's sandbox cannot start: this container's security policy (for example AppArmor) denies mounts. See security/codex/README.md in this image's source repository (on Home Assistant: the add-on Documentation, section \"Codex sandbox\").\n";
+test('a sandbox blocked by a mount denial gets one hint line pointing to the docs', t => {
+  const {dir, run} = fixture(t);
+  const args = ['--unshare-user', '--ro-bind', '/', '/', '--', '/bin/sh', '-c', 'echo hi'];
+  const r = run(args, {FIXTURE_PROBE_STDERR: MOUNT_DENIAL, FIXTURE_PROBE_STATUS: '1',
+    FIXTURE_STDERR: MOUNT_DENIAL, FIXTURE_STDOUT: '', FIXTURE_STATUS: '1'});
+  assert.equal(r.status, 1);
+  assert.equal(r.stdout, '');
+  assert.equal(r.stderr, HINT + MOUNT_DENIAL);
+  assert.equal(fs.readFileSync(path.join(dir, 'args'), 'utf8'), args.join('\0') + '\0');
+});
+test('no hint when the sandbox works or fails for another reason, and never on the preflight', t => {
+  const {run} = fixture(t);
+  for (const [command, probe] of [
+    ['/bin/sh', ''],
+    ['/bin/sh', 'bwrap: Creating new namespace failed: Operation not permitted\n'],
+    ['/bin/true', MOUNT_DENIAL],
+    ['/usr/bin/true', MOUNT_DENIAL],
+  ]) {
+    const r = run(['--', command], {FIXTURE_PROBE_STDERR: probe, FIXTURE_PROBE_STATUS: probe ? '1' : '0',
+      FIXTURE_STDERR: 'real stderr\n', FIXTURE_STDOUT: 'output', FIXTURE_STATUS: '5'});
+    assert.equal(r.status, 5); assert.equal(r.stderr, 'real stderr\n'); assert.equal(r.stdout, 'output');
   }
 });
 test('namespace flags, empty arguments, stdin and inherited descriptors remain intact', t => {

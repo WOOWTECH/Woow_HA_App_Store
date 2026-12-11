@@ -70,10 +70,15 @@ sandboxed Codex commands sent through ACP also exited 1. Commands the user
 approves, or that Codex runs with escalated permissions, ran normally. So on the
 HA add-on there is no Codex sandbox, and this is not a 0.1.19 regression.
 
-The likely cause, not verified, is that the Supervisor's AppArmor/seccomp
-policy for add-ons blocks the mount propagation change nested bubblewrap
-needs. The add-on does not change its AppArmor profile or request
-`privileged`; whether to do so is a separate security decision. Podman and
+The cause is verified (2026-12-07): the add-on ships no `apparmor.txt`, so the
+Supervisor starts it under Docker's `docker-default` AppArmor profile, whose
+`deny mount` makes bubblewrap's first mount fail with EACCES. The Supervisor
+already runs add-ons with `seccomp=unconfined`, so seccomp is not the cause;
+the same container with `apparmor=unconfined` runs the sandbox. Codex's
+Landlock-only mode is refused for workspace-limited sandboxes (0.167.0 and
+0.172.0). The add-on keeps the default policy, requests no extra privileges,
+and prints one hint line before bubblewrap's error. What this means for users:
+the add-on Documentation, section "Codex sandbox" (`DOCS.md`). Podman and
 PaaS have not been re-probed on these versions; run `codex-sandbox-live.py`
 there on first real use.
 

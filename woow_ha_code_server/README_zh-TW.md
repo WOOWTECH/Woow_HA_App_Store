@@ -123,7 +123,7 @@ HA_URL=https://your-ha-host HA_TOKEN=... bash tests/smoke-addon.sh
 - `/config`、`/backup`、`/addons`、`/share`、`/ssl`、`/media` 以及其他所有 add-on 的設定都是 read-write 掛載。這個 add-on 本來就設計成對 HAOS 有很廣的存取權——把它當成對你的 Home Assistant 有 root shell 權限來看待。
 - 選用的 F2 直連埠（1338）靠 `direct_password` 加一層 HTTP Basic 驗證，沒設就絕對不能對外開放這個埠。
 - pi 唯一的憑證是 `/data/pi-agent/auth.json` 裡的 OAuth pair。任何拿到這個 add-on shell 的人都讀得到。
-- 這個 HA add-on 上 **Codex 沙箱不能用**：在 HA Supervisor 下 bubblewrap 無法建立掛載，沙箱內的 Codex 指令（終端或 ACP 側欄）都會失敗，訊息是 `bwrap: Failed to make / slave: Permission denied`。經你核准或升權執行的指令可以跑（在沙箱外）。0.1.18 就是這樣（2026-12-03 在 0.1.18 與 0.1.19 實測），不是新版造成的。add-on 不會為此改 AppArmor 或要求 `privileged`。詳見 [`security/codex/README.md`](security/codex/README.md)。
+- 這個 HA add-on 上 **Codex 沙箱不能用**：在 HA Supervisor 下 bubblewrap 無法建立掛載，沙箱內的 Codex 指令（終端或 ACP 側欄）都會失敗，訊息是 `bwrap: Failed to make / slave: Permission denied`。經你核准或升權執行的指令可以跑（在沙箱外）。0.1.18 就是這樣（2026-12-03 在 0.1.18 與 0.1.19 實測），不是新版造成的。原因是 Supervisor 套用的 Docker 預設 AppArmor 政策禁止 mount；add-on 保留這個政策，不改 AppArmor、不要求 `privileged`。0.1.20 起，錯誤訊息前會多一行，指向 add-on 文件的「Codex sandbox」一節（[`DOCS.md`](DOCS.md#codex-sandbox)）。
 
 完整內容見 [`DOCS.md`](DOCS.md#security)。
 

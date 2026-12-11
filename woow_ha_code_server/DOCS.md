@@ -58,6 +58,26 @@ Open the add-on from Home Assistant's **HTTPS** URL. On an HTTP LAN URL such as 
 - `/config`, `/backup`, `/addons`, `/share`, `/ssl`, `/media`, and all other add-ons' configs are mounted read-write — this add-on has broad HAOS access by design (it's a code editor for your whole HA install). Treat it like root shell access to your Home Assistant.
 - pi's only credential is an OAuth pair in `/data/pi-agent/auth.json`. Anyone with a shell in this add-on's container (i.e. anyone who can reach the IDE) can read it.
 
+## Codex sandbox
+
+Codex's own sandbox does not run inside this add-on. Home Assistant Supervisor starts add-ons under Docker's default AppArmor policy, and that policy denies mounts. Codex's sandbox uses bubblewrap (`bwrap`), whose first step is a mount, so a sandboxed Codex command fails before it starts:
+
+```
+woow-codex: Codex's sandbox cannot start: this container's security policy (for example AppArmor) denies mounts. See security/codex/README.md in this image's source repository (on Home Assistant: the add-on Documentation, section "Codex sandbox").
+bwrap: Failed to make / slave: Permission denied
+```
+
+The first line comes from the add-on; the second is bubblewrap's own error. Codex's Landlock-only fallback is not an alternative: Codex 0.167 and later refuse it for workspace-limited modes.
+
+This is a deliberate choice. Making the sandbox work would mean loosening the add-on's AppArmor confinement (a custom profile that allows mounts and user namespaces, or turning AppArmor off), and the Supervisor already runs add-ons without seccomp, so AppArmor is the remaining layer. The add-on keeps the default policy and requests no extra privileges.
+
+What this means for you:
+
+- Commands you approve, or that Codex runs with escalated permissions, do run, with this add-on's full access (see Security above: treat it like a root shell on your Home Assistant). Read a command before you approve it.
+- Commands Codex would run inside its sandbox without asking fail with the error above. Codex does not get a restricted read-only or workspace-only mode here.
+- The add-on does not change your Codex sandbox or approval settings. Do not set `sandbox_mode = "danger-full-access"` to silence the error unless you accept that Codex then runs every command with the add-on's full access, without asking.
+- Outside Home Assistant (Docker, Podman, Kubernetes), the sandbox can work; see `security/codex/README.md`.
+
 ## Migrating from the community `vscode` add-on mirror
 
 Nothing required. This add-on has a different slug (`woow_ha_code_server`) and therefore its own `/data`, so its pi state starts empty and correctly versioned rather than inheriting anything from an older install. The community mirror add-on is untouched and can keep running side by side.

@@ -11,6 +11,6 @@ a1aa64d1332e913a556e359b09f2f4c3cf4f62f8468aa260d06b9e61becb4113  /opt/woow-agen
 6bc78c63f415dec0e698bbb0113990e4918424b740c71cc408c51abd520e3ffe  /usr/local/bin/woow-connectors-service
 637d77465444f108beb3dbeb07e80ad67d014b83929ee92088db7101957393de  /usr/local/bin/codex-code
 eb1c6a9bae3a81c246787d8f8cabafee3109473c765b1902d855c306a316058a  /usr/local/bin/woow-codex
-eab5b4579d279bd25ff92ce927f884fc2e2044c7f72cff2ef05e92783c983306  /opt/woow-agent-tools/sandbox-bin/bwrap
+4c7b095d8f469efedb8f2af780b00f43093b9f10362323fd659131571e05b387  /opt/woow-agent-tools/sandbox-bin/bwrap
 32b592da1ca6631aedde12f7623adeae7402f3cac816f9c1202816d23186c381  /opt/woow-pi/package.json
 a947548c37eb62ce10bb875071aa69691966af971442385f991a8eebbfe70b40  /opt/woow-pi/package-lock.json

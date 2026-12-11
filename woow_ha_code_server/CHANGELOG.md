@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.20
+
+- When Codex's sandbox is blocked inside the add-on, the error now starts with one line that says why and where to read more: `woow-codex: Codex's sandbox cannot start: this container's security policy (for example AppArmor) denies mounts. See security/codex/README.md in this image's source repository (on Home Assistant: the add-on Documentation, section "Codex sandbox").` bubblewrap's own error, the command's output and its exit code are unchanged, and nothing is printed when the sandbox works or fails for another reason.
+- The cause, which 0.1.19 listed as unverified, is now verified: the Supervisor starts the add-on under Docker's default AppArmor policy, and that policy denies the mount bubblewrap needs. The add-on keeps that policy and asks for no extra privileges; the new Documentation section "Codex sandbox" explains what this means for approving Codex commands and why `danger-full-access` is not a fix.
+- Pi, Claude Code, Codex, your Codex sandbox and approval settings, extensions, options, the base image and the data layout are unchanged.
+
 ## 0.1.19
 
 - Update the agents: Pi 1.7.0 (pi-acp 0.0.35), Claude Code 2.1.331 (terminal, sidebar adapter 0.114.0 and extension), and Codex 0.172.0 (codex-acp 2.12.1). Same versions as the podman and PaaS code-server packages (PARITY_CONTRACT 1.4).

@@ -8,5 +8,15 @@ case "$last_arg" in
   /bin/true|/usr/bin/true)
     exec /usr/bin/bwrap "$@" 2> >(sed -u -E "/^bwrap: Can't mount proc on \/proc: (Operation not permitted|Permission denied|Invalid argument)$/s|on /proc:|on /newroot/proc:|" >&2)
     ;;
-  *) exec /usr/bin/bwrap "$@" ;;
+  *)
+    # When the container's security policy denies mount (for example an
+    # AppArmor profile with `deny mount`), bwrap fails before the command
+    # starts (security/codex/README.md). Probe that exact denial and add
+    # one hint line; the real call below is unchanged and prints its own
+    # error.
+    if [ "$(/usr/bin/bwrap --unshare-user --ro-bind / / /bin/true 2>&1 </dev/null)" = 'bwrap: Failed to make / slave: Permission denied' ]; then
+      echo "woow-codex: Codex's sandbox cannot start: this container's security policy (for example AppArmor) denies mounts. See security/codex/README.md in this image's source repository (on Home Assistant: the add-on Documentation, section \"Codex sandbox\")." >&2
+    fi
+    exec /usr/bin/bwrap "$@"
+    ;;
 esac

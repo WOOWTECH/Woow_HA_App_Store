@@ -143,7 +143,7 @@ MIT
 
 Native Codex and the ACP adapter use the same scoped bubblewrap compatibility launcher. See [sandbox setup and isolation verification](security/codex/README.md) for optional host profiles and the live probe. Existing sandbox and login settings are retained.
 
-**On this HA add-on the Codex sandbox does not work.** Under the HA Supervisor, bubblewrap cannot set up its mounts: every sandboxed Codex command (terminal or ACP sidebar) fails with `bwrap: Failed to make / slave: Permission denied`. Commands you approve, or that Codex runs with escalated permissions, do run, outside the sandbox. This was already the case in 0.1.18 (observed 2026-12-03 on 0.1.18 and 0.1.19); it is not a regression. The add-on does not change its AppArmor profile or ask for `privileged` to work around it.
+**On this HA add-on the Codex sandbox does not work.** Under the HA Supervisor, bubblewrap cannot set up its mounts: every sandboxed Codex command (terminal or ACP sidebar) fails with `bwrap: Failed to make / slave: Permission denied`. Commands you approve, or that Codex runs with escalated permissions, do run, outside the sandbox. This was already the case in 0.1.18 (observed 2026-12-03 on 0.1.18 and 0.1.19); it is not a regression. The cause is Docker's default AppArmor policy, which the Supervisor applies and which denies mounts; the add-on keeps it and does not ask for `privileged`. Since 0.1.20 the error is preceded by one line pointing to the add-on Documentation, section "Codex sandbox" ([`DOCS.md`](DOCS.md#codex-sandbox)).
 
 ## 50-project regression and application lab
 
