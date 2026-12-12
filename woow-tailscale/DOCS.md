@@ -80,9 +80,11 @@ advertise_routes:
   - fd12:3456:abcd::/64
 always_use_derp: false
 exit_node: 100.101.102.103
+hostname: ""
 log_level: info
 login_server: "https://controlplane.tailscale.com"
 auth_key: ""
+no_logs: true
 share_homeassistant: disabled
 share_on_port: 443
 snat_subnet_routes: true
@@ -281,12 +283,24 @@ section of this documentation.
 **Note:** The `exit-node-allow-lan-access` option is always enabled when an exit
 node is specified. This is required by the Home Assistant environment.
 
+### Option: `hostname`
+
+節點名稱（選填，0.1.8 起）：tailnet 上顯示的名稱，只能用英文字母、數字與連字號，
+最多 63 個字元。留空時用 Home Assistant 的主機名稱，和之前的版本相同。重新啟動
+app 後生效；tailnet 上的 MagicDNS 名稱與 Serve／Funnel 的分享網址可能跟著改成新
+名稱。
+
+The name this node uses on the tailnet (letters, digits and hyphens, up to 63
+characters). Leave it empty to keep using the Home Assistant host name, as
+earlier versions did. It takes effect when the app restarts; the node's
+MagicDNS name and the Serve or Funnel URL may change with it.
+
 ### Option: `log_level`
 
 Optionally enable tailscaled debug messages in the app's log. Turn it on only
-in case you are troubleshooting, because Tailscale's daemon is quite chatty. If
-`log_level` is set to `info` or less severe level, the app also opts out of
-client log upload to log.tailscale.io.
+in case you are troubleshooting, because Tailscale's daemon is quite chatty.
+Since 0.1.8 the log level no longer decides whether tailscaled uploads its
+logs to log.tailscale.io; the `no_logs` option does.
 
 The `log_level` option controls the level of log output by the app and can
 be changed to be more or less verbose, which might be useful when you are
@@ -322,6 +336,18 @@ administrator API key here.
 
 Keep `log_level` at `info` or `debug` while this field contains a key. Bashio's
 `trace` level can print raw add-on options, including masked fields, into logs.
+
+### Option: `no_logs`
+
+不上傳診斷記錄到 Tailscale（0.1.8 起，預設開啟）：開啟時 tailscaled 以
+`--no-logs-no-support` 執行，不把診斷記錄上傳到 Tailscale 公司；關閉才能向
+Tailscale 官方申請支援。0.1.7 以前由記錄等級決定（只有 `debug`、`trace` 時上傳），
+現在只看這個開關。
+
+When enabled (the default), tailscaled runs with `--no-logs-no-support` and does
+not upload its diagnostic logs to Tailscale Inc. Turn it off only when you need
+support from Tailscale. Up to 0.1.7 the upload followed `log_level` (it happened
+only at `debug` and `trace`); now only this option decides.
 
 ### Option: `share_homeassistant`
 

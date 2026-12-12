@@ -48,6 +48,13 @@ configuration:
       By setting a device on your network as an exit node, you can use it to
       route all your public internet traffic as needed, like a consumer VPN.
       This option is unused by default.
+  hostname:
+    name: Node name (optional)
+    description: >-
+      Name shown on the tailnet (letters, digits and hyphens, up to 63
+      characters). Leave empty to use the Home Assistant host name, as before.
+      Takes effect when the app restarts; the MagicDNS name and the Serve or
+      Funnel URL may change to the new name.
   log_level:
     name: Log level
     description: >-
@@ -68,6 +75,12 @@ configuration:
       connects. Leave it empty for the normal registration URL flow. Do not
       paste a Headscale administrator API key here. Avoid trace logging while
       the field contains a key; Bashio trace logs can include raw options.
+  no_logs:
+    name: Do not upload diagnostic logs to Tailscale
+    description: >-
+      When on, the node does not upload its diagnostic logs to Tailscale Inc.
+      (--no-logs-no-support); turn it off only if you need support from
+      Tailscale. On by default. Takes effect when the app restarts.
   share_homeassistant:
     name: Share Home Assistant with Serve or Funnel
     description: >-
@@ -112,6 +125,21 @@ configuration:
       share with other Tailscale nodes using Taildrive.
       Only the listed directories are available.
       These options are disabled by default.
+    fields:
+      addons:
+        name: Local add-ons (addons)
+      addon_configs:
+        name: Add-on configurations (addon_configs)
+      backup:
+        name: Backups (backup)
+      config:
+        name: Home Assistant configuration (config)
+      media:
+        name: Media (media)
+      share:
+        name: Share (share)
+      ssl:
+        name: Certificates (ssl)
   taildrop:
     name: Taildrop
     description: >-

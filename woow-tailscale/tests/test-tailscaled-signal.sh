@@ -52,6 +52,7 @@ bashio::debug() { [[ "$TEST_DEBUG" == 1 ]]; }
 bashio::addon.port() { printf '41641\n'; }
 bashio::var.has_value() { [[ -n "${1:-}" && "$1" != null ]]; }
 bashio::config.true() { return 1; }
+bashio::config.false() { return 1; }
 bashio::fs.file_exists() { [[ -e "$1" ]]; }
 STUB
 

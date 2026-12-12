@@ -33,8 +33,8 @@ if bashio::config.true "accept_dns"; then
   fi
   black_white_list+=("${login_server}")
 
-  # When log upload is enabled, resolve log server also
-  if bashio::debug; then
+  # When log upload is enabled (no_logs off, see tailscaled/run), resolve log server also
+  if bashio::config.false "no_logs"; then
     black_white_list+=("${LOG_SERVER}")
   fi
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.8
+
+- 設定頁的繁體中文翻譯補齊：原本只有「控制伺服器網址」與「單次配對金鑰」有中文，現在全部 20 個設定（含新增的兩個）與 Taildrive 的各資料夾、41641/udp 都有中文名稱與說明。
+- 新增「節點名稱（選填）」`hostname`：tailnet 上顯示的名稱，留空時照舊用 Home Assistant 的主機名稱。重新啟動後生效，MagicDNS 名稱與 Serve／Funnel 分享網址可能跟著改變。
+- 新增「不上傳診斷記錄到 Tailscale」`no_logs`（預設開啟），對應 tailscaled 的 `--no-logs-no-support`，與 PaaS 的同名設定一致。之前由記錄等級決定：一般等級不上傳、只有 `debug`／`trace` 時才上傳；現在只看這個開關，所以記錄等級設成 debug 的安裝升級後也不再上傳，要上傳請把它關掉。
+- CI 新增 `tests/test-no-logs.sh`；`test-headscale-pairing.sh` 增加節點名稱的檢查。Tailscale 版本與其他行為不變。
+
 ## 0.1.7
 
 - Fix: the app image could stop building whenever Alpine published a newer

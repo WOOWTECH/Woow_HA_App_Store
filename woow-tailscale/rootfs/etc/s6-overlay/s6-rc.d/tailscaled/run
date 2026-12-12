@@ -17,8 +17,12 @@ bashio::log.info 'Starting Tailscale...'
 options+=(--state=/data/tailscaled.state)
 options+=(--statedir=/data/state)
 
-# Opt out of client log upload to log.tailscale.io
-if ! bashio::debug ; then
+# Opt out of client log upload to log.tailscale.io unless no_logs is turned off.
+# Up to 0.1.7 this followed log_level (upload only at debug/trace); no_logs now
+# decides on its own, and anything but an explicit false keeps the opt-out.
+if bashio::config.false "no_logs"; then
+  bashio::log.notice "no_logs is off: tailscaled uploads its logs to Tailscale (log.tailscale.io)"
+else
   options+=(--no-logs-no-support)
 fi
 

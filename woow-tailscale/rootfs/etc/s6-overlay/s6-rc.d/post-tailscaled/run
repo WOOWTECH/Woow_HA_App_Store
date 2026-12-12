@@ -28,7 +28,13 @@ declare auth_key=""
 declare tailscale_up_pid
 
 # Default options
-options+=(--hostname "$(bashio::info.hostname)")
+# The node name: the hostname option when set (0.1.8), otherwise the Home
+# Assistant host's name as before. The schema allows one DNS label only.
+if bashio::config.has_value "hostname"; then
+  options+=(--hostname "$(bashio::config "hostname")")
+else
+  options+=(--hostname "$(bashio::info.hostname)")
+fi
 
 # Accept magicDNS when explicitly enabled
 if bashio::config.true "accept_dns"; then

@@ -21,12 +21,13 @@ bashio::config() {
       fi
       ;;
     'tags | join(",")') printf '%s\n' "${TEST_TAGS:-}" ;;
+    hostname) printf '%s\n' "${TEST_HOSTNAME:-}" ;;
     *) printf '\n' ;;
   esac
 }
 bashio::config.true() { [[ "$1" == 'userspace_networking' ]]; }
 bashio::config.false() { [[ "$1" != 'userspace_networking' ]]; }
-bashio::config.has_value() { return 1; }
+bashio::config.has_value() { [[ "$1" == hostname && -n "${TEST_HOSTNAME:-}" ]]; }
 bashio::fs.socket_exists() { return 0; }
 bashio::fs.file_exists() { return 0; }
 bashio::var.has_value() { [[ -n "${1:-}" && "$1" != null ]]; }
@@ -112,7 +113,7 @@ run_case() {
   : > "$case_dir/clear"
   : > "$case_dir/key-files"
   : > "$case_dir/s6-rc"
-  TEST_STATE="$case_dir/state" TEST_AUTH_KEY="$key" TEST_UP_FAIL="$up_fail" TEST_UP_STAYS="$up_stays" TEST_AUTH_MISSING="$missing" TEST_LOGIN_SERVER="$server" TEST_TAGS="$tags" \
+  TEST_STATE="$case_dir/state" TEST_AUTH_KEY="$key" TEST_UP_FAIL="$up_fail" TEST_UP_STAYS="$up_stays" TEST_AUTH_MISSING="$missing" TEST_LOGIN_SERVER="$server" TEST_TAGS="$tags" TEST_HOSTNAME="${TEST_HOSTNAME:-}" \
     TEST_CLEAR_FAIL="$clear_fail" TEST_S6RC_LOG="$case_dir/s6-rc" TEST_S6RC_FAIL="${TEST_S6RC_FAIL:-0}" \
     PATH="${tmpdir}/bin:${PATH}" TEST_LOG="$case_dir/log" TEST_ARGV="$case_dir/argv" \
     TEST_CLEAR_LOG="$case_dir/clear" TEST_KEY_FILES="$case_dir/key-files" \
@@ -178,6 +179,13 @@ grep -q 'ignoring the add-on tags option' "$tmpdir/headscale_tags/log" || fail '
 
 run_case official NeedsLogin 'tskey-auth-official-secret' 0 0 0 0 0 https://controlplane.tailscale.com tag:lab
 grep -q -- '--advertise-tags=tag:lab' "$tmpdir/official/argv" || fail 'official tags option was lost'
+
+# hostname (0.1.8): the Home Assistant host name unless the option is set.
+grep -q -- '--hostname ha-test ' "$tmpdir/fresh/argv" || fail 'default node name is not the Home Assistant host name'
+TEST_HOSTNAME=woow-office run_case custom_hostname NeedsLogin '' 0 0
+handed_off custom_hostname
+grep -q -- '--hostname woow-office ' "$tmpdir/custom_hostname/argv" || fail 'hostname option was not used'
+! grep -q -- '--hostname ha-test' "$tmpdir/custom_hostname/argv" || fail 'Home Assistant host name used despite the hostname option'
 
 # If the logged-in services cannot be started, the service fails (and its
 # finish stops the app) instead of staying up half-configured.

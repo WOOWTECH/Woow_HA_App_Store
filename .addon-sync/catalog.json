@@ -2718,22 +2718,22 @@
     "woow-tailscale": {
       "id": "woow-tailscale",
       "name": "Woow Tailscale",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "repository": "WOOWTECH/Woow_ha_vpn_tailscale_package",
-      "source_sha": "96ec73e5ee33f42531d16dafaa684e47ba8db335",
+      "source_sha": "b93c614173a048af18ad650c845937e64475ef2d",
       "source_path": "tailscale",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:ed905543841cd350421906dc5b428659731a45677357f524e5b3dd95e6a94ae8",
-      "archive_sha256": "sha256:36dedad1215936584739ed620375da8fa11043dc8c563bbf3440ca9b332d2eb3",
-      "context_fingerprint": "sha256:b3346e858006ae6a805b6fb2ccf352f8d5b9cc0f9611491f7b96c880df92c650",
-      "material_fingerprint": "sha256:9bf9bc9c1b7272d6a2925072f8c2a371126b1124673dcba61338f51a48492966",
+      "config_sha256": "sha256:2ac98fd6eedd273c91bfd0bf3616641866f7c8e4f499efd81995aab782eefb55",
+      "archive_sha256": "sha256:55b3d49440b86964b67cc27f7ebcecb1792d9d0518a8ea3eaaa596e5ff31fc44",
+      "context_fingerprint": "sha256:cde204f48ca4e214ea90070c8984228779c451b41cb3a2c7d44663ebdc16f5f9",
+      "material_fingerprint": "sha256:097fefb3b0bdb4c7277a262133f7a9aead1be0bbc85532e29b84f2c8ee9cbe0c",
       "architectures": [
         "aarch64",
         "amd64"
       ],
       "config": {
         "name": "Woow Tailscale",
-        "version": "0.1.7",
+        "version": "0.1.8",
         "slug": "woow-tailscale",
         "description": "Tailscale client for Tailscale and Headscale",
         "url": "https://github.com/WOOWTECH/Woow_ha_vpn_tailscale_package",
@@ -2803,8 +2803,10 @@
           ],
           "always_use_derp": false,
           "auth_key": "",
+          "hostname": "",
           "log_level": "info",
           "login_server": "https://controlplane.tailscale.com",
+          "no_logs": true,
           "share_homeassistant": "disabled",
           "share_on_port": 443,
           "snat_subnet_routes": true,
@@ -2833,8 +2835,10 @@
           "always_use_derp": "bool",
           "auth_key": "password?",
           "exit_node": "match(^(?:(?:(?:25[0-5]|(?:2[0-4]|1\\d|[1-9]?)\\d)\\.){3}(?:25[0-5]|(?:2[0-4]|1\\d|[1-9]?)\\d)|[a-fA-F\\d.:]+:[a-fA-F\\d.:]+|[a-fA-F\\d]{8}(?:-[a-fA-F\\d]{4}){3}-[a-fA-F\\d]{12}|auto:any)$)?",
+          "hostname": "match(^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)?$)?",
           "log_level": "list(trace|debug|info|notice|warning|error|fatal)",
           "login_server": "url",
+          "no_logs": "bool",
           "share_homeassistant": "list(disabled|serve|funnel)",
           "share_on_port": "match(^(?:443|8443|10000)$)",
           "snat_subnet_routes": "bool",
@@ -2859,7 +2863,7 @@
       "images": {},
       "delivery": "local-source-build",
       "validation": "manifest+source-context+configured-CI (runtime build not certified)",
-      "publisher_run_id": "45348184634",
+      "publisher_run_id": "48924739746",
       "channel": "stable",
       "store_path": "woow-tailscale"
     },
@@ -3361,5 +3365,5 @@
       "store_path": "woow_mcp_headscale"
     }
   },
-  "catalog_id": "sha256:e2fc650db340a50a6404881c9d6dcea50d4d108c4c1dbc883363de7f09f575fb"
+  "catalog_id": "sha256:c217bc0e035a66c02e6760797c016403ad8d09b8fb97b3e82bfa3cd4945f324e"
 }
