@@ -4,7 +4,9 @@ configuration:
     name: Environment variables
     description: >-
       Additional EMQX environment variables for advanced configuration.
-      Only variables starting with `EMQX_` are accepted.
+      Only names starting with `EMQX_` are accepted. They take precedence over
+      settings made in the Dashboard; the log shows names, never values.
+      Takes effect when the add-on restarts.
       See https://www.emqx.io/docs/en/v5.0/admin/cfg.html
   ngrok_enabled:
     name: Public MQTT (ngrok)
@@ -19,14 +21,18 @@ configuration:
       WebSocket) does not go through ngrok; use Cloudflare Tunnel for it.
       Takes effect when the add-on restarts.
   ngrok_authtoken:
-    name: ngrok authtoken
+    name: ngrok Authtoken
     description: >-
-      Your ngrok account authtoken, required when the tunnel is enabled.
+      Your ngrok account's authtoken (from the ngrok dashboard), needed for
+      public MQTT. Without it EMQX runs as usual, just without a public
+      address.
   ngrok_tcp_addr:
-    name: ngrok reserved TCP address
+    name: ngrok reserved address (optional)
     description: >-
-      Optional reserved ngrok TCP address for a stable public endpoint.
-      Leave empty to let ngrok auto-assign an ephemeral address.
+      Always use this address: a reserved TCP address from a paid ngrok plan,
+      written host:port, for example 1.tcp.ngrok.io:12345, without tcp://.
+      Leave empty to let ngrok assign a random address at every restart; the
+      current address is printed in the add-on log.
   ngrok_proxy_protocol:
     name: Pass the real source address to EMQX (PROXY protocol)
     description: >-
@@ -37,9 +43,3 @@ configuration:
       tunnel: without the real address every ngrok client would look like the
       local 127.0.0.1 to EMQX and get the access EMQX's built-in rules give
       local clients. Takes effect when the add-on restarts.
-network:
-  1883/tcp: MQTT
-  8083/tcp: MQTT over WebSocket
-  8084/tcp: MQTT over Secure WebSocket
-  8883/tcp: MQTT over SSL/TLS
-  18083/tcp: EMQX Dashboard (Web UI)

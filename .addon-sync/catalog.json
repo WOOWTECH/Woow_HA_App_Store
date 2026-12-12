@@ -1107,22 +1107,22 @@
     "woow-emqx": {
       "id": "woow-emqx",
       "name": "Woow EMQX",
-      "version": "5.9.3",
+      "version": "5.9.4",
       "repository": "WOOWTECH/Woow_ha_emqx",
-      "source_sha": "83d7e0e7e505525395fbe5fe8ffa200c49a674bb",
+      "source_sha": "f4cb80479776905aff59db5687c7d3a238e54d4b",
       "source_path": "emqx",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:a570c5ec505c0a78190df500788ec4ea0348aeff55d49d7a1b4e9223642fac60",
-      "archive_sha256": "sha256:fb1096ec329790fb97b75d53771ab7a7e9d42dfed7f0bb432c2dc61722d91134",
-      "context_fingerprint": "sha256:1232dce71dcbc1b393d78fe5023ed26474e466b61beaaea65c28787acdbc4abc",
-      "material_fingerprint": "sha256:01c973ba528065688524444935821b4bc1ff2a6035835cba9012a3a894c6f267",
+      "config_sha256": "sha256:5bdcc40eeb9ee96a8b515bb236d2312b28af884d03df3441b0634a2569046cd8",
+      "archive_sha256": "sha256:8a705d7a1a43e5ac66948dd9706da7048def5af90fde14638862d5e2645733fb",
+      "context_fingerprint": "sha256:55cbc2ecefc2b18859faaac2e42001750d0bc631b22a224c25ca478777edc828",
+      "material_fingerprint": "sha256:054c14b171ae72a453173605c6604b56e4175fd8f762ecf2434d717a743a4953",
       "architectures": [
         "aarch64",
         "amd64"
       ],
       "config": {
         "name": "Woow EMQX",
-        "version": "5.9.3",
+        "version": "5.9.4",
         "slug": "woow-emqx",
         "description": "The most scalable open-source MQTT broker for IoT (WOOWTECH fork)",
         "url": "https://github.com/WOOWTECH/Woow_ha_emqx",
@@ -1167,7 +1167,7 @@
       "images": {},
       "delivery": "local-source-build",
       "validation": "manifest+source-context+configured-CI (runtime build not certified)",
-      "publisher_run_id": "48920123809",
+      "publisher_run_id": "48928205207",
       "channel": "stable",
       "store_path": "emqx"
     },
@@ -3365,5 +3365,5 @@
       "store_path": "woow_mcp_headscale"
     }
   },
-  "catalog_id": "sha256:b0b82f17391fb3add24730164494f596cf81b18865466fdc955b6a8d877987d7"
+  "catalog_id": "sha256:096109e64f3ddeb1623a8bbbd6745d52f701c74ca495fa75b5059f08f8086aed"
 }

@@ -22,7 +22,7 @@ Then navigate to **Settings → Add-ons → Add-on Store**, find "Woow EMQX" and
 
 | 元件 | 版本 | 說明 |
 |------|------|------|
-| Woow EMQX Add-on | 5.9.3 | Add-on 版本（Home Assistant 顯示的版本） |
+| Woow EMQX Add-on | 5.9.4 | Add-on 版本（Home Assistant 顯示的版本） |
 | EMQX | 5.8.9 | MQTT Broker（最後的 Apache-2.0 開源版） |
 | Erlang/OTP | 內建 | EMQX 執行環境 |
 | SQLite | 內建 | 內部設定存儲 |

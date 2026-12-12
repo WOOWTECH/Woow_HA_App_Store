@@ -3,29 +3,20 @@ configuration:
   env_vars:
     name: 環境變數
     description: >-
-      用於進階設定的 EMQX 環境變數。
-      僅接受以 `EMQX_` 開頭的變數。
-      請參閱 https://www.emqx.io/docs/en/v5.0/admin/cfg.html
+      用於進階設定的 EMQX 環境變數，只接受以 `EMQX_` 開頭的名稱；環境變數優先於 Dashboard 的設定，記錄檔只印名稱、不印值。修改後重新啟動外掛生效。請參閱 https://www.emqx.io/docs/en/v5.0/admin/cfg.html
   ngrok_enabled:
     name: 對外開放 MQTT（ngrok）
     description: >-
       透過你自己的 ngrok 帳號，把原生 MQTT 開成公開的 TCP 位址（明文、沒有 TLS；位址會印在外掛記錄檔）。通道接到外掛另開、只聽本機的專用監聽埠 127.0.0.1:11883，區網的 1883 不受影響；經 ngrok 連入的用戶端一定要用 MQTT 帳密登入，EMQX 還沒啟用 MQTT 驗證前通道不會開通（見說明文件「在 Dashboard 開啟 MQTT 驗證」）。8083（MQTT over WebSocket）不經 ngrok，請改用 Cloudflare Tunnel。修改後重新啟動外掛生效。
   ngrok_authtoken:
-    name: ngrok authtoken
+    name: ngrok Authtoken
     description: >-
-      你的 ngrok 帳號 authtoken，啟用通道時為必填。
+      你 ngrok 帳號的 authtoken（ngrok 後台可取）。開啟對外 MQTT 時要填；沒填時 EMQX 照常運作，只是不會有對外位址。
   ngrok_tcp_addr:
-    name: ngrok 固定 TCP 位址
+    name: ngrok 保留位址（選填）
     description: >-
-      （選填）保留的 ngrok TCP 位址，用於取得穩定的公開端點。
-      留空則由 ngrok 自動指派臨時位址。
+      填了就固定用這個位址（ngrok 付費的保留 TCP 位址，格式「主機:埠」，例如 1.tcp.ngrok.io:12345，不要加 tcp://）；留空則每次重啟由 ngrok 隨機指派，目前位址印在外掛記錄檔。
   ngrok_proxy_protocol:
     name: 對外 MQTT 傳遞真實來源位址（PROXY protocol）
     description: >-
       開啟時 EMQX 看得到每個 ngrok 用戶端的真實來源位址（可依 IP 封鎖、辨識裝置）。ngrok 舊版（legacy）或免費帳號不允許 PROXY protocol，記錄檔會顯示 ERR_NGROK_9014：請升級 ngrok 付費方案。關閉時本外掛不開 ngrok 通道：沒有真實位址，經 ngrok 連入的用戶端在 EMQX 看來都是本機 127.0.0.1，會套用 EMQX 內建給本機的權限。修改後重新啟動外掛生效。
-network:
-  1883/tcp: MQTT 連線
-  8083/tcp: MQTT over WebSocket
-  8084/tcp: MQTT over 安全 WebSocket
-  8883/tcp: MQTT over SSL/TLS
-  18083/tcp: EMQX 管理面板 (Web UI)
