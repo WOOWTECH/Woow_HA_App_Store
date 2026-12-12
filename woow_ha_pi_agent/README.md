@@ -339,7 +339,7 @@ Woow_ha_pi_agent_add_on/
 ├── Dockerfile               Debian base → Node 22 → ffmpeg/rclone → pi-web pin
 ├── DOCS.md                  User-facing docs shown in HA add-on info tab
 ├── CHANGELOG.md             Every release, with rationale (0.1.0 → 0.13.0)
-├── translations/            HA addon UI translations (en, zh-tw)
+├── translations/            HA addon UI translations (en, zh-Hant)
 ├── README.md                This file
 ├── README_zh-TW.md          Traditional Chinese mirror
 ├── repository.yaml          HA add-on repository manifest

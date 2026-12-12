@@ -308,7 +308,7 @@ Woow_ha_pi_agent_add_on/
 ├── Dockerfile               Debian base → Node 22 → ffmpeg/rclone → pi-web 釘版
 ├── DOCS.md                  HA 附加元件 info 頁顯示的使用者文件
 ├── CHANGELOG.md             每個 release，含 rationale（0.1.0 → 0.13.0）
-├── translations/            HA 附加元件 UI 翻譯（en、zh-tw）
+├── translations/            HA 附加元件 UI 翻譯（en、zh-Hant）
 ├── README.md                英文版
 ├── README_zh-TW.md          本檔
 ├── repository.yaml          HA add-on 儲存庫 manifest

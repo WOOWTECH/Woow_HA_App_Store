@@ -1,3 +1,9 @@
+## 0.15.36
+
+- 修正：Home Assistant 的 add-on「設定」分頁對繁體中文使用者一直顯示英文的選項名稱與說明。原因：Home Assistant 只載入以它自己的語言代碼命名的翻譯檔，繁體中文的代碼是 `zh-Hant`，而翻譯檔原本叫 `translations/zh-tw.yaml`，所以沒有被載入。檔案改名為 `translations/zh-Hant.yaml`，內容不變；四個選項（記錄等級、時區、重置影片工具、額外環境變數）現在會顯示繁體中文的名稱與說明。英文翻譯、選項本身與其他行為都不變，不需要任何移轉。
+
+- Fix the add-on's Configuration tab showing the English option names and descriptions to Traditional Chinese users. Home Assistant loads only translation files named after its own language codes, and Traditional Chinese is `zh-Hant`; the file was `translations/zh-tw.yaml`, so it was not loaded. It is now `translations/zh-Hant.yaml` with the same content, and the four options (log level, timezone, reset video tools, extra environment variables) show their Traditional Chinese names and descriptions. The English translation, the options themselves and everything else are unchanged; nothing needs to be migrated.
+
 ## 0.15.35
 
 - 修正：啟動時 Supervisor 記下 `App local_woow_ha_pi_agent called the Supervisor API over TCP`，並建立 `deprecated_tcp_api_request` 修復提示。原因：Supervisor 現在把「帶 app token 經 `http://supervisor`」也算成經 TCP，正規路徑是 app 自己的 Unix socket（`SUPERVISOR_SOCKET`，不用 token）。映像改用 bashio v0.20.0（固定 sha256，會走 socket），基底的啟動 banner 改用 `bashio::app.*`，避免每次啟動出現 4 行棄用警告；`pi-agent-init` 寫入選項時也優先走 socket，沒有 socket 時才退回 TCP 加 token。
