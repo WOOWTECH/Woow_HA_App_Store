@@ -39,13 +39,34 @@ database:
     path: /var/lib/headscale/db.sqlite
     write_ahead_log: true
 
+# node_expiry / magic_dns / dns_nameservers（0.1.5）：與 PaaS chart、Podman 套件相同的
+# 三個設定與值。缺值（例如舊的 options）時用預設：0（永不過期）、true、cloudflare。
+# node.expiry 只套用到之後新登入或重新登入的裝置。
+node:
+  expiry: "{{ if .node_expiry }}{{ .node_expiry }}{{ else }}0{{ end }}"
+
 dns:
-  magic_dns: true
+  magic_dns: {{ if eq (printf "%v" .magic_dns) "false" }}false{{ else }}true{{ end }}
   base_domain: "{{ .magic_dns_base_domain }}"
   nameservers:
     global:
-      - 1.1.1.1
+{{- $nameservers := printf "%v" .dns_nameservers }}
+{{- if eq $nameservers "google" }}
       - 8.8.8.8
+      - 8.8.4.4
+      - 2001:4860:4860::8888
+      - 2001:4860:4860::8844
+{{- else if eq $nameservers "quad9" }}
+      - 9.9.9.9
+      - 149.112.112.112
+      - 2620:fe::fe
+      - 2620:fe::9
+{{- else }}
+      - 1.1.1.1
+      - 1.0.0.1
+      - 2606:4700:4700::1111
+      - 2606:4700:4700::1001
+{{- end }}
     split: {}
   search_domains: []
   # Headplane 直接編輯此檔，Headscale 熱載入，毋須重啟

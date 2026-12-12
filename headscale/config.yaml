@@ -1,6 +1,6 @@
 ---
 name: "Woow Headscale VPN"
-version: "0.1.4"
+version: "0.1.5"
 slug: "woow-headscale"
 description: "Self-hosted Tailscale control plane (Headscale + Headplane) by WoowTech"
 url: "https://github.com/WOOWTECH/Woow_ha_vpn_headscale_package"
@@ -36,6 +36,9 @@ options:
   ipv4_prefix: "100.64.0.0/10"
   ipv6_prefix: "fd7a:115c:a1e0::/48"
   magic_dns_base_domain: "ts.local"
+  magic_dns: true
+  dns_nameservers: "cloudflare"
+  node_expiry: "0"
   create_default_user: true
   ngrok_enabled: false
   ngrok_authtoken: ""
@@ -47,6 +50,9 @@ schema:
   ipv4_prefix: str
   ipv6_prefix: str
   magic_dns_base_domain: str
+  magic_dns: bool
+  dns_nameservers: list(cloudflare|google|quad9)
+  node_expiry: list(0|90d|180d|365d)
   create_default_user: bool
   ngrok_enabled: bool
   ngrok_authtoken: password?

@@ -20,6 +20,24 @@ configuration:
     name: MagicDNS 尾綴
     description: >-
       節點主機名後綴（例如 `phone.ts.local`）。**必須與伺服器 URL 的網域不同**。
+  magic_dns:
+    name: MagicDNS
+    description: >-
+      開啟時 tailnet 內的裝置可以用名稱互連（例如 my-laptop.ts.local，網域是上面的
+      「MagicDNS 尾綴」）。關閉後只能用 100.x 的 tailnet 位址連線，用名稱連線的設定、
+      書籤都會失效；重新開啟即可恢復。重新啟動 add-on 後生效，裝置會自動重新連線。
+  dns_nameservers:
+    name: DNS 伺服器
+    description: >-
+      tailnet 內裝置查詢網域名稱時使用的 DNS 伺服器：cloudflare（1.1.1.1）、
+      google（8.8.8.8）、quad9（9.9.9.9），各含兩組 IPv4 與兩組 IPv6 位址。
+      重新啟動 add-on 後生效。
+  node_expiry:
+    name: 裝置登入有效期
+    description: >-
+      裝置登入後多久需要重新驗證：0＝永不過期（預設）、90d、180d、365d（天）。
+      只影響之後新登入或重新登入的裝置：已經登入的裝置維持原本的到期設定，
+      要套用新的有效期請讓那台裝置重新登入。重新啟動 add-on 後生效。
   create_default_user:
     name: 首次啟動建立 default 使用者
     description: >-

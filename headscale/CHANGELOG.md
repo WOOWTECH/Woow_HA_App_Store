@@ -2,6 +2,15 @@
 
 本檔案記錄 **Woow Headscale VPN** add-on 的版本變更。
 
+## 0.1.5 (2026-12-09)
+
+- 新增三個設定，與 PaaS 的「VPN 控制台（Headscale）」、Podman 套件相同（名稱、選項與寫進 Headscale 設定的值都一樣），重新啟動 add-on 後生效：
+  - **MagicDNS**（`magic_dns`，預設開啟）：關閉後裝置只能用 `100.x` 位址互連。
+  - **DNS 伺服器**（`dns_nameservers`）：`cloudflare`（預設）、`google`、`quad9`，各寫入兩組 IPv4 與兩組 IPv6。注意：0.1.4 以前固定推給裝置的是 1.1.1.1 與 8.8.8.8，升級後預設改成 Cloudflare 一組（1.1.1.1、1.0.0.1 與 IPv6）；要用 Google 請選 `google`。
+  - **裝置登入有效期**（`node_expiry`）：`0`（預設，永不過期，與之前相同）、`90d`、`180d`、`365d`。只影響之後新登入或重新登入的裝置。
+- 設定頁補上這三個欄位的英文、繁體中文說明；DOCS 的設定表同步更新。
+- CI 在建好的映像裡用 tempio 產生各種選項組合的 Headscale 設定，並以 `headscale configtest` 驗證。
+
 ## 0.1.4 (2026-11-23)
 
 - 修復停止 add-on 時一律等 10 秒後被強制結束（exit 137）的問題。未啟用 ngrok（預設）時，ngrok 服務啟動後就自行結束，s6 一直等它變成執行中，啟動程序永遠沒完成，停止時也無法正常收尾，Headscale 的 SQLite 每次都被強制中斷。現在 ngrok 停用時服務保持閒置，啟動能完成，停止會正常結束各服務。啟用 ngrok 時行為不變。

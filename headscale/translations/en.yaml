@@ -28,6 +28,28 @@ configuration:
     description: >-
       Base domain MagicDNS appends to tailnet hostnames (e.g.
       my-laptop.ts.local). Must be different from the Server URL hostname.
+  magic_dns:
+    name: MagicDNS
+    description: >-
+      When on, devices in the tailnet can reach each other by name (e.g.
+      my-laptop.ts.local, under the MagicDNS base domain above). When off, only
+      the 100.x tailnet addresses work, and settings or bookmarks that use names
+      stop working until it is turned back on. Takes effect when the add-on
+      restarts; devices reconnect by themselves.
+  dns_nameservers:
+    name: DNS servers
+    description: >-
+      DNS servers the devices in the tailnet use to resolve names: cloudflare
+      (1.1.1.1), google (8.8.8.8) or quad9 (9.9.9.9), each with two IPv4 and two
+      IPv6 addresses. Takes effect when the add-on restarts.
+  node_expiry:
+    name: Device login validity
+    description: >-
+      How long a device stays logged in before it must authenticate again: 0 =
+      never expires (default), 90d, 180d or 365d (days). Only devices that log in
+      or log in again afterwards get it; devices already logged in keep their
+      current expiry until they log in again. Takes effect when the add-on
+      restarts.
   create_default_user:
     name: Create default user
     description: >-
