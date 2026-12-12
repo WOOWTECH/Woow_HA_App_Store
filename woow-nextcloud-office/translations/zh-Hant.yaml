@@ -1,0 +1,77 @@
+---
+configuration:
+  NEXTCLOUD_PUBLIC_URL:
+    name: 公開網址
+    description: >-
+      使用者、手機與桌面用戶端、WebDAV 連線 Nextcloud 用的網址，例如
+      https://cloud.example.com（轉送到本 add-on 的 8000/tcp）。
+      留空時自動使用 Home Assistant 主機的區網位址加 8000/tcp 的對外埠
+      （例如 http://192.168.1.10:18080），只能在區網使用。
+      重新啟動 add-on 後生效，已連線的用戶端要改用新網址。
+  HA_PUBLIC_URL:
+    name: Home Assistant 網址
+    description: >-
+      你開啟 Home Assistant 的網址，例如 https://ha.example.com。
+      允許 Home Assistant 側邊欄把 Nextcloud 嵌在頁面中；沒有填或不相符時，
+      側邊欄改為顯示「在新分頁開啟」的連結。重新啟動 add-on 後生效。
+  ADMIN_USER:
+    name: 管理員帳號
+    description: >-
+      首次安裝時建立的 Nextcloud 管理員帳號。安裝後修改不會改名或新增帳號，
+      請在 Nextcloud 的「帳號」頁管理。
+  ADMIN_PASS:
+    name: 管理員密碼
+    description: >-
+      首次安裝時設定上面管理員的密碼。安裝後修改不會變更既有帳號的密碼，
+      請在 Nextcloud 的個人設定或「帳號」頁修改。
+  db_password:
+    name: 資料庫密碼
+    description: >-
+      Nextcloud 連線內建 PostgreSQL 用的密碼，每次啟動都會同步到資料庫與
+      Nextcloud 設定。留空時每次啟動自動產生新的隨機密碼，不需要記住。
+  NEXTCLOUD_DATADIR:
+    name: 資料目錄
+    description: >-
+      Nextcloud 存放使用者檔案的目錄（預設 /share/nextcloud）。只在首次安裝時採用；
+      安裝後修改不會搬移資料，Nextcloud 繼續使用原本的目錄。
+  DEFAULT_PHONE_REGION:
+    name: 預設電話地區
+    description: >-
+      ISO 3166-1 國碼（例如 TW、JP、US），用來判讀沒有國際冠碼的電話號碼。
+      每次啟動時寫入 Nextcloud 設定。
+  PHP_MEMORY_LIMIT:
+    name: PHP 記憶體上限
+    description: >-
+      大量縮圖或線上文件編輯時可調高；不要超過主機可用的記憶體。
+      這是每個 PHP 程序的上限（memory_limit），網頁與 occ 指令都適用。
+      預設 1G，與之前的版本相同。重新啟動 add-on 後生效。
+  PHP_UPLOAD_LIMIT:
+    name: 上傳大小上限
+    description: >-
+      PHP 接受的單次上傳大小上限（upload_max_filesize 與 post_max_size），
+      超過的上傳會被拒絕。預設 16G，與之前的版本相同。重新啟動 add-on 後生效。
+  COLLABORA_ADMIN_USER:
+    name: Collabora 管理帳號
+    description: >-
+      Collabora Online 自己的管理登入帳號。
+      「啟用 Collabora 管理主控台」開啟時每次啟動套用，關閉時不使用。
+  COLLABORA_ADMIN_PASS:
+    name: Collabora 管理密碼
+    description: >-
+      Collabora Online 自己的管理登入密碼。
+      「啟用 Collabora 管理主控台」開啟時每次啟動套用，關閉時不使用。
+  ENABLE_COLLABORA:
+    name: 啟用線上文件（Collabora）
+    description: >-
+      在 Nextcloud 裡直接開啟與編輯 Office 文件（內建 Collabora Online）。
+      關閉後不啟動 Collabora，可以省下記憶體，但 Nextcloud 就無法線上開啟
+      Office 文件。重新啟動 add-on 後生效。
+  ENABLE_COLLABORA_ADMIN:
+    name: 啟用 Collabora 管理主控台
+    description: >-
+      開啟時 Collabora 自己的登入接受 COLLABORA_ADMIN_USER／COLLABORA_ADMIN_PASS
+      （只能從 HA 主機進入，公開網址不提供管理頁）；
+      關閉時每次啟動都把管理帳號設為空白、密碼換成隨機值，無法登入。
+      重新啟動 add-on 後生效。
+network:
+  8000/tcp: Nextcloud 網頁（直接 HTTP）；Cloudflare Tunnel 或反向代理請轉送到此埠

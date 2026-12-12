@@ -47,7 +47,8 @@ class InitEnv(unittest.TestCase):
             (root / 'data/postgres/base/1').write_text('')
             (root / 'data/redis/dump.rdb').write_text('')
             text = SCRIPT.read_text()
-            for prefix in ['/data', '/run', '/share']:
+            # /etc/php: init-env writes the PHP limits there (0.2.12).
+            for prefix in ['/data', '/run', '/share', '/etc/php']:
                 text = text.replace(prefix, str(root) + prefix)
             text = text.replace('#!/command/with-contenv bash', '#!/bin/bash')
             for user in ['postgres', 'redis']:
@@ -56,6 +57,7 @@ class InitEnv(unittest.TestCase):
             (root / 'init.sh').write_text(text)
             log = root / 'calls'
             env = dict(os.environ, PATH=f'{bindir}:/usr/bin:/bin', CALL_LOG=str(log))
+            env.pop('SUPERVISOR_TOKEN', None)
             result = subprocess.run(['/bin/bash', str(root / 'init.sh')], env=env,
                                     capture_output=True, text=True, timeout=20)
             calls = log.read_text().splitlines() if log.exists() else []

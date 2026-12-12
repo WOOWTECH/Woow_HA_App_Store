@@ -2,7 +2,25 @@
 set -euo pipefail
 # No /share/nextcloud here: init-nextcloud-config creates the configured NEXTCLOUD_DATADIR.
 mkdir -p /run/woow-office /data/nextcloud/config /data/nextcloud/custom_apps /data/postgres /data/redis
-PUBLIC_URL="$(woow-options NEXTCLOUD_PUBLIC_URL https://woowtech-nextcloud.woowtech.io)"; PUBLIC_URL="${PUBLIC_URL%/}"
+# NEXTCLOUD_PUBLIC_URL and HA_PUBLIC_URL have no default since 0.2.12 (they used to be WOOWTECH's own
+# hosts, which every new install inherited). Installs that saved options keep their value: Supervisor
+# only accepted a save with NEXTCLOUD_PUBLIC_URL in it while it was required. Without one, the public
+# URL is the Home Assistant host's LAN IPv4 with the host port of 8000/tcp, from the Supervisor API;
+# homeassistant.local and 18080 when the API has no answer. That URL only works on the LAN.
+PUBLIC_URL="$(woow-options NEXTCLOUD_PUBLIC_URL '')"; PUBLIC_URL="${PUBLIC_URL%/}"
+if [[ -z "$PUBLIC_URL" ]]; then
+  lan_host='' lan_port=''
+  if [[ -n "${SUPERVISOR_TOKEN:-}" ]]; then
+    supervisor_get() { curl -fsS --connect-timeout 2 --max-time 5 -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" "http://supervisor$1" 2>/dev/null || true; }
+    lan_host="$(supervisor_get /network/info | jq -r 'first(.data.interfaces[]? | select(.primary == true) | .ipv4.address[]?) // empty' 2>/dev/null || true)"
+    lan_host="${lan_host%%/*}"
+    lan_port="$(supervisor_get /addons/self/info | jq -r '.data.network["8000/tcp"] // empty' 2>/dev/null || true)"
+  fi
+  [[ "$lan_host" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || lan_host=homeassistant.local
+  [[ "$lan_port" =~ ^[1-9][0-9]{0,4}$ ]] || lan_port=18080
+  PUBLIC_URL="http://${lan_host}:${lan_port}"
+  echo "NEXTCLOUD_PUBLIC_URL is not set; using ${PUBLIC_URL} (LAN only). Set NEXTCLOUD_PUBLIC_URL to reach Nextcloud from outside the LAN."
+fi
 # The public protocol follows the scheme of the public URL, compared without case; anything other
 # than http is https, as it always was (pipeline unattended-pipeline/260). Every place that used to
 # hard-code https (overwriteprotocol, X-Forwarded-Proto, FastCGI HTTPS, coolwsd ssl.termination)
@@ -15,7 +33,7 @@ case "$PUBLIC_URL" in
 esac
 shopt -u nocasematch
 PUBLIC_HOST="${PUBLIC_HOST%%/*}"
-HA_PUBLIC_URL="$(woow-options HA_PUBLIC_URL https://woowtech-ha.woowtech.io)"; HA_PUBLIC_URL="${HA_PUBLIC_URL%/}"
+HA_PUBLIC_URL="$(woow-options HA_PUBLIC_URL '')"; HA_PUBLIC_URL="${HA_PUBLIC_URL%/}"
 ADMIN_USER="$(woow-options ADMIN_USER admin)"
 ADMIN_PASS="$(woow-options ADMIN_PASS '')"
 DB_PASS="$(woow-options db_password '')"
@@ -39,6 +57,25 @@ DEFAULT_PHONE_REGION='$(woow-options DEFAULT_PHONE_REGION TW)'
 ENABLE_COLLABORA='$(woow-options ENABLE_COLLABORA true)'
 ENABLE_COLLABORA_ADMIN='$(woow-options ENABLE_COLLABORA_ADMIN true)'
 ENV
+# PHP limits (0.2.12). The image's 99-woow-nextcloud-office.ini keeps the values every earlier version
+# ran with (memory_limit 1024M, upload_max_filesize/post_max_size 16G), which are also the option
+# defaults; zz-woow-options.ini sorts after it, so the options win, for php-fpm and the CLI (occ) alike.
+# Anything outside the lists Supervisor enforces falls back to those defaults.
+PHP_MEMORY_LIMIT="$(woow-options PHP_MEMORY_LIMIT 1G)"
+if [[ ! "$PHP_MEMORY_LIMIT" =~ ^(512M|1G|2G)$ ]]; then
+  echo "PHP_MEMORY_LIMIT '${PHP_MEMORY_LIMIT}' is not 512M, 1G or 2G; using 1G." >&2
+  PHP_MEMORY_LIMIT=1G
+fi
+PHP_UPLOAD_LIMIT="$(woow-options PHP_UPLOAD_LIMIT 16G)"
+if [[ ! "$PHP_UPLOAD_LIMIT" =~ ^(512M|1G|2G|4G|8G|16G)$ ]]; then
+  echo "PHP_UPLOAD_LIMIT '${PHP_UPLOAD_LIMIT}' is not one of 512M 1G 2G 4G 8G 16G; using 16G." >&2
+  PHP_UPLOAD_LIMIT=16G
+fi
+for sapi in cli fpm; do
+  mkdir -p "/etc/php/8.4/${sapi}/conf.d"
+  printf 'memory_limit=%s\nupload_max_filesize=%s\npost_max_size=%s\n' \
+    "$PHP_MEMORY_LIMIT" "$PHP_UPLOAD_LIMIT" "$PHP_UPLOAD_LIMIT" > "/etc/php/8.4/${sapi}/conf.d/zz-woow-options.ini"
+done
 # /data/nextcloud and the data directory: init-nextcloud-config fixes their owners (pipeline
 # unattended-pipeline/250; a hard-coded /share/nextcloud here changed a customer's directory even
 # when NEXTCLOUD_DATADIR points elsewhere). Here only entries with another owner (e.g. after a

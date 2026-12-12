@@ -1,0 +1,87 @@
+---
+configuration:
+  NEXTCLOUD_PUBLIC_URL:
+    name: Public URL
+    description: >-
+      Address that users, mobile and desktop clients and WebDAV use to reach
+      Nextcloud, e.g. https://cloud.example.com (forwarded to this add-on's
+      8000/tcp). Leave empty to use the Home Assistant host's LAN address with the
+      published 8000/tcp port (e.g. http://192.168.1.10:18080), which only works on
+      the LAN. Takes effect when the add-on restarts; connected clients then have
+      to use the new address.
+  HA_PUBLIC_URL:
+    name: Home Assistant URL
+    description: >-
+      The address you open Home Assistant with, e.g. https://ha.example.com. It
+      lets the Home Assistant sidebar embed Nextcloud; when it is empty or does not
+      match, the sidebar shows an "open in new tab" link instead. Takes effect when
+      the add-on restarts.
+  ADMIN_USER:
+    name: Admin username
+    description: >-
+      Nextcloud admin account created on the first install. Changing it later does
+      not rename or add an account; manage accounts on Nextcloud's Accounts page.
+  ADMIN_PASS:
+    name: Admin password
+    description: >-
+      Password of the admin above, set on the first install. Changing it later does
+      not change the existing account's password; change it in Nextcloud's
+      personal settings or on the Accounts page.
+  db_password:
+    name: Database password
+    description: >-
+      Password Nextcloud uses for the bundled PostgreSQL, synchronized to the
+      database and the Nextcloud configuration on every start. Leave empty to
+      generate a new random password on every start; nothing to remember.
+  NEXTCLOUD_DATADIR:
+    name: Data directory
+    description: >-
+      Directory for the users' files (default /share/nextcloud). Only used on the
+      first install; changing it later does not move any data, Nextcloud keeps
+      using the original directory.
+  DEFAULT_PHONE_REGION:
+    name: Default phone region
+    description: >-
+      ISO 3166-1 country code (e.g. TW, JP, US) used to read phone numbers written
+      without an international prefix. Written to the Nextcloud configuration on
+      every start.
+  PHP_MEMORY_LIMIT:
+    name: PHP memory limit
+    description: >-
+      Raise it for heavy thumbnail generation or online document editing; do not
+      exceed the memory the host has available. This is the limit per PHP process
+      (memory_limit), for the web pages and occ commands alike. Default 1G, the
+      same as earlier versions. Takes effect when the add-on restarts.
+  PHP_UPLOAD_LIMIT:
+    name: Upload size limit
+    description: >-
+      Largest single upload PHP accepts (upload_max_filesize and post_max_size);
+      larger uploads are refused. Default 16G, the same as earlier versions. Takes
+      effect when the add-on restarts.
+  COLLABORA_ADMIN_USER:
+    name: Collabora admin username
+    description: >-
+      Username for Collabora Online's own admin login, applied on every start
+      while "Enable the Collabora admin console" is on; not used when it is off.
+  COLLABORA_ADMIN_PASS:
+    name: Collabora admin password
+    description: >-
+      Password for Collabora Online's own admin login, applied on every start
+      while "Enable the Collabora admin console" is on; not used when it is off.
+  ENABLE_COLLABORA:
+    name: Enable online documents (Collabora)
+    description: >-
+      Open and edit Office documents directly in Nextcloud with the bundled
+      Collabora Online. When off, Collabora does not start, which saves memory, but
+      Nextcloud can no longer open Office documents online. Takes effect when the
+      add-on restarts.
+  ENABLE_COLLABORA_ADMIN:
+    name: Enable the Collabora admin console
+    description: >-
+      When on, Collabora's own login accepts COLLABORA_ADMIN_USER /
+      COLLABORA_ADMIN_PASS (reachable from the Home Assistant host only; the public
+      URL does not serve the admin page). When off, the admin username is set to
+      empty and the password to a new random one on every start, so nobody can log
+      in. Takes effect when the add-on restarts.
+network:
+  8000/tcp: Nextcloud web (direct HTTP); point a tunnel or reverse proxy here

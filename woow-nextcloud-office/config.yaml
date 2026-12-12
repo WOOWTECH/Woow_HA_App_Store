@@ -1,5 +1,5 @@
 name: Woow Nextcloud Office
-version: "0.2.11"
+version: "0.2.12"
 image: ghcr.io/woowtech/woow-ha-nextcloud-office-{arch}
 slug: woow-nextcloud-office
 description: Nextcloud with built-in PostgreSQL, Redis, and Collabora Online Office
@@ -36,47 +36,32 @@ tmpfs: true
 privileged:
   - SYS_ADMIN
 schema:
-  TZ: str?
-  NEXTCLOUD_PUBLIC_URL: url
+  NEXTCLOUD_PUBLIC_URL: url?
   HA_PUBLIC_URL: url?
   ADMIN_USER: str
   ADMIN_PASS: password
   db_password: password?
   NEXTCLOUD_DATADIR: str
   DEFAULT_PHONE_REGION: str?
+  PHP_MEMORY_LIMIT: list(512M|1G|2G)
+  PHP_UPLOAD_LIMIT: list(512M|1G|2G|4G|8G|16G)
   COLLABORA_ADMIN_USER: str
   COLLABORA_ADMIN_PASS: password
   ENABLE_COLLABORA: bool
   ENABLE_COLLABORA_ADMIN: bool
-  trusted_domains:
-    - str?
-  trusted_proxies:
-    - str?
-  SMTP_HOST: str?
-  SMTP_SECURE: list(STARTTLS|SSL)?
-  SMTP_PORT: port?
-  SMTP_AUTH: bool?
-  SMTP_AUTHTYPE: list(LOGIN|PLAIN)?
-  SMTP_USER: str?
-  SMTP_PASS: password?
-  MAIL_FROM_ADDRESS: str?
-  MAIL_DOMAIN: str?
 options:
-  TZ: Asia/Taipei
-  NEXTCLOUD_PUBLIC_URL: https://woowtech-nextcloud.woowtech.io
-  HA_PUBLIC_URL: https://woowtech-ha.woowtech.io
   ADMIN_USER: admin
   ADMIN_PASS: null
   db_password: null
   NEXTCLOUD_DATADIR: /share/nextcloud
   DEFAULT_PHONE_REGION: TW
+  PHP_MEMORY_LIMIT: 1G
+  PHP_UPLOAD_LIMIT: 16G
   COLLABORA_ADMIN_USER: admin
   COLLABORA_ADMIN_PASS: null
   ENABLE_COLLABORA: true
   ENABLE_COLLABORA_ADMIN: true
-  trusted_domains: []
-  trusted_proxies: []
 ports:
   8000/tcp: 18080
 ports_description:
-  8000/tcp: Staging HTTP origin for Nextcloud Office
+  8000/tcp: Nextcloud web (direct HTTP); point a tunnel or reverse proxy here

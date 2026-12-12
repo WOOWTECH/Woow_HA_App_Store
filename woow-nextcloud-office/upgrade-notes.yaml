@@ -1,0 +1,42 @@
+# Breaking changes declared for the Store's upgrade comparison (Woow_HA_App_Store README,
+# "升版比對與 upgrade-notes.yaml"). 0.2.12 removes twelve options the add-on never read.
+# Installs that saved them keep starting: Supervisor leaves out options the new version does not
+# declare and logs one warning per key (supervisor/apps/options.py), then writes options.json.
+"0.2.12":
+  breaking:
+    - change: option-removed
+      key: TZ
+      migration: "不必處理。add-on 從未使用這個選項，容器時區一直跟隨 Home Assistant；已存的值會被 Supervisor 略過（記一行警告），不影響啟動。Nextcloud 的時間依使用者的瀏覽器與個人設定顯示。"
+    - change: option-removed
+      key: trusted_domains
+      migration: "不必處理。add-on 從未使用這個選項，每次啟動都依「公開網址」自動設定 Nextcloud 的信任網域；已存的值會被略過，不影響啟動。需要其他網域時，在 Nextcloud 以 occ config:system:set trusted_domains 新增。"
+    - change: option-removed
+      key: trusted_proxies
+      migration: "不必處理。add-on 從未使用這個選項，每次啟動都會自動把 127.0.0.1 與 Home Assistant 的 Ingress 代理加入 Nextcloud 的信任代理；已存的值會被略過，不影響啟動。"
+    - change: schema-removed
+      key: SMTP_HOST
+      migration: &mail "不必處理。add-on 從未使用這個選項；寄信一直要在 Nextcloud「管理設定 → 基本設定 → 電子郵件伺服器」設定才有效。已存的值會被略過，不影響啟動。"
+    - change: schema-removed
+      key: SMTP_SECURE
+      migration: *mail
+    - change: schema-removed
+      key: SMTP_PORT
+      migration: *mail
+    - change: schema-removed
+      key: SMTP_AUTH
+      migration: *mail
+    - change: schema-removed
+      key: SMTP_AUTHTYPE
+      migration: *mail
+    - change: schema-removed
+      key: SMTP_USER
+      migration: *mail
+    - change: schema-removed
+      key: SMTP_PASS
+      migration: *mail
+    - change: schema-removed
+      key: MAIL_FROM_ADDRESS
+      migration: *mail
+    - change: schema-removed
+      key: MAIL_DOMAIN
+      migration: *mail

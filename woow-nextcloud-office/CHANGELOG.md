@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.12
+
+- 設定頁補上英文與繁體中文的名稱和說明（之前沒有翻譯檔，只顯示 `ADMIN_PASS` 這類原始名稱），說明照實寫出每個設定何時生效。
+- 移除 12 個 add-on 從未使用的設定：`TZ`、`trusted_domains`、`trusted_proxies`、`SMTP_HOST`、`SMTP_SECURE`、`SMTP_PORT`、`SMTP_AUTH`、`SMTP_AUTHTYPE`、`SMTP_USER`、`SMTP_PASS`、`MAIL_FROM_ADDRESS`、`MAIL_DOMAIN`。它們之前填了也沒有作用。已存過這些值的安裝照常升級、啟動：Supervisor 會略過新版本不再宣告的設定，只在 Supervisor 日誌記一行警告。時區、寄信、信任網域都在 Nextcloud 自己的設定處理：時區依使用者的瀏覽器與「個人設定」，寄信在「管理設定 → 基本設定 → 電子郵件伺服器」，信任網域由 add-on 依「公開網址」自動設定（另需網域時用 `occ config:system:set trusted_domains`）。
+- 新增「PHP 記憶體上限」`PHP_MEMORY_LIMIT`（512M／1G／2G）與「上傳大小上限」`PHP_UPLOAD_LIMIT`（512M～16G），同時套用到 php-fpm 與 `occ`，重新啟動 add-on 後生效。預設 1G、16G，就是之前版本一直在用的值（1024M＝1G），升級後不會改變。
+- 「公開網址」`NEXTCLOUD_PUBLIC_URL` 與「Home Assistant 網址」`HA_PUBLIC_URL` 不再預設成 WOOWTECH 自己的網址（woowtech-nextcloud.woowtech.io／woowtech-ha.woowtech.io），新安裝不會再連到我們的網域。已經存過設定的安裝保留原本的值，不受影響。
+- 「公開網址」改為選填：留空時自動使用 Home Assistant 主機的區網位址加 8000/tcp 的對外埠（例如 `http://192.168.1.10:18080`，從 Supervisor 讀取；讀不到時用 `http://homeassistant.local:18080`），只能在區網使用，啟動記錄會寫出實際使用的網址。要從外部連線，請在設定頁打開「顯示未使用的選填設定」後填入公開網址。
+- Nextcloud 版本不變（35.0.1）。
+
 ## 0.2.11
 
 - Collabora 管理主控台不再經由公開網址提供，nginx 也不再替任何請求帶入管理帳密：port 8000（公開網址，也是區網的對外埠）上的 `/collabora-admin/`、`/browser/dist/admin/` 與 `/browser/<版本>/admin/` 下的管理頁、管理用 websocket `/cool/adminws` 與 `/cool/getMetrics` 一律回 404（不論開頭有幾個斜線、是否以完整網址形式送出）。文件編輯（`/cool/…` websocket、`/browser/…` 編輯器檔案）、`/hosting/discovery`、`/hosting/capabilities` 與 Nextcloud「管理設定 → Office」裡的 Collabora 設定頁不受影響。
