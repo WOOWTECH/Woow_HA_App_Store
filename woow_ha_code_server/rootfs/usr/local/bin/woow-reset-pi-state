@@ -1,110 +1,64 @@
 #!/bin/sh
-# One-shot reset_pi_state (PARITY_CONTRACT 1.5, section 3). init-woow runs it
-# before pi-seed and before code-server starts:
-#
-#   woow-reset-pi-state <requested>      requested: the option, true or false
-#
-# requested=true, no receipt: remove the agents' state store
-#   ($PI_AGENT_DATA_DIR, /data/pi-agent: the pi, Claude Code and Codex logins,
-#   sessions, skills, shared MCP, connector logins) and the 0.1.6 leftover
-#   Claude state ($CLAUDE_LEGACY_DIR, /data/claude), which migrate-claude-state
-#   would otherwise copy back into the empty store and so restore an old
-#   Claude login. Then write the receipt ($WOOW_RESET_RECEIPT,
-#   /data/.woow-reset-pi-state) and turn the option off.
-# requested=true, receipt present: this request already ran, and turning the
-#   option off failed then. Nothing is removed again; turning it off is
-#   retried.
-# requested=false: nothing to do; a receipt left by an earlier request is
-#   removed, so the next request runs.
-# The receipt goes as soon as the option reads back false, so it stays only
-# while a request that already ran still has the option on.
-#
-# Turning the option off saves the add-on's FULL options with reset_pi_state
-# false (what bashio::addon.option does) and reads them back. The Supervisor
-# validates a POSTed options object against the whole schema, and packages,
-# init_commands and env_vars are required, so a body with only reset_pi_state
-# is rejected (HTTP 400). Earlier versions sent exactly that body and did not
-# check the status, so the option stayed on and every start wiped the store
-# again. Plain curl, like woow-ingress-panel, so tests/reset-pi-state.sh runs
-# this against a fake Supervisor. The body carries the add-on's passwords, so
-# it goes through stdin, never the command line.
-#
-# Prints one line for init-woow to log:
-#   idle                    the option is off, nothing to do
-#   cleared                 the option is off; removed an earlier receipt
-#   wiped <off>             removed the store now
-#   skipped <off>           receipt present: this request already ran
-# where <off> is reverted (the option reads back false), revert-failed or
-# no-token (outside Home Assistant). Exits 1, with a message on stderr, only
-# when the store cannot be removed: init-woow then stops the start, as it did
-# before, rather than seed a half-removed store.
+# Disabled since 0.1.22: the legacy boolean has no trustworthy request ID.
+# Never delete state, remove a receipt, or call Supervisor from this helper.
 set -u
-data=${PI_AGENT_DATA_DIR:-/data/pi-agent}
-legacy_claude=${CLAUDE_LEGACY_DIR:-/data/claude}
 receipt=${WOOW_RESET_RECEIPT:-/data/.woow-reset-pi-state}
-api=http://supervisor/addons/self
-
-turn_off() {
-    if [ -z "${SUPERVISOR_TOKEN:-}" ]; then
-        echo no-token
-        return 0
-    fi
-    body=$(curl -fsSL --max-time 5 \
-        -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
-        "${api}/info" 2>/dev/null |
-        jq -c 'select(.data.options | type == "object")
-               | {options: (.data.options | .reset_pi_state = false)}' 2>/dev/null)
-    if [ -z "$body" ]; then
-        echo revert-failed
-        return 0
-    fi
-    code=$(printf '%s' "$body" | curl -sS --max-time 5 -o /dev/null -w '%{http_code}' \
-        -X POST \
-        -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
-        -H "Content-Type: application/json" \
-        --data-binary @- \
-        "${api}/options" 2>/dev/null)
-    body=
-    now=
-    if [ "$code" = 200 ]; then
-        now=$(curl -fsSL --max-time 5 \
-            -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" \
-            "${api}/info" 2>/dev/null | jq -r '.data.options.reset_pi_state' 2>/dev/null)
-    fi
-    if [ "$now" = false ]; then
-        rm -f -- "$receipt"
-        echo reverted
-    else
-        echo revert-failed
-    fi
-}
-
-has_receipt() { [ -e "$receipt" ] || [ -L "$receipt" ]; }
-
 case "${1:-}" in
-    true) ;;
+    true)
+        echo 'reset_pi_state: the option is on, but the automatic reset is disabled; start stopped. Turn off the reset_pi_state option in the add-on configuration, then start the add-on again. See the add-on Documentation, section "Recovering from a stopped start".' >&2
+        exit 1 ;;
     false)
-        if has_receipt; then
-            rm -f -- "$receipt"
-            echo cleared
-        else
-            echo idle
+        # Shell test operators collapse EIO/EACCES into "not present".
+        # Require two ENOENT observations anchored to the same open directory.
+        if ! python3 -I -S - "$receipt" <<'PY_CHECK'
+import errno
+import os
+import stat
+import sys
+
+path = sys.argv[1]
+parent, name = os.path.split(path)
+parent = parent or '.'
+fd = None
+
+def same_directory(fd_stat):
+    current = os.stat(parent, follow_symlinks=False)
+    return (stat.S_ISDIR(current.st_mode) and
+            (current.st_dev, current.st_ino) == (fd_stat.st_dev, fd_stat.st_ino))
+
+def absent():
+    # Both the absolute name and the name relative to the open parent must
+    # independently return ENOENT; every other result is unknown/present.
+    for target, kwargs in ((path, {}), (name, {'dir_fd': fd})):
+        try:
+            os.stat(target, follow_symlinks=False, **kwargs)
+            return False
+        except OSError as exc:
+            if exc.errno != errno.ENOENT:
+                return False
+    return True
+
+try:
+    if name in ('', '.', '..') or not hasattr(os, 'O_NOFOLLOW'):
+        raise ValueError('invalid receipt path')
+    fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    opened = os.fstat(fd)
+    if not (stat.S_ISDIR(opened.st_mode) and same_directory(opened) and absent()
+            and same_directory(os.fstat(fd)) and absent() and same_directory(os.fstat(fd))):
+        raise ValueError('receipt state unknown')
+except (OSError, ValueError):
+    sys.exit(1)
+finally:
+    if fd is not None:
+        os.close(fd)
+PY_CHECK
+        then
+            echo "reset_pi_state: receipt ${receipt} is present, or looking it up failed (state unknown); start stopped for review. The receipt is left as it is. See the add-on Documentation, section \"Recovering from a stopped start\"." >&2
+            exit 1
         fi
+        echo idle
         exit 0 ;;
     *)
-        echo "usage: woow-reset-pi-state true|false" >&2
+        echo 'reset_pi_state: invalid or unavailable option; start stopped' >&2
         exit 2 ;;
 esac
-
-if has_receipt; then
-    echo "skipped $(turn_off)"
-    exit 0
-fi
-if ! rm -rf -- "$data" "$legacy_claude"; then
-    echo "woow-reset-pi-state: could not remove ${data} and ${legacy_claude} completely" >&2
-    exit 1
-fi
-if ! date -u +%Y-%m-%dT%H:%M:%SZ > "$receipt"; then
-    echo "woow-reset-pi-state: could not write the receipt ${receipt}; if the option cannot be turned off, the next start resets again" >&2
-fi
-echo "wiped $(turn_off)"

@@ -34,7 +34,7 @@ pi's state here is **private to this add-on** — not shared with the separate `
 
 ## How the pi wiring works — 30 seconds
 
-A new s6-rc oneshot, `init-woow`, runs **before** upstream's own `init-code-server` (a dependency edge this add-on adds). It seeds `/data/pi-agent` from the same skeleton the podman package and k3s chart use, merges the ACP + workspace-trust keys into `settings.json` with an idempotent `jq` merge, and publishes the `PI_*` environment to every later service — including code-server's own extension host and every integrated terminal. Since 0.1.7, the image also patches one upstream `code-server/run` assignment so the IDE's Claude state uses `/data/pi-agent/claude`, matching the terminal and ACP adapter. If 0.1.6 left a login under `/data/claude`, startup copies it into an empty canonical directory and retains the original for rollback; `reset_pi_state` removes it together with `/data/pi-agent` (since 0.1.21), so a reset signs Claude Code out as well.
+A new s6-rc oneshot, `init-woow`, runs **before** upstream's own `init-code-server` (a dependency edge this add-on adds). It seeds `/data/pi-agent` from the same skeleton the podman package and k3s chart use, merges the ACP + workspace-trust keys into `settings.json` with an idempotent `jq` merge, and publishes the `PI_*` environment to every later service — including code-server's own extension host and every integrated terminal. Since 0.1.7, the image also patches one upstream `code-server/run` assignment so the IDE's Claude state uses `/data/pi-agent/claude`, matching the terminal and ACP adapter. If 0.1.6 left a login under `/data/claude`, startup copies it into an empty canonical directory and retains the original for rollback. Since 0.1.22 the `reset_pi_state` option is disabled: an enabled option or a receipt left by an earlier reset stops startup for review before code-server starts (seen on a CI-built amd64 image under a mock Supervisor; not yet with a real Supervisor or Home Assistant; see DOCS.md).
 
 ```
 init-woow (new)  →  init-code-server (upstream)  →  code-server (upstream, longrun)
@@ -89,6 +89,7 @@ rootfs/
   etc/s6-overlay/scripts/init-woow           the new oneshot's actual script
   etc/s6-overlay/s6-rc.d/init-woow/          type=oneshot, up->the script above
   etc/s6-overlay/s6-rc.d/init-code-server/dependencies.d/init-woow   dependency edge (upstream service, our marker)
+  etc/s6-overlay/s6-rc.d/init-user/dependencies.d/init-woow          dependency edge: packages/init_commands wait for init-woow
   etc/s6-overlay/s6-rc.d/nginx-direct/       F2 fallback longrun (self-gates on direct_password)
   etc/s6-overlay/user-bundles.d/user/contents.d/{init-woow,nginx-direct}  s6 bundle membership markers
 docs/ARCHITECTURE.md             s6-rc graph, settings-merge safety proof, "why no nginx shim"
@@ -99,7 +100,7 @@ tests/
   smoke-container.sh / smoke-acp.sh / smoke-pi-integration.sh   same assertions as the other two repos
   smoke-addon.sh                 checks the add-on's own state via the Supervisor REST API
   smoke-acp-webview.md           the manual 2-minute browser gate
-translations/{en,zh-tw}.yaml     HA UI strings for every option
+translations/{en,zh-Hant}.yaml   HA UI strings for every option
 .github/workflows/build.yml      amd64 + aarch64 CI, ghcr on push/release, shared-hash verification gate
 ```
 

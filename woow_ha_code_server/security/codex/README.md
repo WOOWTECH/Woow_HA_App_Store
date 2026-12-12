@@ -60,7 +60,7 @@ image works under an explicitly provisioned profile; it does **not** install
 or validate a Supervisor-managed production policy. A normal add-on upgrade
 alone must not be described as completing that host integration.
 
-## HA add-on under Supervisor: sandbox does not work (observed)
+## HA add-on under Supervisor: sandbox does not work (observed, cause verified)
 
 On 2026-12-03 the four-case probe was run inside the real HA add-on, installed
 by the Supervisor with its own add-on profile, on 0.1.19 (Codex 0.172.0) and

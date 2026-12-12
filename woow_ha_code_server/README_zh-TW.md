@@ -88,6 +88,7 @@ rootfs/
   etc/s6-overlay/scripts/init-woow           新 oneshot 的實際腳本
   etc/s6-overlay/s6-rc.d/init-woow/          type=oneshot，up 指向上面那支腳本
   etc/s6-overlay/s6-rc.d/init-code-server/dependencies.d/init-woow   依賴邊（上游服務、我們加的標記檔）
+  etc/s6-overlay/s6-rc.d/init-user/dependencies.d/init-woow          依賴邊：packages／init_commands 等 init-woow 完成
   etc/s6-overlay/s6-rc.d/nginx-direct/       F2 備援 longrun（依 direct_password 自我開關）
   etc/s6-overlay/user-bundles.d/user/contents.d/{init-woow,nginx-direct}  s6 bundle 成員標記
 docs/ARCHITECTURE.md             s6-rc 圖、settings 合併安全性證明、「為什麼不能加 nginx shim」
@@ -98,7 +99,7 @@ tests/
   smoke-container.sh / smoke-acp.sh / smoke-pi-integration.sh   跟另外兩個 repo 相同的斷言
   smoke-addon.sh                 透過 Supervisor REST API 檢查 add-on 自己的狀態
   smoke-acp-webview.md           兩分鐘的手動瀏覽器驗收步驟
-translations/{en,zh-tw}.yaml     每個選項的 HA UI 文字
+translations/{en,zh-Hant}.yaml   每個選項的 HA UI 文字
 .github/workflows/build.yml      amd64 + aarch64 CI，push/release 推到 ghcr，含共用雜湊驗證閘門
 ```
 
