@@ -1,5 +1,5 @@
 name: Woow n8n
-version: 2.43.6
+version: 2.43.7
 slug: woow-n8n
 image: ghcr.io/woowtech/woow-ha-n8n-{arch}
 description: Flexible AI workflow automation (HTTP for LAN, use Cloudflare Tunnel for HTTPS)
@@ -44,12 +44,29 @@ schema:
   N8N_PROXY_HOPS: int(0,)?
   N8N_SECURE_COOKIE: bool
   clean_redis: bool?
+  # Outgoing mail (2.43.7). init-addon-config maps them to n8n's own
+  # N8N_EMAIL_MODE / N8N_SMTP_* variables only when smtp_host is set.
+  smtp_host: str?
+  smtp_port: int(1,65535)
+  smtp_ssl: bool
+  smtp_user: str?
+  smtp_password: password?
+  smtp_sender: str?
   env_vars:
     - key: match(^[A-Za-z0-9_-]+$)
       value: str
 options:
   N8N_LOG_LEVEL: info
+  # n8n's own default (America/New_York), now shown on the Configuration tab;
+  # an install that never set it keeps the same time zone.
+  GENERIC_TIMEZONE: America/New_York
   N8N_SECURE_COOKIE: false
+  smtp_host: ""
+  smtp_port: 465
+  smtp_ssl: true
+  smtp_user: ""
+  smtp_password: ""
+  smtp_sender: ""
   env_vars: []
 ports:
   5678/tcp: 5678

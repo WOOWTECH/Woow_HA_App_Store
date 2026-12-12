@@ -5,13 +5,13 @@ ARG N8N_UPSTREAM_VERSION=2.43.6
 
 ARG BUILD_FROM=docker.io/n8nio/n8n:${N8N_UPSTREAM_VERSION}
 
-ARG BUILD_VERSION=2.43.6
+ARG BUILD_VERSION=2.43.7
 
 FROM docker.io/n8nio/runners:${N8N_UPSTREAM_VERSION} AS runner
 
 # The Python task runner's virtualenv and its compiled dependencies are built
 # for the runners image's own CPython (3.13 for n8n 2.43), not for the
-# distribution python3 of the n8n base (3.14). Stage that interpreter, found
+# shell python3 this Dockerfile installs (3.14, below). Stage that interpreter, found
 # through the venv's own symlink, so it is copied without naming a version.
 FROM runner AS runner-python
 # hadolint ignore=DL3002
@@ -130,6 +130,13 @@ RUN \
     apk --version; \
     rm -rf /tmp/*
 
+# python3 is for shells and Execute Command only; the Python task runner
+# brings its own interpreter (runner-python stage). It is pinned to 3.14
+# because the base image's first repository, Docker Hardened Images
+# (dhi.io/apk/alpine/v3.24/main), also carries python-3.15, which provides
+# python3 at a higher version; unpinned, apk installs 3.15. Alpine's own
+# v3.24 stays on 3.14, and dhi.io keeps its older 3.14 builds. No py3-pip or
+# python3-dev is installed: they resolved to different CPythons there.
 RUN \
     set -eux; \
     apk add --no-cache \
@@ -142,13 +149,9 @@ RUN \
         libssl3 \
         musl-utils \
         musl \
-        python3 \
-        py3-pip \
-        python3-dev \
+        python3~3.14 \
         redis \
         nginx; \
-    python3 -m venv /usr/local/lib/node_modules/@n8n/task-runner-python/.venv; \
-    /usr/local/lib/node_modules/@n8n/task-runner-python/.venv/bin/pip install --upgrade pip; \
     rm -rf /tmp/*
 
 # Set shell

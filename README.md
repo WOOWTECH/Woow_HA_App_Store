@@ -38,7 +38,7 @@ ha store add https://github.com/WOOWTECH/Woow_HA_App_Store
 | `woow-tailscale` | Woow Tailscale | 0.1.7 | 本機建置 | Tailscale / Headscale VPN 用戶端 |
 | `woow-immich` | Woow Immich | 2.5.7 | 本機建置 | 自架相簿（Google Photos 替代） |
 | `woow_lan_gateway` | Woow LAN Gateway | 0.1.7 | 本機建置（amd64） | 工廠註冊 LAN 的 fail-closed 公網 IPv4 閘道 |
-| `woow-n8n` | Woow n8n | 2.43.6 | 預建映像 | AI/自動化 workflow |
+| `woow-n8n` | Woow n8n | 2.43.7 | 預建映像 | AI/自動化 workflow |
 | `woow-hermes` | Woow Hermes Agent | 0.1.15 | 預建映像（amd64） | Hermes Agent（NousResearch）：HA 側邊欄 dashboard + 聊天終端機，OpenAI 相容 API 與 Webhook 可經 Cloudflare Tunnel 對外 |
 | `woow-nextcloud-office` | Woow Nextcloud Office | 0.2.10 | 預建映像（amd64） | Nextcloud + 內建 PostgreSQL／Redis／Collabora Online |
 | `woow-nginxproxymanager` | Woow Nginx Proxy Manager | 2.12.4-v2 | 本機建置 | Nginx Proxy Manager 的 WOOWTECH 版（與社群版 slug 不同） |

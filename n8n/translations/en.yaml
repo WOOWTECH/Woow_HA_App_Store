@@ -1,12 +1,23 @@
 configuration:
   N8N_LOG_LEVEL:
     name: Log level
+    description: How much n8n logs. error (errors only), warn (warnings), info (general information) or debug. Takes effect when the add-on restarts.
   TZ:
-    name: Timezone
-    description: The timezone of your n8n instance. This is used to display dates and times correctly. If you don't set this, it defaults to UTC.
+    name: Container system time zone (TZ)
+    description: >-
+      The add-on container's system time zone, used for log timestamps and other
+      system times. If you don't set this, it defaults to UTC (for Taiwan:
+      Asia/Taipei). Set the time zone for schedules and workflows under
+      "Time zone" (GENERIC_TIMEZONE).
   GENERIC_TIMEZONE:
-    name: Generic Timezone
-    description: The default timezone is America/New_York. For instance, the Schedule node uses it to know at what time the workflow should start.
+    name: Time zone
+    description: >-
+      n8n's time zone: when Schedule triggers fire and what date and time
+      functions use. A workflow can set its own in its workflow settings.
+      Default America/New_York (n8n's own default); use Asia/Taipei for Taiwan.
+      Other examples: Asia/Tokyo, Asia/Shanghai, Asia/Hong_Kong,
+      America/Los_Angeles, Europe/London, UTC. Takes effect when the add-on
+      restarts.
   N8N_HOST:
     name: Host
     description: The host name or IP address of your n8n instance. If you use Cloudflare Tunnel, set this to your tunnel domain.
@@ -27,10 +38,57 @@ configuration:
     description: Number of trusted reverse proxy hops in front of n8n. Use 1 for the standard Cloudflare Tunnel setup.
   N8N_SECURE_COOKIE:
     name: Secure cookie
-    description: Forced off at runtime for this HTTP add-on so n8n remains browseable over direct LAN HTTP and Home Assistant Ingress.
+    description: >-
+      This switch has no effect and is kept only for older configurations:
+      whatever it (or an extra environment variable) says, the add-on starts
+      n8n with N8N_SECURE_COOKIE=false. The LAN port and Home Assistant
+      Ingress are plain HTTP, and a secure cookie would make n8n refuse to sign
+      you in there; signing in over HTTPS through Cloudflare Tunnel works as
+      well.
   clean_redis:
     name: Clean Redis cache
     description: >-
       This will always start Redis with a clean new db. Use only if you are facing problems that needs cleaning Redis
+  smtp_host:
+    name: SMTP host
+    description: >-
+      Mail server (optional), for example smtp.example.com. With it n8n can
+      send password resets, member invitations and similar mail; without it
+      that mail is not sent and the other SMTP fields have no effect. Takes
+      effect when the add-on restarts.
+  smtp_port:
+    name: SMTP port
+    description: 465 with SSL on; for 587 turn SSL off (STARTTLS is used instead).
+  smtp_ssl:
+    name: SMTP uses SSL
+    description: >-
+      On: the connection is encrypted from the start (usually port 465). Off:
+      it starts in plain text and is encrypted with STARTTLS (usually port
+      587).
+  smtp_user:
+    name: SMTP username
+    description: Account that signs in to the mail server (optional; leave empty if the server needs no sign-in).
+  smtp_password:
+    name: SMTP password
+    description: >-
+      Password of that account (optional). It is kept in the add-on's
+      configuration and its backups, and anyone who can edit workflows can
+      read it ($env and Code nodes): use an account or app password meant only
+      for sending mail.
+  smtp_sender:
+    name: Sender
+    description: Sender address, optionally with a name, for example n8n <you@example.com> (optional; some mail servers require the account's own address).
+  env_vars:
+    name: Extra environment variables
+    description: >-
+      Advanced: each item becomes an environment variable of n8n and overrides
+      a setting of the same name (including the SMTP fields above). Anyone who
+      can edit workflows can read these values ($env), so think twice about
+      passwords and tokens. Takes effect when the add-on restarts.
+    fields:
+      key:
+        name: Name
+      value:
+        name: Value
 network:
   5678/tcp: n8n Web UI, API, webhooks, and WebSocket origin

@@ -2014,22 +2014,22 @@
     "woow-n8n": {
       "id": "woow-n8n",
       "name": "Woow n8n",
-      "version": "2.43.6",
+      "version": "2.43.7",
       "repository": "WOOWTECH/Woow_ha_n8n",
-      "source_sha": "d20a13315958499789d3843e787e6cae86cf3a34",
+      "source_sha": "18e11837cdbbad09cb154f3f1de693aa4e32faea",
       "source_path": "n8n",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:3d444bc953be642dde9cd2a5a576a97eec5e09d015eff8ed13636da617a7bc17",
-      "archive_sha256": "sha256:14ae50e244ae3c6bc0bbc78524bcc469e5fbda6c60cb4f42362d50af80f365d4",
-      "context_fingerprint": "sha256:517a3c9cf7cc8452b68f213209e89580ccf4c36d549aed708b72000e728651df",
-      "material_fingerprint": "sha256:29478c538ff0d4ad8c5a9f1cdc2bb28d514327c5db33a3521ff1f1a6daf861db",
+      "config_sha256": "sha256:7bbf531f1febba37091ea33ba3c7762a661ae2fa363f5c036ede0d384ca57665",
+      "archive_sha256": "sha256:f12706442f175ec7358a32bc6bdc733bd8099c451f81a609e5b0656b7904f84f",
+      "context_fingerprint": "sha256:048135014bccb906439700022bdb80d2d25e0ad021b06cd4ec97da07840d77ba",
+      "material_fingerprint": "sha256:b91670df24023ba2e92b442b5966e7466f06e8c44293318985d5b78f418c0cc5",
       "architectures": [
         "aarch64",
         "amd64"
       ],
       "config": {
         "name": "Woow n8n",
-        "version": "2.43.6",
+        "version": "2.43.7",
         "slug": "woow-n8n",
         "image": "ghcr.io/woowtech/woow-ha-n8n-{arch}",
         "description": "Flexible AI workflow automation (HTTP for LAN, use Cloudflare Tunnel for HTTPS)",
@@ -2080,6 +2080,12 @@
           "N8N_PROXY_HOPS": "int(0,)?",
           "N8N_SECURE_COOKIE": "bool",
           "clean_redis": "bool?",
+          "smtp_host": "str?",
+          "smtp_port": "int(1,65535)",
+          "smtp_ssl": "bool",
+          "smtp_user": "str?",
+          "smtp_password": "password?",
+          "smtp_sender": "str?",
           "env_vars": [
             {
               "key": "match(^[A-Za-z0-9_-]+$)",
@@ -2089,7 +2095,14 @@
         },
         "options": {
           "N8N_LOG_LEVEL": "info",
+          "GENERIC_TIMEZONE": "America/New_York",
           "N8N_SECURE_COOKIE": false,
+          "smtp_host": "",
+          "smtp_port": 465,
+          "smtp_ssl": true,
+          "smtp_user": "",
+          "smtp_password": "",
+          "smtp_sender": "",
           "env_vars": []
         },
         "ports": {
@@ -2102,21 +2115,21 @@
       "source_build_supported": true,
       "images": {
         "aarch64": {
-          "reference": "ghcr.io/woowtech/woow-ha-n8n-aarch64:2.43.6",
-          "index_digest": "sha256:56e60027f35f049480c7753c71996f532d4bb51e14f1d442bbaaee0b2546717d",
-          "digest": "sha256:ba91334bfe1f37f45a188b41076fa1bce65c03cfa3e8762b213fe9c113f009ee",
-          "source_revision": "d20a13315958499789d3843e787e6cae86cf3a34"
+          "reference": "ghcr.io/woowtech/woow-ha-n8n-aarch64:2.43.7",
+          "index_digest": "sha256:31f30b74d54d9596c9a42bdeab1223d09a2f8e5fce5400d5e463fecf204ba7b0",
+          "digest": "sha256:68f483299f99d2bcb77416353da48fb599f73cf84e887db474e63f4fdc005bce",
+          "source_revision": "18e11837cdbbad09cb154f3f1de693aa4e32faea"
         },
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-n8n-amd64:2.43.6",
-          "index_digest": "sha256:06408dc25cb8776954f7d82e927a4ba6bcfe7885f214931d94a55bf9ac3aad89",
-          "digest": "sha256:7620c441bbcd93651b56dd8ffc0d9776229a11d9688eefc586a92932a36a383d",
-          "source_revision": "d20a13315958499789d3843e787e6cae86cf3a34"
+          "reference": "ghcr.io/woowtech/woow-ha-n8n-amd64:2.43.7",
+          "index_digest": "sha256:96ff4d1537641903b3543703ac8b54d98fb74463904558c47abf214d345430f1",
+          "digest": "sha256:2fb26c3ee8fa3900d73a2c8a83275490defcc8508435ff040cf86cadf3b88182",
+          "source_revision": "18e11837cdbbad09cb154f3f1de693aa4e32faea"
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "38756639275",
+      "publisher_run_id": "48922958012",
       "channel": "stable",
       "store_path": "n8n"
     },
@@ -3348,5 +3361,5 @@
       "store_path": "woow_mcp_headscale"
     }
   },
-  "catalog_id": "sha256:b78e45425509c5978c989d43867190e8d618cb7e1124e08b20e4fea0be30339f"
+  "catalog_id": "sha256:e2fc650db340a50a6404881c9d6dcea50d4d108c4c1dbc883363de7f09f575fb"
 }

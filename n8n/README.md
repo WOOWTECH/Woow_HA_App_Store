@@ -106,9 +106,8 @@ Then navigate to **Settings → Add-ons → Add-on Store**, find "Woow n8n" and 
 ### 第三步：首次設定
 
 1. 前往附加元件的 **設定** 頁面
-2. 設定時區（建議）：
+2. 設定時區（建議）：設定頁的「時區」（`GENERIC_TIMEZONE`）預設顯示 n8n 原本的 `America/New_York`，台灣請改成：
    ```yaml
-   TZ: Asia/Taipei
    GENERIC_TIMEZONE: Asia/Taipei
    ```
 3. 調整日誌等級（選擇性）：
@@ -126,18 +125,40 @@ Then navigate to **Settings → Add-ons → Add-on Store**, find "Woow n8n" and 
 
 | 選項 | 類型 | 預設值 | 說明 |
 |------|------|--------|------|
-| `N8N_LOG_LEVEL` | 選項 | `info` | 日誌等級：`error`、`warn`、`info`、`debug` |
-| `TZ` | 字串 | （空） | 時區，例如 `Asia/Taipei` |
-| `GENERIC_TIMEZONE` | 字串 | （空） | 排程節點使用的時區 |
+| `N8N_LOG_LEVEL` | 選項 | `info` | 記錄等級：`error`、`warn`、`info`、`debug` |
+| `TZ` | 字串 | （空） | 容器系統時區（記錄檔時間），例如 `Asia/Taipei` |
+| `GENERIC_TIMEZONE` | 字串 | `America/New_York` | 時區：排程觸發與日期函式使用；台灣請設 `Asia/Taipei` |
 | `N8N_HOST` | 字串 | （自動偵測） | 主機名稱或 IP |
 | `N8N_PATH` | 字串 | `/` | n8n 部署路徑 |
 | `N8N_EDITOR_BASE_URL` | URL | （空） | 透過反向代理開啟編輯器時的完整公開 HTTPS URL |
 | `N8N_WEBHOOK_URL` | URL | （自動產生） | 公開 Webhook URL（內建 n8n 2.43 使用此設定）；未設定時為 `http://<HA IP>:5678` |
 | `WEBHOOK_URL` | URL | （空） | 舊版名稱（已棄用）；若有設定會複製到 `N8N_WEBHOOK_URL`，但 n8n 會出現棄用警告，建議改用新名稱 |
 | `N8N_PROXY_HOPS` | 整數 | `1` | n8n 前方可信任的反向代理層數；預設 `1` 同時適用 Cloudflare Tunnel 與 HA Ingress（Ingress nginx 只把用戶端位址交給 n8n） |
-| `N8N_SECURE_COOKIE` | 布林 | `false` | HTTP 版本會在啟動時強制有效值為 `false`，避免 n8n 在 `http://` 下阻擋登入 |
+| `N8N_SECURE_COOKIE` | 布林 | `false` | 不會生效：外掛啟動時一律強制為 `false`（`env_vars` 設了也一樣），避免 n8n 在 `http://` 下拒絕登入 |
 | `clean_redis` | 布林 | `false` | 啟動時刪除 Redis 資料檔（`/config/redis/dump.rdb`） |
+| `smtp_host` | 字串 | （空） | SMTP 主機；有填才啟用寄信（忘記密碼、邀請成員等） |
+| `smtp_port` | 整數 | `465` | SMTP 連接埠；465 搭配 SSL 開，587 請把 SSL 關閉（STARTTLS） |
+| `smtp_ssl` | 布林 | `true` | SMTP 使用 SSL |
+| `smtp_user` | 字串 | （空） | SMTP 帳號 |
+| `smtp_password` | 密碼 | （空） | SMTP 密碼 |
+| `smtp_sender` | 字串 | （空） | 寄件者（可含名稱），例如 `n8n <you@example.com>` |
 | `env_vars` | 列表 | `[]` | 自訂環境變數（key-value 對） |
+
+### 寄信（SMTP）
+
+自 2.43.7 起寄信伺服器直接在設定頁填，欄位與 PaaS 的 n8n 服務相同；有填 `smtp_host` 才會啟用（外掛以 `N8N_EMAIL_MODE=smtp` 與 `N8N_SMTP_*` 啟動 n8n），修改後重新啟動外掛生效：
+
+```yaml
+smtp_host: smtp.gmail.com
+smtp_port: 465
+smtp_ssl: true
+smtp_user: your-email@gmail.com
+smtp_password: <應用程式密碼>
+smtp_sender: n8n <your-email@gmail.com>
+```
+
+- `smtp_host` 留空時外掛不設定任何寄信變數，先前用 `env_vars` 設定的 `N8N_SMTP_*` 照舊生效；兩邊都設了同一個變數時以 `env_vars` 為準。
+- 能編輯工作流程的人讀得到 SMTP 密碼（`$env` 與 Code 節點），請用寄信專用的帳號或應用程式密碼。
 
 ### 自訂環境變數範例
 
@@ -145,12 +166,9 @@ Then navigate to **Settings → Add-ons → Add-on Store**, find "Woow n8n" and 
 
 ```yaml
 env_vars:
-  - key: N8N_SMTP_HOST
-    value: smtp.gmail.com
-  - key: N8N_SMTP_PORT
-    value: "465"
-  - key: N8N_SMTP_USER
-    value: your-email@gmail.com
+  # 執行紀錄只保留 7 天（168 小時）
+  - key: EXECUTIONS_DATA_MAX_AGE
+    value: "168"
 ```
 
 ---
@@ -263,7 +281,8 @@ n8n/
 │       ├── woow-n8n-startup-guard # 首次就緒前讓 watchdog 回報「啟動中」
 │       ├── check-ssl.sh          # SSL 憑證檢查（保留相容性）
 │       └── selfsigned-ssl-gen.sh # 自簽憑證產生（保留相容性）
-├── test/                          # 測試（run-tests.sh、容器 smoke、升級 smoke）
+├── test/                          # 測試（run-tests.sh、容器 smoke）
+├── upgrade-check/                 # 升級比對的 hook（seed、verify 資料檢查，smoke 回歸比對；由 Store 執行）
 ├── translations/
 │   ├── en.yaml                   # 英文翻譯
 │   └── zh-Hant.yaml              # 繁體中文翻譯

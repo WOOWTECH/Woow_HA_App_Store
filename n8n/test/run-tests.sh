@@ -16,6 +16,7 @@ run() {
 
 run bash "${TEST_DIR}/test-cloudflare-config.sh"
 run bash "${TEST_DIR}/test-runtime-security.sh"
+run bash "${TEST_DIR}/test-smtp-options.sh"
 run "${PYTHON}" "${TEST_DIR}/test-upstream-pins.py"
 run "${PYTHON}" "${TEST_DIR}/test-prebuilt-image-release.py"
 run "${PYTHON}" "${TEST_DIR}/test-apk-bootstrap.py"

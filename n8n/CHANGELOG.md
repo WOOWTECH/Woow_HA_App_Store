@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.43.7
+
+n8n 與 Task Runner 仍是 2.43.6，不跑資料庫遷移。
+
+- 新增寄信（SMTP）設定：設定頁多了「SMTP 主機」「SMTP 連接埠」（預設 465）「SMTP 使用 SSL」（預設開）「SMTP 帳號」「SMTP 密碼」「寄件者」，欄位與 PaaS 的 n8n 服務相同。填了主機，外掛就以 `N8N_EMAIL_MODE=smtp` 與 `N8N_SMTP_*` 啟動 n8n，n8n 才寄得出忘記密碼、邀請成員等信件；主機留空時什麼都不設定，先前用 `env_vars` 設的 `N8N_SMTP_*` 照舊生效，兩邊都設時以 `env_vars` 為準。SMTP 密碼在記錄檔裡會遮蔽，但能編輯工作流程的人讀得到（`$env` 與 Code 節點），請用寄信專用的帳號或應用程式密碼。
+- 「時區」（`GENERIC_TIMEZONE`）改為設定頁預設就看得到，預設值是 n8n 原本的 `America/New_York`，沒設過的安裝時區不變；台灣請改成 `Asia/Taipei`。原本的 `TZ` 改名為「容器系統時區（TZ）」，只影響記錄檔等系統時間。
+- 「安全 Cookie」（`N8N_SECURE_COOKIE`）的說明改成實際行為：這個開關不會生效，外掛一律以 `false` 啟動 n8n。
+- 「額外環境變數」（`env_vars`）補上中英文名稱與說明；「日誌等級」改稱「記錄等級」，與其他平台一致。
+- The image builds again now that the Docker Hardened Images package repository of the base image also carries Python 3.15: `python3` in shells and Execute Command nodes is pinned to 3.14, and `py3-pip`, `python3-dev` and the unused virtualenv under `/usr/local/lib/node_modules/@n8n/task-runner-python` are no longer installed. Shells and Execute Command nodes therefore have no `pip` (including `pip install --break-system-packages`) and no Python headers (`Python.h`), so commands that install packages or build C extensions there fail. Scripts that use only the standard library still run with `python3`; move other Python logic into a Python Code node, which is unchanged.
+
 ## 2.43.6
 
 **Before updating: take a Home Assistant backup that includes this add-on.** This release upgrades the bundled n8n and task runners from 2.12.3 to 2.43.6. On its first start n8n migrates the database one way; n8n 2.12.3 cannot use the migrated data. The only rollback is restoring the pre-update backup, which brings back add-on 2.12.17 with its unmigrated database. Let the first start finish (the log shows `Migrations in progress, please do NOT stop the process.`).

@@ -49,9 +49,41 @@ while read -r KEY; do
     if [ "$KEY" = "env_vars" ]; then
         continue
     fi
+    # smtp_* options are mapped to n8n's own variable names below.
+    case "${KEY}" in
+        smtp_*) continue ;;
+    esac
     value=$(jq -r --arg key "$KEY" '.[$key]' "${OPTIONS_SOURCE}")
     export_setting "${KEY}" "${value}"
 done < <(jq -r 'keys[]' "${OPTIONS_SOURCE}")
+
+# The value of an option as text, or nothing when it is absent or null
+# (false stays "false": jq's // would drop it).
+option_value() {
+    jq -r --arg key "$1" 'if .[$key] == null then empty else .[$key] | tostring end' \
+        "${OPTIONS_SOURCE}"
+}
+
+# Outgoing mail (smtp_* options): n8n sends password resets and invitations
+# through this server. Same variables as the PaaS n8n service. Only a set host
+# enables it; without one nothing is exported, so SMTP settings made through
+# env_vars keep working. env_vars come next and still win over these.
+SMTP_HOST="$(option_value smtp_host | tr -d '[:space:]')"
+if [ -n "${SMTP_HOST}" ]; then
+    echo "  Outgoing mail (smtp_* options):"
+    SMTP_PORT="$(option_value smtp_port)"
+    SMTP_SSL="$(option_value smtp_ssl)"
+    export_setting N8N_EMAIL_MODE "smtp"
+    export_setting N8N_SMTP_HOST "${SMTP_HOST}"
+    export_setting N8N_SMTP_PORT "${SMTP_PORT:-465}"
+    export_setting N8N_SMTP_SSL "${SMTP_SSL:-true}"
+    for pair in smtp_user:N8N_SMTP_USER smtp_password:N8N_SMTP_PASS smtp_sender:N8N_SMTP_SENDER; do
+        value="$(option_value "${pair%%:*}")"
+        if [ -n "${value}" ]; then
+            export_setting "${pair#*:}" "${value}"
+        fi
+    done
+fi
 
 # Handle env_vars array: [{key: "FOO", value: "bar"}, ...]
 ENV_VARS_COUNT=$(jq -r '.env_vars | length' "${OPTIONS_SOURCE}" 2>/dev/null || echo 0)

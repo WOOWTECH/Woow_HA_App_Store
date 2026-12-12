@@ -1,13 +1,15 @@
 configuration:
   N8N_LOG_LEVEL:
-    name: 日誌等級
-    description: 設定 n8n 的日誌輸出等級。可選項：error（僅錯誤）、warn（警告）、info（一般資訊）、debug（除錯模式）。
+    name: 記錄等級
+    description: 設定 n8n 的日誌輸出等級。可選項：error（僅錯誤）、warn（警告）、info（一般資訊）、debug（除錯模式）。修改後重新啟動外掛生效。
   TZ:
-    name: 時區
-    description: n8n 實例的時區設定，用於正確顯示日期和時間。若未設定，預設為 UTC。建議設為 Asia/Taipei。
+    name: 容器系統時區（TZ）
+    description: >-
+      外掛容器的系統時區，影響記錄檔等系統時間；若未設定，預設為 UTC（台灣可設 Asia/Taipei）。排程與工作流程用的時區請設「時區」（GENERIC_TIMEZONE）。
   GENERIC_TIMEZONE:
-    name: 通用時區
-    description: 排程節點（Schedule node）使用的預設時區，用於判斷工作流程應在何時啟動。預設為 America/New_York，建議改為 Asia/Taipei。
+    name: 時區
+    description: >-
+      n8n 的時區：排程觸發（Schedule）何時執行、日期與時間函式都以它為準，個別工作流程可在工作流程設定裡另外指定。預設 America/New_York（n8n 原本的預設）；台灣請改 Asia/Taipei。其他例子：Asia/Tokyo、Asia/Shanghai、Asia/Hong_Kong、America/Los_Angeles、Europe/London、UTC。修改後重新啟動外掛生效。
   N8N_HOST:
     name: 主機位址
     description: n8n 實例的主機名稱或 IP 位址。若使用 Cloudflare Tunnel，請設定為您的 Tunnel 網域名稱。
@@ -28,10 +30,41 @@ configuration:
     description: n8n 前方可信任的反向代理層數。標準 Cloudflare Tunnel 架構請設為 1。
   N8N_SECURE_COOKIE:
     name: 安全 Cookie
-    description: 此 HTTP 版本會在執行時強制停用，確保直接區網 HTTP 與 Home Assistant Ingress 都能正常瀏覽。
+    description: >-
+      這個開關不會生效，只為相容舊設定而保留：不論這裡或「額外環境變數」怎麼設，外掛一律以 N8N_SECURE_COOKIE=false 啟動 n8n。區網連接埠與 Home Assistant Ingress 都是 HTTP，開啟安全 Cookie 會讓 n8n 拒絕登入；經 Cloudflare Tunnel 以 HTTPS 開啟時也照常能登入。
   clean_redis:
     name: 清除 Redis 快取
     description: >-
       啟動時以全新的資料庫啟動 Redis。僅在遇到需要清除 Redis 的問題時使用。
+  smtp_host:
+    name: SMTP 主機
+    description: >-
+      寄信伺服器（選填），例如 smtp.example.com。設定後 n8n 才能寄忘記密碼、邀請成員等信件；未設定時這些信不會寄出，下面幾個 SMTP 欄位也不會生效。修改後重新啟動外掛生效。
+  smtp_port:
+    name: SMTP 連接埠
+    description: 465 搭配 SSL＝開；587 請把 SSL 關閉（改用 STARTTLS）。
+  smtp_ssl:
+    name: SMTP 使用 SSL
+    description: >-
+      開＝連線一開始就加密（通常是 465 埠）；關＝先以明文連線、再用 STARTTLS 加密（通常是 587 埠）。
+  smtp_user:
+    name: SMTP 帳號
+    description: 登入寄信伺服器的帳號（選填；伺服器不需登入就留空）。
+  smtp_password:
+    name: SMTP 密碼
+    description: >-
+      登入寄信伺服器的密碼（選填）。存在外掛設定裡、會跟著外掛備份；能編輯工作流程的人讀得到（$env 與 Code 節點），建議用寄信專用的帳號或應用程式密碼。
+  smtp_sender:
+    name: 寄件者
+    description: 寄件者（可含名稱），例如 n8n <you@example.com>（選填；有些寄信伺服器要求與帳號相同）。
+  env_vars:
+    name: 額外環境變數
+    description: >-
+      進階用途：每一筆會成為 n8n 的一個環境變數，蓋過同名的設定（包括上面的 SMTP 欄位）。能編輯工作流程的人讀得到這些值（$env），密碼與權杖請斟酌。修改後重新啟動外掛生效。
+    fields:
+      key:
+        name: 名稱
+      value:
+        name: 值
 network:
   5678/tcp: n8n 網頁介面、API、Webhook 與 WebSocket 來源
