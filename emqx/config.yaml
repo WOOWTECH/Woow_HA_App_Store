@@ -1,6 +1,6 @@
 ---
 name: Woow EMQX
-version: "5.9.2"
+version: "5.9.3"
 slug: woow-emqx
 description: The most scalable open-source MQTT broker for IoT (WOOWTECH fork)
 url: https://github.com/WOOWTECH/Woow_ha_emqx
@@ -25,6 +25,7 @@ options:
   ngrok_enabled: false
   ngrok_authtoken: ""
   ngrok_tcp_addr: ""
+  ngrok_proxy_protocol: true
 host_network: true
 schema:
   env_vars:
@@ -33,3 +34,4 @@ schema:
   ngrok_enabled: bool
   ngrok_authtoken: password?
   ngrok_tcp_addr: str?
+  ngrok_proxy_protocol: bool

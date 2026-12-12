@@ -1,5 +1,24 @@
 # Changelog
 
+## v5.9.3
+
+Add-on 5.9.3；EMQX broker 5.8.9（不變）。
+
+ngrok 對外連線改為必須驗證、走專用監聽埠。**有開 ngrok 的安裝請在升級前看完**：
+
+- 開啟 ngrok 時，外掛另開一個只聽本機的 EMQX 監聽埠 `127.0.0.1:11883`（Dashboard 裡叫
+  `tcp:ngrok`）給 ngrok 轉發，不再轉發區網的 1883。區網的監聽埠、EMQX 的授權規則與
+  Home Assistant 的 MQTT 整合都不變；`EMQX_LISTENERS__TCP__DEFAULT__BIND` 也不再影響 ngrok。
+- 經 ngrok 連入的用戶端一定要用 MQTT 帳密登入：專用監聽埠拒絕沒有帳號的用戶端；外掛開通道前
+  會確認 EMQX 已啟用驗證（沒有帳號、帳密亂填的試連都被以帳密錯誤或未授權拒絕，也就是 MQTT 回應
+  代碼 4、5；其他結果一律不開通道），通道開著時每 30 秒再確認一次，驗證被關掉時最遲在下一次確認
+  （約 30 秒內）停止通道。還沒設定驗證的安裝，升級後通道會先停著、記錄檔說明原因；照說明文件
+  「在 Dashboard 開啟 MQTT 驗證」設好後，不必重新啟動就會自動開通。
+- 新選項「對外 MQTT 傳遞真實來源位址（PROXY protocol）」（`ngrok_proxy_protocol`，預設開）：
+  EMQX 看得到每個 ngrok 用戶端的真實來源位址。ngrok 舊版（legacy）或免費帳號不允許
+  PROXY protocol，記錄檔會顯示 `ERR_NGROK_9014`，需要升級 ngrok 方案；關閉這個選項時外掛不開通道。
+- 公開網址改由 ngrok 服務在通道開通時印到記錄檔（拿掉另外的 ngrok-announce 服務）。
+
 ## v5.9.2
 
 Add-on 5.9.2; EMQX broker 5.8.9 (unchanged).

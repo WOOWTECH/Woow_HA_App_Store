@@ -1107,22 +1107,22 @@
     "woow-emqx": {
       "id": "woow-emqx",
       "name": "Woow EMQX",
-      "version": "5.9.2",
+      "version": "5.9.3",
       "repository": "WOOWTECH/Woow_ha_emqx",
-      "source_sha": "8778b6918d2d44b912e809a7cb6383bc404bded9",
+      "source_sha": "83d7e0e7e505525395fbe5fe8ffa200c49a674bb",
       "source_path": "emqx",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:e1f187565e6fbda80aeadc2919ae42da77d3e62e246d3aa1700f89dfa50def17",
-      "archive_sha256": "sha256:7471f0f61b4d62b317ee28864681c322daaa768497e6436d02280a2f4832dd5f",
-      "context_fingerprint": "sha256:9063f8fc3692b284e84428fc85d739e5467a56a71dc33513b5745308e301bf3a",
-      "material_fingerprint": "sha256:c345dc590ab3b8ed4d451320e0830e1dbcc8c6171253c8274198f4409dd97baa",
+      "config_sha256": "sha256:a570c5ec505c0a78190df500788ec4ea0348aeff55d49d7a1b4e9223642fac60",
+      "archive_sha256": "sha256:fb1096ec329790fb97b75d53771ab7a7e9d42dfed7f0bb432c2dc61722d91134",
+      "context_fingerprint": "sha256:1232dce71dcbc1b393d78fe5023ed26474e466b61beaaea65c28787acdbc4abc",
+      "material_fingerprint": "sha256:01c973ba528065688524444935821b4bc1ff2a6035835cba9012a3a894c6f267",
       "architectures": [
         "aarch64",
         "amd64"
       ],
       "config": {
         "name": "Woow EMQX",
-        "version": "5.9.2",
+        "version": "5.9.3",
         "slug": "woow-emqx",
         "description": "The most scalable open-source MQTT broker for IoT (WOOWTECH fork)",
         "url": "https://github.com/WOOWTECH/Woow_ha_emqx",
@@ -1146,7 +1146,8 @@
           "env_vars": [],
           "ngrok_enabled": false,
           "ngrok_authtoken": "",
-          "ngrok_tcp_addr": ""
+          "ngrok_tcp_addr": "",
+          "ngrok_proxy_protocol": true
         },
         "host_network": true,
         "schema": {
@@ -1158,14 +1159,15 @@
           ],
           "ngrok_enabled": "bool",
           "ngrok_authtoken": "password?",
-          "ngrok_tcp_addr": "str?"
+          "ngrok_tcp_addr": "str?",
+          "ngrok_proxy_protocol": "bool"
         }
       },
       "source_build_supported": true,
       "images": {},
       "delivery": "local-source-build",
       "validation": "manifest+source-context+configured-CI (runtime build not certified)",
-      "publisher_run_id": "44667769138",
+      "publisher_run_id": "48920123809",
       "channel": "stable",
       "store_path": "emqx"
     },
@@ -3340,5 +3342,5 @@
       "store_path": "woow_mcp_headscale"
     }
   },
-  "catalog_id": "sha256:6104e1f15ffea80ef08afe78d01ea0fef8ff265647d87e32f023eb9322612b31"
+  "catalog_id": "sha256:37434e45a5b84ca2f6d6fdd46b14cb9ff6bc9dcee4c1ba6f2280ef9846bfc3e6"
 }

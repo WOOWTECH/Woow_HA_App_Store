@@ -6,6 +6,8 @@
 # ==============================================================================
 # shellcheck source-path=SCRIPTDIR source=../../../../usr/lib/woow-emqx/node-identity.sh
 source /usr/lib/woow-emqx/node-identity.sh
+# shellcheck source-path=SCRIPTDIR source=../../../../usr/lib/woow-emqx/ngrok-listener.sh
+source /usr/lib/woow-emqx/ngrok-listener.sh
 
 declare node_cookie
 declare node_name
@@ -33,6 +35,14 @@ for var in $(bashio::config 'env_vars|keys'); do
     bashio::log.info "Setting ${name} to [REDACTED]"
     export "${name}=${value}"
 done
+
+# The ngrok tunnel's own listener (ngrok-listener.sh): only with ngrok and PROXY
+# protocol on, and after env_vars so that they cannot weaken it. The LAN
+# listeners are left as they are.
+if woow_emqx::ngrok_listener_wanted; then
+    woow_emqx::export_ngrok_listener
+    bashio::log.info "ngrok: EMQX listener tcp:ngrok on ${WOOW_EMQX_NGROK_LISTENER} (PROXY protocol, MQTT credentials required)"
+fi
 
 woow_emqx::map_node_host "${EMQX_NODE__NAME}" \
     || bashio::log.warning "Could not map the host of ${EMQX_NODE__NAME} in /etc/hosts"

@@ -22,7 +22,7 @@ Then navigate to **Settings → Add-ons → Add-on Store**, find "Woow EMQX" and
 
 | 元件 | 版本 | 說明 |
 |------|------|------|
-| Woow EMQX Add-on | 5.9.2 | Add-on 版本（Home Assistant 顯示的版本） |
+| Woow EMQX Add-on | 5.9.3 | Add-on 版本（Home Assistant 顯示的版本） |
 | EMQX | 5.8.9 | MQTT Broker（最後的 Apache-2.0 開源版） |
 | Erlang/OTP | 內建 | EMQX 執行環境 |
 | SQLite | 內建 | 內部設定存儲 |
@@ -51,7 +51,7 @@ Then navigate to **Settings → Add-ons → Add-on Store**, find "Woow EMQX" and
 
 > **安全性提醒**：在 Dashboard 建立驗證器之前，EMQX **允許匿名 MQTT 連線**；
 > 本 Add-on 使用主機網路，同一區網的任何裝置都連得到 1883 與 Dashboard（18083）。
-> 啟用 ngrok 時 EMQX 的 MQTT 連接埠（預設 1883）會公開到網際網路，**未設定驗證就等於任何人都能匿名連入**。
+> 啟用 ngrok 時，外掛把一個只聽本機的專用監聽埠（127.0.0.1:11883）經 ngrok 公開到網際網路；經 ngrok 連入的用戶端一定要用 MQTT 帳密登入，EMQX 還沒啟用驗證前通道不會開通。
 > 詳見 [DOCS.md](DOCS.md)「安全性提醒」。
 
 ## 連接埠說明
@@ -144,28 +144,35 @@ env_vars:
   （EMQX 不向 Supervisor 註冊 mqtt 服務）。
 - `bind` 可以只寫連接埠（`1885`，與 EMQX 預設值同一種寫法），也可以寫 `0.0.0.0:1885`。
 - 環境變數優先於 Dashboard 的設定：在 Dashboard 改這個 listener 的連接埠，重啟後會回到 `env_vars` 的值。
-- ngrok 通道會跟著轉發這個連接埠（見下方）。
+- ngrok 通道不受影響：它走自己的專用監聽埠（見下方）。
 
 ### ngrok TCP 通道（選用）
 
-可透過 ngrok 將 raw MQTT（EMQX 的 TCP listener，預設連接埠 1883）開啟為公開的 TCP 通道，
-並把解析後的公開網址印到 Add-on Log：
+可透過你自己的 ngrok 帳號，把原生 MQTT 開成公開的 TCP 位址，公開網址會印在 Add-on Log：
 
 ```yaml
 ngrok_enabled: true
 ngrok_authtoken: "<你的 ngrok authtoken>"
 ngrok_tcp_addr: ""
+ngrok_proxy_protocol: true
 ```
 
-- `ngrok_enabled`：設為 `true` 以啟用 ngrok TCP 通道（預設 `false`）。通道轉發 EMQX 的 MQTT TCP listener：預設 1883；`env_vars` 有 `EMQX_LISTENERS__TCP__DEFAULT__BIND` 時轉發它的連接埠，值讀不出連接埠時 ngrok 不啟動，不會退回 1883
+- `ngrok_enabled`：設為 `true` 以啟用（預設 `false`）。通道轉發的是外掛另開、只聽本機的 EMQX 監聽埠 `127.0.0.1:11883`（Dashboard 的 Listeners 裡叫 `tcp:ngrok`），不是區網的 1883；用 `env_vars` 搬動 1883 也不影響通道
 - `ngrok_authtoken`：ngrok 帳號的 authtoken（啟用 ngrok 時必填）
-- `ngrok_tcp_addr`：可選，指定 ngrok 保留的 TCP 位址以取得「固定」的公開端點；留空則由 ngrok 自動指派臨時位址
+- `ngrok_tcp_addr`：可選，ngrok 保留的 TCP 位址（主機:埠）以取得固定的公開端點；留空則由 ngrok 自動指派臨時位址
+- `ngrok_proxy_protocol`：對外 MQTT 傳遞真實來源位址（PROXY protocol），預設 `true`。開啟時 EMQX 看得到每個 ngrok 用戶端的真實來源位址（可依 IP 封鎖、辨識裝置）。ngrok 舊版（legacy）或免費帳號不允許 PROXY protocol，記錄檔會顯示 `ERR_NGROK_9014`：請升級 ngrok 付費方案。關閉時本外掛**不開通道**：沒有真實位址，經 ngrok 連入的用戶端在 EMQX 看來都是本機 `127.0.0.1`，會套用 EMQX 內建給本機的權限（所有主題）
+
+經 ngrok 連入一定要驗證：
+- 專用監聽埠拒絕沒有帳號的用戶端，帳密由 EMQX 的驗證器檢查。開啟 ngrok 前，先照上方「首次設定 → 1. 設定驗證機制」建立驗證器並新增使用者。
+- 開通道前，外掛從本機用「沒有帳號」與「隨機帳密」各試連一次這個監聽埠，兩次都被 EMQX 以帳密錯誤或未授權（MQTT 回應代碼 4、5）拒絕才啟動 ngrok；其他結果（連得進去、其他拒絕代碼、沒有回應或逾時）一律不開通道，記錄檔說明原因並每分鐘再檢查，設好驗證後不必重新啟動就會自動開通。
+- 通道開著時每 30 秒再檢查一次；結果不符上述條件時（例如驗證被關掉或刪掉）在那次檢查就停止通道，所以最多約 30 秒。這些檢查會在 EMQX 的記錄裡留下登入失敗的紀錄（EMQX 會合併重複的這類記錄），屬正常。
+- 已驗證的帳號在 EMQX 預設的授權規則下仍可訂閱大部分主題；要依帳號限制，請在 Access Control → Authorization 設定。
 
 注意：
-- **開啟前務必先設定 MQTT 驗證**，否則任何人都能從網際網路匿名連入
 - 8083（MQTT over WebSocket）不在 ngrok 範圍內，請改用 Cloudflare Tunnel
 - TCP 位址穩定性：ngrok 自動指派的 TCP 位址在每次重啟後都可能改變；
   若需要重啟後仍維持固定的端口，請在 ngrok 帳號中設定保留的 TCP address 並填入 `ngrok_tcp_addr`
+
 
 ## EMQX Dashboard 功能
 
@@ -263,7 +270,7 @@ EMQX 比 Mosquitto 需要更多系統資源（RAM、CPU）。如果你的 Home A
 ### S6-Overlay 服務啟動順序
 
 ```
-init-emqx (oneshot) → emqx (longrun) → ngrok (longrun) → ngrok-announce (oneshot)
+init-emqx (oneshot) → emqx (longrun) → ngrok (longrun)
 ```
 
 ### 服務說明
@@ -272,8 +279,7 @@ init-emqx (oneshot) → emqx (longrun) → ngrok (longrun) → ngrok-announce (o
 |------|------|------|
 | init-emqx | oneshot | 建立資料目錄 |
 | emqx | longrun | EMQX MQTT Broker（固定節點名稱、產生 Erlang cookie） |
-| ngrok | longrun | ngrok TCP 通道，轉發 EMQX 的 MQTT TCP listener（預設 1883；由 config 控制） |
-| ngrok-announce | oneshot | 印出解析後的 ngrok 公開網址 |
+| ngrok | longrun | ngrok TCP 通道：轉發只聽本機的專用監聽埠 127.0.0.1:11883（PROXY protocol）；確認需要 MQTT 帳密後才開通，並印出公開網址 |
 
 ### 檔案結構
 
@@ -299,7 +305,6 @@ woow-emqx/
         ├── init-emqx/       # EMQX 初始化
         ├── emqx/            # EMQX 服務 (longrun)
         ├── ngrok/           # ngrok TCP 通道 (longrun)
-        ├── ngrok-announce/  # 印出 ngrok 公開網址 (oneshot)
         └── user/contents.d/ # 服務註冊
 ```
 

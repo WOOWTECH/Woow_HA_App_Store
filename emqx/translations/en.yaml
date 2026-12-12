@@ -7,11 +7,17 @@ configuration:
       Only variables starting with `EMQX_` are accepted.
       See https://www.emqx.io/docs/en/v5.0/admin/cfg.html
   ngrok_enabled:
-    name: Enable ngrok TCP tunnel
+    name: Public MQTT (ngrok)
     description: >-
-      Open a public ngrok TCP tunnel for raw MQTT. It forwards the port of
-      EMQX's TCP listener: 1883, or the port set by
-      EMQX_LISTENERS__TCP__DEFAULT__BIND in the environment variables.
+      Publish raw MQTT as a public TCP address through your own ngrok account
+      (plain TCP, no TLS; the address is printed in the add-on log). The
+      tunnel leads to a dedicated EMQX listener that only listens on
+      127.0.0.1:11883; the LAN listener on 1883 is not affected. Clients that
+      come in through ngrok must sign in with MQTT credentials: the tunnel
+      does not open until MQTT authentication is enabled in EMQX (see the
+      MQTT authentication steps in the documentation). 8083 (MQTT over
+      WebSocket) does not go through ngrok; use Cloudflare Tunnel for it.
+      Takes effect when the add-on restarts.
   ngrok_authtoken:
     name: ngrok authtoken
     description: >-
@@ -21,6 +27,16 @@ configuration:
     description: >-
       Optional reserved ngrok TCP address for a stable public endpoint.
       Leave empty to let ngrok auto-assign an ephemeral address.
+  ngrok_proxy_protocol:
+    name: Pass the real source address to EMQX (PROXY protocol)
+    description: >-
+      When on, EMQX sees each ngrok client's real source address (so you can
+      block by IP and tell devices apart). Legacy or free ngrok accounts do
+      not allow PROXY protocol, and the log then shows ERR_NGROK_9014: upgrade
+      to a paid ngrok plan. When off, the add-on does not open the ngrok
+      tunnel: without the real address every ngrok client would look like the
+      local 127.0.0.1 to EMQX and get the access EMQX's built-in rules give
+      local clients. Takes effect when the add-on restarts.
 network:
   1883/tcp: MQTT
   8083/tcp: MQTT over WebSocket

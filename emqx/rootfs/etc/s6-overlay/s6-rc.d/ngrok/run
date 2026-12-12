@@ -1,9 +1,12 @@
 #!/command/with-contenv bashio
 # shellcheck shell=bash
-# ngrok tunnel：只負責 raw MQTT TCP（EMQX 的 default TCP listener，預設 1883；
-# env_vars 的 EMQX_LISTENERS__TCP__DEFAULT__BIND 改了就跟著改）；8083 WS 由 Cloudflare 處理。
-# shellcheck source-path=SCRIPTDIR source=../../../../usr/lib/woow-emqx/mqtt-listener.sh
-source /usr/lib/woow-emqx/mqtt-listener.sh
+# ngrok tunnel for raw MQTT. It forwards the EMQX listener the emqx service adds
+# for it (127.0.0.1:11883, PROXY protocol, see ngrok-listener.sh), never the LAN
+# listeners. The tunnel runs only while that listener refuses clients without
+# valid MQTT credentials: checked before it starts and again while it runs.
+# MQTT over WebSocket (8083) is not part of it; that goes through Cloudflare.
+# shellcheck source-path=SCRIPTDIR source=../../../../usr/lib/woow-emqx/ngrok-listener.sh
+source /usr/lib/woow-emqx/ngrok-listener.sh
 
 if ! bashio::config.true 'ngrok_enabled'; then
     bashio::log.info "ngrok 未啟用（'ngrok_enabled: false'），service idle"
@@ -15,21 +18,102 @@ if ! bashio::config.has_value 'ngrok_authtoken'; then
     exec sleep infinity
 fi
 
-bind=$(woow_emqx::tcp_bind_from_options)
-if ! target=$(woow_emqx::ngrok_target "${bind}"); then
-    # 不退回 1883：1883 可能是別的 broker（例如 Mosquitto），不能把它公開出去。
-    bashio::log.error "EMQX_LISTENERS__TCP__DEFAULT__BIND 的值讀不出 port；ngrok service idle"
+if ! bashio::config.true 'ngrok_proxy_protocol'; then
+    bashio::log.error "'ngrok_proxy_protocol' 關閉：不開 ngrok 通道。沒有 PROXY protocol 時，經 ngrok 連入的用戶端在 EMQX 看來都是本機 127.0.0.1，會套用 EMQX 給本機的權限。請開啟這個選項（ngrok 帳號要支援 PROXY protocol），或改用 Cloudflare Tunnel 的 MQTT over WebSocket。"
     exec sleep infinity
 fi
 
 NGROK_AUTHTOKEN=$(bashio::config 'ngrok_authtoken')
 export NGROK_AUTHTOKEN
 
+args=(tcp "${WOOW_EMQX_NGROK_LISTENER}" --upstream-proxy-protocol=2)
 if bashio::config.has_value 'ngrok_tcp_addr'; then
-    addr=$(bashio::config 'ngrok_tcp_addr')
-    bashio::log.info "Starting ngrok tcp ${target} --remote-addr=${addr}"
-    exec ngrok tcp "${target}" --remote-addr="${addr}" --log stdout
+    args+=("--remote-addr=$(bashio::config 'ngrok_tcp_addr')")
 fi
+args+=(--log stdout)
 
-bashio::log.info "Starting ngrok tcp ${target} (auto address)"
-exec ngrok tcp "${target}" --log stdout
+# Seconds between checks while waiting for authentication / while the tunnel
+# runs; the number of rounds is limited only in tests. While the tunnel runs,
+# the interval is how long it can stay open after authentication is turned off
+# in the Dashboard, so it is short: a check is two small connections to the
+# local listener, and EMQX logs at most one authentication_failure warning per
+# minute (its log throttling), so checking every 30 s costs next to nothing.
+readonly WAIT_SECONDS="${WOOW_EMQX_NGROK_WAIT_SECONDS:-60}"
+readonly RECHECK_SECONDS="${WOOW_EMQX_NGROK_RECHECK_SECONDS:-30}"
+readonly ROUNDS="${WOOW_EMQX_NGROK_ROUNDS:-0}"
+readonly NGROK_API="${WOOW_EMQX_NGROK_API:-http://127.0.0.1:4040/api/tunnels}"
+
+agent=''
+reported=''
+
+stop_agent() {
+    if [[ -n "${agent}" ]] && kill -0 "${agent}" 2>/dev/null; then
+        kill "${agent}" 2>/dev/null || true
+        wait "${agent}" 2>/dev/null || true
+    fi
+    agent=''
+}
+trap 'stop_agent; exit 0' TERM INT
+trap 'stop_agent' EXIT
+
+# Print the public address once ngrok has one (in the background).
+announce() {
+    local url='' tries="${WOOW_EMQX_NGROK_ANNOUNCE_TRIES:-60}"
+    while :; do
+        url=$(curl -sf "${NGROK_API}" 2>/dev/null \
+            | jq -r '.tunnels[0].public_url // empty' 2>/dev/null) || url=''
+        [[ -z "${url}" ]] || break
+        tries=$(( tries - 1 ))
+        (( tries > 0 )) || break
+        sleep 2
+    done
+    if [[ -n "${url}" ]]; then
+        bashio::log.info ">>> MQTT ngrok: ${url}"
+    else
+        bashio::log.warning "還沒拿到 ngrok 的公開位址；請看上面 ngrok 的記錄（例如 authtoken、方案是否支援 PROXY protocol：ERR_NGROK_9014）"
+    fi
+}
+
+report() {
+    [[ "${reported}" == "$1" ]] && return 0
+    reported="$1"
+    case "$1" in
+        unreachable)
+            bashio::log.warning "ngrok 專用監聽埠 ${WOOW_EMQX_NGROK_LISTENER} 還連不上（EMQX 啟動中？）；稍後再試" ;;
+        no-reply)
+            bashio::log.error "ngrok 專用監聽埠 ${WOOW_EMQX_NGROK_LISTENER} 沒有正常回應 MQTT 連線（設定被改過？）；不開 ngrok 通道，稍後再試" ;;
+        refused-*)
+            bashio::log.error "不開 ngrok 通道：專用監聽埠 ${WOOW_EMQX_NGROK_LISTENER} 以 MQTT 代碼 ${1#refused-} 拒絕試連，這不是帳密檢查的結果（協定、用戶端 ID 或伺服器狀態），無法確認 EMQX 會檢查帳密；約一分鐘後再試" ;;
+        anonymous | no-auth)
+            bashio::log.error "不開 ngrok 通道：EMQX 還沒有啟用 MQTT 驗證，沒有正確帳密也連得進來。請在 Dashboard 的 Access Control → Authentication 建立驗證並新增 MQTT 使用者（說明文件「在 Dashboard 開啟 MQTT 驗證」）；設好後約一分鐘內自動開通，不必重新啟動。" ;;
+    esac
+}
+
+round=0
+while :; do
+    if reason=$(woow_emqx::ngrok_listener_check); then
+        if [[ -z "${agent}" ]] || ! kill -0 "${agent}" 2>/dev/null; then
+            [[ -z "${agent}" ]] || wait "${agent}" 2>/dev/null || true
+            bashio::log.info "Starting ngrok ${args[*]}（專用監聽埠已確認：需要 MQTT 帳密）"
+            ngrok "${args[@]}" &
+            agent=$!
+            announce &
+        fi
+        reported=''
+        pause="${RECHECK_SECONDS}"
+    else
+        if [[ -n "${agent}" ]]; then
+            bashio::log.error "停止 ngrok 通道：無法確認專用監聽埠仍要求正確的 MQTT 帳密（${reason}）"
+            stop_agent
+        fi
+        report "${reason}"
+        pause="${WAIT_SECONDS}"
+        # EMQX is usually still starting: retry soon.
+        [[ "${reason}" != unreachable ]] || pause=5
+    fi
+    round=$(( round + 1 ))
+    if (( ROUNDS > 0 && round >= ROUNDS )); then
+        break
+    fi
+    sleep "${pause}"
+done
