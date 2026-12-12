@@ -1,0 +1,3 @@
+---
+network:
+  8081/tcp: Built-in OpenDesign MCP server (token authentication required; not administration)

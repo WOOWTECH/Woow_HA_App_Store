@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.20
+
+- Add English and Traditional Chinese labels for the optional OpenDesign MCP network port, and clarify that it accepts token authentication without exposing the administration interface. No settings, ports, runtime behavior or data layout change.
+
 ## 0.2.19
 
 - Fix: on a new install, the first OpenDesign run with your own API key through OpenCode (BYOK) waited 3–4 minutes, sometimes longer, with no output before it started. Later runs started in about 3 seconds. OpenCode installed a helper package on first use and left a lock behind that the run then waited out. The image now ships that package (`@opencode-ai/plugin` 1.18.33), and the add-on copies it into OpenCode's settings folder when it is missing, so the first run starts in a few seconds. It is not stored in add-on backups; after a restore the add-on copies it again on start. The image grows about 10 MiB compressed. Backups do not grow.

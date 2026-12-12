@@ -1,0 +1,3 @@
+---
+network:
+  8081/tcp: 內建 OpenDesign MCP 伺服器（需要權杖驗證；不包含管理介面）

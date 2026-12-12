@@ -2650,21 +2650,21 @@
     "woow_ha_opendesign": {
       "id": "woow_ha_opendesign",
       "name": "Woow HA OpenDesign",
-      "version": "0.2.19",
+      "version": "0.2.20",
       "repository": "WOOWTECH/Woow_ha_opendesign_add_on",
-      "source_sha": "555a772fdcc588915a93369d798d6c2eeda3c4e2",
+      "source_sha": "23a60504896f344debb7f1b8d9cd9ce37181ff0d",
       "source_path": ".",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:0b7b5d2879e354dbcb4cedabfc488fad2fc40501237ef628cb540e6b724c0402",
-      "archive_sha256": "sha256:1c3277c8231a1408e3f306b1e62f7cb330e8c9974d5fc462173ee572c6a01667",
-      "context_fingerprint": "sha256:b04f310121e984e477d3d595747178eea2bbc5d3589555382cd19bc53b13f5ed",
-      "material_fingerprint": "sha256:577ddb1f26fd78ab8d65576e1213cc31011a281eb31e88adb88b1749990812aa",
+      "config_sha256": "sha256:3be79cd510a27816c15a309cd86a4b7f0f39fe3c46b5b942c8651f8329e08f3c",
+      "archive_sha256": "sha256:903e6d73c46f691492a52e8ba0559cfb495a31ee109dc5416d91d83737476c10",
+      "context_fingerprint": "sha256:22c4e590bba743ae96d0d9d63e6bc0a3414835384b834e6942cfa34e1fd0c59d",
+      "material_fingerprint": "sha256:8148f3932052df3ab74d468800c02771f697f742495a7dcf84dada3156c482e5",
       "architectures": [
         "amd64"
       ],
       "config": {
         "name": "Woow HA OpenDesign",
-        "version": "0.2.19",
+        "version": "0.2.20",
         "slug": "woow_ha_opendesign",
         "description": "OpenDesign 0.24.1 (WoowTech core) with browser-local API BYOK, headless exports and a built-in MCP server",
         "url": "https://github.com/WOOWTECH/Woow_ha_opendesign_add_on",
@@ -2694,7 +2694,7 @@
           "8081/tcp": null
         },
         "ports_description": {
-          "8081/tcp": "Built-in OpenDesign MCP server (Bearer token required; not administration)"
+          "8081/tcp": "Built-in OpenDesign MCP server (token authentication required; not administration)"
         },
         "options": {},
         "schema": {},
@@ -2703,15 +2703,15 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-opendesign-amd64:0.2.19",
-          "index_digest": "sha256:3ad5b2d9ee0ddf97b6837686c26974b2bcba6d7ab7b2e4bce2552b9b0a59f8cb",
-          "digest": "sha256:3ad5b2d9ee0ddf97b6837686c26974b2bcba6d7ab7b2e4bce2552b9b0a59f8cb",
-          "source_revision": "555a772fdcc588915a93369d798d6c2eeda3c4e2"
+          "reference": "ghcr.io/woowtech/woow-ha-opendesign-amd64:0.2.20",
+          "index_digest": "sha256:0cc1d2e4a4c58c86b0cafcb1cbaf9b8d9ad3ee433640cb34ec73cd35aa46dd85",
+          "digest": "sha256:0cc1d2e4a4c58c86b0cafcb1cbaf9b8d9ad3ee433640cb34ec73cd35aa46dd85",
+          "source_revision": "23a60504896f344debb7f1b8d9cd9ce37181ff0d"
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "47346147656",
+      "publisher_run_id": "48925884731",
       "channel": "stable",
       "store_path": "woow_ha_opendesign"
     },
@@ -3365,5 +3365,5 @@
       "store_path": "woow_mcp_headscale"
     }
   },
-  "catalog_id": "sha256:c217bc0e035a66c02e6760797c016403ad8d09b8fb97b3e82bfa3cd4945f324e"
+  "catalog_id": "sha256:2c79c6a365dd4e476d2cd052069a71e39a5b36ab79b5ead96f80a5fc655f308b"
 }
