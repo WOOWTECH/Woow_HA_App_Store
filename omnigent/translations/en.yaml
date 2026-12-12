@@ -1,0 +1,59 @@
+---
+configuration:
+  admin_username:
+    name: Admin username
+    description: >-
+      Omnigent's admin account (lowercased). After a change and a restart of
+      the add-on, a missing account is created as an admin with the admin
+      password; an existing member becomes an admin and gets that password.
+      The earlier admin account is not deleted, and a new account starts
+      without sessions. Allowed: lowercase letters, digits, ".", "_" and "-"
+      (at most 64 characters), optionally followed by @domain; anything else
+      names the account admin, with a warning in the log.
+  admin_password:
+    name: Admin password
+    description: >-
+      Password of the admin account (8 to 1024 characters). Empty on a new
+      install: the first start generates a random one and saves it here (eye
+      icon; never written to the log). A password changed here is applied to
+      the account when the add-on restarts, and everything signed in with the
+      old one stops working (browser sessions, runner login grants, MCP
+      connection URLs). If the password is later changed inside Omnigent, the
+      later change wins: the account keeps it and this option is emptied; type
+      a password here again and restart to set it from here.
+  base_url:
+    name: Public URL
+    description: >-
+      Public URL that runners dial in on and that invite links and sign-in
+      redirects use, for example https://omnigent.example.com through the
+      Cloudflared add-on. Empty = http://homeassistant.local:8000, for the LAN
+      only. Takes effect when the add-on restarts.
+  mcp_public_base_url:
+    name: MCP public URL
+    description: >-
+      Complete HTTPS base URL for external MCP clients, including any
+      deployment prefix (for example https://mcp.example.com/assistant),
+      without /mcp. Empty = the public URL. It only advertises the URL; it
+      does not create DNS, a certificate or a tunnel. Takes effect when the
+      add-on restarts.
+  features:
+    name: Feature flags
+    description: >-
+      Comma-separated; write -name to turn off a feature that is on by
+      default. An unknown name stops the server from starting. Default:
+      usage_page,harness_install. Takes effect when the add-on restarts.
+  env_vars:
+    name: Extra environment variables
+    description: >-
+      Advanced: each item becomes an environment variable of the Omnigent
+      server (name: uppercase letters, digits and underscores, starting with a
+      letter) and overrides a setting of the same name. Only the server
+      process sees them; runners bring their own credentials. Takes effect
+      when the add-on restarts.
+    fields:
+      key:
+        name: Name
+      value:
+        name: Value
+network:
+  8000/tcp: Web UI and runner dial-in endpoint (LAN). Bind a public URL through the Cloudflared add-on if remote runners need to dial in.

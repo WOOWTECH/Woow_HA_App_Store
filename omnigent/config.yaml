@@ -1,5 +1,5 @@
 name: Woow Omnigent
-version: 0.1.30
+version: 0.1.31
 slug: woow-omnigent
 image: ghcr.io/woowtech/woow-ha-omnigent-{arch}
 description: >-

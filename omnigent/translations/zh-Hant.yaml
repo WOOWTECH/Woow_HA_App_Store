@@ -1,0 +1,33 @@
+---
+configuration:
+  admin_username:
+    name: 管理員帳號
+    description: >-
+      Omnigent 的管理員帳號（會轉成小寫）。改成新名稱並重新啟動外掛時：帳號不存在就以「管理員密碼」建立為管理員；已是成員就設為管理員並改用該密碼。原本的管理員帳號不會被刪除，新帳號一開始沒有任何工作階段。只能用小寫英文字母、數字、「.」「_」「-」（最多 64 字），可再加上 @網域；不符合時帳號名稱用 admin，記錄檔會有警告。
+  admin_password:
+    name: 管理員密碼
+    description: >-
+      管理員帳號的密碼（8–1024 個字元）。新安裝留空時，第一次啟動會產生隨機密碼並存回這裡（按眼睛圖示查看；記錄檔不會印出）。在這裡改密碼並重新啟動外掛會套用到帳號，這個帳號原本的登入都會失效（瀏覽器、runner 的登入授權、MCP 連線網址）。之後若在 Omnigent 內改了密碼，以後改的為準：帳號保留新密碼、這裡會被清空；要從這裡重設就再輸入一次並重新啟動。
+  base_url:
+    name: 對外網址
+    description: >-
+      runner 連入、邀請連結與登入轉址使用的公開網址，例如經 Cloudflared 外掛的 https://omnigent.example.com。留空＝http://homeassistant.local:8000，只適合區網。修改後重新啟動外掛生效。
+  mcp_public_base_url:
+    name: MCP 對外網址
+    description: >-
+      外部 MCP 用戶端使用的完整 HTTPS 基底網址（含部署路徑前綴，例如 https://mcp.example.com/assistant），不要加 /mcp；留空時沿用對外網址。只用來產生連線網址，不會建立 DNS、憑證或通道。修改後重新啟動外掛生效。
+  features:
+    name: 功能旗標
+    description: >-
+      以逗號分隔；寫 -名稱 可關閉預設開啟的功能。不認得的名稱會讓伺服器無法啟動。預設：usage_page,harness_install。修改後重新啟動外掛生效。
+  env_vars:
+    name: 額外環境變數
+    description: >-
+      進階用途：每一筆會成為 Omnigent 伺服器的一個環境變數（名稱用大寫英文字母、數字與底線，以字母開頭），會蓋過同名的設定。只有伺服器程序看得到；runner 用自己的憑證。修改後重新啟動外掛生效。
+    fields:
+      key:
+        name: 名稱
+      value:
+        name: 值
+network:
+  8000/tcp: 網頁介面與 runner 連入端點（區網）。遠端 runner 要連入時，可用 Cloudflared 外掛綁定公開網址。
