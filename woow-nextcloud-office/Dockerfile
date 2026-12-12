@@ -7,8 +7,17 @@ ARG S6_OVERLAY_VERSION=3.2.1.0
 ARG BASHIO_VERSION=v0.17.5
 ARG TEMPIO_VERSION=2024.11.2
 ARG TARGETARCH
-# Official Collabora release keyring, fingerprint 7EB1530818B7683284483B7BD8915E456E7C440E.
+# The signing keys of the two extra apt repositories ship in build/ and are never downloaded at
+# build time (https://collaboraoffice.com/downloads/gpg/collaboraonline-release-keyring.gpg began
+# redirecting to www.collaboraonline.com, which answered builds with HTTP 500); each file is
+# checked against its pinned SHA256 before apt uses it.
+# Official Collabora release keyring, fingerprint 7EB1530818B7683284483B7BD8915E456E7C440E,
+# shipped as build/collaboraonline-release-keyring.gpg (the same bytes as
+# https://www.collaboraoffice.com/downloads/gpg/collaboraonline-release-keyring.gpg).
 ARG COLLABORA_KEYRING_SHA256=b77f959916c0ec2072b72860d80f9c066910d9bddd2f69534b488f4b4d5ca4dd
+# Official PGDG (apt.postgresql.org) signing key, fingerprint B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8,
+# shipped as build/postgresql-ACCC4CF8.asc (the same bytes as https://www.postgresql.org/media/keys/ACCC4CF8.asc).
+ARG POSTGRESQL_KEY_SHA256=0144068502a1eddd2a0280ede10ef607d1ec592ce819940991203941564e8e76
 
 ENV DEBIAN_FRONTEND=noninteractive \
     NEXTCLOUD_ROOT=/var/www/nextcloud \
@@ -18,12 +27,17 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
+COPY build/postgresql-ACCC4CF8.asc /tmp/pgdg/
+COPY build/collaboraonline-release-keyring.gpg /etc/apt/keyrings/collabora.gpg
+
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl gnupg xz-utils tar bzip2 unzip jq gosu procps iproute2 netcat-openbsd \
  && install -d -m 0755 /etc/apt/keyrings \
- && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /etc/apt/keyrings/postgresql.gpg \
+ && printf '%s  %s\n' "${POSTGRESQL_KEY_SHA256}" /tmp/pgdg/postgresql-ACCC4CF8.asc | sha256sum -c - \
+ && gpg --dearmor -o /etc/apt/keyrings/postgresql.gpg /tmp/pgdg/postgresql-ACCC4CF8.asc \
+ && chmod 0644 /etc/apt/keyrings/postgresql.gpg \
+ && rm -rf /tmp/pgdg \
  && echo "deb [signed-by=/etc/apt/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt trixie-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
- && curl --fail --show-error --location --proto '=https' --tlsv1.2 https://collaboraoffice.com/downloads/gpg/collaboraonline-release-keyring.gpg -o /etc/apt/keyrings/collabora.gpg \
  && printf '%s  %s\n' "${COLLABORA_KEYRING_SHA256}" /etc/apt/keyrings/collabora.gpg | sha256sum -c - \
  && chmod 0644 /etc/apt/keyrings/collabora.gpg \
  && echo "deb [signed-by=/etc/apt/keyrings/collabora.gpg] https://www.collaboraoffice.com/repos/CollaboraOnline/CODE-deb ./" > /etc/apt/sources.list.d/collabora-code.list \

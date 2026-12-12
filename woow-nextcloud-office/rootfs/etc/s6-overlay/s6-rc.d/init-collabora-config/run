@@ -11,9 +11,23 @@ coolconfig set net.listen loopback || true
 coolconfig set server_name "$PUBLIC_HOST" || true
 coolconfig set storage.wopi.host "127\\.0\\.0\\.1" || true
 coolconfig set storage.wopi.host "$PUBLIC_HOST" || true
-coolconfig set admin_console.username "$COLLABORA_ADMIN_USER" || true
-coolconfig set admin_console.password "$COLLABORA_ADMIN_PASS" || true
-coolconfig set admin_console.enable_pam false || true
+# The admin console is never served on the public URL (init-nginx-config, 0.2.11). ENABLE_COLLABORA_ADMIN
+# decides whether Collabora's own login works. Off: an empty admin username, which makes Collabora refuse
+# every admin login before it looks at any password (plain, hashed secure_password or PAM), plus a new
+# random password nobody knows; svc-coolwsd also passes the empty username and PAM off on the command line.
+# The console itself stays enabled: Nextcloud's Office settings embed Collabora's settings page, which
+# loads admin-bundle.js, and coolwsd refuses that file when the console is disabled.
+# No `|| true` here: a failed write could keep an earlier login working, so it stops the start of
+# Collabora (svc-coolwsd depends on this script) and the log shows the error.
+if [[ "${ENABLE_COLLABORA_ADMIN:-}" == "true" ]]; then
+  coolconfig set admin_console.username "$COLLABORA_ADMIN_USER"
+  coolconfig set admin_console.password "$COLLABORA_ADMIN_PASS"
+else
+  random_pass="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+  coolconfig set admin_console.username ""
+  coolconfig set admin_console.password "$random_pass"
+fi
+coolconfig set admin_console.enable_pam false
 coolconfig set mount_jail_tree false || true
 coolconfig set security.seccomp false || true
 coolconfig set security.capabilities false || true

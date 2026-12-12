@@ -1,3 +1,6 @@
+import base64
+import hashlib
+import re
 from pathlib import Path
 import yaml
 BASE = Path(__file__).resolve().parents[1]
@@ -31,6 +34,48 @@ assert 'sha256sum -c -' in dockerfile
 assert 'ARG NEXTCLOUD_SHA256=' in dockerfile and 'ARG NEXTCLOUD_KEY_FPR=28806A878AE423A28372792ED75899B9A724937A' in dockerfile
 assert 'verify-nextcloud.sh /tmp/nextcloud.tar.bz2 /tmp/nextcloud.tar.bz2.asc' in dockerfile
 assert dockerfile.index('verify-nextcloud.sh /tmp/nextcloud.tar.bz2') < dockerfile.index('tar -xjf /tmp/nextcloud.tar.bz2')
+# PGDG signing key: shipped in build/, never downloaded at build time; its pinned SHA256 is
+# checked before it becomes the signed-by keyring.
+pg_key = (BASE / 'build/postgresql-ACCC4CF8.asc').read_bytes()
+assert f'ARG POSTGRESQL_KEY_SHA256={hashlib.sha256(pg_key).hexdigest()}\n' in dockerfile
+assert not [l for l in dockerfile.splitlines() if 'www.postgresql.org' in l and not l.startswith('#')]
+pg_steps = ['COPY build/postgresql-ACCC4CF8.asc /tmp/pgdg/\n',
+            'printf \'%s  %s\\n\' "${POSTGRESQL_KEY_SHA256}" /tmp/pgdg/postgresql-ACCC4CF8.asc | sha256sum -c -',
+            'gpg --dearmor -o /etc/apt/keyrings/postgresql.gpg /tmp/pgdg/postgresql-ACCC4CF8.asc',
+            'echo "deb [signed-by=/etc/apt/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt trixie-pgdg main"',
+            'apt-get install -y --no-install-recommends \\\n      nginx']
+assert all(s in dockerfile for s in pg_steps)
+assert [dockerfile.index(s) for s in pg_steps] == sorted(dockerfile.index(s) for s in pg_steps)
+# The committed key is the PGDG key: V4 fingerprint (RFC 4880 12.2) of its primary key packet.
+armor = pg_key.decode().split('-----BEGIN PGP PUBLIC KEY BLOCK-----', 1)[1].split('-----END PGP PUBLIC KEY BLOCK-----', 1)[0]
+packets = base64.b64decode(''.join(l for l in armor.split('\n') if l and ': ' not in l and not l.startswith('=')))
+assert packets[0] == 0x99  # old-format public-key packet, 2-byte length
+pg_primary = packets[3:3 + int.from_bytes(packets[1:3], 'big')]
+assert pg_primary[0] == 4
+assert hashlib.sha1(b'\x99' + packets[1:3] + pg_primary).hexdigest().upper() == 'B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8'
+# Collabora release keyring: shipped in build/ the same way (the keyring URL on collaboraoffice.com
+# redirected to www.collaboraonline.com, which answered builds with HTTP 500), never downloaded at
+# build time; its pinned SHA256 is checked before the CODE repository line that trusts it is written.
+co_key = (BASE / 'build/collaboraonline-release-keyring.gpg').read_bytes()
+assert f'ARG COLLABORA_KEYRING_SHA256={hashlib.sha256(co_key).hexdigest()}\n' in dockerfile
+assert not [l for l in dockerfile.splitlines() if ('collaboraoffice.com/downloads' in l or 'collaboraonline.com' in l) and not l.startswith('#')]
+co_steps = ['COPY build/collaboraonline-release-keyring.gpg /etc/apt/keyrings/collabora.gpg\n',
+            'printf \'%s  %s\\n\' "${COLLABORA_KEYRING_SHA256}" /etc/apt/keyrings/collabora.gpg | sha256sum -c -',
+            'chmod 0644 /etc/apt/keyrings/collabora.gpg',
+            'echo "deb [signed-by=/etc/apt/keyrings/collabora.gpg] https://www.collaboraoffice.com/repos/CollaboraOnline/CODE-deb ./"',
+            'apt-get install -y --no-install-recommends \\\n      nginx']
+assert all(s in dockerfile for s in co_steps)
+assert [dockerfile.index(s) for s in co_steps] == sorted(dockerfile.index(s) for s in co_steps)
+# The committed keyring (binary, not armored) is the Collabora release key: same V4 fingerprint check.
+assert co_key[0] == 0x99  # old-format public-key packet, 2-byte length
+co_primary = co_key[3:3 + int.from_bytes(co_key[1:3], 'big')]
+assert co_primary[0] == 4
+assert hashlib.sha1(b'\x99' + co_key[1:3] + co_primary).hexdigest().upper() == '7EB1530818B7683284483B7BD8915E456E7C440E'
+# The build downloads no signing key: of the files fetched with curl, the only signature file is the
+# Nextcloud archive's detached signature, verified against the shipped build/nextcloud-release-key.asc.
+fetched = [l for l in dockerfile.splitlines() if re.search(r'\bcurl\b.*https://', l) and not l.startswith('#')]
+assert fetched
+assert not [l for l in fetched if re.search(r'\.gpg\b|keyring|/keys/', l) or ('.asc' in l and '.tar.bz2.asc' not in l)]
 # App store apps (richdocuments) must live in the persistent custom_apps, not the image's apps/.
 init_nc = (BASE / 'rootfs/etc/s6-overlay/s6-rc.d/init-nextcloud-config/run').read_text()
 assert 'apps.config.php' in init_nc and "'writable' => true" in init_nc and '/var/www/nextcloud/custom_apps' in init_nc

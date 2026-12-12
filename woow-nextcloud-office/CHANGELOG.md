@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.11
+
+- Collabora 管理主控台不再經由公開網址提供，nginx 也不再替任何請求帶入管理帳密：port 8000（公開網址，也是區網的對外埠）上的 `/collabora-admin/`、`/browser/dist/admin/` 與 `/browser/<版本>/admin/` 下的管理頁、管理用 websocket `/cool/adminws` 與 `/cool/getMetrics` 一律回 404（不論開頭有幾個斜線、是否以完整網址形式送出）。文件編輯（`/cool/…` websocket、`/browser/…` 編輯器檔案）、`/hosting/discovery`、`/hosting/capabilities` 與 Nextcloud「管理設定 → Office」裡的 Collabora 設定頁不受影響。
+- 轉給 Collabora 的路徑（`/hosting/`、`/browser/`、`/cool/`）中，位址含 Collabora 十六進位編碼形式（`cool/0x…`）的請求一律回 404；add-on 固定關閉 Collabora 的 `hexify_embedded_urls`，文件編輯不會用到這種位址，Nextcloud 本身的位址（WebDAV、檔案）不受影響。
+- `ENABLE_COLLABORA_ADMIN` 開始生效：開啟時 Collabora 自己的登入接受 `COLLABORA_ADMIN_USER`／`COLLABORA_ADMIN_PASS`；關閉時管理帳號設為空白（每次啟動也換成沒人知道的隨機密碼），並以 Collabora 的啟動參數覆寫設定檔，不論密碼、雜湊密碼或 PAM 都無法登入。寫入管理設定失敗時 Collabora 不啟動、記錄檔寫出錯誤（Nextcloud 照常運作），不再略過錯誤沿用先前的登入。管理主控台只能從 Home Assistant 主機連進 add-on 內部使用，做法見 DOCS.md。
+- 建置 image 時不再下載任何簽章金鑰（0.2.11 原本建置失敗，是因為 Collabora 金鑰的下載網址 collaboraoffice.com 改為轉址到 www.collaboraonline.com，而該網址對建置回 HTTP 500）：Collabora 與 PostgreSQL 套件庫（PGDG）的簽章金鑰都改放在原始碼，`build/collaboraonline-release-keyring.gpg`（指紋 `7EB1 5308 18B7 6832 8448 3B7B D891 5E45 6E7C 440E`）與 `build/postgresql-ACCC4CF8.asc`（指紋 `B97B 0AFC AA1A 47F0 44F2 44A0 7FCC 7D46 ACCC 4CF8`），都與官方檔案逐位元組相同，建置時先核對固定的 SHA256 再交給 apt 使用。套件來源、簽章檢查與安裝的套件不變。
+- 有設定公開網址（tunnel／反向代理）的安裝建議更新。
+- Nextcloud 版本不變（35.0.1）。
+
 ## 0.2.10
 
 - 開機後不久（Office 設定還在跑時）停止 add-on，不再要 7.5–11 秒、不再被強制結束（exit 137）。Office（richdocuments）的設定會執行 `occ` 指令，首次安裝時還有 `occ app:install richdocuments`（下載 app）；原本停止時只有外層的 script 結束，正在跑的 `occ` 留下來，PostgreSQL 預設的停止方式（smart shutdown）會等所有連線結束才關，整個停止就跟著等，超過 Supervisor 的 10 秒被 SIGKILL。現在停止時連同設定啟動的所有 process 一起結束（最多等 2 秒），被中斷的設定在下次啟動時重跑。

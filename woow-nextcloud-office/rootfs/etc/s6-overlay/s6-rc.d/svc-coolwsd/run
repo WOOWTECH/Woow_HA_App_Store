@@ -7,6 +7,13 @@ if [[ "$ENABLE_COLLABORA" != "true" ]]; then exec sleep infinity; fi
 if [[ "$PUBLIC_PROTO" == http ]]; then SSL_TERMINATION=false; else SSL_TERMINATION=true; fi
 mkdir -p /data/coolwsd-jail /data/coolwsd-cache /var/cache/coolwsd
 chown -R cool:cool /data/coolwsd-jail /data/coolwsd-cache /var/cache/coolwsd 2>/dev/null || true
+# Admin login (0.2.11). --o: settings outrank coolwsd.xml, so nothing left in that file can change these.
+# PAM stays off. ENABLE_COLLABORA_ADMIN off: an empty admin username, which makes Collabora refuse every
+# admin login before it looks at any password (plain or hashed); init-collabora-config writes the same.
+# hexify_embedded_urls stays off: the editor then never uses the cool/0x<hex> URLs that the public port
+# refuses (init-nginx-config).
+admin=(--o:admin_console.enable_pam=false)
+if [[ "${ENABLE_COLLABORA_ADMIN:-}" != "true" ]]; then admin+=(--o:admin_console.username=); fi
 # woow-coolwsd-run: SIGKILL while coolwsd is still starting, SIGTERM once ready (unattended-pipeline/250).
 exec woow-coolwsd-run gosu cool /usr/bin/coolwsd \
   --version \
@@ -17,4 +24,6 @@ exec woow-coolwsd-run gosu cool /usr/bin/coolwsd \
   --o:ssl.enable=false \
   --o:ssl.termination="$SSL_TERMINATION" \
   --o:net.listen=loopback \
-  --o:server_name="$PUBLIC_HOST"
+  --o:server_name="$PUBLIC_HOST" \
+  --o:hexify_embedded_urls=false \
+  "${admin[@]}"

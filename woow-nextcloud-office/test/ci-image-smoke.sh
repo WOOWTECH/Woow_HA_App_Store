@@ -25,6 +25,28 @@ docker logs nc-smoke 2>&1 | grep -q "legacy-services successfully started" || { 
 status=$(docker exec nc-smoke curl -fsS -H 'Host: localhost' http://127.0.0.1:8000/status.php)
 echo "$status"
 python3 -c "import json,sys; s=json.loads(sys.argv[1]); assert s['installed'] and not s['maintenance'] and s['versionstring']==sys.argv[2], s" "$status" "$EXPECT_NC"
+# Port 8000 (the public URL) does not serve Collabora's admin console and adds no credentials (0.2.11).
+# Collabora is off here, so nginx's own 404 and a proxied path (502, nothing on 9980) tell its routing apart.
+docker exec nc-smoke nginx -t
+code() { docker exec nc-smoke curl -s --path-as-is -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000$1"; }
+for path in /collabora-admin/ /browser/dist/admin/admin.html /browser/0123abcd/admin/admin.html /cool/adminws '/cool/?adminws' \
+            /cool/getMetrics /cool/0x61646d696e7773 /cool/adminws/../../hosting/discovery \
+            /cool/0x1/adminws /cool/0xabc/getMetrics /browser/dist/cool/0x2e2e2f61646d696e/admin.html /cool/0x68747470/ws \
+            //cool/adminws //cool/getMetrics ///cool/getMetrics //cool//adminws //collabora-admin/ //browser/dist/admin/admin.html; do
+  [[ "$(code "$path")" == 404 ]] || { echo "port 8000 $path: expected 404" >&2; exit 1; }
+done
+# The same leading slashes in absolute form (GET http://host//cool/... HTTP/1.1), over HTTP/1.0 and as POST.
+req() { docker exec nc-smoke curl -s -o /dev/null -w '%{http_code}' "$@"; }
+[[ "$(req --request-target 'http://localhost//cool/adminws' http://127.0.0.1:8000/)" == 404 ]] || { echo "absolute-form //cool/adminws: expected 404" >&2; exit 1; }
+[[ "$(req --request-target 'http://localhost///cool/getMetrics' http://127.0.0.1:8000/)" == 404 ]] || { echo "absolute-form ///cool/getMetrics: expected 404" >&2; exit 1; }
+[[ "$(req --http1.0 --path-as-is http://127.0.0.1:8000//cool/getMetrics)" == 404 ]] || { echo "HTTP/1.0 //cool/getMetrics: expected 404" >&2; exit 1; }
+[[ "$(req -X POST --path-as-is http://127.0.0.1:8000//cool/getMetrics)" == 404 ]] || { echo "POST //cool/getMetrics: expected 404" >&2; exit 1; }
+[[ "$(req --request-target 'http://localhost/hosting/discovery' http://127.0.0.1:8000/)" == 502 ]] || { echo "absolute-form /hosting/discovery: expected 502 (proxied)" >&2; exit 1; }
+for path in /hosting/discovery /hosting/capabilities /browser/0123abcd/admin/adminIntegratorSettings.html /browser/0123abcd/cool.html \
+            '/cool/https%3A%2F%2Fnextcloud.ci.invalid%2Findex.php%2Fapps%2Frichdocuments%2Fwopi%2Ffiles%2F1_oc/ws?WOPISrc=x&compat=/ws'; do
+  [[ "$(code "$path")" == 502 ]] || { echo "port 8000 $path: expected 502 (proxied to Collabora)" >&2; exit 1; }
+done
+if docker exec nc-smoke grep -rqi authorization /etc/nginx/nginx.conf /etc/nginx/conf.d; then echo "nginx sets an Authorization header" >&2; exit 1; fi
 docker exec nc-smoke test -f /data/nextcloud/config/apps.config.php
 modes=$(docker exec nc-smoke stat -c '%a' /data/nextcloud/config /data/nextcloud/config/config.php /share/nextcloud | tr '\n' ' ')
 [[ "$modes" == "750 640 770 " ]] || { echo "unexpected modes (config dir, config.php, data dir): $modes" >&2; exit 1; }
