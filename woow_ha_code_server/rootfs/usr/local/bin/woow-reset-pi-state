@@ -1,6 +1,10 @@
 #!/bin/sh
 # Disabled since 0.1.22: the legacy boolean has no trustworthy request ID.
-# Never delete state, remove a receipt, or call Supervisor from this helper.
+# Never delete state, write an option, or call Supervisor from this helper.
+# Its only write (since 0.1.23): with the option false and the acknowledgement
+# ($2, the acknowledge_reset_receipt option) equal to the id inside a receipt in
+# 0.1.21's format, keep that receipt under <receipt>.acknowledged-<id> in the
+# same directory (hard link, identity check, then unlink of the old name).
 set -u
 receipt=${WOOW_RESET_RECEIPT:-/data/.woow-reset-pi-state}
 case "${1:-}" in
@@ -8,18 +12,30 @@ case "${1:-}" in
         echo 'reset_pi_state: the option is on, but the automatic reset is disabled; start stopped. Turn off the reset_pi_state option in the add-on configuration, then start the add-on again. See the add-on Documentation, section "Recovering from a stopped start".' >&2
         exit 1 ;;
     false)
-        # Shell test operators collapse EIO/EACCES into "not present".
-        # Require two ENOENT observations anchored to the same open directory.
-        if ! python3 -I -S - "$receipt" <<'PY_CHECK'
+        ack=${2:-}
+        # Shell test operators collapse EIO/EACCES into "not present". Require
+        # two ENOENT observations anchored to the same open directory. Exit 0
+        # (idle, ack-unused, acknowledged <id>) lets the start go on; any other
+        # result stops it, and its first word says why.
+        result=$(python3 -I -S - "$receipt" "$ack" <<'PY_CHECK'
 import errno
 import os
+import re
 import stat
 import sys
 
 path = sys.argv[1]
+ack = sys.argv[2] if len(sys.argv) > 2 else ''
 parent, name = os.path.split(path)
 parent = parent or '.'
 fd = None
+# What 0.1.21 writes: `date -u +%Y-%m-%dT%H:%M:%SZ` and a newline.
+RECEIPT_ID = re.compile(rb'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')
+MAX_SIZE = 64
+
+def stop(word, receipt_id=None):
+    print(word if receipt_id is None else f'{word} {receipt_id}')
+    sys.exit(1)
 
 def same_directory(fd_stat):
     current = os.stat(parent, follow_symlinks=False)
@@ -38,26 +54,126 @@ def absent():
                 return False
     return True
 
+def absent_twice():
+    return (same_directory(os.fstat(fd)) and absent() and same_directory(os.fstat(fd))
+            and absent() and same_directory(os.fstat(fd)))
+
+def same_file(a, b):
+    return (a.st_dev, a.st_ino) == (b.st_dev, b.st_ino)
+
+def read_receipt():
+    """(the opened receipt's stat, its id or None), or stop when it is not a regular file."""
+    found = os.stat(name, dir_fd=fd, follow_symlinks=False)
+    if not stat.S_ISREG(found.st_mode):
+        stop('not-regular')
+    rfd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NOCTTY | os.O_NONBLOCK, dir_fd=fd)
+    try:
+        opened = os.fstat(rfd)
+        if not stat.S_ISREG(opened.st_mode) or not same_file(opened, found):
+            raise ValueError('the receipt changed while it was opened')
+        data = b''
+        if opened.st_size <= MAX_SIZE:
+            while len(data) <= MAX_SIZE:
+                chunk = os.read(rfd, MAX_SIZE + 1 - len(data))
+                if not chunk:
+                    break
+                data += chunk
+    finally:
+        os.close(rfd)
+    if opened.st_size > MAX_SIZE or len(data) > MAX_SIZE:
+        return opened, None
+    if data.endswith(b'\n'):
+        data = data[:-1]
+    return opened, data.decode('ascii') if RECEIPT_ID.fullmatch(data) else None
+
+def acknowledge(opened, receipt_id):
+    """Keep the receipt under a new name in the same directory; never rename over an existing name."""
+    kept = f'{name}.acknowledged-{receipt_id}'
+    try:
+        os.link(name, kept, src_dir_fd=fd, dst_dir_fd=fd, follow_symlinks=False)
+    except FileExistsError:
+        stop('exists', receipt_id)
+    except OSError:
+        stop('ack-failed', receipt_id)
+    try:
+        made = os.stat(kept, dir_fd=fd, follow_symlinks=False)
+        old = os.stat(name, dir_fd=fd, follow_symlinks=False)
+        if not (stat.S_ISREG(made.st_mode) and same_file(made, opened) and same_file(old, opened)
+                and same_directory(os.fstat(fd))):
+            raise ValueError('the receipt or its new name is not the file that was read')
+        os.unlink(name, dir_fd=fd)
+        if not absent_twice():
+            raise ValueError('receipt state unknown after the acknowledgement')
+    except (OSError, ValueError):
+        stop('ack-failed', receipt_id)
+
 try:
     if name in ('', '.', '..') or not hasattr(os, 'O_NOFOLLOW'):
         raise ValueError('invalid receipt path')
     fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
-    opened = os.fstat(fd)
-    if not (stat.S_ISDIR(opened.st_mode) and same_directory(opened) and absent()
-            and same_directory(os.fstat(fd)) and absent() and same_directory(os.fstat(fd))):
-        raise ValueError('receipt state unknown')
+    opened_dir = os.fstat(fd)
+    if not (stat.S_ISDIR(opened_dir.st_mode) and same_directory(opened_dir)):
+        raise ValueError('receipt directory unknown')
+    if absent_twice():
+        print('ack-unused' if ack else 'idle')
+        sys.exit(0)
+    opened, receipt_id = read_receipt()
+    if not same_directory(os.fstat(fd)):
+        raise ValueError('receipt directory changed')
+    if receipt_id is None:
+        stop('bad-format')
+    if not ack:
+        stop('present', receipt_id)
+    if ack != receipt_id:
+        stop('mismatch', receipt_id)
+    acknowledge(opened, receipt_id)
+    print(f'acknowledged {receipt_id}')
 except (OSError, ValueError):
     sys.exit(1)
 finally:
     if fd is not None:
         os.close(fd)
 PY_CHECK
-        then
-            echo "reset_pi_state: receipt ${receipt} is present, or looking it up failed (state unknown); start stopped for review. The receipt is left as it is. See the add-on Documentation, section \"Recovering from a stopped start\"." >&2
-            exit 1
+        )
+        rc=$?
+        word=${result%% *}
+        id=${result#"$word"}
+        id=${id# }
+        case "$id" in
+            ''|[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z) ;;
+            *) word=unknown id= ;;
+        esac
+        if [ "$rc:$word" = 0:acknowledged ] && [ "$id" != "$ack" ]; then
+            rc=1 word=ack-failed
         fi
-        echo idle
-        exit 0 ;;
+        case "$rc:$word:${id:+id}" in
+            0:idle:|0:ack-unused:)
+                echo "$word"
+                exit 0 ;;
+            0:acknowledged:id)
+                echo acknowledged
+                exit 0 ;;
+            1:present:id)
+                echo "reset_pi_state: receipt ${receipt} is present (receipt id ${id}); start stopped for review. The receipt is left as it is. To acknowledge it, turn reset_pi_state off and set acknowledge_reset_receipt to ${id}. See the add-on Documentation, section \"Recovering from a stopped start\"." >&2
+                exit 1 ;;
+            1:mismatch:id)
+                echo "reset_pi_state: receipt ${receipt} is present (receipt id ${id}), but acknowledge_reset_receipt does not match it; start stopped for review. The receipt is left as it is. To acknowledge it, set acknowledge_reset_receipt to exactly ${id}. See the add-on Documentation, section \"Recovering from a stopped start\"." >&2
+                exit 1 ;;
+            1:bad-format:)
+                echo "reset_pi_state: receipt ${receipt} is present, but its content is not a receipt id (the format does not match); start stopped for review. The receipt is left as it is; acknowledge_reset_receipt cannot release it. See the add-on Documentation, section \"Recovering from a stopped start\"." >&2
+                exit 1 ;;
+            1:not-regular:)
+                echo "reset_pi_state: receipt ${receipt} is present, but it is not a regular file; start stopped for review. It is left as it is; acknowledge_reset_receipt cannot release it. See the add-on Documentation, section \"Recovering from a stopped start\"." >&2
+                exit 1 ;;
+            1:exists:id)
+                echo "reset_pi_state: receipt ${receipt} (receipt id ${id}) was not acknowledged, because ${receipt}.acknowledged-${id} already exists; start stopped for review. Both are left as they are. See the add-on Documentation, section \"Recovering from a stopped start\"." >&2
+                exit 1 ;;
+            1:ack-failed:id)
+                echo "reset_pi_state: acknowledging receipt ${receipt} (receipt id ${id}) failed (state unknown); start stopped for review. No data was deleted; the receipt is under ${receipt} or ${receipt}.acknowledged-${id}, or both. See the add-on Documentation, section \"Recovering from a stopped start\"." >&2
+                exit 1 ;;
+        esac
+        echo "reset_pi_state: receipt ${receipt} is present, or looking it up failed (state unknown); start stopped for review. The receipt is left as it is. See the add-on Documentation, section \"Recovering from a stopped start\"." >&2
+        exit 1 ;;
     *)
         echo 'reset_pi_state: invalid or unavailable option; start stopped' >&2
         exit 2 ;;

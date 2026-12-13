@@ -1,5 +1,7 @@
 """Exercise the actual embedded probe with controlled os.stat faults; synthetic paths only."""
+import contextlib
 import errno
+import io
 import os
 from pathlib import Path
 import sys
@@ -18,7 +20,8 @@ class ProbeTests(unittest.TestCase):
         self.parent=Path(self.tmp.name)/'data'; self.parent.mkdir(); self.receipt=self.parent/'receipt'
     def run_probe(self, fake_stat=None):
         real=os.stat
-        with patch.object(sys,'argv',['probe',str(self.receipt)]), patch.object(os,'stat',side_effect=fake_stat or real):
+        with patch.object(sys,'argv',['probe',str(self.receipt)]), patch.object(os,'stat',side_effect=fake_stat or real), \
+                contextlib.redirect_stdout(io.StringIO()):
             try: exec(compile(probe,'<actual-receipt-probe>','exec'),{})
             except SystemExit as e: return e.code
             return 0

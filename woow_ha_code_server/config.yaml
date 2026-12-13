@@ -1,5 +1,5 @@
 name: Woow Code Server
-version: "0.1.22"
+version: "0.1.23"
 slug: woow_ha_code_server
 description: code-server 4.139.1 with Pi (1.7.0), Claude Code (2.1.331), and Codex (0.172.0) as terminal and ACP sidebar agents — WOOWTECH build layered on the Home Assistant Community vscode add-on
 url: https://github.com/WOOWTECH/Woow_ha_code_server_add_on
@@ -64,6 +64,7 @@ options:
   direct_password: ""
   anthropic_api_key: ""
   reset_pi_state: false
+  acknowledge_reset_receipt: ""
   env_vars: []
 schema:
   log_level: list(trace|debug|info|notice|warning|error|fatal)?
@@ -78,6 +79,7 @@ schema:
   direct_password: password?
   anthropic_api_key: password?
   reset_pi_state: bool
+  acknowledge_reset_receipt: str?
   env_vars:
     - name: str
       value: str

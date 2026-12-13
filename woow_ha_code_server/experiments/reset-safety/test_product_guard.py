@@ -73,8 +73,10 @@ class ProductGuard(unittest.TestCase):
         source = INIT.read_text(); start=source.index('# --- 3. reset_pi_state'); end=source.index('# --- 4. Workspace dir',start)
         fragment=source[start:end].replace('/usr/local/bin/woow-reset-pi-state', '"$TEST_HELPER"')
         script = """set -e
-bashio::config() { [ "${FAKE_CONFIG_FAIL:-0}" = 0 ] || return 1; printf '%s' "$FAKE_VALUE"; }
+bashio::config() { [ "${FAKE_CONFIG_FAIL:-0}" = 0 ] || return 1; case "$1" in acknowledge_reset_receipt) printf '%s' "${FAKE_ACK:-null}" ;; *) printf '%s' "$FAKE_VALUE" ;; esac; }
 bashio::log.error() { :; }
+bashio::log.info() { :; }
+bashio::log.warning() { :; }
 """ + fragment + "\nprintf 'seed-would-run' > \"$FAKE_SEED\"\n"
         env=dict(self.env, DATA=str(self.pi), FAKE_VALUE=value, FAKE_CONFIG_FAIL='1' if config_fail else '0', TEST_HELPER=str(helper or HELPER), FAKE_SEED=str(self.root/'seed'))
         return subprocess.run(['bash','-c',script],env=env,capture_output=True,text=True,timeout=5)
@@ -96,7 +98,7 @@ bashio::log.error() { :; }
         second=source[c:d]
         self.assertIn('check_reset_guard',second)
         prelude="""set -e
-bashio::config() { if [ -f "$FAKE_SWITCH" ]; then printf true; else printf false; fi; }
+bashio::config() { case "$1" in acknowledge_reset_receipt) printf null ;; *) if [ -f "$FAKE_SWITCH" ]; then printf true; else printf false; fi ;; esac; }
 bashio::log.error() { :; }
 """
         env=dict(self.env,DATA=str(self.pi),TEST_HELPER=str(HELPER),FAKE_SEED=str(self.root/'seed'),FAKE_SWITCH=str(self.root/'switch'))
@@ -119,7 +121,7 @@ bashio::log.error() { :; }
         c=source.index('# --- 5. pi-seed',b); d=source.index('PI_DEFAULT_PROVIDER=',c)
         first=source[a:b].replace('/usr/local/bin/woow-reset-pi-state','"$TEST_HELPER"'); second=source[c:d]
         prelude="""set -e
-bashio::config() { if [ -f "$FAKE_SWITCH" ]; then printf true; else printf false; fi; }
+bashio::config() { case "$1" in acknowledge_reset_receipt) printf null ;; *) if [ -f "$FAKE_SWITCH" ]; then printf true; else printf false; fi ;; esac; }
 bashio::log.error() { :; }
 """
         env=dict(self.env,DATA=str(self.pi),TEST_HELPER=str(HELPER),FAKE_SEED=str(self.root/'seed'),FAKE_SWITCH=str(self.root/'switch'))

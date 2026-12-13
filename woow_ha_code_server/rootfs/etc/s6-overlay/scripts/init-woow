@@ -63,18 +63,42 @@ esac
 
 # --- 3. reset_pi_state (disabled since 0.1.22; fails closed) -----------------
 # A boolean cannot identify a request or distinguish an interrupted reset.
-# Since 0.1.22 nothing here removes state or clears an old receipt.
+# Since 0.1.22 nothing here removes state. Since 0.1.23 the first check (and
+# only the first) passes acknowledge_reset_receipt to the helper: with
+# reset_pi_state false and that value equal to the id inside a receipt in
+# 0.1.21's format, the helper keeps the receipt under a new name and the start
+# goes on. It deletes nothing, writes no option and does not call Supervisor.
+# The two later checks get no acknowledgement, so they only detect.
+RESET_CHECKS=0
 check_reset_guard() {
+    RESET_CHECKS=$((RESET_CHECKS + 1))
     if ! RESET_REQUESTED="$(bashio::config 'reset_pi_state')"; then
         bashio::log.error "init-woow: reset option unavailable; start stopped"
         exit 1
     fi
-    if ! RESET_RESULT="$(PI_AGENT_DATA_DIR="${DATA}" /usr/local/bin/woow-reset-pi-state "${RESET_REQUESTED}")"; then
+    RESET_ACK=''
+    if [ "${RESET_CHECKS}" = 1 ]; then
+        if ! RESET_ACK="$(bashio::config 'acknowledge_reset_receipt' '')"; then
+            bashio::log.error "init-woow: reset option unavailable; start stopped"
+            exit 1
+        fi
+        # bashio prints null for an option that has no value.
+        if [ "${RESET_ACK}" = null ]; then
+            RESET_ACK=''
+        fi
+    fi
+    if ! RESET_RESULT="$(PI_AGENT_DATA_DIR="${DATA}" /usr/local/bin/woow-reset-pi-state "${RESET_REQUESTED}" "${RESET_ACK}")"; then
         bashio::log.error "init-woow: start stopped for review by the reset_pi_state check (the reset_pi_state message above gives the reason)"
         exit 1
     fi
-    case "${RESET_RESULT}" in
-        idle) : ;;
+    case "${RESET_RESULT}:${RESET_ACK:+set}" in
+        idle:) : ;;
+        acknowledged:set)
+            bashio::log.info "init-woow: reset receipt ${RESET_ACK} acknowledged and kept under a new name ending in .acknowledged-${RESET_ACK}; the start continues. Clear acknowledge_reset_receipt in the add-on configuration."
+            ;;
+        ack-unused:set)
+            bashio::log.warning "init-woow: acknowledge_reset_receipt is set, but there is no reset receipt to acknowledge; the start continues. Clear acknowledge_reset_receipt in the add-on configuration."
+            ;;
         *) bashio::log.error "init-woow: unexpected reset state; start stopped"; exit 1 ;;
     esac
 

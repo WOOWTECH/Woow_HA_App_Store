@@ -1,8 +1,12 @@
 """Pin the add-on's own writers of the reset resources; synthetic files only.
 
-What this pins: no add-on script except the read-only helper names the
-receipt; running the helper changes nothing in a synthetic tree and never
-calls Supervisor; rootfs has no unreviewed recursive delete; every s6 service
+What this pins: no add-on script except the helper names the receipt;
+running the helper never calls Supervisor and changes nothing in a synthetic
+tree, with one exception since 0.1.23: with the option false and the
+acknowledgement (its second argument) equal to the id inside a receipt in
+0.1.21's format, it keeps that receipt under <receipt>.acknowledged-<id> (the
+same inode, nothing else changed); rootfs has no unreviewed recursive delete;
+every s6 service
 in the image that touches /data or runs user commands starts only after
 init-woow has finished. It says nothing about writers outside the add-on
 (host root, other add-ons or containers, Supervisor, restore).
@@ -154,7 +158,7 @@ def snapshot(top):
 
 
 class WriterContract(unittest.TestCase):
-    def test_only_the_read_only_helper_names_the_receipt(self):
+    def test_only_the_helper_names_the_receipt(self):
         hits = sorted(rel for rel, text in rootfs_texts(ROOT)
                       if '.woow-reset-pi-state' in text or 'WOOW_RESET_RECEIPT' in text)
         self.assertEqual(hits, [HELPER_REL])
@@ -191,6 +195,47 @@ class WriterContract(unittest.TestCase):
                         self.assertEqual((r.returncode, r.stdout.strip()), (0, 'idle'))
                     else:
                         self.assertNotEqual(r.returncode, 0, 'anything but a clean false must stop the start')
+
+    def test_helper_writes_only_the_acknowledged_rename(self):
+        # Every option value, receipt form and acknowledgement: only (false, a receipt in 0.1.21's format, its id)
+        # changes the tree, and only by giving the receipt its new name.
+        helper = ROOT / HELPER_REL
+        rid, other = '2026-12-12T01:02:03Z', '2026-12-12T01:02:04Z'
+        for arg in ('true', 'false', '', 'garbage'):
+            for state in ('absent', 'file-id', 'file-other', 'symlink-to-id', 'directory'):
+                for ack in ('', rid, other):
+                    with self.subTest(arg=arg, receipt=state, ack=ack), tempfile.TemporaryDirectory() as d:
+                        base = Path(d); data = base / 'data'; fake = base / 'bin'; calls = base / 'calls'
+                        for p in (data / 'pi-agent/sessions', data / 'claude', fake):
+                            p.mkdir(parents=True)
+                        (data / 'pi-agent/auth.json').write_text('synthetic')
+                        (data / 'claude/.credentials.json').write_text('synthetic')
+                        (data / 'id-target').write_text(rid + '\n')
+                        receipt = data / '.woow-reset-pi-state'
+                        if state == 'file-id': receipt.write_text(rid + '\n')
+                        elif state == 'file-other': receipt.write_text('synthetic-old')
+                        elif state == 'symlink-to-id': receipt.symlink_to('id-target')
+                        elif state == 'directory': receipt.mkdir()
+                        for tool in ('curl', 'wget'):
+                            (fake / tool).write_text('#!/bin/sh\necho called >> "$FAKE_CALLS"\nexit 1\n'); (fake / tool).chmod(0o755)
+                        env = {'PATH': f'{fake}:/usr/bin:/bin', 'LANG': 'C.UTF-8', 'FAKE_CALLS': str(calls),
+                               'WOOW_RESET_RECEIPT': str(receipt), 'SUPERVISOR_TOKEN': 'SYNTHETIC_ONLY'}
+                        before = snapshot(data)
+                        r = subprocess.run(['sh', str(helper), arg, ack], env=env, capture_output=True, text=True, timeout=10)
+                        after = snapshot(data)
+                        self.assertFalse(calls.exists(), 'the helper must not call Supervisor')
+                        if (arg, state, ack) == ('false', 'file-id', rid):
+                            self.assertEqual((r.returncode, r.stdout), (0, 'acknowledged\n'))
+                            moved = dict(before)
+                            moved[f'.woow-reset-pi-state.acknowledged-{rid}'] = moved.pop('.woow-reset-pi-state')
+                            # The data directory's own size and mtime change with the new name; nothing else does.
+                            self.assertEqual({k: v for k, v in after.items() if k != '.'}, {k: v for k, v in moved.items() if k != '.'})
+                        else:
+                            self.assertEqual(after, before, 'only an acknowledged receipt may get a new name')
+                            if arg == 'false' and state == 'absent':
+                                self.assertEqual((r.returncode, r.stdout.strip()), (0, 'ack-unused' if ack else 'idle'))
+                            else:
+                                self.assertNotEqual(r.returncode, 0, 'anything but a clean false must stop the start')
 
     def test_no_unreviewed_recursive_delete_in_rootfs(self):
         hits = {(rel, line.strip()) for rel, text in rootfs_texts(ROOT) for line in text.splitlines()

@@ -35,16 +35,21 @@ REPLACEMENTS = (
 ALLOWED_LITERALS = ("'/share/projects'", '/opt/woow-connector-vsix')
 SYSTEM_PATH = re.compile(r'(?<![\w}$])/(?:data|root|run|opt|usr|etc|share|tmp|home|var|bin|sbin|lib|proc|sys|dev)\b')
 
-# The fake bashio::config has no cache: reset_pi_state reflects FAKE_SWITCH at
-# every call. Real bashio (v0.19.0, lib/apps.sh:644-674) caches the options in
-# /tmp/.bashio on the first read, so an option change made during a real start
-# is not seen by the later checks; option cases here test only the code path.
+# The fake bashio::config has no cache: reset_pi_state reflects FAKE_SWITCH and
+# acknowledge_reset_receipt the content of FAKE_ACK at every call. Real bashio
+# (v0.19.0, lib/apps.sh:644-674) caches the options in /tmp/.bashio on the first
+# read, so an option change made during a real start is not seen by the later
+# checks; option cases here test only the code path. Like real bashio, the fake
+# prints null for acknowledge_reset_receipt when it has no value (no FAKE_ACK).
 PRELUDE = r'''set -e
 bashio::config() {
     case "$1" in
         reset_pi_state)
             [ ! -e "$FAKE_CONFIG_FAIL" ] || return 1
             if [ -e "$FAKE_SWITCH" ]; then printf true; else printf false; fi ;;
+        acknowledge_reset_receipt)
+            [ ! -e "$FAKE_CONFIG_FAIL" ] && [ ! -e "$FAKE_ACK_FAIL" ] || return 1
+            if [ -e "$FAKE_ACK" ]; then cat "$FAKE_ACK"; else echo null; fi ;;
         config_path) printf '%s' "$FAKE_CONFIG_PATH" ;;
         *) printf '%s' "${2:-}" ;;
     esac
@@ -61,6 +66,7 @@ set -eu
 case "${HOOK_ACTION:-}" in
     receipt) printf synthetic-late-receipt > "$WOOW_RESET_RECEIPT" ;;
     option) : > "$FAKE_SWITCH" ;;
+    receipt-id) printf '%s\n' "$(cat "$FAKE_ACK")" > "$WOOW_RESET_RECEIPT" ;;
     config-fail) : > "$FAKE_CONFIG_FAIL" ;;
     unsearchable) chmod 000 "$(dirname "$WOOW_RESET_RECEIPT")" ;;
     symlink) ln -s missing-target "$WOOW_RESET_RECEIPT" ;;
@@ -108,6 +114,8 @@ class Harness:
         # without also breaking the seed steps that run before the check.
         self.receipt_parent = self.base / 'receipt-parent'
         self.receipt = self.receipt_parent / '.woow-reset-pi-state'
+        # acknowledge_reset_receipt: the content of this file, when it exists.
+        self.ack = self.base / 'acknowledge-reset-receipt'
         self.seeded = self.data / 'synthetic-seeded'
         for d in (self.bin, self.calls, self.fake_root / 'home', self.fake_root / 'envdir',
                   self.base / 'tmp', self.base / 'workspace', self.receipt_parent):
@@ -134,6 +142,7 @@ class Harness:
             'FAKE_CONFIG_PATH': str(self.base / 'workspace'),
             'FAKE_SWITCH': str(self.base / 'option-true'),
             'FAKE_CONFIG_FAIL': str(self.base / 'option-unavailable'),
+            'FAKE_ACK': str(self.ack), 'FAKE_ACK_FAIL': str(self.base / 'acknowledgement-unavailable'),
             'ACP_SETTINGS': str(self.source_root / 'rootfs/opt/acp-settings.json'),
             'WOOW_RESET_RECEIPT': str(self.receipt), 'SUPERVISOR_TOKEN': 'SYNTHETIC_ONLY',
         }

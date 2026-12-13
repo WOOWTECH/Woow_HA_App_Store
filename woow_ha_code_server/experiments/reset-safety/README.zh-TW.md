@@ -8,9 +8,17 @@
 
 0.1.21（#38）的一次性 reset 行為及其 `tests/reset-pi-state.sh` 功能驗收自 0.1.22 起不再適用；這支檔案改為執行 no-effect 測試，CI 步驟名稱同步更新，不能以此宣稱舊功能通過。
 
+## 0.1.23：確認收據（`acknowledge_reset_receipt`）
+
+0.1.23 新增字串選項 `acknowledge_reset_receipt`（預設空白），讓帶著 0.1.21 收據、每次啟動都停下的安裝可以再啟動。只有 init-woow 的**第一次**檢查會把選項值交給 helper；第二、三次檢查拿到空值，只做偵測。全部成立才放行：`reset_pi_state` 是 false；選項不是空的；收據在 0.1.22 的父目錄身分檢查下以 `O_NOFOLLOW` 打開後是一般檔案、不超過 64 位元組，去掉一個結尾換行後符合 `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$`，而且和選項值逐字相同。放行只做一件事：用同一個父目錄 fd，`os.link(..., follow_symlinks=False)` 建 `<收據>.acknowledged-<編號>`（已存在就停下），核對新名字與打開的檔案是同一個 `(st_dev, st_ino)`、舊名字也還是它，再 `os.unlink` 舊名字，最後重跑 0.1.22 的「兩次 ENOENT」檢查才繼續；init-woow 記一行 INFO。不用 `os.rename`，不刪資料、不寫選項、不呼叫 Supervisor。編號不符、空檔、符號連結、目錄、過大、格式不符、控制字元、查詢或 I/O 錯誤（包括 link／unlink 時的 EIO）、新名字已存在，一律停下。停止訊息只在通過格式檢查後才印出編號，從不印收據原始位元組。沒有收據但選項有值：照常啟動，記一則 WARNING 請使用者清空。
+
+`test_acknowledge.py` 是這部分的合成測試：相符時改名保留（同一個 inode、內容與 mtime 不變，樹裡其他項目都不變）、結尾換行的各種變化、未帶選項時顯示編號、編號不符（各種近似值都不放行，也不印出選項值）、選項開著、符號連結（不論指向哪裡都不跟隨）、目錄與 FIFO、空檔與過大、控制字元（訊息裡不出現）、新名字已存在（檔案、符號連結、目錄）、殘留選項、查詢錯誤與無法讀取的收據；以受控替身讓 `os.link`、`os.unlink` 回 EIO 或 EEXIST、unlink 後收據又出現、新名字被換成別的檔案；並用 init_fragment 的 Harness 跑 init-woow 原文：第一次檢查放行後正常啟動且只有一行 INFO、下一次啟動只有一行 WARNING、不符與選項開著在 workspace 之前停下、選項讀取失敗停下、啟動途中才出現（且編號相符）的收據在之後的檢查仍會停下。`test_receipt_eio.py` 另以 strace 在真 helper 的 `linkat`／`unlinkat` 注入 EIO。`test_writer_contract.py` 改成：helper 在所有選項值、收據形式與確認值的組合下，只有「false＋0.1.21 格式收據＋相符編號」會改變樹，而且只是那一個改名。
+
+建好映像上的情境（`tests/stop-path`，CI 的 `Reset stop path (built amd64 image)` job）：A1 在預先放好資料、帶 0.1.21 格式收據的全新資料上確認；A2 編號不符、A3 收據是符號連結，兩者都必須停下；U3 先跑已發布的 0.1.21 留下收據，再用讀到的編號確認。這些在本分支只在假 docker 上跑過驅動程式測試，建好的映像要等 CI。真 Supervisor、真 Home Assistant、aarch64 映像實際執行都未驗證。
+
 ## 本產品 writer 的固定條件與最後檢查
 
-`test_writer_contract.py` 固定本 add-on 自己的 writer：rootfs 只有唯讀 helper 會提到 receipt；helper 在合成樹上任何輸入都不改任何檔案、不呼叫 Supervisor；rootfs 沒有未審查的遞迴刪除；映像內每個會寫 `/data` 或執行使用者命令的 s6 服務都要等 init-woow 完成。上游 addon-vscode 7.2.0（`8549c138`）的 `init-user` 只依賴 `base`，會寫 `/data/.ssh`、`.zsh_history`、`git`、`claude` 並以 root `eval` 使用者的 `init_commands`；0.1.22 新增 `s6-rc.d/init-user/dependencies.d/init-woow`，使它不再與 guard→seed 視窗並行（沒有這條邊時會並行，是依 s6-rc 的相依語意與上游相依檔推斷，沒有在執行中的 add-on 上觀察）。
+`test_writer_contract.py` 固定本 add-on 自己的 writer：rootfs 只有 helper 會提到 receipt；helper 在合成樹上除了上面那一個確認改名之外，任何輸入都不改任何檔案、不呼叫 Supervisor；rootfs 沒有未審查的遞迴刪除；映像內每個會寫 `/data` 或執行使用者命令的 s6 服務都要等 init-woow 完成。上游 addon-vscode 7.2.0（`8549c138`）的 `init-user` 只依賴 `base`，會寫 `/data/.ssh`、`.zsh_history`、`git`、`claude` 並以 root `eval` 使用者的 `init_commands`；0.1.22 新增 `s6-rc.d/init-user/dependencies.d/init-woow`，使它不再與 guard→seed 視窗並行（沒有這條邊時會並行，是依 s6-rc 的相依語意與上游相依檔推斷，沒有在執行中的 add-on 上觀察）。
 
 兩個 rootfs 掃描（誰提到 receipt、遞迴刪除）只看本 repo 自己的檔案：在 git 工作樹用 `git ls-files`（追蹤的檔案，加上沒被 repo 的 `.gitignore` 忽略的未追蹤檔案）；在沒有 `.git` 的匯出樹（`git archive`）看 `rootfs/` 底下全部檔案，但略過名為 `node_modules` 的目錄，而且只在 `.gitignore` 忽略 `node_modules` 時才略過。`test_rootfs_scan_skips_only_ignored_install_output` 檢查這個前提；在工作樹另檢查沒有追蹤的 rootfs 檔案落在 `node_modules` 底下（匯出樹沒有索引可查）。建置時裝進 `rootfs/opt/woow-agent-tools/node_modules` 的第三方套件（CI 在這個測試之前執行 `npm ci`，映像裡也有）不在這份來源合約內。
 
@@ -24,14 +32,14 @@
 
 **這是服務啟動前的偵測，不是預防**：最後檢查前 seed 已寫的檔案保留；最後檢查之後才建立的 receipt，本次啟動不會發現，下一次啟動在 workspace 與 seed 前停止。「晚到 receipt 必須阻止 seed 寫入」這個性質**仍未達成**。測試鉤子是在固定時點執行的合成 writer，不是真並行程序。`test_receipt_eio.py` 另以 strace 只在第三次（最後）檢查注入 EIO；`tests/reset-pi-state.sh`（CI 步驟會呼叫）也會跑它。strace 不存在或無法 ptrace／注入時，整個檔案的測試會**顯示為 skipped 並附原因**（環境變數 `GITHUB_ACTIONS=true` 時另在 stderr 寫一行 `::warning`，Actions 是否把它顯示為警告未驗證）；skip 不等於通過，前置檢查通過後 trace 沒有 `(INJECTED)` 仍是失敗。本變更在 GitHub Actions 的一次執行（PR #41，run 48794361929 的 `Verify shared-file hashes` job；`ubuntu-latest` 那次給的是 runner 映像 `ubuntu-26.04` 版本 `20261129.15.1`）日誌裡，兩個 EIO 測試都是 `ok`，`Ran 2 tests` 之後是 `OK`，沒有 skipped，也沒有本檔的 `::warning`；依上面前置檢查的寫法，這表示那次的 runner 上 strace 能追蹤並注入。這只是那一次、那個映像版本的事實：`ubuntu-latest` 會換映像，之後的執行仍可能 skip，所以 CI 綠燈本身不代表 EIO 測試有跑，要看日誌。
 
-`test_product_guard.py` 的 `test_change_after_preseed_recheck_is_not_a_lock` 只執行第一、二次檢查，從不執行 init-woow 的最後（第三次）檢查；它釘的是「第二次檢查之後的變化照樣進到假 seed」。最後檢查之後的 receipt 由 `test_final_guard.py` 的 `test_receipt_after_final_check_is_seen_only_by_next_start` 釘住。讀產品檔的五個測試檔（`test_writer_contract.py`、`test_final_guard.py`、`test_receipt_eio.py`、`test_product_guard.py`、`test_receipt_probe_unit.py`）都接受 `HA_RESET_SOURCE_ROOT`，可以拿同一份測試檔去測另一棵匯出的來源樹。
+`test_product_guard.py` 的 `test_change_after_preseed_recheck_is_not_a_lock` 只執行第一、二次檢查，從不執行 init-woow 的最後（第三次）檢查；它釘的是「第二次檢查之後的變化照樣進到假 seed」。最後檢查之後的 receipt 由 `test_final_guard.py` 的 `test_receipt_after_final_check_is_seen_only_by_next_start` 釘住。讀產品檔的六個測試檔（`test_writer_contract.py`、`test_final_guard.py`、`test_receipt_eio.py`、`test_product_guard.py`、`test_receipt_probe_unit.py`、`test_acknowledge.py`）都接受 `HA_RESET_SOURCE_ROOT`，可以拿同一份測試檔去測另一棵匯出的來源樹。
 
 ### 殘留（仍做不到或未驗證）
 
 1. 主機 root、其他容器或 add-on、Supervisor（選項 API、restore 的控制平面資料）等 add-on 外的 writer 不受上述任何條件約束；最後檢查後到服務啟動之間、以及執行期間仍可能被寫入，只有下一次啟動會發現 receipt。
 2. 選項那一臂讀 bashio 快取，看不到啟動途中的變更（見上）。若快取目錄不可用、每次都打 API，最後檢查會多一次 Supervisor 讀取，暫時性失敗會讓整次啟動停止（fail-closed，不是放寬）。
 3. 降版或還原回 0.1.21 會帶回 0.1.21 的 reset：選項為 false 時刪掉 0.1.22 保留的 receipt（`v0.1.21` 的 `woow-reset-pi-state:86-93`），選項為 true 且沒有 receipt 時刪除 `/data/pi-agent` 與 `/data/claude`（同檔 `:103`）。0.1.22 的「receipt 原樣保留」只在 0.1.22 的程式碼執行時成立。選項為 false 時只刪 receipt 這一點，也是 DOCS「Before updating from 0.1.21」請使用者更新前在 0.1.21 上清掉 receipt 所依靠的行為；還原 0.1.21 備份的風險寫在 DOCS「Recovering from a stopped start」。
-4. add-on 裡還沒有清掉 receipt 的方法。DOCS 的「Before updating from 0.1.21」寫更新前在 0.1.21 上檢查並清除 receipt，「Recovering from a stopped start」寫已經停下時怎麼辦（先等之後預計提供、能在選項裡確認 receipt 的版本；解除安裝再重裝是最後手段），helper 選項開著與 receipt 存在或查詢失敗這兩則停止訊息都指向後者。`init_commands` 那時不會執行（建好的映像上 init-user 沒有啟動，見上方「停止」），不能拿來恢復（0.1.21 及更早版本沒有這條相依邊，它可能與 init-woow 並行執行，雖然不可靠）。
+4. 0.1.23 起可以用 `acknowledge_reset_receipt` 確認 0.1.21 格式的 receipt（見上方 0.1.23 一節）；其他形式的 receipt 在 add-on 裡仍沒有出口。DOCS 的「Before updating from 0.1.21」寫更新前在 0.1.21 上檢查並清除 receipt，「Recovering from a stopped start」寫已經停下時怎麼辦（確認收據的步驟；解除安裝再重裝是最後手段），helper 選項開著與 receipt 存在或查詢失敗這兩則停止訊息都指向後者。`init_commands` 那時不會執行（建好的映像上 init-user 沒有啟動，見上方「停止」），不能拿來恢復（0.1.21 及更早版本沒有這條相依邊，它可能與 init-woow 並行執行，雖然不可靠）。
 5. 最直接受影響的是從 0.1.21 升級、receipt 還在的使用者（0.1.21 在 reset 已執行、但選項關不掉時會留下 receipt）：預期每次啟動都會停下，選項關掉之後也一樣（停止的檢查與上方在建好的映像上跑過的相同，但沒有在 0.1.21 的資料上跑過升級）。Supervisor 的 watchdog 若在這種停止後重新啟動 add-on，預期每次都會在第一次檢查就停下；watchdog 是否重試、重試幾次都未驗證。
 6. `init-user` 現在在 init-woow 之後讀 `with-contenv` 環境，`packages` 的 `apt-get` 與 `init_commands` 的 `eval`（root、帶 `SUPERVISOR_TOKEN`）看得到 init-woow 發布的環境，包括步驟 1 的使用者 `env_vars`，以及步驟 8 的 `PI_*`、`CLAUDE_CONFIG_DIR`、`CODEX_HOME`、`DISABLE_AUTOUPDATER` 與設定了 `anthropic_api_key` 時的 `ANTHROPIC_API_KEY`。code-server 終端機本來就拿得到這些值，不是新的權限，但屬行為改變。
 7. 使用者若依賴 `init_commands` 先於 init-woow 執行（例如先建立 init-woow 要用的東西），順序改了；repo 內未發現這類依賴，使用者端未知。啟動時間增加未量測。
@@ -42,6 +50,7 @@
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 -B experiments/reset-safety/test_writer_contract.py
 PYTHONDONTWRITEBYTECODE=1 python3 -B experiments/reset-safety/test_final_guard.py
+PYTHONDONTWRITEBYTECODE=1 python3 -B experiments/reset-safety/test_acknowledge.py
 PYTHONDONTWRITEBYTECODE=1 python3 -B experiments/reset-safety/test_model.py
 PYTHONDONTWRITEBYTECODE=1 sh tests/reset-pi-state.sh   # 含 test_receipt_eio.py；沒有 strace 時顯示 skipped
 PYTHONDONTWRITEBYTECODE=1 python3 -B experiments/reset-safety/test_receipt_eio.py

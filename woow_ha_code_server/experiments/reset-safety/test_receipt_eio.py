@@ -47,7 +47,7 @@ class ReceiptEio(unittest.TestCase):
     def test_eio_does_not_seed_or_modify_receipt(self):
         source=INIT.read_text(); a=source.index('# --- 3. reset_pi_state'); b=source.index('# --- 4. Workspace dir',a)
         fragment=source[a:b].replace('/usr/local/bin/woow-reset-pi-state','"$TEST_HELPER"')
-        script='set -e\nbashio::config() { printf false; }\nbashio::log.error() { :; }\n'+fragment+'\nprintf seed > "$FAKE_SEED"\n'
+        script='set -e\nbashio::config() { case "$1" in acknowledge_reset_receipt) printf null ;; *) printf false ;; esac; }\nbashio::log.error() { :; }\n'+fragment+'\nprintf seed > "$FAKE_SEED"\n'
         with tempfile.TemporaryDirectory() as d:
             p=Path(d); receipt=p/'receipt'; receipt.write_text('synthetic'); trace=p/'trace'
             env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8','WOOW_RESET_RECEIPT':str(receipt),'DATA':str(p/'pi'),'TEST_HELPER':str(HELPER),'FAKE_SEED':str(p/'seed'),'SUPERVISOR_TOKEN':'SYNTHETIC_ONLY'}
@@ -75,5 +75,30 @@ class ReceiptEio(unittest.TestCase):
             self.assertNotIn(DONE,r.stdout); self.assertIn(UNKNOWN,r.stdout)
             for step in STEPS: self.assertEqual(h.count(step),1)
             self.assertFalse(os.path.lexists(h.receipt)); self.assertNotIn('SYNTHETIC_ONLY',r.stdout+r.stderr)
+
+    def test_eio_during_link_or_unlink_stops_and_deletes_nothing(self):
+        # The real helper, acknowledging a receipt in 0.1.21's format; EIO injected into linkat or unlinkat (only the
+        # acknowledgement makes these calls). link: nothing changes; unlink: the receipt keeps both names.
+        rid='2026-12-12T01:02:03Z'
+        for call in ('linkat','unlinkat'):
+            with self.subTest(call=call), tempfile.TemporaryDirectory() as d:
+                p=Path(d); receipt=p/'.woow-reset-pi-state'; kept=p/f'.woow-reset-pi-state.acknowledged-{rid}'; trace=p/'trace'
+                receipt.write_text(rid+'\n'); ino=receipt.stat().st_ino
+                env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8','WOOW_RESET_RECEIPT':str(receipt),'SUPERVISOR_TOKEN':'SYNTHETIC_ONLY'}
+                r=subprocess.run(['strace','-qq','-f','-e',f'inject={call}:error=EIO','-o',str(trace),'sh',str(HELPER),'false',rid],
+                                 env=env,text=True,capture_output=True,timeout=10)
+                self.assertTrue(trace.exists(), 'strace unavailable or denied; not a valid green')
+                injected=[l for l in trace.read_text().splitlines() if '(INJECTED)' in l]
+                self.assertEqual(len(injected),1,injected)
+                self.assertIn(f'.woow-reset-pi-state.acknowledged-{rid}' if call=='linkat' else '.woow-reset-pi-state"',injected[0])
+                self.assertEqual((r.returncode,r.stdout),(1,''))
+                self.assertEqual(r.stderr,(f'reset_pi_state: acknowledging receipt {receipt} (receipt id {rid}) failed (state unknown); '
+                    f'start stopped for review. No data was deleted; the receipt is under {receipt} or {kept}, or both. '
+                    'See the add-on Documentation, section "Recovering from a stopped start".\n'))
+                self.assertEqual((receipt.read_text(),receipt.stat().st_ino),(rid+'\n',ino))
+                if call=='linkat':
+                    self.assertFalse(os.path.lexists(kept))
+                else:
+                    self.assertEqual((kept.stat().st_ino,receipt.stat().st_nlink),(ino,2))
 
 if __name__=='__main__': unittest.main(verbosity=2)
