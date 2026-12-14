@@ -168,14 +168,25 @@ RUN apt-get update \
 #    provides the Cryptodome namespace, so Odoo's dependency check passes
 #    (issue #141).
 # ──────────────────────────────────────────────
+COPY pgvector-packages.sha256 /usr/share/woow/pgvector-packages.sha256
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         postgresql-17=17.12-1.pgdg12+1 \
         postgresql-client-17=17.12-1.pgdg12+1 \
+        locales \
         python3-yaml \
         python3-pycryptodome \
+    && pgvector_arch="$(dpkg --print-architecture)" \
+    && curl -fsSL \
+        "https://apt.postgresql.org/pub/repos/apt/pool/main/p/pgvector/postgresql-17-pgvector_0.8.7-1.pgdg12+2_${pgvector_arch}.deb" \
+        -o "/tmp/postgresql-17-pgvector_0.8.7-1.pgdg12+2_${pgvector_arch}.deb" \
+    && sed 's@  @  /tmp/@' /usr/share/woow/pgvector-packages.sha256 \
+        | sha256sum --check --ignore-missing \
+    && apt-get install -y --no-install-recommends \
+        "/tmp/postgresql-17-pgvector_0.8.7-1.pgdg12+2_${pgvector_arch}.deb" \
+    && localedef --inputfile=en_US --charmap=UTF-8 en_US.UTF-8 \
     && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* /tmp/postgresql-17-pgvector_*.deb
 
 # ──────────────────────────────────────────────
 # 5. Clone WOOWTECH odoo-addons (main, shallow)

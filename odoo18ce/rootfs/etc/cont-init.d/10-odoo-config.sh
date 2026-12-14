@@ -314,7 +314,7 @@ if bashio::config.has_value 'smtp_server'; then
     SMTP_SERVER=$(bashio::config 'smtp_server')
 
     SMTP_PORT=$(bashio::config 'smtp_port')
-    SMTP_PORT="${SMTP_PORT:-465}"
+    SMTP_PORT="${SMTP_PORT:-587}"
 
     SMTP_SSL=$(bashio::config 'smtp_ssl')
     SMTP_SSL="${SMTP_SSL:-true}"

@@ -29,7 +29,7 @@ configuration:
   workers:
     name: Workers
     description: >-
-      Number of Odoo worker processes. (Default: 0)
+      Number of Odoo worker processes. (Default: 2)
       Set to 0 for single-process mode (recommended for RPi / low-memory).
       For multi-core servers: CPU cores × 2 + 1.
   max_cron_threads:
@@ -117,7 +117,7 @@ configuration:
   smtp_port:
     name: SMTP Port
     description: >-
-      SMTP server port. (Default: 465 for SSL)
+      SMTP server port. (Default: 587, used with STARTTLS)
   smtp_user:
     name: SMTP User
     description: >-
@@ -129,8 +129,16 @@ configuration:
   smtp_ssl:
     name: SMTP SSL
     description: >-
-      Use SSL/TLS for SMTP connection. (Default: true)
+      Encrypt the SMTP connection with STARTTLS. In Odoo's server-wide settings
+      this option means STARTTLS (normally port 587), not SSL on port 465.
+      For a server that needs SSL on 465, add it in Odoo under Settings >
+      Technical > Outgoing Mail Servers and choose SSL/TLS. (Default: true)
 
 network:
-  8069/tcp: Internal Cloudflare origin (not exposed on HA host)
-  8072/tcp: Internal gevent WebSocket (not exposed on HA host)
+  8069/tcp: >-
+    Odoo web origin, published on the host's port 8069 by default. Callers inside
+    lan_networks get full access (including the database manager); everyone else,
+    such as the Cloudflare tunnel, stays at the restricted public level.
+  8072/tcp: >-
+    Odoo WebSocket (live notifications and chat), published on the host's port 8072
+    by default, behind the same LAN/public gate as 8069.

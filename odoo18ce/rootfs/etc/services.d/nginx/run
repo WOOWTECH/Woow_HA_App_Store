@@ -1,13 +1,38 @@
 #!/usr/bin/with-contenv bashio
 set -e
+
+# Fresh database initialization finishes before Odoo starts HTTP. Match the
+# Docker healthcheck startup grace, using elapsed time rather than retry count.
+readonly STARTUP_TIMEOUT=600
+read -r started _ </proc/uptime
+deadline=$(( ${started%%.*} + STARTUP_TIMEOUT ))
+
+probe_upstream() {
+    local now remaining timeout=2
+    read -r now _ </proc/uptime || return 1
+    remaining=$(( deadline - ${now%%.*} ))
+    (( remaining > 0 )) || return 1
+    if (( remaining < timeout )); then
+        timeout=$remaining
+    fi
+    curl -fsS --max-time "$timeout" "$1" >/dev/null 2>&1
+}
+
 bashio::log.info "Waiting for internal Odoo HTTP service..."
-for _ in $(seq 1 120); do
-    if curl -fsS --max-time 2 http://127.0.0.1:8070/web/login >/dev/null 2>&1 \
-        && curl -fsS --max-time 2 http://127.0.0.1:8071/healthz >/dev/null 2>&1; then
-        bashio::log.info "Starting dual Odoo nginx gateways"
-        exec nginx -c /etc/nginx/nginx.conf
+while true; do
+    if probe_upstream http://127.0.0.1:8070/web/login \
+        && probe_upstream http://127.0.0.1:8071/healthz; then
+        read -r now _ </proc/uptime
+        if (( ${now%%.*} < deadline )); then
+            bashio::log.info "Starting dual Odoo nginx gateways"
+            exec nginx -c /etc/nginx/nginx.conf
+        fi
+    fi
+    read -r now _ </proc/uptime
+    if (( ${now%%.*} >= deadline )); then
+        break
     fi
     sleep 1
 done
-bashio::log.error "Odoo did not become ready on 127.0.0.1:8070"
+bashio::log.error "Odoo HTTP services did not become ready within ${STARTUP_TIMEOUT} seconds (127.0.0.1:8070, 127.0.0.1:8071)"
 exit 1

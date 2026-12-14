@@ -1,7 +1,7 @@
 ---
 name: "Woow Odoo 18"
 description: "Odoo 18 Community Edition + PostgreSQL 17 — bundled all-in-one add-on for SME"
-version: "0.4.14"
+version: "0.4.15"
 slug: "odoo18ce"
 url: "https://github.com/WOOWTECH/Woow_ha_odoo"
 # Prebuilt by .github/workflows/release.yml on every Release; Supervisor
@@ -133,7 +133,7 @@ options:
   default_db: ""
   email_from: ""
   smtp_server: ""
-  smtp_port: 465
+  smtp_port: 587
   smtp_user: ""
   smtp_password: ""
   smtp_ssl: true
