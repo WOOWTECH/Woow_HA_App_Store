@@ -1,5 +1,9 @@
 ---
 configuration:
+  portable_retained:
+    name: 要匯出至 PaaS 的 MQTT 保留訊息
+    description: >-
+      填寫各筆訊息的完整主題及已審查的 payload SHA-256。Home Assistant 在備份運作中的附加元件時會核對這些項目。一般 Home Assistant 備份可將清單留空。
   env_vars:
     name: 環境變數
     description: >-

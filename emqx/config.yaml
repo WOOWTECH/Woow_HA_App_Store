@@ -1,6 +1,6 @@
 ---
 name: Woow EMQX
-version: "5.9.4"
+version: "5.9.5"
 slug: woow-emqx
 description: The most scalable open-source MQTT broker for IoT (WOOWTECH fork)
 url: https://github.com/WOOWTECH/Woow_ha_emqx
@@ -12,6 +12,11 @@ ingress_stream: true
 # (the host itself), where the dashboard listens on all interfaces.
 watchdog: http://[HOST]:[PORT:18083]/api/v5/status
 init: false
+backup: hot
+backup_pre: /opt/emqx/bin/woow-retained-backup pre
+backup_post: /opt/emqx/bin/woow-retained-backup post
+backup_exclude:
+  - emqx/.retained-backup-*
 panel_icon: mdi:pipe
 panel_title: EMQX
 arch:
@@ -22,6 +27,7 @@ map:
   - addon_config:rw
 options:
   env_vars: []
+  portable_retained: []
   ngrok_enabled: false
   ngrok_authtoken: ""
   ngrok_tcp_addr: ""
@@ -31,6 +37,9 @@ schema:
   env_vars:
     - name: match(^EMQX_([A-Z0-9_])+$)
       value: str
+  portable_retained:
+    - topic: 'match(\A[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)+\Z)'
+      payload_sha256: 'match(\A[0-9a-f]{64}\Z)'
   ngrok_enabled: bool
   ngrok_authtoken: password?
   ngrok_tcp_addr: str?

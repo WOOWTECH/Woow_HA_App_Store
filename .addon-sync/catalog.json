@@ -1109,22 +1109,22 @@
     "woow-emqx": {
       "id": "woow-emqx",
       "name": "Woow EMQX",
-      "version": "5.9.4",
+      "version": "5.9.5",
       "repository": "WOOWTECH/Woow_ha_emqx",
-      "source_sha": "f4cb80479776905aff59db5687c7d3a238e54d4b",
+      "source_sha": "3e931ca68ba33813c41bb2d06110712b84f30f21",
       "source_path": "emqx",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:5bdcc40eeb9ee96a8b515bb236d2312b28af884d03df3441b0634a2569046cd8",
-      "archive_sha256": "sha256:8a705d7a1a43e5ac66948dd9706da7048def5af90fde14638862d5e2645733fb",
-      "context_fingerprint": "sha256:55cbc2ecefc2b18859faaac2e42001750d0bc631b22a224c25ca478777edc828",
-      "material_fingerprint": "sha256:054c14b171ae72a453173605c6604b56e4175fd8f762ecf2434d717a743a4953",
+      "config_sha256": "sha256:ab5216af8a7470200c3a10fba93037df4ca327720a074cac1e0c64650cd3d455",
+      "archive_sha256": "sha256:0e7392f3ea6bc1a557d359f3d4a432c39eb30b606784455d8ac93fda7b005edd",
+      "context_fingerprint": "sha256:4eb88a4f4da3f488160fe54d9d4234a8ed3d4b979383f3f00e8bbb212e196ee4",
+      "material_fingerprint": "sha256:a646e48b7ee8724e8fb577fc3d21b6ae9fd57414db21509c34809f4816cab2dc",
       "architectures": [
         "aarch64",
         "amd64"
       ],
       "config": {
         "name": "Woow EMQX",
-        "version": "5.9.4",
+        "version": "5.9.5",
         "slug": "woow-emqx",
         "description": "The most scalable open-source MQTT broker for IoT (WOOWTECH fork)",
         "url": "https://github.com/WOOWTECH/Woow_ha_emqx",
@@ -1134,6 +1134,12 @@
         "ingress_stream": true,
         "watchdog": "http://[HOST]:[PORT:18083]/api/v5/status",
         "init": false,
+        "backup": "hot",
+        "backup_pre": "/opt/emqx/bin/woow-retained-backup pre",
+        "backup_post": "/opt/emqx/bin/woow-retained-backup post",
+        "backup_exclude": [
+          "emqx/.retained-backup-*"
+        ],
         "panel_icon": "mdi:pipe",
         "panel_title": "EMQX",
         "arch": [
@@ -1146,6 +1152,7 @@
         ],
         "options": {
           "env_vars": [],
+          "portable_retained": [],
           "ngrok_enabled": false,
           "ngrok_authtoken": "",
           "ngrok_tcp_addr": "",
@@ -1159,6 +1166,12 @@
               "value": "str"
             }
           ],
+          "portable_retained": [
+            {
+              "topic": "match(\\A[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)+\\Z)",
+              "payload_sha256": "match(\\A[0-9a-f]{64}\\Z)"
+            }
+          ],
           "ngrok_enabled": "bool",
           "ngrok_authtoken": "password?",
           "ngrok_tcp_addr": "str?",
@@ -1169,7 +1182,7 @@
       "images": {},
       "delivery": "local-source-build",
       "validation": "manifest+source-context+configured-CI (runtime build not certified)",
-      "publisher_run_id": "48928205207",
+      "publisher_run_id": "49475137636",
       "channel": "stable",
       "store_path": "emqx"
     },
@@ -3350,5 +3363,5 @@
       "store_path": "woow_mcp_headscale"
     }
   },
-  "catalog_id": "sha256:7ba3e54a668c35a8ee0abfaa2f3dabc1ac6d4cdf862e3a5167ad5f58795b2960"
+  "catalog_id": "sha256:3fff47ba8790e55c38a5542f995637f6e467720c8cf3aaf1dd266f9b7a72191a"
 }

@@ -1,5 +1,11 @@
 ---
 configuration:
+  portable_retained:
+    name: Retained messages to export for PaaS
+    description: >-
+      Enter each exact topic and the SHA-256 of its reviewed payload. Home
+      Assistant checks these entries when backing up the running add-on.
+      Leave the list empty for regular Home Assistant backups.
   env_vars:
     name: Environment variables
     description: >-

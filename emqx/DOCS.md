@@ -160,6 +160,17 @@ ngrok_proxy_protocol: true
 - TCP 位址穩定性：ngrok 自動指派的 TCP 位址在每次重啟後都可能改變；
   若需要重啟後仍維持固定的端口，請在 ngrok 帳號中設定保留的 TCP address 並填入 `ngrok_tcp_addr`
 
+## 在備份時匯出 PaaS 要還原的保留訊息
+
+在 Add-on 設定填寫 `portable_retained`。每筆填入完整主題及已審查 payload 原始位元組的 SHA-256。請保留這份已審查的主題與摘要清單，PaaS 還原時會用它核對備份內容。
+
+- 主題使用英數、底線、連字號和斜線分段，最多 200 字元。每次最多 128 個不同主題。
+- 支援 QoS 1、無到期設定、無 MQTT 5 屬性的非空 payload。單筆上限 64 KiB，合計上限 1 MiB。
+- 啟動或重新啟動 Add-on 後，在 Home Assistant 建立包含 EMQX 的備份。Supervisor 會呼叫 Add-on 核對並匯出這批訊息，備份流程結束後會清除匯出暫存。缺資料或摘要變動時，該次 EMQX 備份會回報失敗。
+- 保持清單為空可繼續一般 Home Assistant 備份。停止中的 Add-on 無法擷取執行中 broker 的保留訊息。
+
+還原到 PaaS 時，選取新的隔離 EMQX 服務。已核對的 payload 會寫入新帳號的主題下。原有 broker 認證、連線設定與節點資料保留在 Home Assistant 備份。
+
 ## 已知問題
 
 - 預設設定下無法與 Mosquitto Add-on 同時運行（兩者都用 1883、8883）；用 `env_vars` 移開後可以，見「與 Mosquitto Add-on 同時運行」

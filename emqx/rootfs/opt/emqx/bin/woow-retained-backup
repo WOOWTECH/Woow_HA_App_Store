@@ -1,0 +1,97 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+
+state=/data/emqx
+artifact="$state/retained-v2.json"
+
+if [[ $# != 1 ]]; then
+    exit 2
+fi
+case "$1" in
+    post)
+        rm -f -- "$artifact"
+        exit
+        ;;
+    pre)
+        rm -f -- "$artifact"
+        ;;
+    *)
+        exit 2
+        ;;
+esac
+
+work=$(mktemp -d /tmp/woow-emqx-backup-XXXXXXXX)
+staged=
+cleanup() {
+    rm -f -- "$work/policy" "$work/export"
+    rmdir -- "$work"
+    if [[ -n "$staged" ]]; then
+        rm -f -- "$staged"
+    fi
+}
+trap cleanup EXIT
+[[ "$work" =~ ^/tmp/woow-emqx-backup-[A-Za-z0-9]+$ ]]
+
+if ! jq -ce '
+    (.portable_retained // []) as $rules
+    | if ($rules | type) == "array" and ($rules | length) <= 128
+        and all($rules[];
+            (type == "object") and (keys == ["payload_sha256", "topic"])
+            and (.topic | type == "string" and length <= 200
+                and test("\\A[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)+\\z"))
+            and (.payload_sha256 | type == "string" and test("\\A[0-9a-f]{64}\\z")))
+        and ($rules | map(.topic) | unique | length) == ($rules | length)
+      then $rules | sort_by(.topic)
+      else error("invalid portable_retained")
+      end
+' /data/options.json > "$work/policy" 2>/dev/null; then
+    printf '%s\n' 'EMQX retained backup policy is invalid.' >&2
+    exit 1
+fi
+if jq -e 'length == 0' "$work/policy" >/dev/null; then
+    exit 0
+fi
+
+# Bind only our generated directory into Erlang. Topic and digest values are data.
+expression=$(cat <<ERLANG
+try
+    ce = emqx_release:edition(),
+    "5.8.9" = emqx_release:version(),
+    true = emqx_retainer:enabled(),
+    emqx_retainer_mnesia = emqx_retainer:backend_module(),
+    disabled = emqx:get_config([retainer, msg_expiry_interval_override]),
+    0 = emqx:get_config([retainer, msg_expiry_interval]),
+    {ok, Policy} = file:read_file("$work/policy"),
+    Rules = emqx_utils_json:decode(Policy),
+    Read = fun(#{<<"topic">> := Topic, <<"payload_sha256">> := Approved}, {Acc, Total}) ->
+        Key = emqx_topic:words(Topic),
+        [{retained_message, Key, Message, 0}] = mnesia:dirty_read(emqx_retainer_message, Key),
+        #{topic := Topic, qos := 1, payload := Payload, headers := Headers} =
+            emqx_message:to_map(Message),
+        0 = map_size(maps:get(properties, Headers, #{})),
+        Size = byte_size(Payload),
+        true = Size > 0 andalso Size =< 65536 andalso Total + Size =< 1048576,
+        Approved = binary:encode_hex(crypto:hash(sha256, Payload), lowercase),
+        Entry = #{topic => Topic, qos => 1, expiry => 0, payload_b64 => base64:encode(Payload)},
+        {[Entry | Acc], Total + Size}
+    end,
+    {Reversed, _} = lists:foldl(Read, {[], 0}, Rules),
+    Export = emqx_utils_json:encode(#{
+        format => <<"woow-emqx-retained-v2">>, addon_version => <<"5.9.5">>,
+        engine => <<"5.8.9">>, edition => ce, backend => emqx_retainer_mnesia,
+        messages => lists:reverse(Reversed)
+    }),
+    ok = file:write_file("$work/export", Export, [exclusive])
+catch _:_ -> refused end.
+ERLANG
+)
+if ! timeout 30 /opt/emqx/bin/emqx eval "$expression" >/dev/null 2>&1 ||
+        [[ ! -s "$work/export" || ! -f "$work/export" || -L "$work/export" ]]; then
+    printf '%s\n' 'EMQX could not verify all selected retained messages for backup.' >&2
+    exit 1
+fi
+
+staged=$(mktemp "$state/.retained-backup-XXXXXXXX")
+cat "$work/export" > "$staged"
+ln -T -- "$staged" "$artifact"

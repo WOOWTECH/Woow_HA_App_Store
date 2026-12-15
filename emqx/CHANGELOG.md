@@ -1,5 +1,9 @@
 # Changelog
 
+## v5.9.5
+
+新增選用的 Home Assistant 備份整合。可指定要搬到 PaaS 的 MQTT 保留訊息，Supervisor 會在備份前核對並匯出，完成後清除暫存。內建版本維持 EMQX broker 5.8.9。
+
 ## v5.9.4
 
 Add-on 5.9.4；EMQX broker 5.8.9（不變）。
