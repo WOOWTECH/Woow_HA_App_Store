@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.24
+
+- The Codex sandbox hint (since 0.1.20) no longer depends on bubblewrap's exact wording. The add-on runs a small bubblewrap test before each sandboxed Codex command; the hint now appears when that test fails with "Permission denied", whatever bubblewrap's message says around it. Before, a reworded bubblewrap message would have silently turned the hint off. The test reads the message in the C locale, so a translated system language does not hide it.
+- `bwrap --help` and `bwrap --version`, which Codex runs to check bubblewrap's options, no longer run that test or print the hint.
+- When the system language (`LC_ALL`) names a locale that is not installed, the test adds no warning line of its own to the command's error output.
+- The Documentation, section "Codex sandbox", now states only what was verified: the Codex versions checked (0.167.0 and 0.172.0), and that Podman and Kubernetes have not been re-probed on them.
+- The hint text, bubblewrap's own error, the command's output and exit code, Pi, Claude Code, Codex, your Codex sandbox and approval settings, extensions, options, the base image and the data layout are unchanged. The podman and PaaS code-server packages get the same change (PARITY_CONTRACT §2.4 shared file).
+
+### 繁體中文
+
+- Codex 沙箱提示（0.1.20 起）不再依賴 bubblewrap 錯誤訊息的確切文字。每次 Codex 要在沙箱裡執行指令前，外掛會先跑一個很小的 bubblewrap 測試；現在只要這個測試失敗、訊息裡有「Permission denied」，就會顯示提示，不管 bubblewrap 前後怎麼寫。以前 bubblewrap 一改字，提示就會悄悄失效。測試一律用 C locale 讀訊息，系統語言設成中文也不會讓提示消失。
+- Codex 用來檢查 bubblewrap 選項的 `bwrap --help`、`bwrap --version` 不再跑這個測試，也不會印提示。
+- 系統語言（`LC_ALL`）指定的 locale 沒有安裝時，這個測試不會在指令的錯誤輸出多加自己的警告行。
+- 文件「Codex sandbox」一節改成只寫實際驗證過的內容：驗證過的 Codex 版本（0.167.0、0.172.0），以及 Podman、Kubernetes 在這兩個版本上還沒重新實測。
+- 提示文字、bubblewrap 自己的錯誤、指令輸出與結束碼、Pi、Claude Code、Codex、你的 Codex 沙箱與核准設定、擴充套件、選項、base image 與資料目錄結構都不變。podman 與 PaaS 的 code-server 套件做同樣的修改（PARITY_CONTRACT §2.4 共用檔）。
+
 ## 0.1.23
 
 - **New option: Acknowledge reset receipt (`acknowledge_reset_receipt`).** It lets an install where every start stops on a reset receipt left by 0.1.21 (`/data/.woow-reset-pi-state`) start again, without uninstalling. (1) In the add-on log, copy the receipt id from the stop line, for example `2026-12-12T01:02:03Z` in `reset_pi_state: receipt /data/.woow-reset-pi-state is present (receipt id 2026-12-12T01:02:03Z); …`. (2) In the Configuration tab, make sure **Reset pi state (unavailable)** is off. (3) Paste the id into **Acknowledge reset receipt**, exactly as shown. (4) Save. (5) Start the add-on. (6) After it has started, clear the option and save. The Documentation has the same steps under "Recovering from a stopped start".

@@ -82,6 +82,16 @@ the add-on Documentation, section "Codex sandbox" (`DOCS.md`). Podman and
 PaaS have not been re-probed on these versions; run `codex-sandbox-live.py`
 there on first real use.
 
+The hint comes from a probe, not from the real call's error. Before each
+sandboxed command (not the `/bin/true` preflight, `--help` or `--version`) the
+shim runs `bwrap --unshare-user --ro-bind / / /bin/true` with `LC_ALL=C` and
+prints the hint when the probe fails with EACCES (`Permission denied`),
+whatever bubblewrap's wording around it (pipeline #331). An EPERM failure
+(`Operation not permitted`, for example user namespaces not allowed) gets no
+hint. The probe does not replay Codex's arguments, which can name descriptors
+that bubblewrap consumes (`--ro-bind-data`), and it is not cached: it takes a
+few milliseconds per command.
+
 ## Verification
 
 `node --test tests/codex-sandbox-compat.test.mjs` checks diagnostics, exit codes,

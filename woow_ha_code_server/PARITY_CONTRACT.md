@@ -569,3 +569,9 @@ Target versions were re-checked on 2026-12-02 (latest stable; npm `stable` tag f
 - `PI_CODING_AGENT_VERSION` 0.83.0 → **0.99.1**; `PI_ACP_VERSION` 0.0.33 → **0.0.34**.
 - **Claude Code joins the baseline**: `claude` CLI 2.1.285, `claude-agent-acp` 0.84.0 as the sidebar's second agent, extension `anthropic.claude-code` 2.1.285. State in `CLAUDE_CONFIG_DIR=/data/pi-agent/claude` (new skeleton dir, 0700). New shared file `/etc/profile.d/claude.sh`; new `settings.json` seed hash; checklist rows P40–P44; §7 item 7.
 - Existing deployments keep their own `settings.json` (code-server only seeds an empty one): add the `claude` agent to `acp.agents` by hand when upgrading an existing install.
+
+### Recorded deviations
+
+Change-control slips found after the fact and recorded here without a contract version of their own. Newest first.
+
+- **Shared bwrap shim hint (pipeline #278), recorded 2026-12-11 (pipeline #331, owner Q255).** The Codex sandbox hint changed `/opt/woow-agent-tools/sandbox-bin/bwrap`, a file in the §2.4 manifest (`rootfs/opt/SHA256SUMS`), in all three source sets. The three PRs were not opened on the same Asia/Taipei day: HA #36 on 2026-12-07, podman #35 and PaaS `paas-odoo-ci` #966 on 2026-12-11. None cited a contract version bump (HA #36's description, as edited on 2026-12-11, says no contract change is needed and 1.5 is unchanged). All three merged on 2026-12-11 with the same shim (sha256 `4c7b095d…`), so the source sets never differed after merge; HA 0.1.20 and podman 4.139.1-13 shipped it that day, and the PaaS image keeps its older shim until chart 0.1.14. The change adds one hint line on stderr and changes no §2.1–§2.3 value. Recorded, not reverted.
