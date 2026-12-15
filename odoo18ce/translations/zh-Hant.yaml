@@ -116,7 +116,7 @@ configuration:
   smtp_port:
     name: SMTP 埠
     description: >-
-      SMTP 伺服器連接埠。（預設：587，搭配 STARTTLS 加密）
+      預設使用 587 埠，搭配 STARTTLS 加密。
   smtp_user:
     name: SMTP 帳號
     description: >-
