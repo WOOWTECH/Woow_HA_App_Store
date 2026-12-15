@@ -53,7 +53,11 @@ jobs:
 
         python3 .addon-sync/addon_sync.py consume --registry .addon-sync/registry.json --workspace . "${args[@]}"
 
-        python3 .addon-sync/rebrand_sync.py store-commit --store . --push
+        # A push rejected because main moved on (another sync run pushed first) reruns consume on
+
+        # the new main and pushes again, up to 3 times; see store_commit in rebrand_sync.py.
+
+        python3 .addon-sync/rebrand_sync.py store-commit --store . --push --retries 3 -- python3 .addon-sync/addon_sync.py consume --registry .addon-sync/registry.json --workspace . "${args[@]}"
 
         '
     - name: Synchronize rebrand Local Download only

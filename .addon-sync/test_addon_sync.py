@@ -1,4 +1,4 @@
-import contextlib,io,json,os,pathlib,tarfile,tempfile,unittest
+import contextlib,io,json,os,pathlib,subprocess,tarfile,tempfile,unittest
 from unittest.mock import patch
 import addon_sync as s
 import download_addon as d
@@ -817,6 +817,107 @@ C1,C2,C3,HEAD='1'*40,'2'*40,'3'*40,'f'*40
 def multi_archive(versions):
     """A source archive with an add-on directory per id in `versions` ({id: version})."""
     return archive({f'repo/{i}/config.yaml':f'name: {i}\nslug: {i}\nversion: {v}\narch: [amd64]\nimage: ghcr.io/example/{i}\n'.encode() for i,v in versions.items()})
+
+def git(root,*args):
+    return subprocess.run(['git','-C',str(root),'-c','user.name=t','-c','user.email=t@example.invalid',*args],check=True,capture_output=True,text=True).stdout.strip()
+
+class StorePushRace(unittest.TestCase):
+    """Pipeline #347: two serialized sync runs still race, because the queued run checks out the commit
+    it was triggered on. A push rejected as 'fetch first' regenerates the Store on the new main and retries."""
+    MSG='chore(addons): consume validated source notifications'
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);self.tmp=pathlib.Path(tmp.name)
+        self.remote=self.tmp/'remote.git'
+        subprocess.run(['git','init','-q','--bare','-b','main',str(self.remote)],check=True)
+        # A force push would be refused, so a passing test also proves none was attempted.
+        git(self.remote,'config','receive.denyNonFastForwards','true')
+        seed=self.clone('seed');(seed/'addon').mkdir();(seed/'addon/a.txt').write_text('a 1\n');self.catalog(seed)
+        git(seed,'add','-A');git(seed,'commit','-qm','seed');git(seed,'push','-q','origin','HEAD:main')
+        # Shallow like the actions/checkout clone the workflow pushes from.
+        self.local=self.clone('local',shallow=True);self.other=self.clone('other');self.sleeps=[]
+    def clone(self,name,shallow=False):
+        source=self.remote.as_uri() if shallow else str(self.remote)
+        subprocess.run(['git','clone','-q',*(['--depth=1'] if shallow else []),source,str(self.tmp/name)],check=True,capture_output=True);return self.tmp/name
+    @staticmethod
+    def catalog(root):
+        # Like catalog.json: one generated file (with a digest line) summarizing every addon directory.
+        body=''.join(sorted(p.read_text() for p in (root/'addon').glob('*.txt')))
+        (root/'catalog.json').write_text(json.dumps({'catalog_id':s.digest(body.encode()),'body':body},indent=2)+'\n')
+    def sync(self,root,name,text):
+        (root/'addon'/name).write_text(text);self.catalog(root)
+    def other_pushes(self,name,text):
+        git(self.other,'pull','-q','--ff-only','origin','main');self.sync(self.other,name,text)
+        git(self.other,'add','-A');git(self.other,'commit','-qm',self.MSG);git(self.other,'push','-q','origin','HEAD:main')
+        return git(self.other,'rev-parse','HEAD')
+    def store_commit(self,regenerate,retries=3):
+        out=io.StringIO()
+        with contextlib.redirect_stdout(out):
+            try:return mirror.store_commit(self.local,lambda:{'addon','catalog.json'},self.MSG,push=True,regenerate=regenerate,retries=retries,sleep=self.sleeps.append)
+            finally:self.output=out.getvalue()
+    def remote_main(self):return git(self.remote,'rev-parse','main')
+    def remote_file(self,path):return git(self.remote,'show','main:'+path)
+
+    def test_push_without_race_needs_no_retry(self):
+        self.sync(self.local,'a.txt','a 2\n')
+        self.assertTrue(self.store_commit(lambda:self.fail('no regeneration without a rejection')))
+        self.assertEqual(self.remote_main(),git(self.local,'rev-parse','HEAD'));self.assertEqual(self.sleeps,[])
+        self.assertNotIn('::warning',self.output)
+    def test_rejected_push_regenerates_on_new_main_and_retries(self):
+        self.sync(self.local,'a.txt','a 2\n')
+        theirs=self.other_pushes('b.txt','b 1\n')
+        self.assertTrue(self.store_commit(lambda:self.sync(self.local,'a.txt','a 2\n')))
+        self.assertEqual(git(self.remote,'rev-parse','main^'),theirs)
+        self.assertEqual(self.remote_file('addon/a.txt'),'a 2');self.assertEqual(self.remote_file('addon/b.txt'),'b 1')
+        self.assertEqual(self.sleeps,[10]);self.assertIn('::warning title=Store push retry::',self.output)
+        self.assertIn('1/3',self.output)
+    def test_generated_catalog_is_recomputed_not_merged(self):
+        # Both commits rewrite catalog.json (its digest line), so a plain rebase would conflict; regenerating
+        # on the new main gives a catalog that covers both addons.
+        self.sync(self.local,'a.txt','a 2\n');self.other_pushes('b.txt','b 1\n')
+        self.store_commit(lambda:self.sync(self.local,'a.txt','a 2\n'))
+        catalog=json.loads(self.remote_file('catalog.json'))
+        self.assertEqual(catalog['body'],'a 2\nb 1\n');self.assertEqual(catalog['catalog_id'],s.digest(b'a 2\nb 1\n'))
+    def test_nothing_left_to_push_when_the_other_run_already_synced(self):
+        # The observed case: the earlier run already pushed the same notification.
+        self.sync(self.local,'a.txt','a 2\n');theirs=self.other_pushes('a.txt','a 2\n')
+        self.assertFalse(self.store_commit(lambda:self.sync(self.local,'a.txt','a 2\n')))
+        self.assertEqual(self.remote_main(),theirs);self.assertEqual(git(self.local,'rev-parse','HEAD'),theirs)
+    def test_failed_regeneration_fails_without_pushing(self):
+        self.sync(self.local,'a.txt','a 2\n');theirs=self.other_pushes('b.txt','b 1\n')
+        def regenerate():raise subprocess.CalledProcessError(1,['consume'])
+        with self.assertRaises(subprocess.CalledProcessError):self.store_commit(regenerate)
+        self.assertEqual(self.remote_main(),theirs)
+    def test_retries_exhausted_fail_and_keep_the_other_commits(self):
+        self.sync(self.local,'a.txt','a 2\n');pushed=[self.other_pushes('b.txt','b 1\n')]
+        def regenerate():
+            # Main moves again before every retry.
+            pushed.append(self.other_pushes('b.txt','b %d\n'%(len(pushed)+1)));self.sync(self.local,'a.txt','a 2\n')
+        with self.assertRaises(SystemExit) as e:self.store_commit(regenerate)
+        self.assertEqual(e.exception.code,1)
+        self.assertEqual(self.sleeps,[10,20,40]);self.assertEqual(self.output.count('::warning title=Store push retry::'),3)
+        self.assertIn('::error',self.output);self.assertEqual(self.remote_main(),pushed[-1]);self.assertEqual(len(pushed),4)
+    def test_other_push_errors_fail_without_retry(self):
+        hook=self.remote/'hooks/pre-receive';hook.write_text('#!/bin/sh\necho denied by policy >&2\nexit 1\n');hook.chmod(0o755)
+        before=self.remote_main();self.sync(self.local,'a.txt','a 2\n')
+        with self.assertRaises(subprocess.CalledProcessError):self.store_commit(lambda:self.fail('not a race'))
+        self.assertEqual(self.sleeps,[]);self.assertEqual(self.remote_main(),before)
+    def test_without_retries_a_rejection_fails(self):
+        self.sync(self.local,'a.txt','a 2\n');theirs=self.other_pushes('b.txt','b 1\n')
+        with self.assertRaises(SystemExit):self.store_commit(lambda:self.fail('no retries'),retries=0)
+        self.assertEqual(self.remote_main(),theirs);self.assertEqual(self.sleeps,[])
+    def test_workflow_retries_the_store_push_by_rerunning_consume(self):
+        path=pathlib.Path(__file__).resolve().parent.parent/'.github/workflows/sync-upstreams.yml'
+        (job,)=s.yaml.safe_load(path.read_text(encoding='utf-8'))['jobs'].values()
+        run=next(x for x in job['steps'] if x.get('name')=='Consume notifications and update Store')['run']
+        consume='python3 .addon-sync/addon_sync.py consume --registry .addon-sync/registry.json --workspace . "${args[@]}"'
+        self.assertIn(consume+'\n',run)
+        self.assertIn('python3 .addon-sync/rebrand_sync.py store-commit --store . --push --retries 3 -- '+consume,run)
+        self.assertNotIn('--force',run)
+    def test_cli_splits_the_regenerate_command(self):
+        a=mirror.parse_args(['store-commit','--store','.','--push','--retries','3','--','python3','x.py','consume','--only','y'])
+        self.assertEqual((a.retries,a.regenerate),(3,['python3','x.py','consume','--only','y']))
+        a=mirror.parse_args(['store-commit','--store','.','--push'])
+        self.assertEqual((a.retries,a.regenerate),(0,[]))
 
 class PerAddonRelease(unittest.TestCase):
     """#232: under ref_policy release each stable add-on ships from its own latest Release tag, not from the source's
