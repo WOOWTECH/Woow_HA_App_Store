@@ -12,6 +12,12 @@ Use **Open Web UI** or the **OpenDesign** sidebar item. **Open Web UI** enters t
 
 Projects, the OpenDesign database, application configuration, connector data, and generated state are stored beneath `/data/opendesign`. API BYOK credentials are deliberately excluded. The add-on requests cold backup so this directory is captured while the service is stopped.
 
+## Plugin navigation
+
+From 0.2.22, use the plugin sidebar to switch between **CLI Terminal**, **MCP Server**, **Agent Connect** and **Omnigent**. Terminal links open in a new tab so your shell stays connected. Agent Connect also keeps **← 返回 OpenDesign** for returning to the Home Assistant app. If a tab's Ingress session expires, reopen OpenDesign from Home Assistant.
+
+nginx serves the two local navigation assets under the validated Ingress prefix. It loads them on OpenDesign's application shell so the browser can switch to Omnigent without a reload. Raw project files, preview frames, exports and API responses bypass the shell filters. If a preview uses absolute paths from the site root, use relative paths to keep its resources under the same preview URL.
+
 ## Trust and network exposure
 
 - **Who can reach the add-on.** Port 8099 is the Ingress port and is not published. nginx admits only the Supervisor (`172.30.32.2`, which carries Ingress and the watchdog probe) and processes inside the container (`/mcp-admin` and the Paseo routes admit only the Supervisor); every other container on the Home Assistant network, and Home Assistant Core itself, is refused with HTTP 403 on every content route (five redirect-only routes answer with a bare redirect and show nothing). Home Assistant authenticates the person who opens the sidebar entry, and because the panel is declared admin-only (`panel_admin: true`) Supervisor and Home Assistant refuse everyone who is not an administrator; the add-on itself has no separate sign-in or administrator check, so Ingress is the access control. The check in nginx is on the source address inside the Home Assistant Docker network; it is not a credential. Anything that used to call port 8099 directly (a reverse proxy or tunnel add-on, a script in another add-on) now gets 403: use the sidebar entry. If the sidebar entry itself shows 403 after an update, look in the add-on log for `access forbidden by rule` lines: the `client:` address is the peer nginx refused.

@@ -13,6 +13,7 @@ function applyDocumentRewrites(html) {
     .replaceAll('src="/', `src="${prefix}/`)
     .replaceAll('action="/', `action="${prefix}/`)
     .replaceAll('\\"/_next/', `\\"${prefix}/_next/`)
+    .replace('</head>', `<link rel="stylesheet" href="${prefix}/_woow/od-plugins.css"><script defer src="${prefix}/_woow/od-plugins.js"></script></head>`)
     .replace('<head>', `<head><script>window.__OD_INGRESS_PATH__="${prefix}";</script><script src="${prefix}/ha-ingress.js"></script><script src="${prefix}/ha-export-bridge.js"></script>`);
 }
 
@@ -179,7 +180,7 @@ test('nginx validates the ingress prefix and preserves streaming upgrades', () =
   assert.match(nginx, /location = \/ha-export-bridge\.js/);
   assert.doesNotMatch(nginx, /ha-byok|byok\/profiles|127\.0\.0\.1:7457/);
   assert.match(nginx, /ha-ingress\.js.*ha-export-bridge\.js/);
-  assert.ok(nginx.indexOf("sub_filter '<head>'") > nginx.indexOf("location /"));
+  assert.ok(nginx.indexOf('sub_filter $od_head_start') > nginx.indexOf('location / {'));
   assert.ok(nginx.indexOf('location ~ ^/api/projects/') < nginx.indexOf('location / {'), 'download bypass must precede the filtered shell location');
 });
 

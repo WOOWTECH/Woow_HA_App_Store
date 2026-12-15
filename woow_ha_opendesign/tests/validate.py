@@ -27,7 +27,7 @@ with (ROOT / ".github/workflows/build.yml").open() as handle:
 check(isinstance(workflow, dict) and "jobs" in workflow, "GitHub Actions workflow YAML is invalid")
 check(set(repository) == {"name", "url", "maintainer"}, "repository.yaml must have the repository contract keys")
 check(repository.get("url") == "https://github.com/WOOWTECH/Woow_ha_opendesign_add_on", "repository URL mismatch")
-check(config.get("version") == "0.2.21", "release version must be 0.2.21")
+check(config.get("version") == "0.2.22", "release version must be 0.2.22")
 check("browser-local API BYOK" in config.get("description", ""), "add-on description must describe browser-local BYOK")
 check(config.get("arch") == ["amd64"], "the core image is amd64-only; only amd64 is allowed")
 check(config.get("ingress") is True, "ingress must be enabled")
@@ -66,6 +66,7 @@ runtime_sources = "\n".join([
 ])
 
 check(re.search(rf"^ARG BUILD_FROM={re.escape(core_image)}$", dockerfile, re.M), "Dockerfile base must match the immutable core pin")
+check(f"ARG BUILD_VERSION={config['version']}\n" in dockerfile, "default local image version must match config.yaml")
 # The docs name the current core by tag only and point to BUILD_FROM for the digest, so a re-pin
 # cannot leave a stale hand-copied digest behind. A full `open-design-core:<tag>` reference is the
 # current pin (pin-core.sh rewrites it); history names past cores by bare tag and is left alone.

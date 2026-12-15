@@ -147,12 +147,12 @@ RUN set -eu; \
       /opt/ha-opendesign/shared-agents.mjs \
       /opt/ha-opendesign/headless-entry.mjs \
       /opt/ha-opendesign/headless-renderer.mjs; \
-    # Root-owned and not writable by UID 1001: the agents (and any Omnigent
-    # session) run as that UID, and nginx serves ha-ingress.js and
-    # ha-export-bridge.js from here into the browser of the Home Assistant user.
+    # nginx (UID 1002) reads the HA bridges and plugin navigation here.
+    # Agents and Omnigent (UID 1001) must never be able to replace them.
     # Nothing under this directory is written at runtime.
     chown -R root:root /opt/ha-opendesign; \
     chmod -R go-w /opt/ha-opendesign; \
+    chmod 0644 /opt/ha-opendesign/od-plugins.js /opt/ha-opendesign/od-plugins.css; \
     # Seeded the way the launcher does it, this OpenCode installs nothing: its
     # install lock (sha1 of "npm-install:<dir>") is never taken and the lock
     # file stays ours. A core with another OpenCode fails here.
@@ -175,7 +175,7 @@ RUN sh /tmp/mcp-runtime/install.sh && rm -rf /tmp/mcp-runtime
 
 # amd64 only: the core image is built for linux/amd64.
 ARG BUILD_ARCH=amd64
-ARG BUILD_VERSION=0.2.12
+ARG BUILD_VERSION=0.2.22
 ENV WOOW_ADDON_VERSION=${BUILD_VERSION}
 ARG BUILD_DATE
 ARG BUILD_DESCRIPTION="OpenDesign for Home Assistant"

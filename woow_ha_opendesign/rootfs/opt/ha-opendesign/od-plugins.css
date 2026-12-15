@@ -1,0 +1,122 @@
+/* Match OpenDesign's neutral workspace, settings selection and 10px inset.
+   Rules outside of our own navigation are scoped to the standalone tools. */
+body[data-od-plugin], #od-plugin-shell, #od-plugin-drawer {
+  --od-width: 238px;
+  --od-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", system-ui, sans-serif;
+  --od-ink: #202020;
+  --od-muted: #5c5c5c;
+  --od-soft: #ededed;
+  --od-panel: #fafafa;
+  --od-stroke: #dbdbdb;
+  --od-edge: #fff;
+}
+body[data-od-plugin] {
+  margin: 0 0 0 var(--od-width);
+  background: white; color: var(--od-ink);
+  font: 14px/1.55 var(--od-font);
+}
+#od-plugin-shell, #od-plugin-shell *, #od-plugin-drawer, #od-plugin-drawer * { box-sizing: border-box; }
+#od-plugin-shell, #od-plugin-drawer {
+  color: var(--od-ink); font: 14px/1.4 var(--od-font);
+  text-align: left; letter-spacing: normal; padding: 0;
+}
+body[data-od-plugin] > #od-plugin-shell {
+  position: fixed; z-index: 20; inset: 0 auto 0 0; width: var(--od-width);
+  background: var(--od-panel); border-right: 1px solid var(--od-soft);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+#od-plugin-nav {
+  display: flex; align-items: stretch; flex-flow: column nowrap; gap: 3px;
+  margin: 0; padding: 14px 10px; background: none; width: 100%;
+}
+#od-plugin-nav .od-group {
+  margin: 12px 0 4px; font-size: 12px; font-weight: 500;
+  padding: 14px 11px 0; border-top: 1px solid var(--od-soft); color: var(--od-muted);
+}
+#od-plugin-nav a, #od-plugin-shell button, #od-plugin-drawer button {
+  display: flex; flex: none; justify-content: flex-start; align-items: center;
+  margin: 0; padding: 10px 12px; gap: 12px; border: 0; border-radius: 9px;
+  background: transparent; box-shadow: none; text-decoration: none; color: var(--od-muted);
+  font: 500 14px/20px var(--od-font); min-height: 44px; cursor: pointer; white-space: nowrap;
+}
+#od-plugin-nav a[href]:hover, #od-plugin-shell button:hover, #od-plugin-drawer button:hover { background: #0000000c; color: var(--od-ink); }
+#od-plugin-nav a[aria-current] { color: var(--od-ink); background: var(--od-soft); font-weight: 600; }
+#od-plugin-nav a[aria-disabled] { cursor: default; color: #777; }
+#od-plugin-nav small { margin-inline-start: auto; font-size: 11px; }
+#od-plugin-nav a:last-child { margin-top: 12px; }
+#od-plugin-shell svg, #od-plugin-drawer svg {
+  width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor;
+  stroke-linejoin: round; stroke-linecap: round; stroke-width: 1.7;
+}
+#od-plugin-shell :focus-visible, #od-plugin-drawer :focus-visible { outline: 2px solid #535353; outline-offset: -2px; }
+#od-plugin-drawer {
+  position: fixed; inset: 0 auto 0 0; width: min(290px, 92vw); height: 100dvh;
+  max-width: none; max-height: none; margin: 0; border: none; border-radius: 0; background: var(--od-panel);
+  padding-top: env(safe-area-inset-top); overflow: auto; overscroll-behavior: contain;
+}
+#od-plugin-drawer::backdrop { background: rgba(20,20,20,.28); }
+#od-plugin-drawer button { margin: 6px 8px 0 auto; }
+#od-plugin-drawer #od-plugin-nav { padding-top: 0; }
+#settings-sidebar #od-plugin-nav { padding: 0 0 12px; border-bottom: 1px solid var(--od-soft); }
+#settings-sidebar:has(#od-plugin-shell) :is(.settings-page-nav-head, [data-testid="settings-nav-omnigent"].active) { display: none; }
+#settings-sidebar #od-plugin-shell { flex: none; }
+body[data-od-plugin="terminal"] { background: #000; }
+
+/* Preserve the apps' controls, live status, errors and dialogs. */
+body[data-od-plugin="paseo"] {
+  --paseo-ink: var(--od-ink); --paseo-muted: var(--od-muted); --paseo-line: var(--od-soft); --paseo-accent: #353535;
+}
+body[data-od-plugin="mcp"] {
+  --text-primary: var(--od-ink); --text-secondary: var(--od-muted);
+  --font-title: var(--od-font); --font-body: var(--od-font);
+  --ww-blue-700: #353535; --ww-blue-050: var(--od-soft); --ww-gray: var(--od-panel);
+}
+body[data-od-plugin="mcp"] .shell { display: block; max-width: 1040px; margin-inline: auto; }
+body[data-od-plugin="mcp"] .shell > aside { padding: 26px 36px 0; }
+body[data-od-plugin="mcp"] .shell nav { display: flex; flex-flow: row wrap; gap: 4px; }
+body[data-od-plugin="mcp"] .shell nav a {
+  min-height: 40px; font: 500 14px/20px var(--od-font); padding: 8px 12px;
+  color: var(--od-muted); border-radius: 8px; box-shadow: none; width: auto; flex: none;
+}
+body[data-od-plugin="mcp"] .shell nav a:is([aria-current],:hover) { background: var(--od-soft); color: var(--od-ink); }
+body[data-od-plugin="mcp"] :is(.topbar,.nav-caption,.sidebar-note,.shell nav .icon-tile,.page-heading .eyebrow),
+body[data-od-plugin="paseo"] .page-header :is(.eyebrow,.back-link) { display: none; }
+body[data-od-plugin="paseo"] main, body[data-od-plugin="mcp"] main {
+  box-sizing: border-box; width: 100%; max-width: 1040px; margin: auto; padding: 32px 36px 56px;
+}
+body[data-od-plugin="paseo"] .page-header, body[data-od-plugin="mcp"] .page-heading { margin-bottom: 22px; }
+body[data-od-plugin] main h1 { font: 600 22px/1.35 var(--od-font); margin: 0 0 8px; letter-spacing: -.02em; }
+body[data-od-plugin] main h2 { font: 600 16px/1.4 var(--od-font); margin: 0 0 10px; }
+body[data-od-plugin] main h3 { font: 600 14px/1.4 var(--od-font); }
+body[data-od-plugin] main :is(p,dt,dd,label,footer,.hint,.eyebrow) { font: 400 14px/1.6 var(--od-font); overflow-wrap: anywhere; }
+body[data-od-plugin] main :is(.page-header p,.page-heading p,.eyebrow,.hint,footer) { color: var(--od-muted); }
+body[data-od-plugin] main .card {
+  padding: 20px; border-radius: 14px; box-shadow: none; background: #fff;
+  border: 1px solid var(--od-soft); min-width: 0; overflow-wrap: anywhere;
+}
+body[data-od-plugin] main :is(button,.button,input:not([type=checkbox]),select) {
+  border: 1px solid var(--od-stroke); border-radius: 9px;
+  font: 500 14px/1.4 var(--od-font); min-height: 40px; color: var(--od-ink);
+  background: #fff; box-sizing: border-box; max-width: 100%; padding: 9px 14px;
+}
+body[data-od-plugin] main :is(button,.button):hover:not(:disabled) { background: var(--od-soft); }
+body[data-od-plugin] main :is(button,.button).primary:not(:disabled) { background: #353535; color: #fff; border-color: #353535; }
+body[data-od-plugin] main :is(button,.button).primary:hover:not(:disabled) { background: var(--od-ink); }
+body[data-od-plugin] main :is(.notice:not(.error),.transient,.badge,.chip,.icon-tile) { border-radius: 8px; color: #494949; background: var(--od-panel); }
+body[data-od-plugin] main .notice:not(.error) { border: 1px solid var(--od-soft); }
+body[data-od-plugin] main :focus-visible { outline: 2px solid #535353; outline-offset: 2px; }
+@media (max-width: 1100px) {
+  body[data-od-plugin="mcp"] :is(.health-grid,.steps), body[data-od-plugin="paseo"] .fields { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 800px) {
+  body[data-od-plugin] { margin: 0; padding-top: 53px; box-sizing: border-box; }
+  body[data-od-plugin] > #od-plugin-shell {
+    inset: 0 0 auto; width: auto; height: 53px; display: flex; align-items: center;
+    background: white; padding: 0 8px; border: 0; border-bottom: 1px solid var(--od-soft);
+  }
+  body[data-od-plugin="paseo"] main, body[data-od-plugin="mcp"] main { padding: 20px 16px 36px; }
+  body[data-od-plugin="mcp"] .shell > aside { padding: 12px 12px 0; }
+  body[data-od-plugin="mcp"] .shell nav a { padding: 8px; min-height: 44px; }
+  body[data-od-plugin] main .card { padding: 16px; }
+  body[data-od-plugin] main :is(button,.button,select,input:not([type=checkbox])) { min-height: 44px; }
+}

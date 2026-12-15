@@ -133,6 +133,7 @@ nginx_page='<center>nginx</center>'
 ingress_headers=(-H 'X-Ingress-Path: /api/hassio_ingress/smokeprobe0123456789' -H 'X-Remote-User-Id: smoke-user'
   -H 'X-OD-HA-Peer: 172.30.32.2' -H 'X-Forwarded-For: 172.30.32.2')
 acl_routes=(/mcp-admin/ /api/paseo-bridge /paseo/setup /paseo/setup/ /paseo/assets/setup.js)
+helper_routes=(/ha-ingress.js /ha-export-bridge.js /_woow/od-plugins.js /_woow/od-plugins.css)
 
 # probe PEER ROUTE [curl args...] sets probe_status and probe_body.
 #   host      the CI host through the published port: arrives from 172.30.32.2, i.e. the emulated Supervisor Ingress gateway
@@ -164,7 +165,7 @@ expect_nginx_refusal() {
   fi
 }
 
-for route in / /console/ /api/health /api/integrations/omnigent/status /ha-ingress.js /ha-export-bridge.js \
+for route in / /console/ /api/health /api/integrations/omnigent/status "${helper_routes[@]}" \
   /api/projects/smoke/export/pdf "${acl_routes[@]}"; do
   probe sibling "$route"
   expect_nginx_refusal 'a sibling container on the hassio network' "$route"
@@ -197,8 +198,8 @@ for route in "${acl_routes[@]}"; do
     exit 1
   fi
 done
-# The scripts nginx serves from the now root-owned /opt/ha-opendesign must stay readable for nginx (UID 1002) and reachable for the gateway.
-for route in /ha-ingress.js /ha-export-bridge.js; do
+# The browser assets must stay readable for nginx (UID 1002) and reachable for the gateway.
+for route in "${helper_routes[@]}"; do
   probe host "$route"
   if [[ "$probe_status" != 200 ]]; then
     echo "the emulated Supervisor Ingress gateway got HTTP ${probe_status} for ${route}, expected 200" >&2
@@ -215,7 +216,8 @@ done
 # UID 1001 runs the agents (and every Omnigent session). It must not be able to rewrite the scripts nginx serves into the browser of the Home
 # Assistant user, or the helper tree they load from.
 docker exec -u 1001:1001 "$container" sh -ceu '
-  for path in /opt/ha-opendesign /opt/ha-opendesign/ha-ingress.js /opt/ha-opendesign/ha-export-bridge.js /opt/ha-opendesign/node_modules; do
+  for path in /opt/ha-opendesign /opt/ha-opendesign/ha-ingress.js /opt/ha-opendesign/ha-export-bridge.js \
+    /opt/ha-opendesign/od-plugins.js /opt/ha-opendesign/od-plugins.css /opt/ha-opendesign/node_modules; do
     test -e "$path" || { echo "missing $path" >&2; exit 1; }
     if test -w "$path"; then echo "UID 1001 can write $path" >&2; exit 1; fi
   done
@@ -246,6 +248,18 @@ curl --fail-with-body -sS -o "$tmp/terminal.html" \
   -H "X-Ingress-Path: $ingress_prefix" \
   "http://127.0.0.1:${port}/console/"
 grep -Eiq '<!doctype html|<html' "$tmp/terminal.html"
+
+# Exercise the actual bundled HTML, including ttyd's embedded document.
+navigation="<link rel=\"stylesheet\" href=\"$ingress_prefix/_woow/od-plugins.css\"><script defer src=\"$ingress_prefix/_woow/od-plugins.js\"></script></head>"
+grep -Fq "$navigation" "$tmp/ingress.html"
+grep -Fq "$navigation" "$tmp/terminal.html"
+for route in /plugins /settings/omnigent /mcp-admin/ /mcp-admin/diagnostics /paseo/setup /paseo/setup/; do
+  probe host "$route" -H "X-Ingress-Path: $ingress_prefix" -H 'X-Remote-User-Id: 0123456789abcdef0123456789abcdef'
+  if [[ "$probe_status" != 200 || "$probe_body" != *"$navigation"* ]]; then
+    echo "missing Ingress plugin navigation on $route (HTTP $probe_status)" >&2
+    exit 1
+  fi
+done
 
 # This models a browser request to <public-prefix>/api/health after Supervisor
 # path stripping: nginx sees /api/health plus the validated prefix header.

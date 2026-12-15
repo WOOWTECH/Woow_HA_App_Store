@@ -31,10 +31,15 @@ async function exercise(engine, options = {}) {
   const streamFormat = engine === 'pi' ? 'pi-rpc' : 'json-event-stream';
   let output = '';
   let request;
+  let scan = 0;
+  const trace = options.trace ?? [];
   const daemon = createServer(async (req, res) => {
+    trace.push(req.url);
     if (req.url === '/api/agents') {
-      const entry = { id: 'byok-opencode', available: true, version, streamFormat, ...options.entry };
-      return res.end(JSON.stringify({ agents: options.missing ? [] : [entry] }));
+      if (options.agentReply) return res.writeHead(options.agentReply.status).end(options.agentReply.body);
+      const entries = options.scans?.[scan++] ?? (options.missing ? [] : [options.entry]);
+      const agents = entries.map(entry => ({ id: 'byok-opencode', available: true, version, streamFormat, ...entry }));
+      return res.end(JSON.stringify({ agents }));
     }
     if (req.url === '/api/projects') return res.end('{}');
     if (req.url === '/api/runs') {
@@ -75,7 +80,10 @@ async function exercise(engine, options = {}) {
   daemon.listen(0, '127.0.0.1');
   await once(daemon, 'listening');
   try {
-    await smoke({ base: `http://127.0.0.1:${daemon.address().port}`, engine, version });
+    await smoke({
+      base: `http://127.0.0.1:${daemon.address().port}`, engine, version: options.cliVersion ?? version,
+      wait: async ms => { trace.push(ms); },
+    });
     return request;
   } finally {
     daemon.closeAllConnections();
@@ -87,6 +95,83 @@ test('Pi and OpenCode keep the same browser agent ID and send the expected model
   const common = { agentId: 'byok-opencode', client: 'web', protocol: 'openai' };
   assert.deepEqual(await exercise('pi'), { ...common, model: 'vendor/smoke-model:8b' });
   assert.deepEqual(await exercise('opencode', { titles: 1 }), { ...common, model: 'gpt-4.1-mini' });
+});
+
+test('a null OpenCode version triggers a fresh scan before exactly one project and run', async t => {
+  const log = t.mock.method(console, 'error', () => {});
+  const trace = [];
+  const result = await exercise('opencode', { trace, scans: [[{ version: null, path: 'private-path' }], [{}]] });
+  assert.equal(result.agentId, 'byok-opencode');
+  assert.deepEqual(trace, ['/api/agents', 1000, '/api/agents', '/api/projects', '/api/runs', '/api/runs/fixture/events']);
+  const messages = log.mock.calls.map(call => call.arguments.join(' ')).join('\n');
+  assert.match(messages, /opencode.*1\/3.*null.*1000 ms/);
+  assert.match(messages, /opencode.*2\/3.*matched/);
+  assert.doesNotMatch(messages, /private-path|Bearer|sk-/);
+});
+
+test('a persistent null version expires after three scans without creating a project', async t => {
+  const log = t.mock.method(console, 'error', () => {});
+  for (const engine of ['opencode', 'pi']) {
+    const trace = [];
+    await assert.rejects(exercise(engine, { trace, entry: { version: null } }), /agent.*3\/3.*null/);
+    assert.deepEqual(trace, ['/api/agents', 1000, '/api/agents', 1000, '/api/agents']);
+  }
+  assert.equal(log.mock.callCount(), 4);
+});
+
+test('each scan rejects any other defect immediately, without logging untrusted values', async t => {
+  const log = t.mock.method(console, 'error', () => {});
+  const pending = { version: null };
+  for (const [entries, reason] of [
+    [[], /missing/],
+    [[pending, {}], /duplicate/],
+    [[{ ...pending, available: false }], /unavailable/],
+    [[{ ...pending, streamFormat: 'pi-rpc' }], /format/],
+    [[{ version: '1.18.32' }], /differs/],
+    [[{ version: 'Bearer untrusted-daemon-output' }], /differs/],
+    ...[undefined, '', false, 0, {}].map(version => [[{ version }], /malformed/]),
+  ]) {
+    const trace = [];
+    await assert.rejects(exercise('opencode', { trace, scans: [[pending], entries, [{}]] }), error => {
+      assert.match(error.message, /opencode.*2\/3/);
+      assert.match(error.message, reason);
+      assert.doesNotMatch(error.stack, /Bearer|untrusted-daemon-output|1\.18\.32/);
+      return true;
+    });
+    assert.deepEqual(trace, ['/api/agents', 1000, '/api/agents']);
+  }
+  assert.doesNotMatch(JSON.stringify(log.mock.calls.map(call => call.arguments)), /Bearer|untrusted-daemon-output|1\.18\.32/);
+});
+
+test('a CLI outside the image pin fails before discovery even when the daemon agrees', async () => {
+  for (const [engine, pin] of [['pi', '1.1.0'], ['opencode', '1.18.33']]) {
+    for (const cliVersion of ['9.9.9', '', pin + '\nBearer untrusted-cli-output']) {
+      const trace = [];
+      await assert.rejects(exercise(engine, { trace, cliVersion, entry: { version: cliVersion } }), error => {
+        assert.match(error.message, /CLI.*pin/);
+        assert.ok(error.message.includes(engine) && error.message.includes(pin));
+        assert.doesNotMatch(error.stack, /Bearer|untrusted-cli-output|9\.9\.9/);
+        return true;
+      });
+      assert.deepEqual(trace, []);
+    }
+  }
+});
+
+test('invalid agent responses fail once without exposing the response body', async () => {
+  for (const [status, body, reason] of [
+    [503, 'private upstream error', /HTTP 503/],
+    [200, 'private invalid JSON', /malformed agent list/],
+    [200, '{"agents":[null],"details":"private"}', /malformed agent list/],
+  ]) {
+    const trace = [];
+    await assert.rejects(exercise('opencode', { trace, agentReply: { status, body } }), error => {
+      assert.match(error.message, reason);
+      assert.doesNotMatch(error.stack, /private/);
+      return true;
+    });
+    assert.deepEqual(trace, ['/api/agents']);
+  }
 });
 
 test('wrong format, CLI version, unavailable or missing BYOK entry fail before generation', async () => {

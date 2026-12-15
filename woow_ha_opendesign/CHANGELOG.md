@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.22
+
+- Add shared navigation to CLI Terminal, MCP Server administration, Agent Connect setup and Omnigent settings. Terminal links open in a new tab to keep the shell connected. Agent Connect keeps its separate Home Assistant return link.
+- Limit Ingress HTML changes to known application pages. The OpenDesign shell loads navigation for in-app transitions. Next.js assets keep their URL fixes without injecting scripts into HTML templates. Project previews, API responses, downloads and WebSocket traffic pass through without the navigation filters.
+- The BYOK image test now checks the CLI against the image pin and retries discovery up to twice, one second apart, only when an otherwise valid agent reports a null version. A version mismatch still fails immediately. The test never repeats a generation request.
+- No changes to the core image, ports, access rules, options or stored data. Upgrading from 0.2.21 requires no migration.
+
 ## 0.2.21
 
 - With the Pi-enabled core, browser API requests using your own provider key (BYOK) run through Pi by default. Existing conversations keep the `byok-opencode` agent ID. Keep using your current browser and provider settings. No project migration or new CLI login is required for BYOK.

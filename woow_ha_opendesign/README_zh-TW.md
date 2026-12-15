@@ -3,6 +3,7 @@
 以 WoowTech 共用 OpenDesign core 映像（與 WOOW PaaS 相同的建置）提供 OpenDesign **0.24.1**，封裝成獨立的 Home Assistant 附加元件，支援 `amd64`。
 
 - 透過 Home Assistant Ingress／側邊欄存取。唯一宣告的區域網路連接埠是內建 MCP server 的 `8081/tcp`，預設不映射。
+- 透過[外掛側邊欄](DOCS.md#plugin-navigation)切換 CLI 終端機、MCP Server、Agent Connect 和 Omnigent。從終端機切換時會開啟新分頁，保留目前的連線。
 - OpenDesign 只監聽 `127.0.0.1`，由非特權 nginx 提供 Supervisor Ingress 入口。
 - OpenDesign 原生 API BYOK 的供應商、模型與 API 金鑰設定只保留在各管理員瀏覽器的 localStorage；金鑰不會寫入 `/data`、附加元件選項、日誌或 Home Assistant 備份。
 - OpenDesign 專案與應用程式狀態保存於 `/data/opendesign`，由冷備份涵蓋。

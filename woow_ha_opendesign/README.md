@@ -3,6 +3,7 @@
 OpenDesign **0.24.1** from the shared WoowTech OpenDesign core image (the same build the WOOW PaaS runs), packaged as a standalone Home Assistant add-on for `amd64`.
 
 - Home Assistant Ingress/sidebar access only. The one declared LAN port is the built-in MCP server's `8081/tcp`, unmapped unless you map it.
+- The [plugin sidebar](DOCS.md#plugin-navigation) links CLI Terminal, MCP Server, Agent Connect and Omnigent. Links from the terminal open in a new tab to keep the session connected.
 - OpenDesign binds to `127.0.0.1`; unprivileged nginx fronts it on the Supervisor ingress port.
 - OpenDesign native API BYOK stores provider, model, and API-key settings only in each administrator browser's local storage. Keys are not written to `/data`, add-on options, logs, or Home Assistant backups.
 - OpenDesign project and application state is persisted under `/data/opendesign` and is included in cold backups.

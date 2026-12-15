@@ -5,9 +5,13 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const AGENT = 'byok-opencode';
 const RUNTIME = '/app/apps/daemon/dist/runtimes/byok-runtime.js';
+const DAEMON_TIMEOUT_MS = 180_000;
+const MAX_AGENT_SCANS = 3;
+const RESCAN_DELAY_MS = 1000;
 const RUN_EVENTS_TIMEOUT_MS = Number(process.env.OD_BYOK_EVENTS_TIMEOUT_MS) || 600_000;
 const PROVIDER_REQUEST_BUDGET_MS = Number(process.env.OD_BYOK_PROVIDER_REQUEST_BUDGET_MS) || 30_000;
 
@@ -53,14 +57,49 @@ function verifyEvents(raw, format, completion) {
   check(reply.trim() === completion, 'missing or incorrect mock completion');
 }
 
-export async function smoke({ base, engine, version }) {
+// GET /api/agents runs detectAgents() afresh. A CLI that spawned but timed
+// out on --version can be available with version: null. A missing field or
+// any other invalid value is a contract failure. Keep one discovery deadline.
+async function verifyAgent(api, engine, format, pin, wait) {
+  const discovery = AbortSignal.timeout(DAEMON_TIMEOUT_MS);
+  for (let scan = 1; scan <= MAX_AGENT_SCANS; scan++) {
+    const label = `BYOK ${engine} agent scan ${scan}/${MAX_AGENT_SCANS}`;
+    const raw = await api('/api/agents', undefined, discovery);
+    let agents;
+    try { agents = JSON.parse(raw)?.agents; } catch { /* parser errors can include response text */ }
+    check(Array.isArray(agents) && agents.every(entry => typeof entry?.id === 'string'),
+      `${label} malformed agent list`);
+    const matches = agents.filter(entry => entry.id === AGENT);
+    check(matches.length > 0, `${label} missing BYOK agent`);
+    check(matches.length === 1, `${label} duplicate BYOK agents`);
+    const [agent] = matches;
+    check(agent.available === true, `${label} unavailable BYOK agent`);
+    check(agent.streamFormat === format, `${label} wrong stream format`);
+    if (agent.version !== null) {
+      check(typeof agent.version === 'string' && agent.version.length > 0, `${label} malformed version`);
+      check(agent.version === pin, `${label} version differs from CLI on PATH (expected ${pin})`);
+      if (scan > 1) console.error(`${label} version matched ${pin}`);
+      return;
+    }
+    check(scan < MAX_AGENT_SCANS, `${label} version still null (expected ${pin})`);
+    console.error(`${label} version null, retrying in ${RESCAN_DELAY_MS} ms`);
+    await wait(RESCAN_DELAY_MS, undefined, { signal: discovery });
+  }
+}
+
+export async function smoke({ base, engine, version, wait = delay }) {
+  // Match the Dockerfile's CORE_PI_VERSION and CORE_OPENCODE_VERSION even
+  // when PATH and the daemon both point to the same unexpected CLI.
+  check(engine === 'pi' || engine === 'opencode', 'unknown BYOK engine');
+  const pin = engine === 'pi' ? '1.1.0' : '1.18.33';
+  check(version === pin, `BYOK ${engine} CLI on PATH does not match image pin ${pin}`);
   const format = engine === 'pi' ? 'pi-rpc' : 'json-event-stream';
   const model = engine === 'pi' ? 'vendor/smoke-model:8b' : 'gpt-4.1-mini';
   const key = 'sk-woow-ha-byok-' + randomUUID().replaceAll('-', '');
   const completion = 'OD_BYOK_STREAM_OK_' + randomUUID();
-  const api = async (route, body, timeout = 180_000) => {
+  const api = async (route, body, signal = AbortSignal.timeout(DAEMON_TIMEOUT_MS)) => {
     const response = await fetch(base + route, {
-      method: body ? 'POST' : 'GET', signal: AbortSignal.timeout(timeout), redirect: 'error',
+      method: body ? 'POST' : 'GET', signal, redirect: 'error',
       headers: { 'content-type': 'application/json', 'x-od-client': 'web', origin: base },
       body: body && JSON.stringify(body),
     });
@@ -71,11 +110,7 @@ export async function smoke({ base, engine, version }) {
     return text;
   };
 
-  const { agents } = JSON.parse(await api('/api/agents'));
-  const matches = agents.filter(entry => entry.id === AGENT);
-  check(matches.length === 1 && matches[0].available === true, 'missing or unavailable BYOK agent');
-  check(matches[0].streamFormat === format, 'BYOK agent has the wrong stream format');
-  check(version && matches[0].version === version, 'BYOK agent version differs from CLI on PATH');
+  await verifyAgent(api, engine, format, pin, wait);
 
   let answers = 0;
   let titles = 0;
@@ -128,7 +163,8 @@ export async function smoke({ base, engine, version }) {
     }));
     check(typeof created.runId === 'string' && created.runId, 'missing run ID');
     check(created.agentId == null || created.agentId === AGENT, 'unexpected run agent');
-    const events = await api(`/api/runs/${encodeURIComponent(created.runId)}/events`, undefined, RUN_EVENTS_TIMEOUT_MS);
+    const events = await api(`/api/runs/${encodeURIComponent(created.runId)}/events`, undefined,
+      AbortSignal.timeout(RUN_EVENTS_TIMEOUT_MS));
     check(!invalid && answers === 1 && titles <= 1, 'unexpected provider request or count');
     check(firstRequestMs <= PROVIDER_REQUEST_BUDGET_MS, `cold provider request took ${firstRequestMs} ms`);
     verifyEvents(events, format, completion);
