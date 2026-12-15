@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.25
+
+- Set an optional Git author name and email for the terminal and Pi in Configuration.
+  Both default to empty. Clear either field and restart to return to the existing Git
+  settings for that field. Personal and repository Git files stay unchanged.
+
 ## 0.1.24
 
 - The Codex sandbox hint (since 0.1.20) no longer depends on bubblewrap's exact wording. The add-on runs a small bubblewrap test before each sandboxed Codex command; the hint now appears when that test fails with "Permission denied", whatever bubblewrap's message says around it. Before, a reworded bubblewrap message would have silently turned the hint off. The test reads the message in the C locale, so a translated system language does not hide it.

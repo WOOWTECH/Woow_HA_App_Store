@@ -26,7 +26,7 @@ configuration:
       IANA 時區名稱（例如 `Asia/Taipei`、`America/New_York`）。空白 = 沿用
       base image 預設。只影響 add-on 日誌的時間戳記。
   pi_default_provider:
-    name: pi 預設 provider
+    name: pi 預設供應商
     description: >-
       只在這個部署的 pi 還沒有 settings.json（也就是還沒 `pi login` 過）
       時套用。pi 登入後會自己改寫 settings，所以這只是首次啟動的預設值，
@@ -36,6 +36,16 @@ configuration:
     description: >-
       跟 pi_default_provider 搭配使用——只在全新的 pi 儲存狀態上套用的
       預設模型 id。例：`gpt-5.6-sol`。
+  git_user_name:
+    name: Git 作者名稱
+    description: >-
+      選填，最多 100 字。供本附加元件的終端機與 Pi 提交時使用。
+      清空並重新啟動後沿用原設定。
+  git_user_email:
+    name: Git 作者 Email
+    description: >-
+      選填，供本附加元件提交時使用。清空並重新啟動後沿用原設定。
+      個人與專案 Git 設定優先。
   direct_password:
     name: 直連密碼（F2 備援）
     description: >-

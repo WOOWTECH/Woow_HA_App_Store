@@ -48,6 +48,34 @@ if bashio::config.has_value 'env_vars'; then
     done
 fi
 
+# Git defaults live in the container only. Keep explicit environment overrides.
+git_layer=/run/woow-code-server.gitconfig
+git_env=/run/s6/container_environment/GIT_CONFIG_SYSTEM
+if [[ -z "${GIT_CONFIG_SYSTEM+x}" || "${GIT_CONFIG_SYSTEM}" == "${git_layer}" ]] &&
+   [[ ! -e "${git_env}" || "$(cat "${git_env}")" == "${git_layer}" ]]; then
+    git_name=''
+    git_email=''
+    if bashio::config.has_value 'git_user_name'; then
+        git_name="$(bashio::config 'git_user_name')"
+    fi
+    if bashio::config.has_value 'git_user_email'; then
+        git_email="$(bashio::config 'git_user_email')"
+    fi
+    if [[ -n "${git_name}" || -n "${git_email}" ]]; then
+        # Options may predate validation or contain Unicode format characters
+        # unknown to the Supervisor. A bad optional identity must not stop the IDE.
+        if (umask 077; /usr/bin/python3 -I -B /usr/local/bin/woow-git-defaults.py \
+            "${git_name}" "${git_email}" > "${git_layer}"); then
+            printf '%s' "${git_layer}" > "${git_env}"
+        else
+            rm -f "${git_env}" "${git_layer}"
+            bashio::log.warning "Git author defaults unavailable, using existing Git settings"
+        fi
+    elif [[ -e "${git_env}" ]]; then
+        rm -f "${git_env}" "${git_layer}"
+    fi
+fi
+
 # --- 2. Sidebar panel -------------------------------------------------------
 # Every user who installs this add-on wants the sidebar entry; the ingress
 # token handshake works the same whether or not the panel is shown. The

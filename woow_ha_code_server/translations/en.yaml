@@ -38,6 +38,16 @@ configuration:
     description: >-
       Paired with pi_default_provider — the default model id, applied only
       on a fresh pi state store. Example: `gpt-5.6-sol`.
+  git_user_name:
+    name: Git author name
+    description: >-
+      Optional default for commits in this add-on, including Pi. Use up to
+      100 characters. Clear to use your previous settings after restart.
+  git_user_email:
+    name: Git author email
+    description: >-
+      Optional default email for commits in this add-on. Clear to use your
+      previous settings after restart. Your own Git settings take priority.
   direct_password:
     name: Direct access password (F2 fallback)
     description: >-

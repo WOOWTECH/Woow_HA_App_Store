@@ -31,10 +31,21 @@ pi's state (login, sessions, skills, model config) is **private to this add-on**
 | `timezone` | string (optional) | empty | IANA timezone. Affects add-on log timestamps. |
 | `pi_default_provider` | string (optional) | empty | Applied only when this add-on's pi has no `settings.json` yet — i.e. before the first `pi login`. |
 | `pi_default_model` | string (optional) | empty | Paired with `pi_default_provider`. |
+| `git_user_name` | string (optional) | empty | Default author name for Git commits in the terminal and Pi, up to 100 characters. |
+| `git_user_email` | string (optional) | empty | Default email for commits, for example `you@example.org`. |
 | `direct_password` | password (optional) | empty | **F2 fallback — see below.** Leave empty unless the ACP chat sidebar does not render under HA ingress for you. |
 | `reset_pi_state` | bool | `false` | Disabled since 0.1.22: the add-on no longer resets anything. An enabled option or a receipt left by an earlier reset (below) stops startup for review; the reset deletes nothing and no longer saves the add-on's options. The option is read through bashio's cache, which the add-on's first option read of a start fills (per bashio v0.19.0's source; not inspected in a built image), so turning it on while the add-on is starting is not noticed by that start. |
 | `acknowledge_reset_receipt` | string (optional) | empty | Since 0.1.23. Leave it empty. Only for an install where every start stops on a receipt left by 0.1.21: the receipt id shown in the stop line, to keep that receipt under a new name and start. See "Recovering from a stopped start". Clear it after the add-on has started; while it is set and there is no receipt, each start logs a warning. |
 | `env_vars` | list of `{name, value}` | `[]` | Advanced escape hatch, exported to code-server, its extension host, and every integrated terminal. |
+
+### Git author defaults
+
+Set either or both options and restart the add-on. The default applies inside this
+container, after the existing system settings. Personal and repository Git settings
+and explicit Git environment overrides still take priority. An explicit
+`GIT_CONFIG_SYSTEM` selects your own system file. Clearing an option and restarting
+restores normal Git lookup for that field. These options leave login credentials and
+existing Git files alone. A commit may publish the name and email.
 
 ## Where state lives / what is backed up
 
