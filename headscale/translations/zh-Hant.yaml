@@ -8,7 +8,7 @@ configuration:
       https://headscale.example.com）。**這裡的網域必須跟「MagicDNS 尾綴」
       不同**，否則 Headscale 拒啟動。
   log_level:
-    name: Log 等級
+    name: 記錄等級
     description: Headscale log 的詳細程度。
   ipv4_prefix:
     name: IPv4 網段
@@ -43,12 +43,12 @@ configuration:
     description: >-
       啟用時，add-on 首次啟動會自動建立 `default` 使用者（idempotent，開著沒副作用）。
   ngrok_enabled:
-    name: 啟用 ngrok 對外入口
+    name: 對外 VPN 登入網址（ngrok）
     description: >-
       將 Headscale 控制入口透過 ngrok 公開；產生的網址會自動設定為 server_url。
       需要填寫 ngrok authtoken。Headplane 管理介面仍只透過 HA Ingress 開啟。
   ngrok_authtoken:
-    name: ngrok authtoken
+    name: ngrok Authtoken
     description: ngrok 平台提供的 authtoken；啟用 ngrok 時必填。
   ngrok_mode:
     name: ngrok 模式
@@ -56,7 +56,7 @@ configuration:
       http 會提供 HTTPS 控制入口；tcp 是測試用原始通道，外部客戶端需使用
       http:// 控制網址。
   ngrok_domain:
-    name: ngrok 固定網域
+    name: ngrok 網域（選填）
     description: >-
       選填。填入已保留的 ngrok 網域可避免重啟後網址變更；留空時免費方案
       可能在重啟後換網址，需重新確認客戶端的控制網址。

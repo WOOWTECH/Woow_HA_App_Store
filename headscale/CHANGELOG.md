@@ -2,6 +2,14 @@
 
 本檔案記錄 **Woow Headscale VPN** add-on 的版本變更。
 
+## 0.1.6 (2026-12-15)
+
+- 繁中設定頁的四個欄位名稱與 Podman 和 PaaS 對齊，原有設定、預設值及連線方式都不變。
+  - 「Log 等級」改為「記錄等級」。
+  - 「啟用 ngrok 對外入口」改為「對外 VPN 登入網址（ngrok）」，仍是開關。
+  - 「ngrok authtoken」改為「ngrok Authtoken」，啟用 ngrok 時仍須填寫。
+  - 「ngrok 固定網域」改為「ngrok 網域（選填）」，僅 HTTP 模式會使用這個欄位。
+
 ## 0.1.5 (2026-12-09)
 
 - 新增三個設定，與 PaaS 的「VPN 控制台（Headscale）」、Podman 套件相同（名稱、選項與寫進 Headscale 設定的值都一樣），重新啟動 add-on 後生效：
