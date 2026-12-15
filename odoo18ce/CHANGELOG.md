@@ -1,23 +1,44 @@
 # Changelog
 
+## 0.4.16 — 2026-12-15
+
+- 更正文件與設定頁翻譯的幾處說明（只改說明文字，設定與行為不變）：`DOCS.md`
+  選項表的 `workers` 預設值原本寫 0，實際是 2；`README.md` 埠表原本把 8069
+  寫成 Cloudflare 專用的內部埠，實際上 8069／8072 預設都開在主機上，並套用
+  「信任的區網網段」的存取限制；`smtp_ssl` 說明（英文、繁體中文）原本的 Odoo
+  選單路徑少一層，也沒說何時要開發者模式，現在寫明兩條路：免開發者模式的
+  「設定 → 一般設定 → 電郵」（需先安裝 Discuss），與開發者模式下的「設定 →
+  技術 → 電郵地址 → 外寄郵件伺服器」。另外，0.4.15 的兩句說明比實際範圍寬，
+  已在該節就地更正：寄信預設埠只有已自己存了 `smtp_port` 的安裝保留原值，
+  只存了寄信伺服器、沒有存埠的安裝更新後由 465 改用 587；nginx 最長等 600 秒
+  的規則適用每一次容器啟動，不只新安裝。
+
+- 設定頁的繁中欄名從「日誌等級」改為「記錄等級」（#344）。中英文的時區（`TZ`）說明
+  改用簡短的 IANA 時區識別碼範例 `Asia/Tokyo` 取代長網址，方便在手機上閱讀（#345）。
+  設定功能與預設值不變，預設時區仍為 `Asia/Taipei`。
+
 ## 0.4.15 — 2026-12-14
 
 - 修正寄信預設值：Odoo 伺服器層設定的 `smtp_ssl` 實際上是 STARTTLS，原本預設的
   465 埠搭配它會連不上（465 要求一連上就加密）。新安裝的預設埠改為 587，設定頁的
-  說明改寫清楚；已存過寄信設定的安裝不受影響。要用 465 的 SSL，請在 Odoo「外送
-  郵件伺服器」設定。
+  說明改寫清楚；已經自己存了 `smtp_port` 的安裝保留原值，只存了寄信伺服器、沒有
+  存埠的安裝（例如用 API 或 CLI 寫入選項）更新後改用 587（標準的 465 SSL 伺服器
+  搭配伺服器層的 `smtp_ssl` 本來就連不上）。要用 465 的 SSL，請在 Odoo
+  「外送郵件伺服器」設定。
 - 修正設定頁翻譯（英文、繁體中文）的兩處錯誤說明：「網路」區的 8069／8072
   原本寫「內部埠、不映射至 HA 主機」，實際上兩個埠預設都開在主機上（8069 是
   Odoo 網頁直接入口、8072 是 WebSocket，都套用「信任的區網網段」的存取限制）；
   「工作行程數」的預設值原本寫 0，實際是 2。只改說明文字，設定與行為不變。
-- A fresh installation no longer stops while its first database initialization
-  is still running. Odoo initializes a new database before it answers HTTP, and
+- A container start no longer stops while Odoo is still busy before it answers
+  HTTP, for example during the first database initialization of a fresh
+  installation. Odoo initializes a new database before it answers HTTP, and
   nginx used to give up after 120 probes and halt the container, although the
-  container's health check allows 600 seconds to start. nginx now waits for the
-  Odoo login page and the JSON-RPC filter's health endpoint for up to 600
-  seconds, measured on a monotonic clock that also bounds each probe, and starts
-  only after both answer. If they have not answered within 600 seconds the
-  container still stops, with a log line that names the limit.
+  container's health check allows 600 seconds to start. On every container
+  start, not only on a fresh installation, nginx now waits for the Odoo login
+  page and the JSON-RPC filter's health endpoint for up to 600 seconds,
+  measured on a monotonic clock that also bounds each probe, and starts only
+  after both answer. If they have not answered within 600 seconds the container
+  still stops, with a log line that names the limit.
 - Add PGDG's pgvector 0.8.7 package for PostgreSQL 17, pinned by package
   version and per-architecture SHA-256, and generate the `en_US.utf8` locale.
   This supplies runtime prerequisites for compatible logical restores; it

@@ -14,8 +14,7 @@ configuration:
     name: 時區
     description: >-
       Odoo 和 PostgreSQL 使用的時區。（預設：Asia/Taipei）
-      可在此查詢您的時區識別碼：
-      https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+      請輸入 IANA 時區識別碼，例如 Asia/Tokyo。
   default_db:
     name: 預設資料庫
     description: >-
@@ -102,7 +101,7 @@ configuration:
       啟用 Odoo 開發模式。啟用後包含資源重新載入和除錯工具等
       所有開發功能。（預設：false）
   log_level:
-    name: 日誌等級
+    name: 記錄等級
     description: >-
       Odoo 日誌輸出等級。（預設：info）
   email_from:
@@ -129,9 +128,17 @@ configuration:
   smtp_ssl:
     name: SMTP SSL
     description: >-
-      以 STARTTLS 加密 SMTP 連線。Odoo 伺服器層設定的這個選項就是 STARTTLS
-      （通常搭配 587 埠），不是 465 埠的 SSL。寄信伺服器只接受 465 的 SSL 時，
-      請改在 Odoo「設定 → 技術 → 外送郵件伺服器」新增，加密方式選 SSL/TLS。（預設：開啟）
+      以 STARTTLS 加密 SMTP 連線。Odoo 伺服器層設定的這個選項就是
+      STARTTLS（通常搭配 587 埠），不是 465 埠的 SSL。寄信伺服器只接受 465 的 SSL 時，
+      請改在 Odoo 裡新增：打開「設定 → 一般設定 → 電郵」（Settings > General
+      Settings > Emails），開啟「使用自訂電子郵件伺服器」（Use Custom Email
+      Servers）並儲存，再按「發送信件伺服器」（Outgoing Email Servers）；
+      這條路不需要開發者模式，但要先安裝 Discuss。另一條路要先開啟 Odoo 的開發者模式，
+      方法是「設定 → 一般設定 → 開發人員工具 → 啟動開發者模式」（不是這個 add-on
+      的「開發模式」選項）；之後才看得到「設定 → 技術 → 電郵地址 → 外寄郵件伺服器」（Settings >
+      Technical > Email > Outgoing Mail Servers），開的是同一份清單。
+      新增時 SMTP 埠位址（SMTP Port）填 465，
+      連線加密（Connection Encryption）選 SSL/TLS。（預設：開啟）
 
 network:
   8069/tcp: >-

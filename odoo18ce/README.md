@@ -35,9 +35,9 @@ requires complete image and actual-service acceptance. See
 | Port | Description |
 |------|-------------|
 | 5691 | HA Ingress adapter (internal) |
-| 8069 | Cloudflare full UI/API origin (internal) |
+| 8069 | Odoo web origin, published on the host by default: the trusted LAN (`lan_networks`) gets full access, the Cloudflare tunnel stays restricted |
 | 8070 | Odoo localhost HTTP backend |
-| 8072 | gevent WebSocket for workers > 0 |
+| 8072 | WebSocket origin, published on the host by default, behind the same LAN gate as 8069 (forwarded to the gevent worker on 8073 when `workers` > 0, otherwise to 8070) |
 
 ## Documentation
 

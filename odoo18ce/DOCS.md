@@ -69,7 +69,7 @@ Configure via the **Add-on Settings** tab in Home Assistant.
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `workers` | `0` | Worker processes (0 = single-process mode) |
+| `workers` | `2` | Worker processes (0 = single-process mode) |
 | `max_cron_threads` | `1` | Cron worker threads |
 | `limit_memory_hard` | `2684354560` | Hard memory limit per worker (bytes) |
 | `limit_memory_soft` | `2147483648` | Soft memory limit per worker (bytes) |

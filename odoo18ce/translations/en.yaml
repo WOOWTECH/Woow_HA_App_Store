@@ -14,7 +14,7 @@ configuration:
     name: Timezone
     description: >-
       Timezone for Odoo and PostgreSQL. (Default: Asia/Taipei)
-      See: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
+      Use an IANA time zone identifier such as Asia/Tokyo.
   default_db:
     name: Default Database
     description: >-
@@ -131,8 +131,14 @@ configuration:
     description: >-
       Encrypt the SMTP connection with STARTTLS. In Odoo's server-wide settings
       this option means STARTTLS (normally port 587), not SSL on port 465.
-      For a server that needs SSL on 465, add it in Odoo under Settings >
-      Technical > Outgoing Mail Servers and choose SSL/TLS. (Default: true)
+      For a server that needs SSL on 465, add it inside Odoo instead: open
+      Settings > General Settings > Emails, turn on Use Custom Email Servers
+      and save, then click Outgoing Email Servers. This route needs no developer
+      mode, but the Discuss app must be installed. The other route needs Odoo's
+      developer mode (Settings > General Settings > Developer Tools; not this
+      add-on's Developer Mode option), which reveals Settings > Technical >
+      Email > Outgoing Mail Servers, the same list. In the new server set SMTP
+      Port to 465 and Connection Encryption to SSL/TLS. (Default: true)
 
 network:
   8069/tcp: >-
