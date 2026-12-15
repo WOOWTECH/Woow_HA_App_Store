@@ -12,9 +12,6 @@ port=${SMOKE_PORT:-18099}
 net="woow-od-smoke-net-${RANDOM}"
 addon_ip=172.30.33.10
 sibling_ip=172.30.33.20
-# Deliberately fake. The native BYOK smoke verifies this value never leaves the
-# transient browser-style request as a log line or persisted /data artifact.
-readonly BYOK_FAKE_KEY='od-byok-test-key-not-a-secret'
 tmp=$(mktemp -d)
 diagnostic_container="${container}-diagnostic"
 diagnostic_volume="${volume}-diagnostic"
@@ -56,10 +53,7 @@ run_paseo_startup_diagnostic() {
 cleanup() {
   local status=$?
   if (( status != 0 )); then
-    echo '--- smoke container logs ---' >&2
-    docker logs "$container" >"$tmp/container.log" 2>&1 || true
-    cat "$tmp/container.log" >&2
-    if grep -qF 'Paseo launcher initialization failed' "$tmp/container.log"; then
+    if docker logs "$container" 2>&1 | grep -F 'Paseo launcher initialization failed' >/dev/null; then
       run_paseo_startup_diagnostic >&2 || true
     fi
   fi
@@ -103,12 +97,11 @@ wait_for_health() {
       return 1
     fi
     if ! docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null | grep -qx true; then
-      docker logs "$container" >&2 || true
+      echo 'smoke container stopped before readiness' >&2
       return 1
     fi
     sleep 1
   done
-  docker logs "$container" >&2 || true
   echo 'health endpoint did not become ready' >&2
   return 1
 }
@@ -503,9 +496,7 @@ docker exec "$container" sh -ceu '
     fi
   done
 '
-# OpenDesign's native API mode discovers `opencode` through PATH. Verify the
-# real locked Alpine binaries as their runtime UID. OpenDesign can discover
-# these executables through PATH without a plugin installer or first-run download.
+# Verify the bundled CLI versions and PATH as the OpenDesign runtime UID.
 docker exec -u 1001:1001 "$container" sh -ceu '
   test "$(id -u)" = 1001
   test "$(opencode --version)" = 1.18.33
@@ -575,30 +566,9 @@ docker exec -u 1001:1001 "$container" sh -ceu '
   test ! -L /data/opendesign/home/.claude/skills
 '
 
-# Exercise the upstream native browser API request contract end-to-end: the
-# daemon selects byok-opencode, invokes the bundled CLI, and streams from a
-# loopback OpenAI-compatible mock. The test script itself never writes its key.
-docker cp tests/container-opencode-byok-e2e.mjs "$container:/tmp/container-opencode-byok-e2e.mjs"
-docker exec "$container" node /tmp/container-opencode-byok-e2e.mjs
-# Read the logs to a file first: piping docker logs into a quiet grep lets grep exit on
-# the first match while docker logs is still writing; pipefail turns that SIGPIPE into 141.
-docker logs "$container" >"$tmp/container.log" 2>&1
-if grep -Fq -- "$BYOK_FAKE_KEY" "$tmp/container.log"; then
-  echo 'fake BYOK key leaked to container logs' >&2
-  exit 1
-fi
-# Scan every regular persisted artifact, including the daemon DB/run output,
-# without echoing a matching path or value into the test log.
-if docker exec "$container" sh -ceu '
-  if grep -R -I -F -q -- "$1" /data; then
-    exit 1
-  fi
-' sh "$BYOK_FAKE_KEY"; then
-  :
-else
-  echo 'fake BYOK key leaked to /data persisted artifacts' >&2
-  exit 1
-fi
+# Exercise the shipped default. A selector-capable core also has to prove
+# its OpenCode rollback with a separate daemon and a fresh volume.
+bash tests/container-byok-smoke.sh "$container"
 
 # The withdrawn persistent-profile directory is removed at boot. A legacy
 # symlink must be unlinked, never followed, and the rest of /data stays intact.
@@ -619,12 +589,11 @@ docker exec -u 1001:1001 "$container" node /tmp/container-paseo-e2e.mjs prepare
 # the KILL fallback.
 docker stop -t 45 "$container" >/dev/null
 test "$(docker inspect -f '{{.State.ExitCode}}' "$container")" = 0
-docker logs "$container" >"$tmp/container.log" 2>&1
-if grep -Fq 'grace; sending KILL' "$tmp/container.log"; then
+if docker logs "$container" 2>&1 | grep -F 'grace; sending KILL' >/dev/null; then
   echo 'a process ignored TERM and needed the launcher KILL fallback' >&2
   exit 1
 fi
-grep -Fq '[ha-opendesign] SIGTERM received; stopping OpenDesign' "$tmp/container.log"
+docker logs "$container" 2>&1 | grep -F '[ha-opendesign] SIGTERM received; stopping OpenDesign' >/dev/null
 docker rm "$container" >/dev/null
 # A Home Assistant backup restore returns /data without the original owners
 # (measured on HAOS 18.1: OpenDesign's database came back as root and the
@@ -655,8 +624,7 @@ PY
 docker cp tests/listener-contract.mjs "$container:/tmp/listener-contract.mjs"
 docker cp tests/container-paseo-e2e.mjs "$container:/tmp/container-paseo-e2e.mjs"
 docker exec -u 1001:1001 "$container" node /tmp/container-paseo-e2e.mjs restored
-docker logs "$container" >"$tmp/container.log" 2>&1
-grep -Eq '\[ha-opendesign\] returned [0-9]+ path\(s\) under /data/opendesign to open-design' "$tmp/container.log"
+docker logs "$container" 2>&1 | grep -E '\[ha-opendesign\] returned [0-9]+ path\(s\) under /data/opendesign to open-design' >/dev/null
 docker exec "$container" sh -ceu '
   test "$(find /data/opendesign -xdev \( ! -user open-design -o ! -group open-design \) | wc -l)" -eq 0
 '

@@ -24,21 +24,21 @@ EDITS = [
         "請到「外掛」頁開啟內建的「CLI 終端機」登入 {agent}（Claude 請執行 claude login），"
         "或到 WoowTech 平台的服務設定填入 API Key；也可以到「設定 → 模型與供應商」改用 OpenCode。",
         "請到「外掛」頁開啟內建的「CLI 終端機」登入 {agent}（Claude 請執行 claude 後輸入 /login），"
-        "或到「設定 → 模型與供應商」填入 API Key 或改用 OpenCode，再重新嘗試。",
+        "也可以到「設定 → 模型與供應商」填入 API Key，然後再試一次。",
     ),
     (
         "zh-CN",
         "请到「插件」页打开内置的「CLI 终端」登录 {agent}（Claude 请运行 claude login），"
         "或到 WoowTech 平台的服务设置填入 API Key；也可以到「设置 → 模型与供应商」改用 OpenCode。",
         "请到「插件」页打开内置的「CLI 终端」登录 {agent}（Claude 请运行 claude 后输入 /login），"
-        "或到「设置 → 模型与供应商」填入 API Key 或改用 OpenCode，再重新尝试。",
+        "也可以到「设置 → 模型与供应商」填入 API Key，然后重试。",
     ),
     (
         "en",
         "Sign in to {agent} first, then try again.",
-        "Sign in to {agent} in the built-in CLI Terminal plugin (Plugins page; for Claude, run claude "
-        "and then /login), or add an API key or switch to OpenCode in Settings → Models & providers, "
-        "then try again.",
+        "Sign in to {agent} in the built-in CLI Terminal plugin on the Plugins page (for Claude, run "
+        "claude and then /login). You can also add an API key in "
+        "Settings → Models & providers. Then try again.",
     ),
 ]
 

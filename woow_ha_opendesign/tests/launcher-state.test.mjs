@@ -23,7 +23,7 @@ async function waitFor(predicate, description) {
 // Execute the whole launcher. Only container-specific paths, identities and
 // external processes are substituted; preparation, env stripping, supervision
 // and shutdown all run as shipped. No real /data or other runtime is touched.
-async function boot(root) {
+async function boot(root, runtime) {
   const data = path.join(root, 'data');
   const bin = path.join(root, 'bin');
   const records = path.join(root, 'records');
@@ -42,6 +42,7 @@ const name = process.argv[2];
 const keys = ${JSON.stringify(legacyOverrides)};
 writeFileSync(process.env.RECORDS + '/' + name, JSON.stringify({
   pid: process.pid, data: process.env.OD_DATA_DIR, home: process.env.HOME,
+  byokRuntime: process.env.OD_BYOK_RUNTIME,
   inherited: keys.filter(key => key in process.env),
   supervisor: 'SUPERVISOR_TOKEN' in process.env || 'HASSIO_TOKEN' in process.env,
 }));
@@ -70,7 +71,7 @@ setInterval(() => {}, 1000);
   await writeFile(script, source);
   const processHandle = spawn('bash', [script], {
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, RECORDS: records,
-      SUPERVISOR_TOKEN: 'fake', HASSIO_TOKEN: 'fake',
+      SUPERVISOR_TOKEN: 'fake', HASSIO_TOKEN: 'fake', OD_BYOK_RUNTIME: runtime,
       ...Object.fromEntries(legacyOverrides.map(key => [key, `${data}/home/.omnigent`])),
     }, stdio: ['ignore', 'ignore', 'pipe'],
   });
@@ -89,6 +90,7 @@ setInterval(() => {}, 1000);
       assert.equal(record.home, `${data}/home`);
       assert.deepEqual(record.inherited, [], 'legacy host overrides must not reach native service');
       assert.equal(record.supervisor, false);
+      if (name === 'opendesign') assert.equal(record.byokRuntime, runtime, 'preserve the image or rollback selector');
     }
   } finally {
     processHandle.kill('SIGTERM');
@@ -102,6 +104,17 @@ setInterval(() => {}, 1000);
   }
   assert.doesNotMatch(stderr, /grace; sending KILL/);
 }
+
+test('launcher passes Pi and OpenCode overrides to the daemon while stripping HA tokens', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'ha-byok-launcher-'));
+  try {
+    await boot(root, 'pi');
+    await boot(root, 'opencode');
+    await boot(root, 'pi');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 test('launcher isolates retired logins and preserves new private state over restart and cold restore', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'ha-omnigent-launcher-'));

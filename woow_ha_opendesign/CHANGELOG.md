@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.21
+
+- With the Pi-enabled core, browser API requests using your own provider key (BYOK) run through Pi by default. Existing conversations keep the `byok-opencode` agent ID. Keep using your current browser and provider settings. No project migration or new CLI login is required for BYOK.
+- OpenCode stays bundled for local use and rollback. The engine is selected when the daemon starts. The sign-in help now distinguishes browser API settings from persistent CLI logins.
+- The image tests check the active engine, stream a reply from a local test provider and check for the test key in responses, logs and files. On Pi-enabled images they also start a separate offline OpenCode container to verify rollback.
+- App options, Ingress, network ports, data paths and backup exclusions are unchanged. Before updating, back up the App and its data. Restoring that backup replaces newer App data.
+
 ## 0.2.20
 
 - Add English and Traditional Chinese labels for the optional OpenDesign MCP network port, and clarify that it accepts token authentication without exposing the administration interface. No settings, ports, runtime behavior or data layout change.

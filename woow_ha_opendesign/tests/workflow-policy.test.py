@@ -69,10 +69,7 @@ for needle, message in [
     ("linux/amd64", "release architecture gate must build amd64"),
     ('test "$(id -u)" = 1001', "release architecture gate must execute OpenCode as UID 1001"),
     ('test "$(opencode --version)" = 1.18.33', "release architecture gate must verify the core OpenCode version"),
-    ("docker cp tests/container-opencode-byok-e2e.mjs", "release architecture gate must run the native BYOK streaming mock"),
-    ("node /tmp/container-opencode-byok-e2e.mjs", "release architecture gate must execute the native BYOK streaming mock in the built image"),
-    ("fake BYOK key leaked to container logs", "release architecture gate must reject BYOK key log leakage"),
-    ("fake BYOK key leaked to /data persisted artifacts", "release architecture gate must reject BYOK key persistence"),
+    ('bash tests/container-byok-smoke.sh "$container"', "release gate must check the actual BYOK engine and rollback"),
 ]:
     check(needle in (release_gate_job_text if needle.startswith("linux/") else release_gate_run_text), message)
 
@@ -118,7 +115,25 @@ ordered = ["Validate candidate scope and immutable core", "Build candidate local
 check(all(name in step_names for name in ordered) and [step_names.index(name) for name in ordered] == sorted(step_names.index(name) for name in ordered), "candidate must smoke before credentials/push with immutable preflight")
 build = next((step for step in steps if step.get("name") == "Build candidate locally"), {})
 check(build.get("with", {}).get("load") is True and build.get("with", {}).get("push") is False, "candidate build must load without publishing")
-check('run: ./tests/container-smoke.sh "$CANDIDATE_IMAGE"' in workflow_text, "candidate must run full container suite")
+candidate_smoke = next((step for step in steps if step.get("name") == "Full candidate container smoke"), {})
+check(candidate_smoke.get("run") == './tests/container-smoke.sh "$CANDIDATE_IMAGE"', "candidate must run full container suite without legacy exceptions")
+smoke = (ROOT / "tests/container-smoke.sh").read_text()
+byok = (ROOT / "tests/container-byok-smoke.sh").read_text()
+check('bash tests/container-byok-smoke.sh "$container"' in smoke, "container suite must include the BYOK gate")
+check(any(step.get("run") == "./tests/container-smoke.sh woow-ha-opendesign:smoke" for step in jobs["smoke"]["steps"]),
+      "ordinary smoke must test the shipped core")
+check('docker logs "$container" >&2' not in release_gate_run_text + smoke and 'cat "$tmp/container.log"' not in smoke,
+      "failures must not dump unfiltered container logs")
+for required in ['--user 1001:1001', 'env -u SUPERVISOR_TOKEN -u HASSIO_TOKEN', 'tests/container-opencode-byok-e2e.mjs',
+                 'docker logs "$target" 2>&1 | python3', 'rg --no-config --no-ignore --hidden -a -F -q',
+                 '/data /tmp', 'BYOK file scan failed']:
+    check(required in byok, f"BYOK gate missing {required}")
+marker = "sk-woow-ha-byok-"
+check(marker in (ROOT / "tests/container-opencode-byok-e2e.mjs").read_text() and byok.count(marker) == 2,
+      "both the file and log scans must use the synthetic key prefix")
+check("OD_BYOK_RUNTIME=" not in (ROOT / "Dockerfile").read_text() and
+      "OD_BYOK_RUNTIME=" not in (ROOT / "rootfs/usr/local/bin/ha-opendesign").read_text(),
+      "HA must inherit the core selector and allow a startup override")
 check('docker push "$CANDIDATE_IMAGE"' in workflow_text, "candidate pushes the tested image without a rebuild")
 for name in ["smoke", "build-nonrelease"]:
     check(jobs[name].get("if") == "${{ ! inputs.candidate_core_image }}", "normal builds must defer to the candidate smoke when dispatched")

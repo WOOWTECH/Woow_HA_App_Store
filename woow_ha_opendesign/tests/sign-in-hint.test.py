@@ -44,6 +44,8 @@ check(files["i18n.js.map"] == chunk(core), "source maps are not executed and mus
 check(all(any(name in text for name in ("CLI 終端機", "CLI 终端", "CLI Terminal")) for text in ha), "HA hints must name the built-in CLI Terminal plugin")
 check(not any(bad in text for text in ha for bad in patch.FORBIDDEN), "HA hints must not keep PaaS-only wording")
 check("「外掛」頁" in ha[0] and "「CLI 終端機」" in ha[0] and "/login" in ha[0], "zh-TW hint must point at 外掛 → CLI 終端機 and claude /login")
+check(all("API" in text and "OpenCode" not in text and "Pi" not in text for text in ha),
+      "browser BYOK settings must not offer a runtime selector")
 
 result, _ = run({"i18n.js": chunk(core[1:])})
 check(result.returncode != 0 and "zh-TW" in result.stderr, "a missing core text must fail the build")

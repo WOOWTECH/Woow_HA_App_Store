@@ -8,12 +8,13 @@
 - OpenDesign 專案與應用程式狀態保存於 `/data/opendesign`，由冷備份涵蓋。
 - 系統 Chromium、Playwright 與 Noto CJK／emoji 字型提供無頭匯出。
 - 支援獨立 HTML、ZIP、截圖式 PDF、PNG/JPEG，以及每張投影片為圖片的 PPTX。**不支援可編輯 PPTX**，要求此模式時會明確失敗。
-- core 映像提供 Claude Code `2.1.296`、Codex CLI `0.162.1`、Pi Coding Agent `1.1.0` 與 OpenCode `1.18.33`（OpenDesign 原生 `byok-opencode` API runtime）；附加元件建置時以 UID 1001 逐一核對版本，不需要 Paseo 插件，也不會在首次使用時下載 CLI。
+- core 映像提供 Claude Code `2.1.296`、Codex CLI `0.162.1`、Pi Coding Agent `1.1.0` 與 OpenCode `1.18.33`。建置時以 UID 1001 逐一核對版本。
+- **從 0.2.20 升級至 0.2.21** 並採用支援 Pi 的 core 後，[瀏覽器 BYOK](DOCS.md#native-api-byok-and-opencode) 預設由 Pi 執行。既有對話沿用 `byok-opencode` 代號與瀏覽器內的供應商設定。仍保留 OpenCode，供本機使用及必要時回退。
 - 來自 core 的 WoowTech 改動：白牌介面、繁體中文語系修正、匯出修正、內建 `woowtech-brand` skill，並移除 `brainstorming` skill。
 - **Omnigent 插件（0.2.10 起）：**原生插件 GUI 與 daemon 管理的 host，首次需輸入網址／帳密，新狀態私有持久化於 `/data`，不採用歷史退役登入。設定頁可經 Ingress 重新整理，Pi 自訂模型會列出，**Configure** 會在 daemon 建立的引導對話中開啟設定。已在 Home Assistant OS 驗收升級、Ingress 重新整理、全新與還原後連線、原生備份還原（見[設定、升級與驗證](DOCS.md#omnigent-plugin)）。
 - **存取與信任（0.2.12）：**只有 Home Assistant Ingress 閘道能連到附加元件的網頁埠 8099（其他容器一律以 403 拒絕，五條純轉址路徑除外，原本直接連 8099 埠的做法請改用側邊欄入口；MCP 埠 8081 另有權杖）；CLI Terminal 是可寫入的 shell；連上 Omnigent 伺服器等於讓該伺服器的使用者以 agent 使用者身分取得 shell 等級的存取，請用專用的非管理員帳號，斷開連線時也要到伺服器端撤銷登入。詳見 [信任與網路暴露](DOCS.md#trust-and-network-exposure)。
 - 透過 OpenDesign 原生 **Plugins** 頁面安裝的插件與 Skills，會由同一個 daemon 提供給 Claude Code、Codex、Pi、OpenCode 的專案執行流程。
-- OpenDesign「外掛」頁內建受 HA Ingress 保護的 **CLI 終端機**（`<Ingress>/console/`），可在 GUI 中完成 Claude Code、Codex、Pi 的互動登入。OpenCode 更多 API provider 可在 **Settings → API providers** 設定。
+- OpenDesign「外掛」頁內建受 HA Ingress 保護的 **CLI 終端機**（`<Ingress>/console/`），可完成 Claude Code、Codex、Pi 與 OpenCode 的互動登入。瀏覽器的 API 供應商另在 **Settings → API providers** 設定。
 - **內建 OpenDesign MCP server**（取代另一支「Woow OpenDesign MCP Server」附加元件）：MCP 用戶端連 `8081/tcp`＋Bearer token，Claude.ai 連接器用 `/private_<token>/mcp`。工具與 WOOW PaaS 的 OpenDesign MCP 相同共 15 支，預設全開，包含寫入工具 `create_project`、`send_message`（會執行 OpenDesign agent）與 `delete_project`。管理頁（token、工具權限）是 OpenDesign「外掛」頁內建的 **MCP Server**，只能經 HA Ingress 進入。詳見 [DOCS.md](DOCS.md#built-in-mcp-server)。
 
 [English](README.md) · [附加元件說明](DOCS.md)
@@ -25,7 +26,7 @@
 3. 安裝 **Woow HA OpenDesign**，在「資訊」頁籤打開 **Watchdog**（Home Assistant 新裝的附加元件預設是關的；沒開時內部程序一結束，附加元件就會停著不會自己回來），再啟動並選 **開啟網頁介面**；0.2.10 起會直接進入 **Plugins**。
 4. 在 **設定** 設定 API BYOK 的供應商、模型與金鑰；設定只會保留在該瀏覽器。
 5. 開啟 **Local AI → Rescan** 重新掃描已預裝的 CLI。接著進入 **Plugins** 安裝工作流程，再於專案中選取；OpenDesign 會將所選 Skill stage 到專案並交給當次選用的代理。
-6. 在 OpenDesign 開啟 **Plugins → Expert suites → Personal**，按內建 **CLI 終端機** 的「開啟」（開新分頁），在終端執行 `claude` 後輸入 `/login`、`codex login --device-auth`，或執行 `pi` 後在 TUI 輸入 `/login`。登入狀態保存在 `/data/opendesign/home`。OpenCode API 供應商可在 **Settings → API providers** 設定。
+6. 如需登入 CLI，請開啟 **Plugins → Expert suites → Personal → CLI 終端機 → 開啟**。執行 `claude` 或 `pi` 後輸入 `/login`，或執行 `codex login --device-auth`、`opencode auth login`。登入狀態保存在 `/data/opendesign/home`。
 7. 在同一個 **Plugins → Expert suites → Personal** 頁面開啟 **Paseo**，進行連線設定、供應商登入、模型選擇與服務啟停；詳見 [Paseo 設定與資料保存](DOCS.md#paseo-setup-and-persistence)。
 8. 要連接 Omnigent（0.2.10 起），進入 **Plugins → Omnigent → Open → Configure** 輸入伺服器網址、帳號與密碼；要使用的已安裝引擎仍須各自完成供應商登入。詳見 [Omnigent 設定](DOCS.md#omnigent-plugin)。
 
@@ -62,4 +63,4 @@ API BYOK 的供應商、模型與金鑰只存在管理員瀏覽器的 localStora
 
 ## 授權
 
-目標執行映像衍生自 WoowTech fork 建置的 OpenDesign 0.24.1 core。本附加元件建置於 core tag `ghcr.io/woowtech/open-design-core:20261125.0309`；digest 只寫在 Dockerfile 的 `BUILD_FROM`，CI 也以 digest 釘住同一個 core（0.2.18 從 `20261101.2319` 換到 `20261125.0309`：同一版 w2.11 core 以目前的 Alpine 套件重新 build）。Home Assistant 本機附加元件建置器不接受 `build.yaml` 的 digest 語法，因此本機開發路徑只用 tag；必須先確認公開 tag 解析到 `BUILD_FROM` 裡的 digest 才能建置發行。OpenDesign 採 Apache-2.0 授權，core 映像附有其授權與 WoowTech 改動聲明；本儲存庫的附加元件封裝及整合程式採 MIT 授權，詳見 [LICENSE](LICENSE)，因此映像標示為 `Apache-2.0 AND MIT`。
+目標執行映像衍生自 WoowTech fork 建置的 OpenDesign 0.24.1 core。本附加元件建置於 core tag `ghcr.io/woowtech/open-design-core:20261215.0913`；digest 只寫在 Dockerfile 的 `BUILD_FROM`，CI 也以 digest 釘住同一個 core（0.2.18 從 `20261101.2319` 換到 `20261125.0309`：同一版 w2.11 core 以目前的 Alpine 套件重新 build）。Home Assistant 本機附加元件建置器不接受 `build.yaml` 的 digest 語法，因此本機開發路徑只用 tag；必須先確認公開 tag 解析到 `BUILD_FROM` 裡的 digest 才能建置發行。OpenDesign 採 Apache-2.0 授權，core 映像附有其授權與 WoowTech 改動聲明；本儲存庫的附加元件封裝及整合程式採 MIT 授權，詳見 [LICENSE](LICENSE)，因此映像標示為 `Apache-2.0 AND MIT`。

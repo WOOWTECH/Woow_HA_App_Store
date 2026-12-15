@@ -46,6 +46,10 @@ class BackupExclusion(unittest.TestCase):
                 "opendesign/home/.claude/.credentials.json",
                 "opendesign/home/.codex/auth.json",
                 "opendesign/home/.pi/agent/auth.json",
+                "opendesign/home/.pi/agent/models.json",
+                "opendesign/home/.pi/agent/settings.json",
+                "opendesign/home/.pi/agent/mcp.json",
+                "opendesign/home/.pi/agent/skills/user/SKILL.md",
                 "opendesign/home/.local/share/opendesign-paseo/current.json",
                 "opendesign/paseo/bridge.json", "opendesign/paseo/state.json",
                 "opendesign/paseo/daemon/config.json",
@@ -58,6 +62,7 @@ class BackupExclusion(unittest.TestCase):
                 "opendesign/shared/workspaces/opendesign/paseo/packages/runtime/keep.txt",
                 "opendesign/home/.config/opencode/opencode.jsonc",
                 "opendesign/home/.config/opencode/skills/user/SKILL.md",
+                "opendesign/home/.local/share/opencode/auth.json",
             ]
             for name in preserved:
                 file = data / name

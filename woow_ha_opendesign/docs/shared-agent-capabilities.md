@@ -11,7 +11,7 @@ This add-on uses the plugin and Skill registries provided by its pinned OpenDesi
 | Project files | All agent adapters for a project receive the same project working directory. Choosing a different project means a different working directory. |
 | MCP for an OpenDesign plugin | Plugin-provided MCP capabilities are handled as part of the OpenDesign run/plugin flow and its capability controls. This is distinct from synchronizing arbitrary global MCP servers into each standalone CLI. |
 | CLI account login | The add-on's **CLI Terminal** runs as the OpenDesign user with `HOME=/data/opendesign/home`. CLI login state therefore survives add-on restarts and image updates. |
-| OpenCode API providers | Configure through OpenDesign **Settings → API providers**. The existing BYOK provider/model/key fields are stored in that browser's local storage. |
+| Browser API providers | Configure through OpenDesign **Settings → API providers**. The BYOK provider, model and key stay in that browser's local storage. |
 
 The upstream plugin contract is based on a portable `SKILL.md`; the OpenDesign plugin page provides installation and project-level use. OpenDesign's runtime adapters pass selected Skills to the active agent rather than installing them in every agent's home directory. See the pinned [OpenDesign Plugins documentation](https://github.com/nexu-io/open-design/blob/open-design-v0.21.1/README.md) and [Skills Protocol](https://github.com/nexu-io/open-design/blob/open-design-v0.21.1/docs/skills-protocol.md).
 
@@ -19,12 +19,13 @@ The upstream plugin contract is based on a portable `SKILL.md`; the OpenDesign p
 
 1. Start the add-on, open it from the sidebar, and choose **Local AI → Rescan**.
 2. Open **Plugins**, install a plugin, then open or create a project and select that plugin.
-3. Select Claude Code, Codex, Pi, or the OpenCode API runtime for the project.
+3. Choose a local agent (Claude Code, Codex, Pi or OpenCode) or use browser API mode for the project.
 4. For account-based CLI authentication, open **Plugins → Expert suites → Personal** and click **Open** on the built-in **CLI Terminal** plugin (`<Ingress>/console/`):
    - Claude Code: run `claude`, then `/login` when prompted.
    - Codex: run `codex login --device-auth` and finish the device authorization in your browser.
    - Pi: run `pi` and use `/login` in its TUI.
-5. OpenCode API models can be configured in **Settings → API providers**, without a terminal login.
+   - For OpenCode, run `opencode auth login`.
+5. Browser API mode uses **Settings → API providers** and works without a terminal login.
 
 The terminal shell's startup message lists these commands. Authentication files and CLI configuration are stored in `/data/opendesign/home` on Home Assistant's persistent `/data` volume. Provider entitlements and login are still managed by each CLI's provider.
 

@@ -1,288 +1,160 @@
-import assert from 'node:assert/strict';
+// Pipe into node in the disposable HA container as UID 1001. The HA browser
+// always uses the same public ID. The image chooses the engine at daemon boot.
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 
-// This is deliberately not a credential. It exercises the native browser
-// request shape without putting a usable key in an image, /data, or test logs.
-const FAKE_API_KEY = 'od-byok-test-key-not-a-secret';
-const MODEL = 'od-byok-stream-model';
-const COMPLETION = 'OD_BYOK_OPENCODE_STREAM_OK';
-const daemonUrl = process.env.OD_BYOK_DAEMON_URL || 'http://127.0.0.1:8099';
-const projectId = `byok-opencode-${process.pid}`;
-const requests = [];
-const startedAt = Date.now();
-// Project and run creation answer within seconds; this only bounds a dead daemon.
-const REQUEST_TIMEOUT_MS = 180_000;
-// The event stream ends when the run ends, and the first byok-opencode run on
-// a fresh /data is slow before it reaches the provider: OpenCode 1.18.33 waits
-// on its own dependency-install lock (~/.local/state/opencode/locks), which
-// the daemon's `opencode models` probe leaves behind, until the lock goes
-// stale. That took 170-465 s locally (issue release-gating/281); the old 180 s
-// budget sat right on it. 600 s matches the daemon's own 10-minute inactivity
-// watchdog, so a run the daemon would still let live is not cut off here.
-// OD_BYOK_EVENTS_TIMEOUT_MS shortens it only to exercise the timeout diagnostics.
+const AGENT = 'byok-opencode';
+const RUNTIME = '/app/apps/daemon/dist/runtimes/byok-runtime.js';
 const RUN_EVENTS_TIMEOUT_MS = Number(process.env.OD_BYOK_EVENTS_TIMEOUT_MS) || 600_000;
-// The image pre-installs those plugin dependencies (release-gating/298), so a
-// cold first run reaches the provider in seconds. A first provider request
-// later than this means the lock wait is back; the run is failed, not waited on.
 const PROVIDER_REQUEST_BUDGET_MS = Number(process.env.OD_BYOK_PROVIDER_REQUEST_BUDGET_MS) || 30_000;
-const OPENCODE_HOME = '/data/opendesign/home';
 
-function fail(message) {
-  throw new Error(message);
+// Only fixed messages and numeric status/timing data are safe to print. Never
+// dump daemon responses, argv, provider headers, process lists or raw logs.
+class SmokeFailure extends Error {}
+function check(ok, message) {
+  if (!ok) throw new SmokeFailure(message);
 }
 
-function seconds(ms) {
-  return `${(ms / 1000).toFixed(1)}s`;
+export function selectEngine(env, hasSelector, rollback) {
+  const runtime = env.OD_BYOK_RUNTIME;
+  if (rollback) {
+    check(hasSelector && runtime === 'opencode' && env.OPENCODE_PURE === '1'
+      && env.OPENCODE_DISABLE_AUTOUPDATE === 'true' && env.OPENCODE_DISABLE_MODELS_FETCH === 'true'
+      && env.OPENCODE_DISABLE_DEFAULT_PLUGINS === 'true', 'missing OpenCode rollback settings');
+    return 'opencode';
+  }
+  if (!hasSelector) {
+    check(!runtime || runtime === 'opencode', 'image selects an unsupported BYOK engine');
+    return 'opencode';
+  }
+  check(runtime === 'pi', 'Pi-capable image must default to Pi');
+  return 'pi';
 }
 
-function redact(value) {
-  return String(value).split(FAKE_API_KEY).join('<REDACTED>');
+function verifyEvents(raw, format, completion) {
+  let reply = '';
+  let status;
+  for (const frame of raw.replaceAll('\r\n', '\n').split('\n\n')) {
+    const name = /^event:\s*(\S+)/m.exec(frame)?.[1];
+    if (name === 'error') throw new SmokeFailure('daemon reported a run error');
+    if (!['start', 'agent', 'end'].includes(name)) continue;
+    const data = JSON.parse([...frame.matchAll(/^data: *(.*)$/gm)].map(match => match[1]).join('\n'));
+    if (name === 'start') {
+      check(data.agentId == null || data.agentId === AGENT, 'unexpected run agent');
+      check(data.streamFormat == null || data.streamFormat === format, 'unexpected run stream format');
+    }
+    if (name === 'agent' && data.type === 'text_delta') reply += data.delta;
+    if (name === 'end') status = data.status;
+  }
+  check(status === 'succeeded', 'BYOK run did not succeed');
+  check(reply.trim() === completion, 'missing or incorrect mock completion');
 }
 
-async function fetchWithTimeout(url, options, timeoutMs = REQUEST_TIMEOUT_MS) {
-  const signal = AbortSignal.timeout(timeoutMs);
-  return fetch(url, { ...options, signal });
-}
+export async function smoke({ base, engine, version }) {
+  const format = engine === 'pi' ? 'pi-rpc' : 'json-event-stream';
+  const model = engine === 'pi' ? 'vendor/smoke-model:8b' : 'gpt-4.1-mini';
+  const key = 'sk-woow-ha-byok-' + randomUUID().replaceAll('-', '');
+  const completion = 'OD_BYOK_STREAM_OK_' + randomUUID();
+  const api = async (route, body, timeout = 180_000) => {
+    const response = await fetch(base + route, {
+      method: body ? 'POST' : 'GET', signal: AbortSignal.timeout(timeout), redirect: 'error',
+      headers: { 'content-type': 'application/json', 'x-od-client': 'web', origin: base },
+      body: body && JSON.stringify(body),
+    });
+    const text = await response.text();
+    check(!text.includes(key) && ![...response.headers.values()].some(value => value.includes(key)),
+      'BYOK key in daemon response');
+    check(response.ok, `daemon returned HTTP ${response.status}`);
+    return text;
+  };
 
-// Reads the run's SSE stream to its end, keeping the last few events so a
-// stall can be described. Throws the abort error at the deadline.
-async function readRunEvents(url, progress) {
-  const response = await fetchWithTimeout(url, {}, RUN_EVENTS_TIMEOUT_MS);
-  progress.status = response.status;
-  const decoder = new TextDecoder();
-  let pending = '';
-  for await (const chunk of response.body) {
-    const text = decoder.decode(chunk, { stream: true });
-    progress.output += text;
-    pending += text;
-    let boundary;
-    while ((boundary = pending.indexOf('\n\n')) !== -1) {
-      const frame = pending.slice(0, boundary);
-      pending = pending.slice(boundary + 2);
-      const data = /^data: (.*)$/m.exec(frame)?.[1] ?? '';
-      const name = /^event: (.*)$/m.exec(frame)?.[1] ?? (frame.startsWith(':') ? 'keepalive' : 'message');
-      const at = Date.now() - startedAt;
-      // done_key is the daemon's own bookkeeping; the first other agent event
-      // is OpenCode's session status, i.e. OpenCode finished starting.
-      if (name === 'agent' && !data.includes('"done_key"') && progress.firstAgentEventAt === null) {
-        progress.firstAgentEventAt = at;
+  const { agents } = JSON.parse(await api('/api/agents'));
+  const matches = agents.filter(entry => entry.id === AGENT);
+  check(matches.length === 1 && matches[0].available === true, 'missing or unavailable BYOK agent');
+  check(matches[0].streamFormat === format, 'BYOK agent has the wrong stream format');
+  check(version && matches[0].version === version, 'BYOK agent version differs from CLI on PATH');
+
+  let answers = 0;
+  let titles = 0;
+  let invalid = false;
+  let firstRequestMs;
+  const provider = createServer((request, response) => {
+    let raw = '';
+    request.setEncoding('utf8');
+    request.on('data', chunk => { raw += chunk; });
+    request.on('end', () => {
+      firstRequestMs ??= Date.now() - started;
+      let body;
+      try { body = JSON.parse(raw); } catch { /* rejected below */ }
+      const title = body?.messages?.[0]?.content?.startsWith?.('You are a title generator.');
+      if (request.method !== 'POST' || request.url !== '/v1/chat/completions'
+        || request.headers.authorization !== `Bearer ${key}` || body?.model !== model || body.stream !== true
+        || (title && (engine !== 'opencode' || body.tools?.length))) {
+        invalid = true;
+        response.writeHead(401, { 'content-type': 'application/json' }).end('{"error":{"message":"invalid request"}}');
+        return;
       }
-      progress.eventCount += 1;
-      progress.lastEvents.push({ at: seconds(at), event: name, data: data.slice(0, 300) });
-      if (progress.lastEvents.length > 5) progress.lastEvents.shift();
-    }
-  }
-  return response;
-}
-
-function sh(command, args) {
-  try {
-    return execFileSync(command, args, { encoding: 'utf8', timeout: 10_000 }).trim();
-  } catch (error) {
-    return `(${command} failed: ${error.message.split('\n')[0]})`;
-  }
-}
-
-// What the OpenCode child was doing: its processes, its dependency-install
-// lock (holder pid and heartbeat age; a dead holder is waited out until the
-// heartbeat is 60 s old) and whether the install finished.
-function openCodeState() {
-  const lockDir = `${OPENCODE_HOME}/.local/state/opencode/locks`;
-  const locks = existsSync(lockDir) ? readdirSync(lockDir).map((name) => {
-    const path = `${lockDir}/${name}`;
-    let holder = null;
-    let heartbeatAge = null;
-    try { holder = JSON.parse(readFileSync(`${path}/meta.json`, 'utf8')).pid; } catch {}
-    try { heartbeatAge = seconds(Date.now() - statSync(`${path}/heartbeat`).mtimeMs); } catch {}
-    return { name, holder, heartbeatAge };
-  }) : [];
-  const logDir = `${OPENCODE_HOME}/.local/share/opencode/log`;
-  const logs = existsSync(logDir) ? readdirSync(logDir).sort() : [];
-  const logTail = logs.length
-    ? readFileSync(`${logDir}/${logs.at(-1)}`, 'utf8').trim().split('\n').slice(-15).map((line) => line.slice(0, 240))
-    : [];
-  return {
-    processes: sh('ps', ['-o', 'pid,etime,args']).split('\n').filter((line) => /opencode/.test(line) && !/ps -o/.test(line)),
-    locks,
-    pluginDependenciesInstalled: existsSync(`${OPENCODE_HOME}/.config/opencode/node_modules/@opencode-ai/plugin`),
-    logTail,
-  };
-}
-
-const RUN_STATE_FIELDS = [
-  'status', 'childPid', 'childExited', 'exitCode', 'signal', 'error', 'errorCode',
-  'failureCategory', 'failureDetail', 'retryable', 'manualResumeAttemptCount',
-];
-
-async function runState(runId) {
-  if (!runId) return 'no run id';
-  try {
-    const response = await fetchWithTimeout(`${daemonUrl}/api/runs/${encodeURIComponent(runId)}`, {}, 10_000);
-    const body = await response.json();
-    return Object.fromEntries(RUN_STATE_FIELDS.filter((key) => key in body).map((key) => [key, body[key]]));
-  } catch (error) {
-    return `(GET /api/runs/<id> failed: ${error.message})`;
-  }
-}
-
-async function printDiagnostics(reason, runId, progress) {
-  const report = {
-    reason,
-    elapsed: seconds(Date.now() - startedAt),
-    runId,
-    runState: await runState(runId),
-    eventStream: {
-      httpStatus: progress.status,
-      eventsReceived: progress.eventCount,
-      firstAgentEventAt: progress.firstAgentEventAt === null ? null : seconds(progress.firstAgentEventAt),
-      lastEvents: progress.lastEvents,
-    },
-    // The mock model server's view: zero requests means the run never reached
-    // the provider (stuck before or during OpenCode startup).
-    providerRequests: requests.map(({ authorization, ...request }) => ({
-      ...request,
-      authorizationMatches: authorization === `Bearer ${FAKE_API_KEY}`,
-    })),
-    openCode: openCodeState(),
-  };
-  console.error(`native byok-opencode diagnostics:\n${redact(JSON.stringify(report, null, 2))}`);
-}
-
-const provider = createServer((request, response) => {
-  let body = '';
-  request.setEncoding('utf8');
-  request.on('data', (chunk) => { body += chunk; });
-  request.on('end', () => {
-    let parsedBody;
-    try {
-      parsedBody = JSON.parse(body);
-    } catch {
-      parsedBody = null;
-    }
-    const atMs = Date.now() - startedAt;
-    requests.push({
-      atMs,
-      at: seconds(atMs),
-      method: request.method,
-      path: request.url,
-      authorization: request.headers.authorization,
-      model: parsedBody?.model,
-      stream: parsedBody?.stream,
+      if (title) titles++;
+      else answers++;
+      const chunk = (delta, finish = null) => ({
+        id: 'chatcmpl-smoke', object: 'chat.completion.chunk', created: 1, model,
+        choices: [{ index: 0, delta, finish_reason: finish }],
+      });
+      response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
+      for (const frame of [chunk({ role: 'assistant', content: '' }),
+        chunk({ content: title ? 'Smoke title' : completion }), chunk({}, 'stop')]) {
+        response.write(`data: ${JSON.stringify(frame)}\n\n`);
+      }
+      response.end('data: [DONE]\n\n');
     });
-
-    const authenticated = request.method === 'POST'
-      && request.url === '/v1/chat/completions'
-      && request.headers.authorization === `Bearer ${FAKE_API_KEY}`
-      && parsedBody?.model === MODEL
-      && parsedBody?.stream === true;
-    if (!authenticated) {
-      response.writeHead(401, { 'content-type': 'application/json' });
-      response.end('{"error":{"message":"mock authentication or request mismatch"}}');
-      return;
-    }
-
-    response.writeHead(200, {
-      'cache-control': 'no-cache',
-      connection: 'keep-alive',
-      'content-type': 'text/event-stream; charset=utf-8',
-    });
-    const chunk = (delta, finishReason = null) => JSON.stringify({
-      id: 'od-byok-mock-stream',
-      object: 'chat.completion.chunk',
-      created: 0,
-      model: MODEL,
-      choices: [{ index: 0, delta, finish_reason: finishReason }],
-    });
-    response.write(`data: ${chunk({ role: 'assistant', content: COMPLETION })}\n\n`);
-    response.write(`data: ${chunk({}, 'stop')}\n\n`);
-    response.end('data: [DONE]\n\n');
   });
-});
-
-provider.listen(0, '127.0.0.1');
-await once(provider, 'listening');
-const address = provider.address();
-if (!address || typeof address === 'string') fail('mock provider did not bind a TCP port');
-
-let runId = null;
-const progress = { status: null, output: '', eventCount: 0, firstAgentEventAt: null, lastEvents: [] };
-try {
-  const projectResponse = await fetchWithTimeout(`${daemonUrl}/api/projects`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      id: projectId,
-      name: 'Native OpenCode BYOK streaming smoke',
-      skipDiscoveryBrief: true,
-    }),
-  });
-  if (!projectResponse.ok) fail(`could not create native BYOK smoke project (HTTP ${projectResponse.status})`);
-
-  // This is the upstream browser-local API BYOK request contract. The provider
-  // object is sent only for this run; the launcher/add-on never persists it.
-  const runResponse = await fetchWithTimeout(`${daemonUrl}/api/runs`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-od-client': 'web' },
-    body: JSON.stringify({
-      agentId: 'byok-opencode',
-      projectId,
-      message: `Reply with exactly ${COMPLETION}.`,
-      currentPrompt: `Reply with exactly ${COMPLETION}.`,
-      priorTranscript: '',
-      conversationId: null,
-      sessionMode: 'chat',
-      model: MODEL,
+  const started = Date.now();
+  provider.listen(0, '127.0.0.1');
+  await once(provider, 'listening');
+  try {
+    const projectId = 'byok-smoke-' + randomUUID();
+    await api('/api/projects', { id: projectId, name: 'HA BYOK smoke', skipDiscoveryBrief: true });
+    const message = 'Reply with a short confirmation.';
+    const created = JSON.parse(await api('/api/runs', {
+      agentId: AGENT, projectId, message, currentPrompt: message, priorTranscript: '',
+      conversationId: null, sessionMode: 'chat', model,
       byokProvider: {
-        protocol: 'openai',
-        apiKey: FAKE_API_KEY,
-        baseUrl: `http://127.0.0.1:${address.port}/v1`,
-        model: MODEL,
-        requiresApiKey: true,
+        protocol: 'openai', apiKey: key, model, requiresApiKey: true,
+        baseUrl: `http://127.0.0.1:${provider.address().port}/v1`,
       },
-    }),
-  });
-  if (!runResponse.ok) fail(`native byok-opencode run creation failed (HTTP ${runResponse.status})`);
-  const created = await runResponse.json();
-  if (typeof created?.runId !== 'string' || !created.runId) fail('native byok-opencode did not create a run');
-  runId = created.runId;
-
-  const streamResponse = await readRunEvents(
-    `${daemonUrl}/api/runs/${encodeURIComponent(created.runId)}/events`,
-    progress,
-  );
-  const runOutput = progress.output;
-  if (!streamResponse.ok) fail(`native byok-opencode event stream failed (HTTP ${streamResponse.status})`);
-  if (!runOutput.includes(COMPLETION)) fail('native byok-opencode stream did not contain the mock completion');
-
-  // OpenCode may issue one preliminary capability probe before the actual
-  // completion. Assert the credential-bearing streaming request itself rather
-  // than incorrectly treating that probe as a duplicate generation.
-  const completionRequests = requests.filter((request) => (
-    request.method === 'POST'
-    && request.path === '/v1/chat/completions'
-    && request.authorization === `Bearer ${FAKE_API_KEY}`
-    && request.model === MODEL
-    && request.stream === true
-  ));
-  assert.ok(completionRequests.length >= 1, 'the selected provider must receive a streaming completion request');
-  const firstProviderRequestMs = requests[0].atMs;
-  if (firstProviderRequestMs > PROVIDER_REQUEST_BUDGET_MS) {
-    fail(`first provider request after ${seconds(firstProviderRequestMs)}, over the ${seconds(PROVIDER_REQUEST_BUDGET_MS)} cold-start budget`);
+    }));
+    check(typeof created.runId === 'string' && created.runId, 'missing run ID');
+    check(created.agentId == null || created.agentId === AGENT, 'unexpected run agent');
+    const events = await api(`/api/runs/${encodeURIComponent(created.runId)}/events`, undefined, RUN_EVENTS_TIMEOUT_MS);
+    check(!invalid && answers === 1 && titles <= 1, 'unexpected provider request or count');
+    check(firstRequestMs <= PROVIDER_REQUEST_BUDGET_MS, `cold provider request took ${firstRequestMs} ms`);
+    verifyEvents(events, format, completion);
+    return firstRequestMs;
+  } finally {
+    provider.closeAllConnections();
+    await new Promise(resolve => provider.close(resolve));
   }
-  console.log(
-    `native byok-opencode mock stream passed (first agent event ${seconds(progress.firstAgentEventAt ?? 0)}, `
-    + `first provider request ${seconds(firstProviderRequestMs)}, `
-    + `total ${seconds(Date.now() - startedAt)}, ${requests.length} provider request(s))`,
-  );
-} catch (error) {
-  const reason = error?.name === 'TimeoutError'
-    ? `no end of the run event stream within ${seconds(RUN_EVENTS_TIMEOUT_MS)}`
-    : redact(error?.message ?? error);
-  await printDiagnostics(reason, runId, progress);
-  throw error;
-} finally {
-  await new Promise((resolve) => provider.close(resolve));
+}
+
+if (import.meta.main) {
+  try {
+    const rollback = process.argv[2] === '--rollback';
+    check(process.argv.length === (rollback ? 3 : 2), 'unexpected smoke arguments');
+    check(process.getuid() === 1001, 'expected UID 1001');
+    const engine = selectEngine(process.env, existsSync(RUNTIME), rollback);
+    const version = execFileSync(engine, ['--version'], {
+      encoding: 'utf8', timeout: 60_000, stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    const ms = await smoke({ base: 'http://127.0.0.1:8099', engine, version });
+    console.error(`HA BYOK through ${engine} passed, first provider request in ${ms} ms`);
+    console.log(engine);
+  } catch (error) {
+    const reason = error instanceof SmokeFailure ? error.message
+      : error?.name === 'TimeoutError' ? 'timeout' : 'CLI, HTTP or stream failure';
+    console.error(`HA BYOK smoke failed: ${reason}`);
+    process.exitCode = 1;
+  }
 }
