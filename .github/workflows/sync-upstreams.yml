@@ -53,9 +53,7 @@ jobs:
 
         python3 .addon-sync/addon_sync.py consume --registry .addon-sync/registry.json --workspace . "${args[@]}"
 
-        # A push rejected because main moved on (another sync run pushed first) reruns consume on
-
-        # the new main and pushes again, up to 3 times; see store_commit in rebrand_sync.py.
+        # Push rejected because main moved on: rerun consume on the new main and retry (see store_commit).
 
         python3 .addon-sync/rebrand_sync.py store-commit --store . --push --retries 3 -- python3 .addon-sync/addon_sync.py consume --registry .addon-sync/registry.json --workspace . "${args[@]}"
 

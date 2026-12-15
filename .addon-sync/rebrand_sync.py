@@ -93,12 +93,15 @@ def store_commit(root,allowed,message,push=False,regenerate=None,retries=0,waits
     catalog.json (with its catalog_id digest) and README.md are generated from the whole Store, so a textual
     rebase would conflict or leave them stale. Instead the checkout moves to the new main, regenerate() runs
     the consume step again, and the fresh result is pushed; this run's commit is reproducible from the source
-    notifications, so dropping it loses nothing. Never forces. allowed() is re-read after every reset."""
+    notifications, so dropping it loses nothing. Never forces. allowed() is re-read after every reset.
+
+    After the reset the retry runs main's scripts, not the triggering commit's. That is the same trust as the
+    next scheduled run, which checks out main anyway: main changes only through reviewed PRs or this sync job."""
     for attempt in range(retries+1):
         changed=commit_scope(root,allowed(),message)
         if not changed or not push or push_main(root):return changed
         if attempt==retries:
-            print(f'::error title=Store push rejected::main moved on during each of {retries+1} attempts; this round of Store updates waits for the next run',flush=True)
+            print(f'::error title=Store push rejected::push rejected because main moved on; {retries} retries exhausted, this round of Store updates waits for the next run',flush=True)
             raise SystemExit(1)
         wait=waits[min(attempt,len(waits)-1)]
         print(f'::warning title=Store push retry::main moved on before the push; regenerating on the new main, retry {attempt+1}/{retries} in {wait}s',flush=True)
@@ -106,7 +109,6 @@ def store_commit(root,allowed,message,push=False,regenerate=None,retries=0,waits
         subprocess.run(['git','-C',str(root),'fetch','origin','main'],check=True)
         subprocess.run(['git','-C',str(root),'reset','--hard','FETCH_HEAD'],check=True)
         regenerate()
-    return changed
 
 def parse_args(argv=None):
     """store-commit takes the command that rewrites the Store files (the consume step) after --."""
