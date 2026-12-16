@@ -5,7 +5,7 @@ configuration:
     description: >-
       Tailscale client 用來連進來的公開網址（例如 LAN 內測試用
       http://homeassistant.local:28080，外部曝露用
-      https://headscale.example.com）。**這裡的網域必須跟「MagicDNS 尾綴」
+      https://headscale.example.com）。**這裡的網域必須跟「MagicDNS 網域」
       不同**，否則 Headscale 拒啟動。
   log_level:
     name: 記錄等級
@@ -17,14 +17,14 @@ configuration:
     name: IPv6 網段
     description: 配給 tailnet 節點的 IPv6 範圍，須為 fd7a:115c:a1e0::/48 的子網。
   magic_dns_base_domain:
-    name: MagicDNS 尾綴
+    name: MagicDNS 網域
     description: >-
       節點主機名後綴（例如 `phone.ts.local`）。**必須與伺服器 URL 的網域不同**。
   magic_dns:
     name: MagicDNS
     description: >-
       開啟時 tailnet 內的裝置可以用名稱互連（例如 my-laptop.ts.local，網域是上面的
-      「MagicDNS 尾綴」）。關閉後只能用 100.x 的 tailnet 位址連線，用名稱連線的設定、
+      「MagicDNS 網域」）。關閉後只能用 100.x 的 tailnet 位址連線，用名稱連線的設定、
       書籤都會失效；重新開啟即可恢復。重新啟動 add-on 後生效，裝置會自動重新連線。
   dns_nameservers:
     name: DNS 伺服器

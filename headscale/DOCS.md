@@ -75,7 +75,7 @@
 | `log_level` | list / `info` | Headscale log 等級：`trace` `debug` `info` `warn` `error`。 |
 | `ipv4_prefix` | str / `100.64.0.0/10` | tailnet IPv4 範圍（CGNAT 段，Tailscale 官方同款）。⚠️ 已有節點後更改會使既有節點 IP 失效，非必要勿動。 |
 | `ipv6_prefix` | str / `fd7a:115c:a1e0::/48` | tailnet IPv6 範圍（ULA）。 |
-| `magic_dns_base_domain` | str / `ts.local` | MagicDNS 網域尾碼：節點可用 `<hostname>.<user>.ts.local` 互相解析。**不得與 `server_url` 的 hostname 相同**（Headscale 硬性限制）。 |
+| `magic_dns_base_domain` | str / `ts.local` | 「MagicDNS 網域」是節點主機名的尾碼，節點可用 `<hostname>.<user>.ts.local` 互相解析。**不得與 `server_url` 的 hostname 相同**（Headscale 硬性限制）。 |
 | `magic_dns` | bool / `true` | MagicDNS 開關（0.1.5 起）：開啟時裝置可用名稱互連；關閉後只能用 `100.x` 位址，用名稱連線的設定、書籤會失效。 |
 | `dns_nameservers` | list / `cloudflare` | tailnet 裝置使用的 DNS 伺服器（0.1.5 起）：`cloudflare`（1.1.1.1、1.0.0.1＋IPv6）、`google`（8.8.8.8、8.8.4.4＋IPv6）、`quad9`（9.9.9.9、149.112.112.112＋IPv6）。0.1.4 以前固定是 1.1.1.1＋8.8.8.8。 |
 | `node_expiry` | list / `0` | 裝置登入有效期（0.1.5 起）：`0`＝永不過期、`90d`、`180d`、`365d`。只影響之後新登入或重新登入的裝置，已登入的裝置維持原本的到期設定。 |
