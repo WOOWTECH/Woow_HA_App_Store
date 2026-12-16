@@ -8,9 +8,9 @@ configuration:
   timezone:
     name: Timezone
     description: >-
-      IANA timezone (e.g. `Asia/Taipei`, `America/New_York`). Empty = UTC.
-      Affects addon log timestamps, session record file names, and video
-      pipeline SRT cue timing.
+      New installations default to Asia/Taipei. Enter another IANA time zone, such as Asia/Tokyo or UTC,
+      or leave this empty to inherit the container time zone. Save and restart the app
+      to use the selected time zone for new logs and session records.
   reset_video_tools:
     name: Reset video tools (one-shot)
     description: >-

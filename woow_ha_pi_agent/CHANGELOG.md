@@ -1,3 +1,10 @@
+## 0.15.37
+
+- 新安裝的 Pi Agent 預設使用台北時區（`Asia/Taipei`），與 Podman 及 PaaS 的設定一致。可輸入其他 IANA 時區，或留空沿用容器時區。儲存後請重啟外掛。需要固定使用 UTC 時，請填入 `UTC`。
+- New installations default to `Asia/Taipei`, matching the Podman and PaaS settings. Enter another IANA time zone or leave the field empty to inherit the container time zone. Save and restart the app to apply a change. To use UTC explicitly, enter `UTC`.
+- 升級前請確認時區。未儲存時區鍵的安裝也會採用新預設值。已有的時區或明確留空的值優先保留。若在額外環境變數中設定 TZ，Pi Web 程序以該值為準。
+- Before upgrading, check the time zone. A missing key picks up the new default. Saved values, including an explicit empty string, still take precedence. An extra TZ environment variable overrides the time zone of the Pi Web process.
+
 ## 0.15.36
 
 - 修正：Home Assistant 的 add-on「設定」分頁對繁體中文使用者一直顯示英文的選項名稱與說明。原因：Home Assistant 只載入以它自己的語言代碼命名的翻譯檔，繁體中文的代碼是 `zh-Hant`，而翻譯檔原本叫 `translations/zh-tw.yaml`，所以沒有被載入。檔案改名為 `translations/zh-Hant.yaml`，內容不變；四個選項（記錄等級、時區、重置影片工具、額外環境變數）現在會顯示繁體中文的名稱與說明。英文翻譯、選項本身與其他行為都不變，不需要任何移轉。

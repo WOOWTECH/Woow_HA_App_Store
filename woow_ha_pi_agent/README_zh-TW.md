@@ -198,7 +198,7 @@ flowchart TD
 | 選項 | 型別 | 預設 | 說明 |
 |---|---|---|---|
 | `log_level` | `error` \| `warn` \| `info` \| `debug` | `info` | 同時控制 bashio（啟動 / init）與 pi-web（Next.js pino logger）的輸出詳細度。排查影片管線或 Playwright 問題時切 `debug`；要清靜切 `warn` |
-| `timezone` | 字串（可空） | 空 = UTC | IANA 名稱（例如 `Asia/Taipei`、`America/New_York`）。會寫 `/etc/timezone`、symlink `/etc/localtime`、export `TZ`（Node.js 讀的是 env 不是檔）。影響 addon 日誌時戳、session 記錄檔名、影片管線 SRT 字幕時序 |
+| `timezone` | 字串（可空） | `Asia/Taipei` | 新安裝預設使用台北時區。可輸入其他 IANA 時區，例如 `Asia/Tokyo` 或 `America/New_York`。留空會沿用容器時區。若需要固定使用 UTC，請填入 `UTC`。儲存並重啟外掛後生效，影響日誌時間、對話記錄檔名與影片字幕時間。 |
 | `reset_video_tools` | bool | `false` | 一次性：下次開機清 `venv` + `playwright-cache` + sentinel，強制 `video-tools-init` 重下約 720MB 工具。**執行完自動透過 Supervisor API 撥回 `false`** —— 不用怕忘了手動關 |
 | `env_vars` | `{name, value}` 清單 | `[]` | 進階逃生門 —— 每一筆會變成 `KEY=VALUE` 塞進 pi-web 行程（proxy 設定、provider baseURL 覆寫、Playwright 下載鏡像等）。`name` 必須符合 `^[A-Za-z_][A-Za-z0-9_]*$`，否則會跳過並在 log 留警告。**不要**在這裡放 AI provider 金鑰 |
 

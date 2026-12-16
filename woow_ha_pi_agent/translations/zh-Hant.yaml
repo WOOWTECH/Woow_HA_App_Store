@@ -7,8 +7,8 @@ configuration:
   timezone:
     name: 時區
     description: >-
-      IANA 時區名稱（例如 `Asia/Taipei`、`America/New_York`）。留空 = UTC。
-      影響 addon 日誌時戳、session 記錄檔名、影片管線 SRT 字幕時序。
+      新安裝預設使用 Asia/Taipei。可填入其他 IANA 時區，例如 Asia/Tokyo 或 UTC。
+      留空會沿用容器時區。儲存後請重啟外掛，新的日誌與對話紀錄會使用所選時區。
   reset_video_tools:
     name: 重置影片工具（一次性）
     description: >-

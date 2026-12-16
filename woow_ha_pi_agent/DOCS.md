@@ -30,9 +30,11 @@ The addon settings page holds **container-level knobs only**. Everything AI-rela
 | Option | Type | Default | Notes |
 |---|---|---|---|
 | `log_level` | `error` \| `warn` \| `info` \| `debug` | `info` | Applied to bashio (startup/init) AND exported as `LOG_LEVEL` for pi-web's Next.js pino logger. Switch to `debug` when troubleshooting video pipeline or Playwright issues; `warn` to silence chatty info messages. |
-| `timezone` | string (optional) | empty = UTC | IANA name (e.g. `Asia/Taipei`, `America/New_York`). Writes `/etc/timezone` + symlinks `/etc/localtime` + exports `TZ` (Node.js reads `process.env.TZ`, not the file). Affects addon log timestamps, session record filenames, and video pipeline SRT cue timing. |
+| `timezone` | string (optional) | `Asia/Taipei` | Default for new installations. Enter another IANA time zone, such as `Asia/Tokyo` or `America/New_York`. Leave empty to inherit the container time zone, or enter `UTC` to select it explicitly. Save and restart the app to apply the change to log timestamps, session file names and subtitle timing. |
 | `reset_video_tools` | bool | `false` | One-shot: on boot, wipes `/data/pi-agent/venv`, `/data/pi-agent/playwright-cache`, and the install sentinel, forcing `video-tools-init` to re-download the full 720MB tool set. **Auto-toggles back to `false` via Supervisor API after execution** so you don't get stuck in a redownload-every-restart loop. |
 | `env_vars` | list of `{name, value}` | `[]` | Advanced escape hatch. Each entry becomes a `KEY=VALUE` export into the pi-web process (proxy config, provider base-URL overrides, Playwright download mirrors, etc.). `name` is validated against `^[A-Za-z_][A-Za-z0-9_]*$` — invalid names are skipped with a warning line in Logs rather than crashing the whole script. **Not** the place for AI provider keys — those live in the pi-web UI. |
+
+**Upgrading to 0.15.37.** A missing timezone key picks up the new default. Explicitly saved settings, including an empty string, take precedence. If you set `TZ` in `env_vars`, it overrides the time zone of the Pi Web process after the system time zone is set.
 
 ### AI provider keys — migration from ≤v0.12.x
 

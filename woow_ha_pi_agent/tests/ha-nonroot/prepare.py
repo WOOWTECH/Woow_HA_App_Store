@@ -27,7 +27,10 @@ subprocess.run(['/usr/bin/bashio', '/ha-nonroot/reset-supervisor-cache.sh'], che
 if Path('/data/options.json').exists():
     assert Path('/data/.ha-nonroot-manifest.json').is_file(), 'refuse non-fixture data'
     os.execv('/init', ['/init'])
-Path('/data/options.json').write_text(json.dumps(dict(log_level='info', timezone='', reset_video_tools=False, env_vars=[])))
+timezone = Path('/ha-nonroot/timezone').read_text().strip()
+Path('/data/options.json').write_text(json.dumps(dict(
+    log_level='info', timezone=timezone, reset_video_tools=False, env_vars=[],
+)))
 data = Path('/data/pi-agent')
 # Private, as found on a real install (woowtech-ha 12-08). The settings pages must load through nginx
 # (worker: nobody) whatever this mode is: seam `bridges` checks both pages with it at 0700.

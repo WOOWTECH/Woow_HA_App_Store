@@ -129,6 +129,13 @@ def prerequisites():
         except (FileNotFoundError, ProcessLookupError):
             pass
     assert len(services) == 3, services
+    # The Supervisor fixture uses Etc/UTC. Check Pi Web applied its own option
+    # after startup and after docker stop/start on the same /data volume.
+    zone = json.loads(Path('/data/options.json').read_text())['timezone']
+    assert zone == 'Asia/Taipei'
+    assert Path('/etc/timezone').read_text().strip() == zone
+    assert Path('/etc/localtime').samefile(Path('/usr/share/zoneinfo') / zone)
+    print(f'Pi Web timezone verified: {zone}', file=sys.stderr)
     # Check the manifest that the running Next server loaded at startup, without
     # putting preview credentials in logs or artifacts.
     link = Path('/opt/piweb-source/package/.next/prerender-manifest.json')

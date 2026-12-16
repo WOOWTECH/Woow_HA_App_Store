@@ -9,6 +9,9 @@ name="ha-nonroot-${arch}-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
 payload="$(mktemp -d "${RUNNER_TEMP:?}/ha-nonroot-${arch}.XXXXXX")"
 cp "$context"/tests/ha-nonroot/* "$payload/"
 cp "$context/tests/paseo-native-runtime.mjs" "$payload/"
+python3 -I -B tests/timezone.test.py
+# Use the default from the actual staged add-on, including on ARM runners.
+jq -er '.options.timezone | select(. == "Asia/Taipei")' "$context/config.yaml" > "$payload/timezone"
 chmod -R a+rX "$payload"
 docker volume create "$name-data" >/dev/null
 cleanup() {

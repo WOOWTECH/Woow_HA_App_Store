@@ -202,7 +202,7 @@ The addon settings page holds **container-level knobs only** (v0.13.0). Everythi
 | Option | Type | Default | Notes |
 |---|---|---|---|
 | `log_level` | `error` \| `warn` \| `info` \| `debug` | `info` | Controls bashio (startup/init) AND exported as `LOG_LEVEL` for pi-web's Next.js pino logger. `debug` when troubleshooting video pipeline or Playwright; `warn` to silence chatty info messages |
-| `timezone` | string (optional) | empty = UTC | IANA name (e.g. `Asia/Taipei`, `America/New_York`). Writes `/etc/timezone`, symlinks `/etc/localtime`, exports `TZ` for Node.js. Affects addon log timestamps, session record filenames, and video pipeline SRT cue timing |
+| `timezone` | string (optional) | `Asia/Taipei` | Default for new installations. Enter another IANA time zone, such as `Asia/Tokyo` or `America/New_York`. Leave empty to inherit the container time zone, or enter `UTC` to select it explicitly. Save and restart the app to apply the change to log timestamps, session file names and subtitle timing. |
 | `reset_video_tools` | bool | `false` | One-shot: wipes `venv` + `playwright-cache` + install sentinel on next boot, forcing `video-tools-init` to re-download ~720MB. **Auto-toggles back to `false` via Supervisor API** — you don't need to remember to disable it |
 | `env_vars` | list of `{name, value}` | `[]` | Advanced escape hatch — each entry becomes a `KEY=VALUE` export into the pi-web process (proxy config, provider base-URL overrides, Playwright download mirrors, etc.). `name` must match `^[A-Za-z_][A-Za-z0-9_]*$` or the entry is skipped with a warning. **Not** the place for AI provider keys |
 
