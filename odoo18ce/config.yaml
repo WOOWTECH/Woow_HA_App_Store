@@ -1,7 +1,7 @@
 ---
 name: "Woow Odoo 18"
 description: "Odoo 18 Community Edition + PostgreSQL 17 — bundled all-in-one add-on for SME"
-version: "0.4.17"
+version: "0.4.18"
 slug: "odoo18ce"
 url: "https://github.com/WOOWTECH/Woow_ha_odoo"
 # Prebuilt by .github/workflows/release.yml on every Release; Supervisor
@@ -82,7 +82,7 @@ schema:
 
   # Developer
   dev_mode: "bool?"
-  log_level: "list(info|debug|warn|error|critical)?"
+  log_level: "list(info|warn|error|critical|debug)?"
 
   # SMTP (all optional)
   email_from: "str?"

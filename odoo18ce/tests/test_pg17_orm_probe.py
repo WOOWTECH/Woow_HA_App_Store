@@ -7,6 +7,7 @@ import subprocess
 import select
 import sys
 import time
+from unittest.mock import Mock
 
 import pytest
 
@@ -120,6 +121,33 @@ def test_timeout_kills_worker_process_group_and_discards_logs(tmp_path, monkeypa
     assert 'sensitive_synthetic_name' not in output.out + output.err
 
 
+def _worker_exited(stat):
+    # Linux can reap the worker before open (ENOENT) or during read (ESRCH).
+    try:
+        state = stat.read_text().split()[2]
+    except (FileNotFoundError, ProcessLookupError):
+        return True
+    return state == 'Z'
+
+
+@pytest.mark.parametrize('error', [FileNotFoundError, ProcessLookupError])
+def test_worker_disappears_during_stat_read(error):
+    stat = Mock(spec=Path)
+    stat.read_text.side_effect = error
+    assert _worker_exited(stat)
+
+
+def test_worker_state_does_not_hide_live_workers_or_unexpected_errors():
+    stat = Mock(spec=Path)
+    stat.read_text.return_value = '123 (python) S 1'
+    assert not _worker_exited(stat)
+    stat.read_text.return_value = '123 (python) Z 1'
+    assert _worker_exited(stat)
+    stat.read_text.side_effect = PermissionError
+    with pytest.raises(PermissionError):
+        _worker_exited(stat)
+
+
 def test_worker_dies_when_launcher_is_killed(tmp_path):
     launcher = '''
 import json, os, subprocess, sys, time
@@ -154,7 +182,7 @@ time.sleep(30)
         process.wait(timeout=5)
         for _ in range(50):
             stat = Path(f'/proc/{pid}/stat')
-            if not stat.exists() or stat.read_text().split()[2] == 'Z':
+            if _worker_exited(stat):
                 break
             time.sleep(.1)
         else:

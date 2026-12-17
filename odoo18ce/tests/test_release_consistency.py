@@ -76,3 +76,9 @@ def test_translations_cover_the_schema_exactly() -> None:
         )
         for key, entry in entries.items():
             assert entry.get("name") and entry.get("description"), f"{path.name}: {key} needs name and description"
+
+
+def test_log_level_lists_debug_last_and_keeps_info_as_optional_default() -> None:
+    addon = config()
+    assert addon["schema"]["log_level"] == "list(info|warn|error|critical|debug)?"
+    assert addon["options"]["log_level"] == "info"
