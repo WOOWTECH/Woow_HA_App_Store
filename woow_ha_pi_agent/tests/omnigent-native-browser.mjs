@@ -178,6 +178,14 @@ try {
     assert.equal(labels[labels.indexOf('Omnigent') + 1], 'Agent Connect');
     assert.equal(labels[labels.indexOf('Agent Connect') + 1], 'AI 帳號', 'the AI accounts tab follows Agent Connect');
     assert.equal(labels[labels.indexOf('MCP') + 1], 'Omnigent', 'native settings must put Omnigent immediately after MCP');
+    if (await dialog.locator('.settings-section-tabs').isVisible()) {
+      // Each label stays inside its own tab: "Agent Connect" is wider than a native 96px tab and once spilled over its neighbours.
+      const spilled = await dialog.locator('.settings-section-tab').evaluateAll(tabs => tabs.filter(tab => {
+        const box = tab.getBoundingClientRect();
+        return [...tab.children].some(child => { const part = child.getBoundingClientRect(); return part.left < box.left - 0.5 || part.right > box.right + 0.5; });
+      }).map(tab => tab.textContent));
+      assert.deepEqual(spilled, [], 'every Settings tab label fits inside its tab');
+    }
     const options = await dialog.locator('.settings-mobile-section-picker option').evaluateAll(nodes => nodes.map(node => node.value));
     assert.equal(options[options.indexOf('omnigent') + 1], 'paseo');
     assert.equal(options[options.indexOf('paseo') + 1], 'aiaccounts');

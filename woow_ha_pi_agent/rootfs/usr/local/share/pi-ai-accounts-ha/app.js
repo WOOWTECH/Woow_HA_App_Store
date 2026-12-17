@@ -2,6 +2,37 @@
   const prefix = location.pathname.replace(/\/ai-accounts\/?$/, '');
   const token = document.querySelector('meta[name="ai-accounts-token"]').content;
   const $ = id => document.getElementById(id);
+  // Look like the rest of Pi Web's Settings. Embedded there (same origin), copy the host page's palette and
+  // fonts and keep following them; opened on its own, use the theme saved by Pi Web (style.css has the
+  // palettes). Never fatal: without it the page keeps the light palette.
+  try {
+    const root = document.documentElement;
+    const inSettings = new URLSearchParams(location.search).get('embedded') === '1' && window.parent !== window;
+    let host = null;
+    if (inSettings) { root.classList.add('is-embedded'); try { host = window.parent.document.documentElement; } catch {} }
+    const copied = ['color-scheme', '--bg', '--bg-panel', '--bg-hover', '--bg-selected', '--border', '--text', '--text-muted', '--text-dim',
+      '--accent', '--accent-hover', '--accent-contrast', '--font-ui', '--font-ui-weight', '--font-mono', '--font-mono-weight'];
+    const follow = () => {
+      let theme;
+      if (host) {
+        const style = window.parent.getComputedStyle(host);
+        for (const name of copied) { const value = style.getPropertyValue(name).trim(); if (value) root.style.setProperty(name, value); }
+        theme = host.dataset.theme || (host.classList.contains('dark') ? 'dark' : 'light');
+        root.classList.toggle('dark', host.classList.contains('dark'));
+      } else {
+        try { theme = localStorage.getItem('pi-theme'); } catch {}
+        if (!['light', 'dark', 'mist', 'rose', 'pine'].includes(theme)) theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        root.classList.toggle('dark', theme === 'dark' || theme === 'pine');
+      }
+      root.dataset.theme = theme;
+    };
+    follow();
+    if (host) {
+      const watch = new MutationObserver(follow);
+      watch.observe(host, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
+      addEventListener('pagehide', () => watch.disconnect());
+    } else addEventListener('storage', event => { if (event.key === 'pi-theme') follow(); });
+  } catch { try { document.documentElement.dataset.theme ||= 'light'; } catch {} }
   // The native Settings section embeds this private page. Escape closes the
   // host Settings dialog without adding another navigation path.
   if (new URLSearchParams(location.search).get('embedded') === '1' && window.parent !== window) {
@@ -60,27 +91,28 @@
       section.append(node('h3', '已存的帳號'));
       const list = node('ul', undefined, 'accounts');
       for (const account of provider.accounts) {
-        const row = node('li');
+        const row = node('li', undefined, account.active ? 'is-active' : undefined);
         row.append(node('span', who(account), 'who'));
         if (account.active) row.append(node('strong', '使用中', 'badge'));
         else {
-          row.append(button('切換', () => void request({ action: 'switch', provider: provider.key, id: account.id })));
+          row.append(button('切換', () => void request({ action: 'switch', provider: provider.key, id: account.id }), 'small'));
           row.append(button('移除', () => {
             if (confirm(`移除這台主機存的「${account.email || '這個帳號'}」？\n不會登出官方帳號；之後要用需要重新登入。`)) void request({ action: 'remove', provider: provider.key, id: account.id, confirm: true });
-          }, 'secondary'));
+          }, 'small danger'));
         }
         list.append(row);
       }
       section.append(list);
-    } else section.append(node('p', '還沒有存任何帳號。'));
+    } else section.append(node('p', '還沒有存任何帳號。', 'hint'));
     const actions = node('div', undefined, 'actions');
-    const start = button(provider.active || provider.accounts.length ? '新增帳號／重新登入' : '登入', () => void request({ action: 'login', provider: provider.key }));
+    const first = !provider.active && !provider.accounts.length;
+    const start = button(first ? '登入' : '新增帳號／重新登入', () => void request({ action: 'login', provider: provider.key }), first ? 'primary' : undefined);
     start.disabled = !provider.available || loginLive;
     actions.append(start);
     if (provider.active && !provider.active.saved) actions.append(button('儲存這個登入', () => void request({ action: 'save-current', provider: provider.key })));
     if (provider.active) actions.append(button('登出（保留存檔）', () => {
       if (confirm(`登出這台主機的 ${provider.label}？\n目前的登入會先存起來，之後可以一鍵切回。`)) void request({ action: 'deactivate', provider: provider.key, confirm: true });
-    }, 'secondary'));
+    }));
     section.append(actions);
     return section;
   }

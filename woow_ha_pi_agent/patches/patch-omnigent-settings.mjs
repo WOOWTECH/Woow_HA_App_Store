@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-const marker = '\n/* woow-ha-omnigent-agent-connect-ai-accounts-settings-v5 */\n';
+const marker = '\n/* woow-ha-omnigent-agent-connect-ai-accounts-settings-v6 */\n';
 const sections = '["general","models","skills","agents","plugins","mcp"]';
 const expanded = '["general","models","skills","agents","plugins","mcp","omnigent","paseo","aiaccounts"]';
 const prefix = '(typeof window==="undefined"?"":window.__INGRESS_PATH__||"")';
@@ -24,6 +24,9 @@ const paseoFrame = frame.replaceAll("Omnigent", "Agent Connect").replace("/omnig
 const aiLabel = '"AI \\u5e33\\u865f"';
 const aiFrame = frame.replace('title:"Omnigent"', 'title:' + aiLabel).replace('"/omnigent?', '"/ai-accounts?');
 const tabs = '{id:"omnigent",label:"Omnigent"},{id:"paseo",label:"Agent Connect"},{id:"aiaccounts",label:' + aiLabel + '}';
+// Native tabs are a fixed 96px; "Agent Connect" is wider than that and spilled over its neighbours.
+// Only that tab sizes to its label (never narrower than a native tab). `item` is the minified map variable.
+const wideTab = item => 'style:' + item + '.id==="paseo"?{flex:"0 0 auto",width:"auto",minWidth:96,padding:"0 10px"}:void 0,';
 const specs = {
   client: {
     sha256: 'ac18c04848bead1a116f08abbd88b705e42bc6680e1b44af6b070bb865eed560',
@@ -31,6 +34,7 @@ const specs = {
       ['"/icons/catppuccin"', iconBase],
       [sections, expanded],
       ['{id:"mcp",label:h("settings.mcp")}', '{id:"mcp",label:h("settings.mcp")},' + tabs],
+      ['className:"settings-section-tab",disabled:i,', 'className:"settings-section-tab",' + wideTab('e') + 'disabled:i,'],
       ['k("mcp",(0,r.jsx)(mb,{embedded:!0,cwd:t,trust:d,onTrustProject:u,onProjectTrustChanged:p,onClose:s},t??""))',
         'k("mcp",(0,r.jsx)(mb,{embedded:!0,cwd:t,trust:d,onTrustProject:u,onProjectTrustChanged:p,onClose:s},t??"")),f==="omnigent"&&k("omnigent",' + frame + '),f==="paseo"&&k("paseo",' + paseoFrame + '),f==="aiaccounts"&&k("aiaccounts",' + aiFrame + ')'],
     ],
@@ -41,6 +45,7 @@ const specs = {
       ['"/icons/catppuccin"', iconBase],
       [sections, expanded],
       ['{id:"mcp",label:k("settings.mcp")}', '{id:"mcp",label:k("settings.mcp")},' + tabs],
+      ['className:"settings-section-tab",disabled:d,', 'className:"settings-section-tab",' + wideTab('b') + 'disabled:d,'],
       ['u("mcp",(0,r.jsx)(zH,{embedded:!0,cwd:a,trust:h,onTrustProject:i,onProjectTrustChanged:j,onClose:d},a??""))',
         'u("mcp",(0,r.jsx)(zH,{embedded:!0,cwd:a,trust:h,onTrustProject:i,onProjectTrustChanged:j,onClose:d},a??"")),l==="omnigent"&&u("omnigent",' + frame + '),l==="paseo"&&u("paseo",' + paseoFrame + '),l==="aiaccounts"&&u("aiaccounts",' + aiFrame + ')'],
     ],

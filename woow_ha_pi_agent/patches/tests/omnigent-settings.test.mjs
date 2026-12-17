@@ -39,6 +39,8 @@ test('real compiled client and SSR patch, all flight references change, repeat i
     assert.ok(text.includes('{id:"paseo",label:"Agent Connect"},{id:"aiaccounts",label:"AI \\u5e33\\u865f"}'));
     assert.ok(text.includes('title:"AI \\u5e33\\u865f",src:(typeof window==="undefined"?"":window.__INGRESS_PATH__||"")+"/ai-accounts?embedded=1"'));
     assert.ok(text.includes('"mcp","omnigent","paseo","aiaccounts"]'));
+    // "Agent Connect" is wider than a native 96px tab: only that tab sizes to its label.
+    assert.match(text, /className:"settings-section-tab",style:[a-z]\.id==="paseo"\?\{flex:"0 0 auto",width:"auto",minWidth:96,padding:"0 10px"\}:void 0,disabled:/);
     assert.equal(new Function('return "AI \\u5e33\\u865f"')(), 'AI 帳號');
     assert.ok(!text.includes('AI 帳號'), 'the inserted label is an escape, not raw UTF-8');
   }

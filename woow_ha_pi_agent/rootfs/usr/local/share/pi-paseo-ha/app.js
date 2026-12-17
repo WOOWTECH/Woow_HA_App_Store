@@ -2,6 +2,37 @@
   const prefix = document.querySelector('meta[name=ingress-prefix]').content;
   const token = document.querySelector('meta[name=paseo-token]').content;
   const $ = id => document.getElementById(id);
+  // Look like the rest of Pi Web's Settings. Embedded there (same origin), copy the host page's palette and
+  // fonts and keep following them; opened on its own, use the theme saved by Pi Web (style.css has the
+  // palettes). Never fatal: without it the page keeps the light palette.
+  try {
+    const root = document.documentElement;
+    const inSettings = new URLSearchParams(location.search).get('embedded') === '1' && window.parent !== window;
+    let host = null;
+    if (inSettings) { root.classList.add('is-embedded'); try { host = window.parent.document.documentElement; } catch {} }
+    const copied = ['color-scheme', '--bg', '--bg-panel', '--bg-hover', '--bg-selected', '--border', '--text', '--text-muted', '--text-dim',
+      '--accent', '--accent-hover', '--accent-contrast', '--font-ui', '--font-ui-weight', '--font-mono', '--font-mono-weight'];
+    const follow = () => {
+      let theme;
+      if (host) {
+        const style = window.parent.getComputedStyle(host);
+        for (const name of copied) { const value = style.getPropertyValue(name).trim(); if (value) root.style.setProperty(name, value); }
+        theme = host.dataset.theme || (host.classList.contains('dark') ? 'dark' : 'light');
+        root.classList.toggle('dark', host.classList.contains('dark'));
+      } else {
+        try { theme = localStorage.getItem('pi-theme'); } catch {}
+        if (!['light', 'dark', 'mist', 'rose', 'pine'].includes(theme)) theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        root.classList.toggle('dark', theme === 'dark' || theme === 'pine');
+      }
+      root.dataset.theme = theme;
+    };
+    follow();
+    if (host) {
+      const watch = new MutationObserver(follow);
+      watch.observe(host, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
+      addEventListener('pagehide', () => watch.disconnect());
+    } else addEventListener('storage', event => { if (event.key === 'pi-theme') follow(); });
+  } catch { try { document.documentElement.dataset.theme ||= 'light'; } catch {} }
   // Every target is an official site opened in a new tab; this page serves no copy of one.
   const targets = {
     paseo: { label: 'Paseo', origin: 'https://app.paseo.sh' },
@@ -16,6 +47,8 @@
   let busyAction = null, startAttempt = null, pollTimer = null, controller = null, generation = 0;
   const labels = { installing: '準備服務中', starting: '啟動中', running: '執行中', ready: '執行中',
     disabled: '已停止', stopped: '已停止', restart_required: '需要重新啟動', error: '服務發生錯誤', unavailable: '套件未啟用' };
+  const providers = { claude: 'Claude Code', codex: 'Codex', pi: 'Pi' };
+  const providerStates = { ready: '可用', unknown: '狀態不明' };
   const serviceReady = () => state?.running && state?.reachable && !state?.configurationPending
     && ['running', 'ready'].includes(state?.phase);
   const activeLabel = () => targets[state?.activeTarget]?.label || '尚未啟動';
@@ -67,14 +100,14 @@
       startAttempt = null; $('notice').textContent = '服務啟動未完成。請重新整理狀態並查看外掛紀錄；尚未確認連線成功。';
     } else if (serviceReady()) {
       startAttempt = null;
-      $('notice').textContent = `服務已啟動 · ${activeLabel()} · 插件 ${data.version || '未安裝'}`;
+      $('notice').textContent = `服務已啟動 · ${activeLabel()} · 外掛 ${data.version || '未安裝'}`;
     } else if (startAttempt && Date.now() >= startAttempt.deadline) {
       startAttempt = null;
       $('notice').textContent = '尚未確認啟動完成。服務可能仍在準備中，請重新整理狀態；本頁不會自動重試啟動或停止服務。';
     } else if (startAttempt) {
       $('notice').textContent = `正在啟動 ${targets[startAttempt.target].label}，會自動更新狀態…`;
     } else {
-      $('notice').textContent = `插件 ${data.version || '未安裝'} · ${labels[data.phase] || data.phase || '尚未啟動'} · 已儲存 ${targets[savedTarget].label}`;
+      $('notice').textContent = `外掛 ${data.version || '未安裝'} · ${labels[data.phase] || data.phase || '尚未啟動'} · 已儲存 ${targets[savedTarget].label}`;
     }
   }
   async function request(action, payload = {}, background = false) {
@@ -120,7 +153,8 @@
         if (!draftDirty) $('target').value = target;
         state = data;
         renderStatus(action, data);
-        $('engines').replaceChildren(...(data.providers || []).map(row => { const card = document.createElement('article'); card.textContent = `${row.provider}：${row.status || 'unknown'}${row.chatVerified ? '（已驗證對話）' : ''}`; return card; }));
+        $('engines').replaceChildren(...(data.providers || []).map(row => { const card = document.createElement('article'); card.className = row.status === 'ready' ? 'plain is-ready' : 'plain';
+          card.textContent = `${providers[row.provider] || row.provider}：${providerStates[row.status || 'unknown'] || row.status}${row.chatVerified ? '（已驗證對話）' : ''}`; return card; }));
       }
     } catch (error) {
       if (current !== generation) return;

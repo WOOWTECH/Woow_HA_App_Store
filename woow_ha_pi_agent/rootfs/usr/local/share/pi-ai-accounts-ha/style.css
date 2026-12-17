@@ -1,1 +1,143 @@
-:root{color-scheme:light dark;font-family:system-ui,sans-serif;background:Canvas;color:CanvasText}*{box-sizing:border-box}body{margin:0}main{max-width:850px;padding:24px;margin:auto}section{padding:20px;border:1px solid GrayText;border-radius:12px;margin:20px 0}h1{margin-bottom:4px}h2{margin-top:0}h3{font-size:1rem;margin:16px 0 8px}p,li{line-height:1.65}label{display:flex;flex-direction:column;gap:6px;margin:12px 0}input,button{font:inherit;padding:10px;border:1px solid GrayText;border-radius:6px;max-width:100%;background:Field;color:FieldText}button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}a{color:LinkText}#notice{padding:12px;border-left:4px solid Highlight;white-space:pre-wrap;overflow-wrap:anywhere}.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.provider .actions{margin-top:12px}.accounts{list-style:none;padding:0;margin:0;display:grid;gap:8px}.accounts li{display:flex;gap:10px;flex-wrap:wrap;align-items:center;border:1px solid GrayText;border-radius:8px;padding:10px 12px}.accounts .who{flex:1 1 220px;overflow-wrap:anywhere}.badge{padding:2px 8px;border-radius:999px;border:1px solid Highlight}.current,.who{overflow-wrap:anywhere}.warn{padding:10px;border-left:4px solid Mark}#flow{border-color:Highlight}#flow-link{font-weight:600;padding:10px 0}#device{display:flex;gap:12px;flex-wrap:wrap;align-items:center}#device-code{font-family:ui-monospace,monospace;font-size:1.8rem;letter-spacing:.12em;overflow-wrap:anywhere}#code{font-family:ui-monospace,monospace}.notes ul{padding-left:20px;margin:0}input:focus,button:focus,a:focus{outline:2px solid Highlight;outline-offset:3px}@media(max-width:620px){main{padding:14px}section{padding:14px}#device-code{font-size:1.4rem}}
+/* Pi Agent settings pages (Omnigent, Agent Connect, AI 帳號) in the look of Pi Web 0.12's own Settings
+   (app/globals.css and app/settings.css upstream). All three pages ship this same file. While a page is
+   embedded in Settings, app.js copies Pi Web's palette and fonts from the host page; the palettes here are
+   the fallback for a page opened on its own (theme saved by Pi Web as localStorage "pi-theme"). */
+:root, [data-theme="light"] { color-scheme: light; --bg: #ffffff; --bg-panel: #f5f5f5; --bg-hover: #eeeeee; --bg-selected: #e8e8e8;
+  --border: #e0e0e0; --text: #1a1a1a; --text-muted: #515c6b; --text-dim: #5e6673; --accent: #245bce; --accent-hover: #1d4ed8; --accent-contrast: #ffffff; }
+html.dark, [data-theme="dark"] { color-scheme: dark; --bg: #1a1a1a; --bg-panel: #242424; --bg-hover: #2e2e2e; --bg-selected: #383838;
+  --border: #454545; --text: #e8e8e8; --text-muted: #b7b7b7; --text-dim: #a4a4a4; --accent: #a4c2f4; --accent-hover: #c3d8fa; --accent-contrast: #182234; }
+[data-theme="mist"] { color-scheme: light; --bg: #f4f8f7; --bg-panel: #e9f0ee; --bg-hover: #e0eae7; --bg-selected: #d7e4df;
+  --border: #afc4ba; --text: #202e2b; --text-muted: #455f56; --text-dim: #52685f; --accent: #1e6559; --accent-hover: #174f46; --accent-contrast: #ffffff; }
+[data-theme="rose"] { color-scheme: light; --bg: #fcf7f8; --bg-panel: #f3edef; --bg-hover: #eee3e7; --bg-selected: #e8dce1;
+  --border: #cdb5bf; --text: #34282e; --text-muted: #65505a; --text-dim: #705b65; --accent: #914360; --accent-hover: #76324d; --accent-contrast: #ffffff; }
+html[data-theme="pine"], [data-theme="pine"] { color-scheme: dark; --bg: #19201f; --bg-panel: #212b28; --bg-hover: #2b3632; --bg-selected: #35433c;
+  --border: #4a5f52; --text: #e6ede8; --text-muted: #c3d0c6; --text-dim: #afc2b5; --accent: #acccb7; --accent-hover: #d0e2d3; --accent-contrast: #182b20; }
+/* The page is shown before app.js has read Pi Web's theme (buttons stay visible but disabled until it runs).
+   Until then follow the system setting, as Pi Web's own "auto" theme does, so a dark Settings rarely flashes white. */
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) { color-scheme: dark; --bg: #1a1a1a; --bg-panel: #242424; --bg-hover: #2e2e2e; --bg-selected: #383838;
+    --border: #454545; --text: #e8e8e8; --text-muted: #b7b7b7; --text-dim: #a4a4a4; --accent: #a4c2f4; --accent-hover: #c3d8fa; --accent-contrast: #182234; }
+}
+:root { --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; --font-ui-weight: 400;
+  --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, ui-monospace, monospace; --font-mono-weight: 400; --danger: #ef4444;
+  --page-pad: clamp(18px, 4vw, 40px); }
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); color: var(--text); font-family: var(--font-ui); font-weight: var(--font-ui-weight); font-size: 14px;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; }
+main { padding: 22px var(--page-pad) 40px; }
+main > * { max-width: 600px; }
+
+/* Status line: Pi Web's settings notice strip, kept in view while the page scrolls. */
+#notice { position: sticky; top: 0; z-index: 1; margin: 0; padding: 8px var(--page-pad); border-bottom: 1px solid var(--border);
+  background: var(--bg-panel); color: var(--text-muted); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+#notice:empty { display: none; }
+
+header { margin: 0; }
+header p { margin: 0; color: var(--text-dim); font-size: 11px; line-height: 1.5; }
+h1 { margin: 10px 0 5px; color: var(--text); font-size: 15px; font-weight: 600; }
+/* In Settings the tab already names the page and the dialog has its own close button. */
+html.is-embedded #back, html.is-embedded h1 { display: none; }
+#back { display: inline-flex; align-items: center; height: 28px; margin-left: -10px; padding: 0 10px; border-radius: 5px;
+  color: var(--text-muted); font-size: 12px; text-decoration: none; }
+#back:hover { background: var(--bg-hover); color: var(--text); }
+
+section { margin: 30px 0 0; }
+h2 { margin: 0 0 5px; color: var(--text); font-size: 13px; font-weight: 650; line-height: 1.35; }
+h3 { margin: 14px 0 6px; color: var(--text-dim); font-size: 11px; font-weight: 600; line-height: 1.35; }
+p { margin: 0 0 12px; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+p.hint, .hint { color: var(--text-dim); font-size: 11px; }
+h2 + p.hint, h2 + .hint { margin-bottom: 12px; }
+.footnote { margin-top: 30px; color: var(--text-dim); font-size: 11px; }
+ul, ol { margin: 0 0 12px; padding-left: 18px; font-size: 12px; line-height: 1.6; }
+.notes ul { color: var(--text-dim); font-size: 11px; line-height: 1.55; }
+.notes li + li { margin-top: 4px; }
+code { padding: 1px 5px; border-radius: 4px; background: var(--bg-panel); color: var(--text-muted); font-family: var(--font-mono);
+  font-weight: var(--font-mono-weight); font-size: 11px; overflow-wrap: anywhere; }
+.commands { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+a { color: var(--accent); }
+.warn { padding: 7px 10px; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 5px; background: rgba(239, 68, 68, 0.06);
+  color: var(--danger); font-size: 11px; }
+
+/* Fields: Pi Web's settings field (label 11px over the control) and its 12px panel inputs. */
+form { margin: 0; }
+/* A form that follows a row of buttons or commands starts a new group. */
+.actions + form, .commands + form { margin-top: 22px; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { margin: 0 0 8px; padding: 0; color: var(--text); font-size: 12px; font-weight: 600; }
+label { display: flex; flex-direction: column; gap: 5px; min-width: 0; margin: 0 0 12px; color: var(--text-muted);
+  font-size: 11px; font-weight: 500; line-height: 1.35; }
+input, select { width: 100%; max-width: 100%; min-height: 30px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 5px;
+  background: var(--bg-panel); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 400; outline: none; }
+input::placeholder { color: var(--text-dim); }
+input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 0 0 12px; }
+.row > label { flex: 1 1 200px; margin: 0; }
+
+/* Buttons: Pi Web's config buttons. Plain buttons are the secondary kind. */
+button, .button, #flow-link, #open, #pair-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px;
+  padding: 0 14px; border: 1px solid var(--border); border-radius: 5px; background: transparent; color: var(--text-muted); cursor: pointer;
+  font-family: inherit; font-size: 12px; font-weight: 400; line-height: 1; white-space: nowrap; text-decoration: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease; }
+button:not(:disabled):hover, #open:hover { border-color: var(--border); background: var(--bg-hover); color: var(--text); }
+button.primary, #flow-link, #pair-link { border-color: var(--accent); background: var(--accent); color: var(--accent-contrast); font-weight: 600; }
+button.primary:not(:disabled):hover, #flow-link:hover, #pair-link:hover { border-color: var(--accent-hover); background: var(--accent-hover); color: var(--accent-contrast); }
+button.danger { border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.06); color: var(--danger); }
+button.danger:not(:disabled):hover { border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.12); color: var(--danger); }
+button.small { height: 28px; padding: 0 10px; font-size: 11px; }
+button:disabled { cursor: default; opacity: 0.5; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+
+/* AI 帳號: accounts as Pi Web's selectable rows, the one in use highlighted with an accent dot. */
+.current { color: var(--text-muted); }
+.accounts { display: flex; flex-direction: column; gap: 3px; margin: 0 0 12px; padding: 0; list-style: none; }
+/* One line per account: the name wraps inside its column, the buttons stay together at the right. */
+.accounts li { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 7px 10px; border-radius: 5px; font-size: 12px; }
+.accounts li > button, .accounts li > .badge { flex-shrink: 0; }
+.accounts li::before { content: ""; flex-shrink: 0; width: 7px; height: 7px; margin-right: 2px; border-radius: 50%; background: var(--text-dim); opacity: 0.6; }
+.accounts li.is-active { background: var(--bg-selected); }
+.accounts li.is-active::before { background: var(--accent); opacity: 1; }
+.accounts li:not(.is-active):hover { background: var(--bg-hover); }
+.accounts .who { flex: 1 1 auto; min-width: 0; color: var(--text); line-height: 1.45; overflow-wrap: anywhere; }
+.badge { flex-shrink: 0; padding: 2px 7px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent); font-size: 11px; font-weight: 600; }
+#flow { padding: 14px 16px 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-panel); }
+#flow input { background: var(--bg); }
+#flow ol { padding-left: 18px; }
+#device { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--text-muted); font-size: 11px; }
+#device-code { padding: 4px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text);
+  font-family: var(--font-mono); font-size: 22px; font-weight: 600; letter-spacing: 0.12em; overflow-wrap: anywhere; }
+#code { font-family: var(--font-mono); }
+#flow-hint { color: var(--text-dim); font-size: 11px; }
+
+/* Omnigent and Agent Connect: engines and providers as small panels. */
+.engines { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.engines article { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--bg-panel); color: var(--text-muted); font-size: 12px; overflow-wrap: anywhere; }
+.engines article strong { display: flex; align-items: center; gap: 7px; color: var(--text); font-size: 12px; font-weight: 600; }
+.engines article strong::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--text-dim); opacity: 0.6; }
+.engines article.is-ready strong::before { background: var(--accent); opacity: 1; }
+.engines article p { margin: 0; font-size: 11px; }
+.engines article small { color: var(--text-dim); font-size: 10px; }
+.engines article.plain { flex-direction: row; align-items: center; gap: 7px; color: var(--text); }
+.engines article.plain::before { content: ""; flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--text-dim); opacity: 0.6; }
+.engines article.plain.is-ready::before { background: var(--accent); opacity: 1; }
+#target-notice:empty, #connection:empty { display: none; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 5px; background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--text-dim) 45%, transparent); }
+::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--text-dim) 72%, transparent); }
+
+@media (max-width: 640px) {
+  :root { --page-pad: 14px; }
+  main { padding-top: 18px; }
+  input, select { min-height: 32px; font-size: 16px; }
+  .engines { grid-template-columns: 1fr; }
+  #device-code { font-size: 20px; }
+}

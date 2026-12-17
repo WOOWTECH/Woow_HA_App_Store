@@ -1,3 +1,13 @@
+## 0.15.40
+
+- 設定頁外觀：Omnigent、Agent Connect、AI 帳號三個分頁改用 Pi Web 設定本身的樣式（字級、欄位、按鈕、說明文字、間距），並跟著 Pi Web 的主題（淺色、深色、霧青、薔薇、松夜）變化；之前這三頁一直是瀏覽器預設的白底樣式。狀態列固定在頁面上方；AI 帳號以圓點和「使用中」標出目前的帳號；「移除」、「停止服務」、「取消此主機連線」改成紅色；狀態改用中文（例如「需要登入」、「Claude Code：可用」）；用詞與 Pi Web 一致（外掛、模型）。功能、欄位和按鈕都沒有變。
+- 「Agent Connect」分頁標籤比原生分頁寬，之前會壓到旁邊的「Omnigent」；現在只有這個分頁依文字加寬。
+- 測試：原生設定的瀏覽器測試檢查每個分頁標籤都在自己的分頁內；設定 patch 測試確認只有 Agent Connect 分頁加寬。
+
+- Settings look: the Omnigent, Agent Connect and AI 帳號 tabs now use Pi Web's own settings styles (type sizes, fields, buttons, help text, spacing) and follow Pi Web's theme (light, dark, mist, rose, pine); these pages used to show the browser's default white style. The status line stays at the top; AI 帳號 marks the account in use with a dot and "使用中"; "移除", "停止服務" and "取消此主機連線" are red; states are shown in Chinese (for example "需要登入", "Claude Code：可用"); wording matches Pi Web (外掛, 模型). Features, fields and buttons are unchanged.
+- The "Agent Connect" tab label is wider than a native tab and overlapped "Omnigent"; only that tab now widens to fit its label.
+- Tests: the native settings browser test checks that every tab label stays inside its tab; the settings patch test checks that only the Agent Connect tab is widened.
+
 ## 0.15.39
 
 - 修正：設定 → AI 帳號把「權杖是空的」Claude Code 登入檔當成目前使用的帳號（woowtech-ha 發現：`claude auth status` 說沒登入，頁面卻顯示 `~/.claude.json` 裡的帳號；這種檔也可能被存成帳號，切換過去仍然沒登入）。現在至少要有一個非空的權杖才算登入，Codex 的 `auth.json` 也一樣。空的登入檔顯示為未登入、不能存、「登出（保留存檔）」不動它，下次登入或切換時直接換掉、不會先存成帳號。已存的帳號不受影響。

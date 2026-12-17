@@ -3,22 +3,22 @@
 <meta name="ai-accounts-token" content="__CSRF_TOKEN__"><title>AI 帳號 · Pi Agent</title>
 <link rel="stylesheet" href="__INGRESS_PREFIX__/ai-accounts/style.css">
 <script src="__INGRESS_PREFIX__/ai-accounts/app.js" defer></script></head>
-<body><main><header><a id="back" href="__INGRESS_PREFIX__/">← Pi Agent</a><h1>AI 帳號</h1>
+<body><p id="notice" role="status" aria-live="polite">正在讀取狀態…</p>
+<main><header><a id="back" href="__INGRESS_PREFIX__/">← Pi Agent</a><h1>AI 帳號</h1>
 <p>管理這台主機上 Claude Code 與 Codex 的登入：可以存好幾個帳號，一次用一個，按一下就切換。</p></header>
-<p id="notice" role="status" aria-live="polite">正在讀取狀態…</p>
 <section id="flow" hidden><h2 id="flow-title">登入</h2>
 <ol id="flow-steps"></ol>
-<p id="device" hidden><span>一次性代碼</span><strong id="device-code"></strong><button id="copy" type="button">複製代碼</button></p>
-<form id="code-form" hidden><label>授權碼<input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="4096" required></label>
-<button type="submit">送出授權碼</button></form>
-<p id="flow-hint"></p>
-<div class="actions"><a id="flow-link" hidden target="_blank" rel="noopener noreferrer"></a><button id="flow-cancel" type="button" class="secondary">取消登入</button></div></section>
+<p id="device" hidden><span>一次性代碼</span><strong id="device-code"></strong><button id="copy" type="button" class="small">複製代碼</button></p>
+<form id="code-form" class="row" hidden><label>授權碼<input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="4096" required></label>
+<button type="submit" class="primary">送出授權碼</button></form>
+<p id="flow-hint" class="hint"></p>
+<div class="actions"><a id="flow-link" hidden target="_blank" rel="noopener noreferrer"></a><button id="flow-cancel" type="button">取消登入</button></div></section>
 <div id="providers"></div>
 <section class="notes"><h2>說明</h2><ul>
 <li>切換後，新開的對話才會用新帳號；已經開著的對話請關掉重開。</li>
 <li>登入都在官方網站完成；這個頁面只保存這台主機的登入副本，不會收到你的密碼。</li>
 <li>「移除」只刪掉這台主機存的副本，不會登出官方帳號；要撤銷授權，請到官方網站的帳號設定。</li>
-<li>只管理這台主機，其他主機不受影響。Pi 本身的模型登入在設定的「Models」。</li>
+<li>只管理這台主機，其他主機不受影響。Pi 本身的模型登入在設定的「模型」。</li>
 </ul></section>
-<section class="actions"><button id="refresh" type="button">重新整理</button></section>
+<div class="actions footnote"><button id="refresh" type="button">重新整理</button></div>
 </main></body></html>

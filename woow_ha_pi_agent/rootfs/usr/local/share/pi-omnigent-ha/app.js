@@ -2,6 +2,37 @@
   const prefix = location.pathname.replace(/\/omnigent\/?$/, '');
   const token = document.querySelector('meta[name="omnigent-token"]').content;
   const $ = id => document.getElementById(id);
+  // Look like the rest of Pi Web's Settings. Embedded there (same origin), copy the host page's palette and
+  // fonts and keep following them; opened on its own, use the theme saved by Pi Web (style.css has the
+  // palettes). Never fatal: without it the page keeps the light palette.
+  try {
+    const root = document.documentElement;
+    const inSettings = new URLSearchParams(location.search).get('embedded') === '1' && window.parent !== window;
+    let host = null;
+    if (inSettings) { root.classList.add('is-embedded'); try { host = window.parent.document.documentElement; } catch {} }
+    const copied = ['color-scheme', '--bg', '--bg-panel', '--bg-hover', '--bg-selected', '--border', '--text', '--text-muted', '--text-dim',
+      '--accent', '--accent-hover', '--accent-contrast', '--font-ui', '--font-ui-weight', '--font-mono', '--font-mono-weight'];
+    const follow = () => {
+      let theme;
+      if (host) {
+        const style = window.parent.getComputedStyle(host);
+        for (const name of copied) { const value = style.getPropertyValue(name).trim(); if (value) root.style.setProperty(name, value); }
+        theme = host.dataset.theme || (host.classList.contains('dark') ? 'dark' : 'light');
+        root.classList.toggle('dark', host.classList.contains('dark'));
+      } else {
+        try { theme = localStorage.getItem('pi-theme'); } catch {}
+        if (!['light', 'dark', 'mist', 'rose', 'pine'].includes(theme)) theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        root.classList.toggle('dark', theme === 'dark' || theme === 'pine');
+      }
+      root.dataset.theme = theme;
+    };
+    follow();
+    if (host) {
+      const watch = new MutationObserver(follow);
+      watch.observe(host, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
+      addEventListener('pagehide', () => watch.disconnect());
+    } else addEventListener('storage', event => { if (event.key === 'pi-theme') follow(); });
+  } catch { try { document.documentElement.dataset.theme ||= 'light'; } catch {} }
   // The native Settings section embeds this private page. Escape closes the
   // host Settings dialog without adding another navigation path.
   if (new URLSearchParams(location.search).get('embedded') === '1' && window.parent !== window) {
@@ -13,6 +44,8 @@
     });
   }
   const labels = { claude: 'Claude Code', codex: 'Codex', pi: 'Pi Agent' };
+  const phases = { 'needs-login': '需要登入', 'needs-verification': '等待驗證對話', ready: '已就緒', error: '發生問題', busy: '處理中',
+    unavailable: '無法使用', inactive: '未啟用', disabled: '已停用', unknown: '狀態不明' };
   // Issue hints (plugin 0.3.30+) follow this page's language. An older plugin
   // sends only a code and message; the notice then keeps its earlier wording.
   const lang = document.documentElement.lang;
@@ -36,6 +69,7 @@
     $('engines').replaceChildren();
     for (const engine of result.engines || []) {
       const card = document.createElement('article');
+      if (engine.verified && engine.ready) card.className = 'is-ready';
       card.append(text('strong', labels[engine.key]), text('p', engine.version || '未安裝'),
         text('p', !engine.installed ? '不會自動安裝此引擎' : engine.verified && engine.ready ? '實際對話已通過' : '等待供應商授權或對話驗證'),
         text('small', `${engine.models.length} 個模型${engine.reason ? ` · ${engine.reason}` : ''}`));
@@ -44,14 +78,14 @@
     }
     if ([...$('engine').options].some(option => option.value === selected)) $('engine').value = selected;
     modelOptions();
-    $('connection').textContent = `${result.server || '尚未設定網址'} · ${result.host.connected ? '主機在線' : '主機離線'} · ${result.phase}`;
+    $('connection').textContent = `${result.server || '尚未設定網址'} · ${result.host.connected ? '主機在線' : '主機離線'} · ${phases[result.phase] || result.phase}`;
     $('open').hidden = !result.server;
     if (result.server) $('open').href = result.server;
     // Resume needs this host's recorded login; without it only the form helps.
     const canResume = result.active && result.loginConfirmed && (!result.host.connected || result.phase === 'error');
     $('resume').hidden = !canResume;
     const issue = result.issue, guidance = hint(issue);
-    $('notice').textContent = !result.active ? '插件已停用或移除。請在 Pi Web Plugins 重新啟用或安裝。'
+    $('notice').textContent = !result.active ? '外掛已停用或移除。請到設定的「外掛」重新啟用或安裝。'
       : result.operation?.ok === false ? `操作尚未完成：${guidance && issue.code === result.operation.code ? guidance : result.operation.code || '請查看引擎狀態'}`
       : action === 'resume' && result.operation?.ok ? '已用原登入重新連線此主機。'
       : result.phase === 'ready' ? '全部已安裝引擎的實際對話已通過。'
