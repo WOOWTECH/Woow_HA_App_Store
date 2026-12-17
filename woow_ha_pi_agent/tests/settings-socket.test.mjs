@@ -110,7 +110,7 @@ test('a link, a file, or something other than a socket at the socket path is ref
 test('nginx, pi-agent-init and the bridges name the same directory, and no settings socket is under /data', () => {
   const conf = fs.readFileSync(path.join(root, 'rootfs/etc/nginx/nginx.conf'), 'utf8');
   const targets = [...conf.matchAll(/proxy_pass http:\/\/unix:([^;]+);/g)].map(match => match[1]);
-  assert.deepEqual(targets.sort(), [`${SETTINGS_SOCKET_DIR}/omnigent-ha.sock`, `${SETTINGS_SOCKET_DIR}/paseo-ha.sock`]);
+  assert.deepEqual(targets.sort(), [`${SETTINGS_SOCKET_DIR}/ai-accounts-ha.sock`, `${SETTINGS_SOCKET_DIR}/omnigent-ha.sock`, `${SETTINGS_SOCKET_DIR}/paseo-ha.sock`]);
   const init = fs.readFileSync(path.join(root, 'rootfs/etc/s6-overlay/scripts/pi-agent-init'), 'utf8');
   assert.match(init, new RegExp(`^SOCKET_DIR=${SETTINGS_SOCKET_DIR}$`, 'm'));
   assert.match(init, /^install -d -o 1000 -g 1000 -m 0711 "\$\{SOCKET_DIR\}"/m, 'owned by the runtime user, 0711, at every start');
@@ -119,4 +119,7 @@ test('nginx, pi-agent-init and the bridges name the same directory, and no setti
     assert.match(launcher, /listenSettingsSocket\(server, '(paseo|omnigent)-ha\.sock'\)/, `${name} listens through the helper`);
     assert.doesNotMatch(launcher, /PI_CODING_AGENT_DIR[^\n]*\.sock|\.listen\(socket/, `${name} has no socket path of its own`);
   }
+  // The AI accounts page is served by the Omnigent launcher, through the same helper.
+  const omnigent = fs.readFileSync(path.join(root, 'rootfs/usr/local/lib/pi-omnigent-ha/launch.mjs'), 'utf8');
+  assert.match(omnigent, /listenSettingsSocket\(accounts\.server, 'ai-accounts-ha\.sock'\)/);
 });

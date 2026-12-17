@@ -11,24 +11,28 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-const marker = '\n/* woow-ha-omnigent-agent-connect-settings-v4 */\n';
+const marker = '\n/* woow-ha-omnigent-agent-connect-ai-accounts-settings-v5 */\n';
 const sections = '["general","models","skills","agents","plugins","mcp"]';
-const expanded = '["general","models","skills","agents","plugins","mcp","omnigent","paseo"]';
+const expanded = '["general","models","skills","agents","plugins","mcp","omnigent","paseo","aiaccounts"]';
 const prefix = '(typeof window==="undefined"?"":window.__INGRESS_PATH__||"")';
 // nginx also rewrites quoted "/icons/" in JavaScript. Keep this literal split
 // so the compiled client does not receive the ingress prefix twice.
 const iconBase = prefix + '+"/icon"+"s/catppuccin"';
 const frame = '(0,r.jsx)("iframe",{title:"Omnigent",src:' + prefix + '+"/omnigent?embedded=1",style:{display:"block",width:"100%",height:"100%",border:0},referrerPolicy:"no-referrer"})';
 const paseoFrame = frame.replaceAll("Omnigent", "Agent Connect").replace("/omnigent?", "/paseo/setup?");
+// "AI 帳號" as a JavaScript escape: the compiled chunks stay plain ASCII.
+const aiLabel = '"AI \\u5e33\\u865f"';
+const aiFrame = frame.replace('title:"Omnigent"', 'title:' + aiLabel).replace('"/omnigent?', '"/ai-accounts?');
+const tabs = '{id:"omnigent",label:"Omnigent"},{id:"paseo",label:"Agent Connect"},{id:"aiaccounts",label:' + aiLabel + '}';
 const specs = {
   client: {
     sha256: 'ac18c04848bead1a116f08abbd88b705e42bc6680e1b44af6b070bb865eed560',
     replacements: [
       ['"/icons/catppuccin"', iconBase],
       [sections, expanded],
-      ['{id:"mcp",label:h("settings.mcp")}', '{id:"mcp",label:h("settings.mcp")},{id:"omnigent",label:"Omnigent"},{id:"paseo",label:"Agent Connect"}'],
+      ['{id:"mcp",label:h("settings.mcp")}', '{id:"mcp",label:h("settings.mcp")},' + tabs],
       ['k("mcp",(0,r.jsx)(mb,{embedded:!0,cwd:t,trust:d,onTrustProject:u,onProjectTrustChanged:p,onClose:s},t??""))',
-        'k("mcp",(0,r.jsx)(mb,{embedded:!0,cwd:t,trust:d,onTrustProject:u,onProjectTrustChanged:p,onClose:s},t??"")),f==="omnigent"&&k("omnigent",' + frame + '),f==="paseo"&&k("paseo",' + paseoFrame + ')'],
+        'k("mcp",(0,r.jsx)(mb,{embedded:!0,cwd:t,trust:d,onTrustProject:u,onProjectTrustChanged:p,onClose:s},t??"")),f==="omnigent"&&k("omnigent",' + frame + '),f==="paseo"&&k("paseo",' + paseoFrame + '),f==="aiaccounts"&&k("aiaccounts",' + aiFrame + ')'],
     ],
   },
   server: {
@@ -36,9 +40,9 @@ const specs = {
     replacements: [
       ['"/icons/catppuccin"', iconBase],
       [sections, expanded],
-      ['{id:"mcp",label:k("settings.mcp")}', '{id:"mcp",label:k("settings.mcp")},{id:"omnigent",label:"Omnigent"},{id:"paseo",label:"Agent Connect"}'],
+      ['{id:"mcp",label:k("settings.mcp")}', '{id:"mcp",label:k("settings.mcp")},' + tabs],
       ['u("mcp",(0,r.jsx)(zH,{embedded:!0,cwd:a,trust:h,onTrustProject:i,onProjectTrustChanged:j,onClose:d},a??""))',
-        'u("mcp",(0,r.jsx)(zH,{embedded:!0,cwd:a,trust:h,onTrustProject:i,onProjectTrustChanged:j,onClose:d},a??"")),l==="omnigent"&&u("omnigent",' + frame + '),l==="paseo"&&u("paseo",' + paseoFrame + ')'],
+        'u("mcp",(0,r.jsx)(zH,{embedded:!0,cwd:a,trust:h,onTrustProject:i,onProjectTrustChanged:j,onClose:d},a??"")),l==="omnigent"&&u("omnigent",' + frame + '),l==="paseo"&&u("paseo",' + paseoFrame + '),l==="aiaccounts"&&u("aiaccounts",' + aiFrame + ')'],
     ],
   },
 };

@@ -198,4 +198,12 @@ test('every relative import of both launchers resolves and every named import is
       }
     }
   }
+  // The AI accounts page is loaded with a dynamic import (a failure there must never stop Pi Web), so check it too.
+  const omnigent = fs.readFileSync(path.join(lib, 'pi-omnigent-ha/launch.mjs'), 'utf8');
+  const dynamic = [...omnigent.matchAll(/const \{ (\w+) \} = await import\('(\.[^']+)'\)/g)];
+  assert.equal(dynamic.length, 1, 'the Omnigent launcher loads one page module dynamically');
+  for (const [, name, specifier] of dynamic) {
+    const module = await import(pathToFileURL(path.resolve(path.join(lib, 'pi-omnigent-ha'), specifier)).href);
+    assert.equal(typeof module[name], 'function', `pi-omnigent-ha: ${specifier} exports ${name}`);
+  }
 });

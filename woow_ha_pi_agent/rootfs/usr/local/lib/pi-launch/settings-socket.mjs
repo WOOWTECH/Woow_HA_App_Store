@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-// nginx proxies the two HA settings pages (Omnigent and Agent Connect) to these Unix sockets. Its
+// nginx proxies the HA settings pages (Omnigent, Agent Connect, AI accounts) to these Unix sockets. Its
 // worker runs as `nobody`, and connecting to a Unix socket needs search permission on every
 // directory of its path. Up to 0.15.32 the sockets were in the data directory, so the pages
 // depended on that directory's mode: at 0700, a valid private choice, nginx got EACCES and Home

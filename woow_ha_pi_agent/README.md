@@ -45,6 +45,7 @@
 - **Video-production pipeline.** ffmpeg + Playwright + edge-tts + rclone all pre-installed for the `pitch_video` workflow (v0.11.0). One-shot re-download switch in Configuration (v0.13.0).
 - **Watchdog.** Supervisor probes `/api/home`; hangs auto-restart.
 - **Smart Tasks built in (0.15.26).** Agent Connect bundles Better Paseo 1.7.0 in the official Paseo 0.17.4 daemon. Tasks start enabled; chat enhancements and plugin self-update are disabled. Pairing, server identity, conversations and task data stay in the existing Paseo data directory across updates.
+- **AI accounts tab (0.15.38).** Settings → AI 帳號 logs in Claude Code (official sign-in page, code pasted back) and Codex (one-time device code) from the page, keeps several accounts per CLI and switches the active one with one click. This host only; see DOCS.
 
 ## Quick Start
 

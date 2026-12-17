@@ -45,6 +45,7 @@
 - **影片產線。** ffmpeg + Playwright + edge-tts + rclone 全部預裝，可直接跑 `pitch_video` 工作流（v0.11.0）。設定頁有一鍵重下工具（v0.13.0）。
 - **Watchdog。** Supervisor 探測 `/api/home`，卡死自動重啟。
 - **內建 Smart Tasks（0.15.26）。** Agent Connect 內建 Better Paseo 1.7.0，搭配官方 Paseo 0.17.4 daemon。Tasks 預設開啟；聊天增強與外掛自動更新檢查預設關閉，外掛自行更新入口停用。升級沿用原 Paseo 資料目錄，保留配對、主機身分、對話與 Tasks 設定和紀錄。
+- **AI 帳號分頁（0.15.38）。** 設定 → AI 帳號 可在網頁登入 Claude Code（官方登入頁，授權碼貼回來）與 Codex（一次性裝置碼），每個 CLI 可存多個帳號、一鍵切換。只管這台主機；細節見 DOCS。
 
 > HA `0.15.29` 內建 Agent Connect `0.1.28`（GitHub Release 封存檔 SHA-256 `da94791ed9dad247766b5e2821736726926e78a1e747c0b90df2dbfc207f59e0`）與 Omnigent `0.3.43`（GitHub Release 封存檔 SHA-256 `a6a30b4f1180ab9f4efae91bda63a2d94cda0ee60e2714e8422addef3478e420`，combined patch `8d55d6824307023eed5ead7fa89080650d3981fae1746378db9a400fab8a9632` 不變），官方 Paseo daemon 0.18.1、runtime `0.18.1-r1-5c179b2ea977`，Better Paseo Tasks 由 woowtech-smart `15153f0c` 重新編譯。Omnigent 0.3.43 只接受 Agent Connect 0.1.28，兩者一起更新（[配對說明](docs/AGENT_CONNECT_0.1.28_PAIR.md)）。
 

@@ -14,7 +14,7 @@
 <p>每次新設定都需輸入網址及帳密。密碼直接用於登入，不寫入對話或插件狀態。</p>
 <button type="submit">登入並連線</button></fieldset></form></section>
 <section><h2>引擎與模型</h2><div id="engines"></div>
-<p>Omnigent 登入與模型供應商授權分開。Claude Code／Codex 可在 Pi Agent 終端完成官方登入；Pi 可在 Models 設定供應商。</p>
+<p>Omnigent 登入與模型供應商授權分開。Claude Code／Codex 可在設定的「AI 帳號」完成官方登入（也可在 Pi Agent 終端執行下列指令）；Pi 可在 Models 設定供應商。</p>
 <code>claude auth login --claudeai</code><br><code>codex login --device-auth</code>
 <p>以下驗證會建立短測試對話並使用模型額度；登入及重新整理不發送模型訊息。</p>
 <form id="verify"><label>引擎<select id="engine"><option value="">全部已安裝引擎</option></select></label>

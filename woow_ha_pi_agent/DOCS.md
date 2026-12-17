@@ -73,6 +73,7 @@ The sidebar entry is enabled automatically on every boot via a Supervisor API PO
 | `/data/pi-agent/sessions/` | pi session `.jsonl` files (one per conversation) | Yes — per-addon, backed up by HA snapshots |
 | `/data/pi-agent/models.json` | Provider + model registry (editable via pi-web UI) | Yes — user edits survive restarts |
 | `/data/pi-agent/auth.json` | OAuth tokens for providers configured via `/login` | Yes |
+| `/data/pi-agent/ai-accounts/` | Saved Claude Code / Codex logins from **Settings → AI 帳號** (folders 0700, files 0600) | Yes — included in HA backups, like the CLIs' own login files |
 | `/data/pi-agent/home/pi-cwd-*/` | Ephemeral worktrees created by the pi coding agent (via `HOME=$DATA_DIR/home`) | Yes — survives addon updates |
 
 Before v0.10.0, `pi-cwd-*` worktrees landed on the container root filesystem and vanished on every image update. `HOME` is now redirected into `/data/pi-agent/home` so the pi coding agent's default workspaces persist alongside sessions.
@@ -198,7 +199,7 @@ Logs from each retry show up in the addon Logs tab under the `video-tools-init` 
 
 1. 開啟 HA 側邊欄的 Pi Agent，進入 **Settings → Omnigent**（緊接 MCP；手機從設定下拉選單選取）。原生設定分頁會開啟受 HA ingress 保護的設定表單。
 2. 每次全新設定都需輸入 Server URL、帳號及密碼；不內建預設 server、不沿用另一容器的登入。密碼欄位遮罩，送出／離開頁面後清空，不存於對話。
-3. 登入後查看目前已安裝引擎與模型。缺少供應商授權時，在同一 addon 的終端完成 Claude Code／Codex 官方登入，或在 Pi Web Models 設定 Pi 模型。
+3. 登入後查看目前已安裝引擎與模型。缺少供應商授權時，在 **Settings → AI 帳號** 完成 Claude Code／Codex 官方登入（或在同一 addon 的終端執行），或在 Pi Web Models 設定 Pi 模型。
 4. 選擇引擎及模型後按 **驗證實際對話**。此動作才會建立測試對話並使用模型額度；全部已安裝引擎實際回覆並停止測試後才顯示 ready。
 5. 按 **開啟 Omnigent**，在服務端選擇主機、引擎、模型與模組進行一般對話。取消連線只影響此 addon；既有歷史對話保留。
 
@@ -238,6 +239,21 @@ The built-in Better Paseo 1.7.0 adds Tasks to the official Paseo 0.17.4 daemon. 
 5. 已知差異：先前內建的 Paseo 網頁帶有兩項顯示修補，上游尚未合併（getpaseo/paseo#7908）：回覆途中重新整理時回覆重複顯示，以及長回覆在重新連線後被截斷。官方網站可能再次出現這兩個情況。我們在 2026-11-25 的自測中，app.paseo.sh 0.17.4 搭配 0.11.2 的 daemon 兩者都沒有重現，但無法保證。主機上的對話本身不受影響。
 
 HOME 裡只含舊版本的 runtime 不再觸發多餘的約 0.7 GB 安裝：啟動器會改選已就緒的映像 runtime。能供已註冊插件使用的持久 runtime 仍優先；明確指定的 `PI_PASEO_RUNTIME_DIR` 不被取代。選擇時不搬移或刪除使用者檔案。0.17.4 會轉換部分語音設定與 agent 記錄；新預設值、Smart 配對限制與退回舊版的步驟見 [HA Ingress、升級與驗證說明](docs/PASEO_HA.md)。
+
+## AI 帳號（Claude Code／Codex 登入）
+
+**Settings → AI 帳號**（緊接 Agent Connect）管理這台主機上 Claude Code 與 Codex 的登入：可以存好幾個帳號，一次用一個，一鍵切換。不用開終端機。
+
+1. **登入**：Claude Code 按「登入」後，頁面給出官方登入頁連結（新分頁），在官方網站登入、授權後把頁面顯示的授權碼貼回來；Codex 則顯示一組一次性代碼，到 OpenAI 的裝置登入頁輸入，完成後頁面自動更新。若 OpenAI 頁面說不能用裝置碼登入，到 ChatGPT 設定的「安全性」開啟 Codex 的裝置碼登入後重試。
+2. 每次登入都在 `/data/pi-agent/ai-accounts/.login-*` 的暫存資料夾進行（`CLAUDE_CONFIG_DIR`／`CODEX_HOME` 指向它），成功才換成使用中的登入；失敗、取消或 15 分鐘逾時都不會動到原本的登入，暫存資料夾隨即刪除。同一時間只能有一個登入在進行。
+3. **切換**：先把目前使用中的登入存回（CLI 會自動更新權杖，存的是最新的），再換上選的帳號。Claude Code 只替換 `~/.claude/.credentials.json` 的 `claudeAiOauth` 與 `~/.claude.json` 的 `oauthAccount`，MCP 登入與其他設定不動；Codex 替換 `~/.codex/auth.json`（是連結時寫到連結指向的檔案）。有設 `CLAUDE_CONFIG_DIR`／`CODEX_HOME` 環境變數時以它們為準。
+4. 切換後，**新開的對話**才會用新帳號；已開著的對話（包括 Omnigent、Agent Connect 的對話）請關掉重開。不會自動重啟任何程式。
+5. **移除**只刪這台主機存的副本，不會登出或撤銷官方帳號；要撤銷請到官方網站的帳號設定。使用中的帳號不能移除。**登出（保留存檔）**把使用中的登入存起來後移除，之後可一鍵切回；不會呼叫 CLI 的 logout（那會向官方撤銷）。
+6. 不是從本頁登入的帳號（例如在終端登入的）也會顯示為「目前使用」，可以按「儲存這個登入」；切換時也會自動先存起來，不會遺失。
+7. **頁面靠權杖認帳號，不只看名稱。** Claude Code 把權杖（`.credentials.json`）和帳號名稱（`~/.claude.json` 的 `oauthAccount`）分開存，還開著的舊對話可能把舊帳號的名稱寫回去，所以：存過的權杖一律歸它原本的帳號（`ai-accounts/claude/state.json` 只記雜湊，不記權杖）；Claude Code 自己更新權杖時，後端每 5 秒看一次登入檔，新權杖接在原本的帳號後面；名稱和權杖一起換了，才當成在別處重新登入的帳號。登入檔 2 秒內剛被寫入時先不判斷；這時若一定要存目前的登入（例如按了切換），會另存成一份沒有名稱的副本，不會混進別的帳號，確認後可以移除。Claude Code 讀不了的 `.credentials.json` 會改名成 `.credentials.json.unreadable-<時間>` 留在原處，不會直接蓋掉；切換寫到一半失敗時，會把原本的權杖放回去。存檔壞掉的副本不會被寫入，也可以直接移除。**已知限制**：還開著的舊對話若自己換了新權杖並寫回登入檔，或同一個 5 秒內權杖和名稱都被換掉，本機分不出那是誰的權杖（Claude Code 2.1.350 換權杖前會鎖檔並重讀，正常不會這樣）；發現帳號不對時，用「新增帳號／重新登入」重新登入那個帳號即可修正。
+8. 附加元件設定的 `env_vars` 若含 `CLAUDE_CODE_OAUTH_TOKEN`、`ANTHROPIC_API_KEY` 或 `ANTHROPIC_AUTH_TOKEN`，Claude Code 會優先用它們，頁面會提醒（只顯示名稱）。
+
+只管理這台主機；Pi 本身的模型登入在 **Models**。登入連結與代碼只出現在這個受 HA 保護的頁面，不寫入日誌；日誌只記錄階段與原因碼。後端只監聽 `/run/pi-agent-settings/ai-accounts-ha.sock`，不新增連接埠。存的登入副本與 CLI 自己的登入檔一樣是明文 JSON（0600），包含在 HA 備份裡。
 
 ## HA 0.15.31 非 root 執行
 

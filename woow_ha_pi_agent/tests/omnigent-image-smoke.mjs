@@ -138,6 +138,29 @@ try {
   const paseoStatus = await paseoGet('/api/paseo', { 'X-Paseo-Token': paseoToken });
   assert.equal(paseoStatus.status, 200); assert.deepEqual(JSON.parse(paseoStatus.body), { installed: false, enabled: false, phase: 'unavailable', providers: [] }, 'Paseo is not registered here');
   assert.equal((await paseoGet('/paseo-web/')).status, 404, 'the retired client is not served');
+  // The Omnigent launcher also serves the AI accounts page (saved Claude Code / Codex logins) on a socket of its own.
+  // Nothing is signed in on this image, both CLIs are found, and reading the page saves nothing.
+  const aiSocket = path.join(process.env.PI_HA_SETTINGS_SOCKET_DIR, 'ai-accounts-ha.sock');
+  const aiGet = (route, headers = {}) => new Promise((resolve, reject) => {
+    const request = http.request({ socketPath: aiSocket, path: route, headers, timeout: 5000 }, response => {
+      const chunks = [];
+      response.on('data', chunk => chunks.push(chunk));
+      response.on('end', () => resolve({ status: response.statusCode, headers: response.headers, body: Buffer.concat(chunks).toString() }));
+    });
+    request.on('error', reject).on('timeout', () => request.destroy(new Error('timeout'))).end();
+  });
+  const aiPage = await aiGet('/ai-accounts', { 'X-Ingress-Path': '/api/hassio_ingress/imagesmoke0123456789' });
+  assert.equal(aiPage.status, 200, `the AI accounts page answers\n${logTail()}`);
+  assert.ok(aiPage.body.includes('src="/api/hassio_ingress/imagesmoke0123456789/ai-accounts/app.js"'));
+  const aiToken = aiPage.body.match(/name="ai-accounts-token" content="([a-f0-9]{64})"/)?.[1];
+  assert.ok(aiToken, 'the AI accounts page carries its in-memory token');
+  const aiStatus = await aiGet('/api/ai-accounts', { 'X-AI-Accounts-Token': aiToken });
+  assert.equal(aiStatus.status, 200, aiStatus.body);
+  const aiView = JSON.parse(aiStatus.body);
+  assert.deepEqual(aiView.providers.map(item => [item.key, item.available, item.active, item.accounts.length, item.error ?? null]),
+    [['claude', true, null, 0, null], ['codex', true, null, 0, null]], 'both image CLIs are found and nothing is signed in');
+  assert.equal(aiView.login, null);
+  assert.equal(fs.existsSync(path.join(temporary, 'ai-accounts')), false, 'reading the page saves nothing');
   assert.equal(fs.existsSync(path.join(temporary, 'pi-paseo')), false, 'no Paseo state, so no daemon was started');
   assert.equal(fs.existsSync(path.join(process.env.PI_OMNIGENT_STATE_DIR, 'onboarding.json')), false);
   assert.equal(fs.existsSync(path.join(temporary, 'sessions')), false);
@@ -158,7 +181,7 @@ try {
   console.log(`SMOKE: add-on log: ${workerLog.join(' | ')}`);
   assert.equal(fs.existsSync(installAttempts), false, 'no package manager or engine download during fresh activation');
   // Neither launcher may have failed to link or start: these lines would also be in the add-on log.
-  assert.doesNotMatch(launcherLog.join('\n'), /SyntaxError|ERR_MODULE_NOT_FOUND|does not provide an export|Paseo initialization needs attention|Paseo settings socket unavailable|Omnigent settings socket unavailable|Pi Web failed to start/, 'the launchers logged no failure');
+  assert.doesNotMatch(launcherLog.join('\n'), /SyntaxError|ERR_MODULE_NOT_FOUND|does not provide an export|Paseo initialization needs attention|Paseo settings socket unavailable|Omnigent settings socket unavailable|AI accounts settings (?:socket )?unavailable|Pi Web failed to start/, 'the launchers logged no failure');
   fs.writeFileSync(path.join(temporary, 'settings.json'), JSON.stringify({ packages: [{ source: BUNDLE, extensions: [] }] }));
   assert.equal((await plugin.lifecycle()).active, false);
   fs.writeFileSync(path.join(temporary, 'settings.json'), JSON.stringify({ packages: [] }));

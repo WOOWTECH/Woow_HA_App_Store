@@ -13,6 +13,7 @@ import { createServer } from '../rootfs/usr/local/lib/pi-omnigent-ha/server.mjs'
 import { createServer as createPaseoServer } from '../rootfs/usr/local/lib/pi-paseo-ha/server.mjs';
 import { createPaseoBridge } from '../rootfs/usr/local/lib/pi-paseo-ha/bridge.mjs';
 import { createOmnigentBridge } from '../rootfs/usr/local/lib/pi-omnigent-ha/bridge.mjs';
+import { createAccountsServer } from '../rootfs/usr/local/lib/pi-ai-accounts-ha/server.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const web = process.env.PI_WEB_ROOT;
@@ -74,6 +75,11 @@ paseo.listen(paseoSocket); await once(paseo, 'listening');
 const backend = createServer({ bridge: createOmnigentBridge(async () => plugin), directory: path.join(root, 'rootfs/usr/local/share/pi-omnigent-ha') });
 const omniSocket = path.join(os.tmpdir(), `ha-omni-browser-${process.pid}.sock`);
 backend.listen(omniSocket); await once(backend, 'listening');
+// The AI accounts page with no CLI installed (this runner has none): it renders, offers no login and saves nothing.
+const accounts = createAccountsServer({ env: { PATH: process.env.PATH, HOME: home, PI_CODING_AGENT_DIR: path.join(home, '.pi/agent') },
+  directory: path.join(root, 'rootfs/usr/local/share/pi-ai-accounts-ha'), bins: { claude: path.join(home, 'no-claude'), codex: path.join(home, 'no-codex') } });
+const aiSocket = path.join(os.tmpdir(), `ha-ai-browser-${process.pid}.sock`);
+accounts.server.listen(aiSocket); await once(accounts.server, 'listening');
 const reserve = http.createServer(); reserve.listen(0, '127.0.0.1'); await once(reserve, 'listening');
 const port = reserve.address().port; await new Promise(resolve => reserve.close(resolve));
 const log = fs.openSync(path.join(evidence, 'pi-web.log'), 'w');
@@ -97,6 +103,7 @@ const nginxConfig = nginx.replace('pid /var/run/nginx.pid;', `pid ${evidence}/ng
   .replace('listen 172.30.32.1:30142', `listen 127.0.0.1:${nginxPort}`)
   .replace('allow 172.30.32.2;', 'allow 127.0.0.1;')
   .replaceAll('/run/pi-agent-settings/omnigent-ha.sock', omniSocket).replaceAll('/run/pi-agent-settings/paseo-ha.sock', paseoSocket)
+  .replaceAll('/run/pi-agent-settings/ai-accounts-ha.sock', aiSocket)
   .replaceAll('127.0.0.1:30141', `127.0.0.1:${port}`)
   .replace('http {', `http { client_body_temp_path ${evidence}/body-temp; proxy_temp_path ${evidence}/proxy-temp; fastcgi_temp_path ${evidence}/fastcgi-temp; uwsgi_temp_path ${evidence}/uwsgi-temp; scgi_temp_path ${evidence}/scgi-temp;`);
 fs.writeFileSync(path.join(evidence, 'nginx.conf'), nginxConfig);
@@ -169,13 +176,15 @@ try {
     const dialog = page.locator('.settings-dialog-surface'); await dialog.waitFor();
     const labels = await dialog.locator('.settings-section-tab').allTextContents();
     assert.equal(labels[labels.indexOf('Omnigent') + 1], 'Agent Connect');
+    assert.equal(labels[labels.indexOf('Agent Connect') + 1], 'AI 帳號', 'the AI accounts tab follows Agent Connect');
     assert.equal(labels[labels.indexOf('MCP') + 1], 'Omnigent', 'native settings must put Omnigent immediately after MCP');
     const options = await dialog.locator('.settings-mobile-section-picker option').evaluateAll(nodes => nodes.map(node => node.value));
     assert.equal(options[options.indexOf('omnigent') + 1], 'paseo');
+    assert.equal(options[options.indexOf('paseo') + 1], 'aiaccounts');
     assert.equal(options[options.indexOf('mcp') + 1], 'omnigent', 'mobile native settings must have the same order');
     const select = async section => {
       if (await dialog.locator('.settings-mobile-section-picker').isVisible()) await dialog.locator('.settings-mobile-section-picker').selectOption(section);
-      else await dialog.getByRole('button', { name: section === 'paseo' ? 'Agent Connect' : section === 'omnigent' ? 'Omnigent' : section === 'mcp' ? 'MCP' : 'General', exact: true }).click();
+      else await dialog.getByRole('button', { name: section === 'paseo' ? 'Agent Connect' : section === 'aiaccounts' ? 'AI 帳號' : section === 'omnigent' ? 'Omnigent' : section === 'mcp' ? 'MCP' : 'General', exact: true }).click();
     };
     await select('paseo');
     const paseoFrame = page.frameLocator('iframe[title="Agent Connect"]');
@@ -217,6 +226,16 @@ try {
       assert.doesNotMatch(body, /NOT_FOUND|could not be found/, `${retired}: neither the bridge's code nor Pi Web's page`);
     }
     await page.screenshot({ path: path.join(evidence, `paseo-${viewport.width}.png`), fullPage: true });
+    await select('aiaccounts');
+    const aiFrame = page.frameLocator('iframe[title="AI 帳號"]');
+    assert.equal(await page.locator('iframe[title="AI 帳號"]').getAttribute('src'), prefix + '/ai-accounts?embedded=1');
+    await aiFrame.locator('#notice').filter({ hasNotText: '正在讀取狀態' }).waitFor();
+    assert.deepEqual(await aiFrame.locator('section.provider h2').allTextContents(), ['Claude Code', 'Codex']);
+    assert.equal(await aiFrame.getByRole('button', { name: '登入', exact: true }).first().isDisabled(), true, 'no login without a CLI');
+    assert.equal(await aiFrame.locator('#back').getAttribute('target'), '_parent');
+    assert.equal(await aiFrame.locator('html').evaluate(node => node.scrollWidth > innerWidth), false);
+    assert.equal(fs.existsSync(path.join(home, '.pi/agent/ai-accounts')), false, 'opening the tab saves nothing');
+    await page.screenshot({ path: path.join(evidence, `ai-accounts-tab-${viewport.width}.png`), fullPage: true });
     await select('omnigent');
     const frame = page.frameLocator('iframe[title="Omnigent"]');
     await frame.locator('#notice').filter({ hasNotText: '正在讀取狀態' }).waitFor();
@@ -275,7 +294,7 @@ try {
   fs.writeFileSync(path.join(evidence, 'browser-receipt.json'), JSON.stringify({ piWeb: '0.12.0', upstream: 'npm compiled artifact', proxy: 'actual nginx + simulated HA Supervisor path stripping', modelRuntime: 'fixture only', results, errors, escaped }, null, 2));
   console.log('PASS settings-only Omnigent: no startup conversation or floating link; native settings binding, model selection, disconnect, Paseo and ingress work on desktop/tablet/mobile.');
 } finally {
-  await browser?.close(); ingress.closeAllConnections(); ingress.close(); backend.closeAllConnections(); backend.close(); paseo.closeAllConnections(); paseo.close();
+  await browser?.close(); ingress.closeAllConnections(); ingress.close(); backend.closeAllConnections(); backend.close(); paseo.closeAllConnections(); paseo.close(); accounts.close();
   proxy.kill('SIGTERM'); if (proxy.exitCode === null) await once(proxy, 'exit');
   child.kill('SIGTERM'); if (child.exitCode === null) await once(child, 'exit');
   fs.rmSync(home, { recursive: true, force: true });

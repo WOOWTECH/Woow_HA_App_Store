@@ -281,14 +281,14 @@ def reaches(uid, gid, directory_mode):
 
 
 def bridges(_, data=Path('/data/pi-agent')):
-    """Both settings pages through the installed nginx, with the fixture's private (0700) data root.
+    """The settings pages through the installed nginx, with the fixture's private (0700) data root.
 
     Up to 0.15.32 their sockets were in the data root, and nginx's worker (nobody) needs search
     permission on every directory of a socket path: at 0700 every request was a 502. The control
     shows that this container enforces that too, so a socket moved back under a private directory
     fails this seam instead of passing by accident."""
     results, errors = {}, []
-    for route in ('/omnigent/', '/paseo/'):
+    for route in ('/omnigent/', '/paseo/', '/ai-accounts/'):
         try:
             with urllib.request.urlopen('http://127.0.0.1:30142' + route, timeout=5) as reply:
                 assert reply.status == 200
@@ -301,7 +301,7 @@ def bridges(_, data=Path('/data/pi-agent')):
     directory = SETTINGS_SOCKETS.lstat()
     if not stat.S_ISDIR(directory.st_mode) or (directory.st_uid, directory.st_gid, directory.st_mode & 0o7777) != (1000, 1000, 0o711):
         errors.append(f'{SETTINGS_SOCKETS} is {directory.st_uid}:{directory.st_gid} {directory.st_mode:o}, expected a 1000:1000 directory 711')
-    for name in ('omnigent-ha.sock', 'paseo-ha.sock'):
+    for name in ('omnigent-ha.sock', 'paseo-ha.sock', 'ai-accounts-ha.sock'):
         try:
             socket_info = (SETTINGS_SOCKETS / name).lstat()
             if not stat.S_ISSOCK(socket_info.st_mode) or (socket_info.st_uid, socket_info.st_mode & 0o777) != (1000, 0o666):

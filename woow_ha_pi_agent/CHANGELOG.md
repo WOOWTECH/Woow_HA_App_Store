@@ -1,3 +1,13 @@
+## 0.15.38
+
+- 新增「AI 帳號」設定分頁（Settings → AI 帳號，緊接 Agent Connect）：在網頁登入 Claude Code 與 Codex，不用開終端機。Claude Code 開官方登入頁、把授權碼貼回來；Codex 顯示一次性代碼，到 OpenAI 裝置登入頁輸入。每個 CLI 可以存好幾個帳號，一次用一個，一鍵切換；切換前先把目前的登入存回，不會遺失。只管理這台主機，不顯示用量。
+- 登入在暫存資料夾進行，成功才換掉使用中的登入；失敗、取消或 15 分鐘逾時都不動原本的登入。移除與「登出（保留存檔）」都不會向官方撤銷登入。登入連結與代碼只出現在受 HA 保護的頁面，不寫入日誌。
+- 切換後，新開的對話才會用新帳號；已開著的對話請關掉重開。存的登入副本在 `/data/pi-agent/ai-accounts/`（0600，包含在 HA 備份裡）。說明見 DOCS「AI 帳號」一節。
+
+- New "AI 帳號" (AI accounts) settings tab (Settings → AI 帳號, next to Agent Connect): log in Claude Code and Codex from the web page, without a terminal. Claude Code opens the official sign-in page and takes the code back; Codex shows a one-time code for the OpenAI device page. Each CLI can keep several saved accounts, one active at a time, switched with one click; the active login is saved back before every switch, so none is lost. The page manages this host only and shows no usage.
+- A login runs in a temporary folder and replaces the active login only when it succeeds; a failure, cancel or the 15-minute limit leaves the active login unchanged. Removing a copy or "sign out (keep the copy)" never revokes anything at the provider. The sign-in link and code appear only on the HA-protected page, never in logs.
+- After a switch, new conversations use the new account; close and reopen conversations that are already open. Saved copies live in `/data/pi-agent/ai-accounts/` (0600, included in HA backups). See the "AI 帳號" section of DOCS.
+
 ## 0.15.37
 
 - 新安裝的 Pi Agent 預設使用台北時區（`Asia/Taipei`），與 Podman 及 PaaS 的設定一致。可輸入其他 IANA 時區，或留空沿用容器時區。儲存後請重啟外掛。需要固定使用 UTC 時，請填入 `UTC`。

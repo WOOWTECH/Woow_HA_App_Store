@@ -49,6 +49,15 @@ server.on('error', error => console.error(`Omnigent settings socket unavailable 
 // Outside the data directory, so its mode never decides whether nginx reaches the page (settings-socket.mjs).
 try { listenSettingsSocket(server, 'omnigent-ha.sock'); }
 catch (error) { console.error(`Omnigent settings socket unavailable (${logCode(error)}); Pi Web remains available.`); }
+// The AI accounts page (saved Claude Code / Codex logins) is loaded on its own: no failure
+// there, at load or at listen time, may keep Pi Web or the Omnigent page from starting.
+let accounts;
+try {
+  const { createAccountsServer } = await import('../pi-ai-accounts-ha/server.mjs');
+  accounts = createAccountsServer();
+  accounts.server.on('error', error => console.error(`AI accounts settings socket unavailable (${logCode(error)}).`));
+  listenSettingsSocket(accounts.server, 'ai-accounts-ha.sock');
+} catch (error) { console.error(`AI accounts settings unavailable (${logCode(error)}); Pi Web remains available.`); }
 // Use the pinned image runtime; never install/rebuild the plugin's Pi Web 0.10 overlay.
 child = spawn('/usr/local/bin/pi-web', process.argv.slice(2), { stdio: 'inherit', env: process.env });
 child.once('error', () => console.error('Pi Web failed to start.'));
@@ -61,6 +70,7 @@ superviseChild(child, {
     shuttingDown = true;
     server.close();
     server.closeAllConnections();
+    accounts?.close();
     await Promise.all([stopWorker({ waitMs: 1500 }), stopWatching?.()]);
   },
 });

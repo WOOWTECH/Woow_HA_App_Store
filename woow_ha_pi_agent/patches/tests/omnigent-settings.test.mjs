@@ -35,6 +35,12 @@ test('real compiled client and SSR patch, all flight references change, repeat i
     const text = fs.readFileSync(path.join(root, item.file), 'utf8');
     assert.ok(text.includes('label:"Agent Connect"')); assert.ok(text.includes('title:"Agent Connect"'));
     assert.ok(!text.includes('label:"Paseo"'));
+    // The AI accounts tab follows Agent Connect; its label is an ASCII escape of "AI 帳號".
+    assert.ok(text.includes('{id:"paseo",label:"Agent Connect"},{id:"aiaccounts",label:"AI \\u5e33\\u865f"}'));
+    assert.ok(text.includes('title:"AI \\u5e33\\u865f",src:(typeof window==="undefined"?"":window.__INGRESS_PATH__||"")+"/ai-accounts?embedded=1"'));
+    assert.ok(text.includes('"mcp","omnigent","paseo","aiaccounts"]'));
+    assert.equal(new Function('return "AI \\u5e33\\u865f"')(), 'AI 帳號');
+    assert.ok(!text.includes('AI 帳號'), 'the inserted label is an escape, not raw UTF-8');
   }
   const before = snapshot(root); assert.ok(patchSettings(root).every(item => !item.changed));
   assert.deepEqual(snapshot(root), before);
