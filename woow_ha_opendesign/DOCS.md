@@ -141,7 +141,7 @@ After actual HA acceptance and the final version-bump PR merge, the existing imm
 
 ## CLI quick sign-in
 
-In HA add-on 0.2.23, open **Plugins → Agent Connect → Open → CLI 帳號登入**.
+In HA add-on 0.2.24, open **Plugins → Agent Connect → Open → CLI 帳號登入**.
 On a phone, tap the plugin name at the top to switch pages. These controls work
 with Paseo stopped. Anyone with access to the workspace can use its signed-in
 CLI accounts. Browser API BYOK stays separate.

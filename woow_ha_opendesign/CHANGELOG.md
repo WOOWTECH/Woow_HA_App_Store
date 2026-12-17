@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.24
+
+- Match the OpenDesign Settings sidebar, content width, field labels and selectors. Keep the host navigation in Omnigent and place the Terminal controls above the console.
+- Use segmented MCP navigation and consistent agent icons and sign-in rows. Retain the mobile drawer, authentication flows and stored settings. No data migration or change to the Agent Connect runtime.
+
 ## 0.2.23
 
 - Agent Connect 0.3.2 adds Claude Code and Codex quick sign-in. Both locks use cross-spawn 7.1.2. The bundled Paseo revision is `0.17.5-r2-17794edecfc3`.

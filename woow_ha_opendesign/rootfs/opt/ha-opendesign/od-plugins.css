@@ -1,291 +1,749 @@
-/* Match OpenDesign's neutral workspace, settings selection and 10px inset.
-   Rules outside of our own navigation are scoped to the standalone tools. */
-body[data-od-plugin], .workspace-shell--web:has(#settings-sidebar > #od-plugin-shell),
-.settings-page-shell:has(#settings-sidebar > #od-plugin-shell) { --od-width: 238px; }
-body[data-od-plugin], #od-plugin-shell, #od-plugin-drawer {
-  --od-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", system-ui, sans-serif;
+/* OpenDesign Settings. Resolve the same font from the current ingress prefix.
+   Keep the host's own Settings and other routes in control of their theme. */
+@font-face {
+  font-family: "OD Albert Sans";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/AlbertSans-VariableFont_wght.ttf") format("truetype");
+}
+body[data-od-plugin], #od-plugin-shell, #od-plugin-drawer,
+.settings-page-shell:has(#od-plugin-shell) {
+  --od-font: "OD Albert Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
   --od-ink: #202020;
+  --od-text: #494949;
   --od-muted: #5c5c5c;
   --od-soft: #ededed;
   --od-panel: #fafafa;
   --od-stroke: #dbdbdb;
   --od-edge: #fff;
+  --od-accent: #353535;
+  --od-field: #f0f0f0;
+  color-scheme: light;
 }
 body[data-od-plugin] {
-  margin: 0 0 0 var(--od-width);
-  background: white; color: var(--od-ink);
-  font: 14px/1.55 var(--od-font);
+  box-sizing: border-box; height: 100dvh; margin: 0; padding: 56px 12px 12px 284px;
+  background: var(--od-edge); color: var(--od-text); overflow: hidden;
+  font: 600 14px/1.25 var(--od-font);
 }
-#od-plugin-shell, #od-plugin-shell *, #od-plugin-drawer, #od-plugin-drawer * { box-sizing: border-box; }
+#od-home, #od-plugin-shell, #od-plugin-drawer, #od-plugin-shell *, #od-plugin-drawer * { box-sizing: border-box; }
 #od-plugin-shell, #od-plugin-drawer {
-  color: var(--od-ink); font: 14px/1.4 var(--od-font);
-  text-align: left; letter-spacing: normal; padding: 0;
+  color: var(--od-muted); font: 600 13px/1.3 var(--od-font); text-align: left; letter-spacing: normal;
 }
+#od-home, #od-plugin-nav a, #od-plugin-menu, #od-plugin-drawer button {
+  display: flex; align-items: center; gap: 10px; padding: 0 10px; min-height: 36px;
+  border: 1px solid transparent; border-radius: 8px; text-decoration: none;
+  color: inherit; font: inherit; background: transparent; cursor: pointer; box-shadow: none;
+}
+#od-home { position: fixed; top: 4px; left: 24px; width: 36px; justify-content: center; padding: 0; }
+:is(#od-home,#od-plugin-shell,#od-plugin-drawer,#od-terminal-tools) svg {
+  width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
+  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+#od-home svg { width: 15px; height: 15px; }
 body[data-od-plugin] > #od-plugin-shell {
-  position: fixed; z-index: 20; inset: 0 auto 0 0; width: var(--od-width);
-  background: var(--od-panel); border-right: 1px solid var(--od-soft);
-  overflow-y: auto; overscroll-behavior: contain;
+  position: fixed; inset: 44px auto 0 0; width: 272px; padding: 12px 0 18px 10px;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
 }
-#od-plugin-nav {
-  display: flex; align-items: stretch; flex-flow: column nowrap; gap: 3px;
-  margin: 0; padding: 14px 10px; background: none; width: 100%;
+#od-plugin-nav { display: flex; align-items: stretch; flex-flow: column nowrap; gap: 3px; margin: 0; padding: 0; }
+#od-plugin-nav a { color: #757575; }
+#od-plugin-nav a[data-od-target="home"] {
+  align-self: flex-start; padding: 0 8px; gap: 8px; margin-bottom: 12px; color: var(--od-muted); border: none;
 }
-#od-plugin-nav .od-group {
-  margin: 12px 0 4px; font-size: 12px; font-weight: 500;
-  padding: 14px 11px 0; border-top: 1px solid var(--od-soft); color: var(--od-muted);
-}
-#od-plugin-nav a, #od-plugin-shell button, #od-plugin-drawer button {
-  display: flex; flex: none; justify-content: flex-start; align-items: center;
-  margin: 0; padding: 10px 12px; gap: 12px; border: 0; border-radius: 9px;
-  background: transparent; box-shadow: none; text-decoration: none; color: var(--od-muted);
-  font: 500 14px/20px var(--od-font); min-height: 44px; cursor: pointer; white-space: nowrap;
-}
-#od-plugin-nav a[href]:hover, #od-plugin-shell button:hover, #od-plugin-drawer button:hover { background: #0000000c; color: var(--od-ink); }
-#od-plugin-nav a[aria-current] { color: var(--od-ink); background: var(--od-soft); font-weight: 600; }
-#od-plugin-nav a[aria-disabled] { cursor: default; color: #777; }
-#od-plugin-nav small { margin-inline-start: auto; font-size: 11px; }
-#od-plugin-nav a:last-child { margin-top: 12px; }
-#od-plugin-shell svg, #od-plugin-drawer svg {
-  width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor;
-  stroke-linejoin: round; stroke-linecap: round; stroke-width: 1.7;
-}
-#od-plugin-shell :focus-visible, #od-plugin-drawer :focus-visible { outline: 2px solid #535353; outline-offset: -2px; }
+#od-plugin-nav a[data-od-target="home"] svg { width: 15px; height: 15px; }
+#od-plugin-nav a[aria-disabled] { opacity: .6; cursor: default; }
+#od-plugin-nav small { margin-inline-start: auto; }
+#od-home:hover, #od-plugin-nav a[href]:hover, #od-plugin-drawer button:hover { background: #f6f6f6; color: var(--od-text); }
+#od-plugin-nav a[aria-current="page"], #od-plugin-menu { background: var(--od-soft); color: var(--od-accent); }
 #od-plugin-drawer {
   position: fixed; inset: 0 auto 0 0; width: min(290px, 92vw); height: 100dvh;
-  max-width: none; max-height: none; margin: 0; border: none; border-radius: 0; background: var(--od-panel);
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
+  max-width: none; max-height: none; margin: 0; border: none; border-radius: 0; background: var(--od-edge);
+  padding: env(safe-area-inset-top) 10px env(safe-area-inset-bottom) calc(10px + env(safe-area-inset-left));
   overflow: auto; overscroll-behavior: contain;
 }
 #od-plugin-drawer::backdrop { background: rgba(20,20,20,.28); }
-#od-plugin-drawer button { margin: 6px 8px 0 auto; }
-#od-plugin-drawer #od-plugin-nav { padding-top: 0; }
-/* Only the active Omnigent page shares this rail. Keep the native settings
-   actions and any workspace/account controls that the user can operate. */
-.workspace-shell--web:has(#settings-sidebar > #od-plugin-shell) {
-  grid-template-rows: auto minmax(0, 1fr);
+#od-plugin-drawer button { margin: 6px 0 0 auto; }
+#od-plugin-drawer button, #od-plugin-drawer a, #od-plugin-menu { min-height: 44px; min-width: 44px; }
+:is(#od-home, #od-plugin-shell *, #od-plugin-drawer *, body[data-od-plugin] main *, #od-terminal-tools button):focus-visible {
+  outline: 2px solid #535353; outline-offset: 1px;
 }
-.workspace-shell--web:has(#od-plugin-shell) > .workspace-tabs-chrome:not(:has(.workspace-chrome-account-actions > *, .workspace-tabs-dropdown, .workspace-tab:not(.is-pinned), .workspace-tabs-new-btn)) {
-  display: none;
-}
-.settings-page-shell:has(#od-plugin-shell) :is(.settings-page-surface, .modal-body) {
-  grid-template-columns: var(--od-width) minmax(0, 1fr);
-}
-#settings-sidebar:has(> #od-plugin-shell) {
-  box-sizing: border-box;
-  background: var(--bg-panel, #fafafa);
-  padding: 0 0 18px;
-  border-right: 1px solid var(--border-soft, #ededed);
-}
-#settings-sidebar #od-plugin-shell { flex: none; }
-#settings-sidebar #od-plugin-nav { border-bottom: 1px solid var(--od-soft); }
-#settings-sidebar:has(#od-plugin-shell) :is(.settings-page-nav-head, [data-testid="settings-nav-omnigent"].active) { display: none; }
-#settings-sidebar:has(#od-plugin-shell) .settings-nav-item {
-  margin: 0 10px; width: auto; min-width: 0; flex: none;
-}
-.settings-page-shell:has(#od-plugin-shell) .settings-content {
-  box-sizing: border-box; align-self: stretch;
-  background: var(--bg); width: 100%; height: 100%; padding: 32px 36px 56px;
-  margin: 0; border: 0; border-radius: 0;
-}
-.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] {
-  box-sizing: border-box; flex: none; max-width: 968px;
-  padding: 20px; gap: 14px; margin: 0 auto;
-  border: 1px solid var(--border-soft, #ededed); border-radius: 14px;
-  background: var(--bg, #fff); box-shadow: none;
-  font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", system-ui, sans-serif;
-}
-.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] :is(h3,h4,p,ul) { margin: 0; }
-.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] h3 { font-size: 22px; margin-bottom: 6px; letter-spacing: -.02em; }
-.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] h4 { font-size: 16px; }
-.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] [role="status"] {
-  background: var(--bg-subtle); padding: 5px 10px; border-radius: 8px;
-}
-.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] > ul { gap: 0; }
-.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] > ul > li {
-  padding: 10px 0; border-bottom: 1px solid var(--border-soft, #ededed);
-}
-.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] > ul > li > strong + span + span { margin-inline-start: auto; }
-.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] :is(select,button) {
-  min-height: 40px; border-radius: 9px; font-size: 14px; font-weight: 500; line-height: 1.4;
-}
-@media (min-width: 961px), (min-width: 801px) and (min-height: 501px) {
-  .workspace-shell--web:has(#od-plugin-shell) > .workspace-tabs-chrome { margin-left: var(--od-width); }
-  .workspace-shell--web #settings-sidebar:has(> #od-plugin-shell) {
-    position: fixed; inset: 0 auto 0 0; width: var(--od-width); z-index: 10;
-  }
-}
-@media (max-width: 800px), (max-width: 960px) and (max-height: 500px) {
-  .settings-page-shell:has(#od-plugin-shell) :is(.settings-page-surface,.modal-body) {
-    display: flex; flex-direction: column; min-height: 0;
-  }
-  #settings-sidebar:has(> #od-plugin-shell) {
-    flex: none; display: flex; flex-direction: row; align-items: center;
-    overflow-x: auto; overflow-y: hidden; height: 53px; width: 100%; padding: 0 8px;
-    border: 0; border-bottom: 1px solid var(--border-soft, #ededed); background: var(--bg);
-  }
-  #settings-sidebar:has(#od-plugin-shell) .settings-nav-item { margin: 0; min-height: 44px; }
-  #settings-sidebar #od-plugin-shell { position: sticky; left: 0; z-index: 1; background: var(--bg); }
-  .settings-page-shell:has(#od-plugin-shell) .settings-content {
-    min-height: 0; flex: 1; padding: 20px 16px 36px;
-  }
-  .settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] {
-    padding: 16px; min-width: 0; overflow-wrap: anywhere;
-  }
-  .settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] :is(select,button) {
-    box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 44px;
-  }
-  .settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] select { font-size: 16px; }
-}
-body[data-od-plugin="terminal"] { background: #000; width: auto; height: 100dvh; box-sizing: border-box; }
 
-/* Preserve the apps' controls, live status, errors and dialogs. */
-body[data-od-plugin="paseo"] {
-  --paseo-ink: var(--od-ink); --paseo-muted: var(--od-muted); --paseo-line: var(--od-soft); --paseo-accent: #353535;
+/* Standalone pages mirror .settings-content and its centered sections. */
+body[data-od-plugin="paseo"] main, body[data-od-plugin="mcp"] #app {
+  position: relative; box-sizing: border-box; height: 100%; width: 100%; max-width: none; margin: 0; padding: 32px 24px 24px;
+  overflow: auto; scrollbar-width: none; scroll-padding: 16px;
+  border: 1px solid var(--od-soft); border-radius: 12px; background: var(--od-edge);
 }
-body[data-od-plugin="mcp"] {
-  --text-primary: var(--od-ink); --text-secondary: var(--od-muted);
-  --font-title: var(--od-font); --font-body: var(--od-font);
-  --ww-blue-700: #353535; --ww-blue-050: var(--od-soft); --ww-gray: var(--od-panel);
+body[data-od-plugin="paseo"] main > :is(header,section,footer,.notice), body[data-od-plugin="mcp"] .shell {
+  box-sizing: border-box; max-width: 992px; margin-inline: auto;
 }
-body[data-od-plugin="mcp"] .shell { display: block; max-width: 1040px; margin-inline: auto; }
-body[data-od-plugin="mcp"] .shell > aside { padding: 26px 36px 0; }
-body[data-od-plugin="mcp"] .shell nav { display: flex; flex-flow: row wrap; gap: 4px; }
-body[data-od-plugin="mcp"] .shell nav a {
-  min-height: 40px; font: 500 14px/20px var(--od-font); padding: 8px 12px;
-  color: var(--od-muted); border-radius: 8px; box-shadow: none; width: auto; flex: none;
+body[data-od-plugin="paseo"] main > :not([hidden]) + :not([hidden]) { margin-top: 24px; }
+body[data-od-plugin] main :is(h1,h2,h3), body[data-od-plugin] .sign-in h2 { font: 600 16px/1.25 var(--od-font); color: var(--od-ink); letter-spacing: normal; margin: 0; }
+body[data-od-plugin] main h3, body[data-od-plugin] .sign-in h3 { font-size: 14px; }
+body[data-od-plugin] :is(p,dt,dd,footer,.hint,.eyebrow) {
+  margin: 0; font: 600 13px/1.5 var(--od-font); overflow-wrap: anywhere;
 }
-body[data-od-plugin="mcp"] .shell nav a:is([aria-current],:hover) { background: var(--od-soft); color: var(--od-ink); }
-body[data-od-plugin="mcp"] :is(.topbar,.nav-caption,.sidebar-note,.shell nav .icon-tile,.page-heading .eyebrow),
+body[data-od-plugin] :is(.page-header p,.page-heading p,.eyebrow,.hint,footer) { color: var(--od-muted); }
 body[data-od-plugin="paseo"] .page-header :is(.eyebrow,.back-link) { display: none; }
-body[data-od-plugin="paseo"] main, body[data-od-plugin="mcp"] main {
-  box-sizing: border-box; width: 100%; max-width: 1040px; margin: auto; padding: 32px 36px 56px;
+body[data-od-plugin="paseo"] .page-header p { margin-top: 6px; }
+body[data-od-plugin] main a:not(.button,.button-link) { color: var(--od-text); text-underline-offset: .2em; }
+body[data-od-plugin] :is(main,dialog[aria-labelledby="confirm-title"]) :is(button,.button,.button-link),
+#od-terminal-tools button, .settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] button {
+  box-sizing: border-box; min-height: var(--od-control, 40px); max-width: 100%; padding: 8px 14px;
+  background: var(--od-soft); color: var(--od-text); border: 1px solid var(--od-stroke); border-radius: 999px;
+  font: 600 13px/1.35 var(--od-font); text-decoration: none; overflow-wrap: anywhere; box-shadow: none;
+  cursor: pointer;
 }
-body[data-od-plugin="paseo"] .page-header, body[data-od-plugin="mcp"] .page-heading { margin-bottom: 22px; }
-body[data-od-plugin] main h1 { font: 600 22px/1.35 var(--od-font); margin: 0 0 8px; letter-spacing: -.02em; }
-body[data-od-plugin] main h2 { font: 600 16px/1.4 var(--od-font); margin: 0 0 10px; }
-body[data-od-plugin] main h3 { font: 600 14px/1.4 var(--od-font); }
-body[data-od-plugin] main :is(p,dt,dd,label,footer,.hint,.eyebrow) { font: 400 14px/1.6 var(--od-font); overflow-wrap: anywhere; }
-body[data-od-plugin] main :is(.page-header p,.page-heading p,.eyebrow,.hint,footer) { color: var(--od-muted); }
-body[data-od-plugin] main .card {
-  padding: 20px; border-radius: 14px; box-shadow: none; background: #fff;
-  border: 1px solid var(--od-soft); min-width: 0; overflow-wrap: anywhere;
+body[data-od-plugin] :is(button,.button,.button-link):hover:not(:disabled),
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] button:hover:not(:disabled) { background: #e4e4e4; }
+body[data-od-plugin] main :is(.primary,.account-card > button):not(:disabled),
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] button.primary:enabled {
+  color: var(--od-edge); background: var(--od-accent); border-color: var(--od-accent);
 }
-body[data-od-plugin] main :is(button,.button,input:not([type=checkbox]),select) {
-  border: 1px solid var(--od-stroke); border-radius: 9px;
-  font: 500 14px/1.4 var(--od-font); min-height: 40px; color: var(--od-ink);
-  background: #fff; box-sizing: border-box; max-width: 100%; padding: 9px 14px;
+body[data-od-plugin] main :is(.primary,.account-card > button):enabled:hover { background: var(--od-ink); }
+body[data-od-plugin] main :is(.danger,.destructive) { color: #ae3030; background: #fff4f4; border-color: #f4dada; }
+body[data-od-plugin] button:disabled { cursor: not-allowed; opacity: .55; }
+body[data-od-plugin] main label { font: 600 12px/1.4 var(--od-font); }
+body[data-od-plugin] main input:is([type="radio"],[type="checkbox"]) { accent-color: var(--od-accent); }
+body[data-od-plugin] main :is(select,textarea,input:where(:not([type="checkbox"],[type="radio"]))),
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] select {
+  box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; min-height: 40px;
+  border: 1px solid transparent; border-radius: 8px; padding: 9px 12px;
+  background: var(--od-field); color: var(--od-text); font: 600 14px/1.4 var(--od-font); box-shadow: none;
 }
-body[data-od-plugin] main :is(button,.button):hover:not(:disabled) { background: var(--od-soft); }
-body[data-od-plugin] main :is(button,.button).primary:not(:disabled) { background: #353535; color: #fff; border-color: #353535; }
-body[data-od-plugin] main :is(button,.button).primary:hover:not(:disabled) { background: var(--od-ink); }
-body[data-od-plugin] main :is(.notice:not(.error),.transient,.badge,.chip,.icon-tile) { border-radius: 8px; color: #494949; background: var(--od-panel); }
-body[data-od-plugin] main .notice:not(.error) { border: 1px solid var(--od-soft); }
-body[data-od-plugin] main :focus-visible { outline: 2px solid #535353; outline-offset: 2px; }
-@media (max-width: 1100px) {
-  body[data-od-plugin="mcp"] :is(.health-grid,.steps), body[data-od-plugin="paseo"] .fields { grid-template-columns: minmax(0,1fr); }
+body[data-od-plugin] main select, .settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] select {
+  appearance: none; min-height: 48px; padding: 0 42px 0 16px; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg,transparent 47%,#606060 49% 65%,transparent 67%),
+    linear-gradient(135deg,transparent 47%,#606060 49% 65%,transparent 67%);
+  background-position: right 18px center, right 14px center; background-size: 4px 5px; background-repeat: no-repeat;
 }
-@media (max-width: 800px), (max-width: 960px) and (max-height: 500px) {
-  html:has(body[data-od-plugin]) { scroll-padding-top: calc(61px + env(safe-area-inset-top)); }
-  body[data-od-plugin] {
-    --od-top: calc(53px + env(safe-area-inset-top));
-    margin: 0; box-sizing: border-box;
-    padding: var(--od-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+@media (forced-colors: active) {
+  body[data-od-plugin] main select, .settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] select {
+    appearance: auto; background-image: none;
   }
-  body[data-od-plugin] > #od-plugin-shell {
-    inset: 0 0 auto; width: auto; height: var(--od-top); display: flex; align-items: center;
-    background: white; padding: env(safe-area-inset-top) 8px 0 calc(8px + env(safe-area-inset-left));
-    border: 0; border-bottom: 1px solid var(--od-soft);
-  }
-  #od-plugin-shell #od-plugin-menu { background: var(--od-soft); color: var(--od-ink); }
-  body[data-od-plugin="paseo"] main, body[data-od-plugin="mcp"] main { padding: 20px 16px 36px; }
-  body[data-od-plugin="mcp"] .shell > aside { padding: 12px 12px 0; }
-  body[data-od-plugin="mcp"] .shell nav a { padding: 8px; min-height: 44px; }
-  body[data-od-plugin] main .card { padding: 16px; }
-  body[data-od-plugin] main :is(button,.button,.button-link,select,input:not([type=checkbox])) {
-    min-height: 44px; max-width: 100%; overflow-wrap: anywhere;
-  }
-  body[data-od-plugin] main :is(select,input:not([type=checkbox])) { font-size: 16px; }
-  body[data-od-plugin="paseo"] .sign-in .account-card > button { width: 100%; }
 }
-@media (max-width: 480px) {
-  body[data-od-plugin="paseo"] #login-panel .actions > * { flex: 1 1 100%; }
-  body[data-od-plugin="paseo"] .device-row > * { max-width: 100%; min-width: 0; }
-  body[data-od-plugin="mcp"] .shell nav {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  body[data-od-plugin="mcp"] .shell nav a { justify-content: center; }
+body[data-od-plugin] main :is(.chip,.badge,[data-od-account]) {
+  border-radius: 6px; padding: 3px 8px; background: #f3f3f3; color: var(--od-muted); font-size: 12px;
+}
+body[data-od-plugin] main :is([data-od-account="verified"],.chip.ok,.chip.good,[data-tone="success"]) { color: #146345; background: #e6f5ed; }
+body[data-od-plugin] main :is([data-od-account="login"],.chip.warn,[data-tone="warning"]) { color: #894600; background: #fff1dc; }
+body[data-od-plugin] main :is([data-od-account="unavailable"],.chip.bad,[data-tone="error"],.notice.error) { color: #a22e32; background: #fff0ef; }
+body[data-od-plugin] main [data-od-account="pending"] { color: #39567c; background: #edf3fb; }
+body[data-od-plugin] [hidden] { display: none !important; }
+
+/* The subpage's real h1 remains the keyboard focus target. */
+body[data-od-plugin="mcp"] .shell { display: block; min-height: 0; padding: 0; }
+body[data-od-plugin="mcp"] .shell > :is(aside,main) {
+  width: 100%; min-width: 0; max-width: none; padding: 0; margin: 0; background: transparent; border: 0;
+}
+body[data-od-plugin="mcp"] .shell > aside { position: static; height: auto; }
+body[data-od-plugin="mcp"] .shell > aside::before {
+  content: "MCP Server"; display: block; margin-bottom: 16px; font: 600 16px/1.25 var(--od-font); color: var(--od-ink);
+}
+body[data-od-plugin="mcp"] .shell nav {
+  display: flex; flex-flow: row nowrap; gap: 0; padding: 3px; margin: 0 0 24px; background: #f2f2f2; border-radius: 999px;
+}
+body[data-od-plugin="mcp"] .shell nav a {
+  display: flex; flex: 1 1 0; min-width: 0; min-height: 36px; align-items: center; justify-content: center;
+  color: var(--od-text); background: transparent; border-radius: 999px; border: 0; text-decoration: none;
+  padding: 4px; font: 600 12px/1.3 var(--od-font); text-align: center;
+}
+body[data-od-plugin="mcp"] .shell nav a:hover { background: #ffffff90; }
+body[data-od-plugin="mcp"] .shell nav a[aria-current="page"] { background: var(--od-panel); box-shadow: 0 1px 2px #0001; }
+body[data-od-plugin="mcp"] .shell nav .icon-tile { display: none; }
+body[data-od-plugin="mcp"] .page-heading { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+
+/* Bridge setup.css stays loaded alongside the shared settings styles. */
+body[data-od-plugin="paseo"] {
+  --paseo-ink: var(--od-ink);
+  --paseo-muted: var(--od-muted);
+  --paseo-line: var(--od-soft);
+  --paseo-accent: var(--od-accent);
 }
 
-/* Keep sign-in actions distinct from model status. The bridge controls
-   whether each action can run and when the transient panel is hidden. */
-body[data-od-plugin="paseo"] .sign-in :is(.account-card,.login-flow) {
-  border-color: var(--od-soft); border-radius: 14px;
+/* Size sections using the space left by the rail or drawer. */
+body[data-od-plugin="paseo"] main > :is(.sign-in, .card) {
+  container: od-paseo / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  margin-block: 0;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
 }
-body[data-od-plugin="paseo"] .sign-in h3 { margin: 0; font-size: 16px; }
-body[data-od-plugin="paseo"] .sign-in .account-card > button:enabled {
-  color: #fff; background: #353535; border-color: #353535;
+body[data-od-plugin="paseo"] main > :is(.card, footer) {
+  margin-block: 0;
+  margin-inline: auto;
+  border-top: 1px solid var(--od-soft);
+  padding-top: 16px;
 }
-body[data-od-plugin="paseo"] .sign-in .account-card > button:enabled:hover { background: var(--od-ink); }
-body[data-od-plugin="paseo"] #login-code-input { font: 16px/1.4 ui-monospace, monospace; }
+body[data-od-plugin="paseo"] :is(.sign-in, .card, footer) p { margin: 0; }
+body[data-od-plugin="paseo"] main .notice {
+  margin-block: 0;
+  margin-inline: auto;
+  padding: 7px 10px;
+  background: var(--od-panel);
+  border: 1px solid var(--od-soft);
+  border-radius: 6px;
+}
+body[data-od-plugin="paseo"] .card .eyebrow {
+  color: var(--od-muted);
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+body[data-od-plugin="paseo"] .card > .eyebrow { margin-bottom: -8px; }
+body[data-od-plugin="paseo"] .sign-in > .hint { margin: -6px 0 0; }
+body[data-od-plugin="paseo"] .card .badge {
+  padding: 0;
+  background: transparent;
+  color: var(--od-text);
+  font-size: 12px;
+}
 
-/* Account labels remain readable even when color is unavailable. */
-body[data-od-plugin="paseo"] .provider-list li { align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+/* Keep the heading and state together when the action needs its own row. */
+body[data-od-plugin="paseo"] .account-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px 16px;
+}
+body[data-od-plugin="paseo"] .account-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+body[data-od-plugin="paseo"] .account-card + .account-card {
+  border-top: 1px solid var(--od-soft);
+  padding-top: 12px;
+}
+body[data-od-plugin="paseo"] :is(.account-card h3, .provider-list strong) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: normal;
+}
+/* Use the agent artwork shipped by the host, including under HA ingress. */
+body[data-od-plugin="paseo"] :is(.account-card h3,.provider-list strong)::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  flex: none;
+  background: center / contain no-repeat;
+}
+body[data-od-plugin="paseo"] :is(#claude-title, li:has(#provider-claude) strong)::before { background-image: url("../agent-icons/claude.svg"); }
+body[data-od-plugin="paseo"] :is(#codex-title, li:has(#provider-codex) strong)::before { background-image: url("../agent-icons/codex.svg"); }
+body[data-od-plugin="paseo"] li:has(#provider-pi) strong::before { background-image: url("../agent-icons/pi.svg"); }
+body[data-od-plugin="paseo"] .account-card > p { margin: 0; color: var(--od-muted); }
+body[data-od-plugin="paseo"] .account-card > button { margin: 0; justify-self: stretch; }
+body[data-od-plugin="paseo"] .account-state {
+  padding: 2px 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  gap: 6px;
+}
+body[data-od-plugin="paseo"] .account-state:where(:not([data-tone]), [data-tone="neutral"], [data-tone="idle"], [data-tone="cancelled"], [data-tone="unsupported"]) {
+  background: transparent;
+  color: var(--od-muted);
+}
+@container od-paseo (min-width: 480px) {
+  body[data-od-plugin="paseo"] .account-grid,
+  body[data-od-plugin="paseo"] .account-card {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  body[data-od-plugin="paseo"] .account-card {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    gap: 4px 16px;
+  }
+  body[data-od-plugin="paseo"] .account-card .section-heading { display: contents; }
+  /* Use the agent artwork shipped by the host, including under HA ingress. */
+body[data-od-plugin="paseo"] :is(.account-card h3,.provider-list strong)::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  flex: none;
+  background: center / contain no-repeat;
+}
+body[data-od-plugin="paseo"] :is(#claude-title, li:has(#provider-claude) strong)::before { background-image: url("../agent-icons/claude.svg"); }
+body[data-od-plugin="paseo"] :is(#codex-title, li:has(#provider-codex) strong)::before { background-image: url("../agent-icons/codex.svg"); }
+body[data-od-plugin="paseo"] li:has(#provider-pi) strong::before { background-image: url("../agent-icons/pi.svg"); }
+body[data-od-plugin="paseo"] .account-card > p { grid-area: 2 / 1; }
+  body[data-od-plugin="paseo"] .account-state { grid-area: 1 / 2 / 3; justify-self: start; }
+  body[data-od-plugin="paseo"] .account-card > button { grid-area: 1 / 3 / 3; }
+}
+
+/* Keep transient instructions, confirmations and their controls in flow. */
+body[data-od-plugin="paseo"] :is(.login-flow, .transient) {
+  margin: 0;
+  padding: 0;
+  padding-inline-start: 12px;
+  border: 0;
+  border-inline-start: 2px solid var(--od-stroke);
+  border-radius: 0;
+  background: transparent;
+}
+body[data-od-plugin="paseo"] :is(.actions, .transient, .device-row) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+body[data-od-plugin="paseo"] .actions { margin: 0; }
+body[data-od-plugin="paseo"] :is(.actions, .device-row, .transient) > * {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+body[data-od-plugin="paseo"] .transient > p { flex-basis: 100%; }
+body[data-od-plugin="paseo"] .transient :is(img, canvas, svg) { max-width: 100%; height: auto; }
+body[data-od-plugin="paseo"] .login-flow .actions {
+  border: 0;
+  padding: 0;
+  margin: 12px 0 0;
+}
+body[data-od-plugin="paseo"] .login-flow :is(#login-message, #device-help, #login-input-hint) { margin-top: 6px; }
+body[data-od-plugin="paseo"] .login-flow :is(#login-link, #login-input, #login-submit, #login-expiry),
+body[data-od-plugin="paseo"] .device-row:has(code:not([hidden])) { margin: 12px 0 0; }
+body[data-od-plugin="paseo"] #login-code {
+  font-size: 18px;
+  letter-spacing: .06em;
+  overflow-wrap: anywhere;
+}
+body[data-od-plugin="paseo"] #login-code-input { background: var(--od-field); font: 16px/1.4 ui-monospace, monospace; }
+body[data-od-plugin="paseo"] #copy-feedback { font-size: 12px; color: var(--od-muted); }
+
+/* Align label starts across the provider list. Unknown account states keep
+   the neutral text color for their dot, including during refresh. */
+body[data-od-plugin="paseo"] .provider-list { margin: 0; }
+body[data-od-plugin="paseo"] .provider-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-color: var(--od-soft);
+  font-size: 13px;
+}
+@supports (grid-template-columns: subgrid) {
+  body[data-od-plugin="paseo"] .provider-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(56%);
+    column-gap: 12px;
+  }
+  body[data-od-plugin="paseo"] .provider-list li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+}
+body[data-od-plugin="paseo"] .provider-list strong { font-weight: 600; }
+body[data-od-plugin="paseo"] .provider-list span {
+  color: var(--od-muted);
+  text-align: start;
+  font-size: 12px;
+  line-height: 1.5;
+}
 body[data-od-plugin="paseo"] .provider-list [data-od-account] {
-  display: inline-flex; align-items: center; gap: 7px;
-  max-width: 100%; padding: 5px 10px; font: 500 13px/1.5 var(--od-font);
-  background: #f2f3f4; color: #525a64; border-radius: 8px; text-align: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
 }
 body[data-od-plugin="paseo"] [data-od-account]::before {
-  content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
-body[data-od-plugin="paseo"] .provider-list [data-od-account="verified"] { color: #146345; background: #e6f5ed; }
-body[data-od-plugin="paseo"] .provider-list [data-od-account="login"] { color: #894600; background: #fff1dc; }
-body[data-od-plugin="paseo"] .provider-list [data-od-account="unavailable"] { color: #a22e32; background: #fff0ef; }
-body[data-od-plugin="paseo"] .provider-list [data-od-account="pending"] { color: #39567c; background: #edf3fb; }
-@media (max-width: 800px), (max-width: 960px) and (max-height: 500px) {
-  body[data-od-plugin="paseo"] .provider-list li { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+body[data-od-plugin="paseo"] [data-od-account="verified"]::before { background: #28845a; }
+body[data-od-plugin="paseo"] [data-od-account="login"]::before { background: #b2761a; }
+body[data-od-plugin="paseo"] [data-od-account="unavailable"]::before { background: #c64e4e; }
+body[data-od-plugin="paseo"] [data-od-account="pending"]::before { background: #527db4; }
+
+/* Allow the model picker and long service values to shrink independently. */
+body[data-od-plugin="paseo"] :is(.fields, .facts) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+}
+body[data-od-plugin="paseo"] .fields > div { min-width: 0; }
+body[data-od-plugin="paseo"] .client-fields { max-width: 360px; }
+body[data-od-plugin="paseo"] .facts > div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+body[data-od-plugin="paseo"] .facts dt { color: var(--od-muted); font-size: 12px; }
+body[data-od-plugin="paseo"] .facts dd { color: var(--od-text); font-size: 13px; }
+@container od-paseo (min-width: 480px) {
+  body[data-od-plugin="paseo"] .facts { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 2fr)); }
+  body[data-od-plugin="paseo"] .target-facts { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  body[data-od-plugin="paseo"] .facts > div { display: block; }
+}
+@container od-paseo (min-width: 540px) {
+  body[data-od-plugin="paseo"] .fields:not(.client-fields) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1.2fr);
+  }
 }
 
-/* ttyd retains the original xterm element and owns its keyboard and socket. */
-body[data-od-plugin="terminal"]:has(#od-terminal-tools) #terminal-container { height: calc(100% - 56px); }
+/* Long model IDs wrap within the history table's own scroll area. */
+body[data-od-plugin="paseo"] .table-scroll { min-width: 0; }
+body[data-od-plugin="paseo"] .table-scroll table {
+  table-layout: fixed;
+  min-width: 480px;
+  font-size: 13px;
+  color: var(--od-text);
+}
+body[data-od-plugin="paseo"] .table-scroll :is(th, td) {
+  min-width: 0;
+  padding: 8px;
+  border-color: var(--od-soft);
+  vertical-align: top;
+}
+body[data-od-plugin="paseo"] .table-scroll th { font-size: 12px; font-weight: 600; }
+body[data-od-plugin="paseo"] .table-scroll th:nth-child(2) { width: 32%; }
+body[data-od-plugin="paseo"] .table-scroll :is(th, td):first-child { padding-left: 0; }
+
+/* MCP admin keeps its own app.css. The shared plugin styles own the shell,
+   tabs, page heading, controls and semantic status colors. */
+body[data-od-plugin="mcp"] {
+  --text-primary: var(--od-ink);
+  --text-secondary: var(--od-muted);
+  --ww-blue-700: var(--od-accent);
+}
+body[data-od-plugin="mcp"] :is(.topbar, .sidebar-note, p.nav-caption, .page-heading .eyebrow,
+  .page-heading h1 + p, .card > p:has(+ .steps), .shell > main > footer) {
+  display: none;
+}
+body[data-od-plugin="mcp"] .skip {
+  z-index: 100;
+  background: var(--od-edge);
+  color: var(--od-ink);
+  border-radius: 8px;
+}
+body[data-od-plugin="mcp"] .skip:focus { top: calc(8px + env(safe-area-inset-top)); }
+
+/* Flat settings sections. Let the heading and current value share a line. */
+body[data-od-plugin="mcp"] .stack {
+  container: od-mcp / inline-size;
+  gap: 16px;
+}
+body[data-od-plugin="mcp"] .card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+body[data-od-plugin="mcp"] .stack > * + .card {
+  padding-top: 16px;
+  border-top: 1px solid var(--od-soft);
+}
+body[data-od-plugin="mcp"] .card > :not(h2, .chip, button) {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+body[data-od-plugin="mcp"] .card :is(p, form, .summary, pre) { margin: 0; }
+body[data-od-plugin="mcp"] :where(.chip) {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--od-panel);
+  color: var(--od-text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Overview. The source puts each icon after its heading. Keep the status
+   or action at the trailing edge, with probe details below on small screens. */
+body[data-od-plugin="mcp"] :is(.health-grid, .steps) {
+  display: block;
+  margin: 0;
+}
+body[data-od-plugin="mcp"] :is(.health-grid > .card, .steps > div) {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) fit-content(48%);
+  align-items: center;
+  gap: 4px 10px;
+  padding-block: 10px;
+}
+body[data-od-plugin="mcp"] :is(.health-grid, .steps) > :first-child { padding-top: 0; }
+body[data-od-plugin="mcp"] :is(.health-grid, .steps) > :last-child { padding-bottom: 0; }
+body[data-od-plugin="mcp"] :is(.health-grid, .steps) > * + * { border-top: 1px solid var(--od-soft); }
+body[data-od-plugin="mcp"] :is(.health-grid .icon-tile, .step-number) {
+  grid-area: 1 / 1;
+  justify-self: center;
+  color: var(--od-muted);
+}
+body[data-od-plugin="mcp"] main .icon-tile {
+  width: 20px;
+  height: 20px;
+  background: transparent;
+}
+body[data-od-plugin="mcp"] main .icon-tile .mdi { font-size: 20px; }
+body[data-od-plugin="mcp"] .step-number {
+  font: 500 12px/1.5 var(--od-font);
+  font-variant-numeric: tabular-nums;
+}
+body[data-od-plugin="mcp"] :is(.health-grid h2, .steps h3) { grid-area: 1 / 2; }
+body[data-od-plugin="mcp"] :is(.health-grid h3, .steps button) {
+  grid-area: 1 / -2;
+  justify-self: end;
+}
+body[data-od-plugin="mcp"] :is(.health-grid, .steps) p {
+  grid-column: 2 / -1;
+  color: var(--od-muted);
+}
+@container od-mcp (min-width: 560px) {
+  body[data-od-plugin="mcp"] :is(.health-grid > .card, .steps > div) {
+    grid-template-columns: 20px 132px auto minmax(0, 1fr) auto;
+    min-height: 44px;
+  }
+  /* The child process has two notes, including a separate transport probe. */
+  body[data-od-plugin="mcp"] :is(.health-grid, .steps) p { grid-column: auto; }
+  body[data-od-plugin="mcp"] :is(.health-grid, .steps) p:only-of-type { grid-column: 3 / -2; }
+}
+body[data-od-plugin="mcp"] .summary {
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 10px 18px;
+  align-items: baseline;
+}
+body[data-od-plugin="mcp"] .summary dt { font-size: 12px; color: var(--od-muted); }
+body[data-od-plugin="mcp"] .summary dd { margin: 0; font-size: 13px; color: var(--od-text); }
+
+/* Backend replacement fields, endpoint editor and permission list. */
+body[data-od-plugin="mcp"] .card form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+body[data-od-plugin="mcp"] .card form > button { justify-self: start; }
+body[data-od-plugin="mcp"] .field { min-width: 0; margin: 0; gap: 6px; }
+body[data-od-plugin="mcp"] .card fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+body[data-od-plugin="mcp"] .card legend {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+body[data-od-plugin="mcp"] fieldset .field { margin-top: 12px; }
+body[data-od-plugin="mcp"] .tool-row {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 216px), 1fr));
+  align-items: center;
+  gap: 4px 16px;
+  padding: 12px 0 0;
+  border-top-color: var(--od-soft);
+}
+body[data-od-plugin="mcp"] .tool-row > div {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+body[data-od-plugin="mcp"] .tool-row .check {
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+body[data-od-plugin="mcp"] .check:has(input:disabled) {
+  color: var(--od-muted);
+  cursor: not-allowed;
+}
+
+/* Access. Preserve native hidden states, text selection and keyboard focus. */
+body[data-od-plugin="mcp"] .actions {
+  flex-flow: row wrap;
+  gap: 8px;
+  margin: 0;
+}
+body[data-od-plugin="mcp"] .card :is(pre, .secret-box) {
+  background: var(--od-panel);
+  border-radius: 8px;
+  padding: 12px;
+}
+body[data-od-plugin="mcp"] .card pre,
+body[data-od-plugin="mcp"] .secret {
+  font: 13px/1.55 ui-monospace, monospace;
+  color: var(--od-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+body[data-od-plugin="mcp"] .secret-box {
+  margin: 0;
+  border-color: var(--od-stroke);
+}
+body[data-od-plugin="mcp"] .secret { margin-block: 12px; }
+
+/* Inline feedback, initial authorization check and retry state. */
+body[data-od-plugin="mcp"] .notice {
+  padding: 8px 12px;
+  margin: 0;
+  border-radius: 8px;
+  border-color: var(--od-stroke);
+  background: var(--od-panel);
+  font-size: 13px;
+}
+body[data-od-plugin="mcp"] main > .notice { margin-bottom: 16px; }
+body[data-od-plugin="mcp"] :is(.notice.error, form > .notice) { border-inline-start: 3px solid currentColor; }
+body[data-od-plugin="mcp"] main.blocked {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 16px auto;
+  padding: 16px;
+  background: var(--od-edge);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+body[data-od-plugin="mcp"] .blocked p { margin: 0; }
+
+/* The confirmation dialog is a body child alongside the plugin drawer. */
+body[data-od-plugin="mcp"] > dialog[aria-labelledby="confirm-title"] {
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(16px, 4vw, 22px);
+  border: 1px solid var(--od-soft);
+  border-radius: 14px;
+  background: var(--od-edge);
+  color: var(--od-ink);
+  overflow-wrap: anywhere;
+}
+body[data-od-plugin="mcp"] #confirm-description { margin: 12px 0 16px; color: var(--od-text); }
+body[data-od-plugin="mcp"] #confirm-description + .actions { justify-content: flex-end; }
+
+/* Retain the native chrome and the rest of Settings. Only suppress duplicates. */
+#settings-sidebar #od-plugin-shell { flex: none; }
+#settings-sidebar #od-plugin-nav { padding-bottom: 10px; margin-bottom: 7px; border-bottom: 1px solid var(--od-soft); }
+#settings-sidebar:has(#od-plugin-shell) :is(.settings-page-nav-head,[data-testid="settings-nav-omnigent"].active) { display: none; }
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] {
+  box-sizing: border-box; width: 100%; max-width: 992px; gap: 0; flex: none; margin: 0 auto; padding: 0;
+  border: none; background: var(--od-edge); color: var(--od-text);
+  font: 600 14px/1.25 var(--od-font); overflow-wrap: anywhere;
+}
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] :is(p,ul) { margin: 0; }
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] :is(h3,h4) {
+  color: var(--od-ink); margin: 0 0 6px; font: 600 16px/1.25 var(--od-font);
+}
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] > :is(h4,div:has(>label)) {
+  border-top: 1px solid var(--od-soft); padding-top: 24px; margin: 24px 0 12px;
+}
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] > p { margin-top: 8px; }
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] > ul { gap: 0; }
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] > ul > li {
+  align-items: center; padding: 12px 0; gap: 8px 12px;
+}
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] > ul > li + li { border-top: 1px solid var(--od-soft); }
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] li > strong ~ span:last-of-type {
+  color: var(--od-muted); margin-inline-start: auto; font-size: 13px;
+}
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] label { color: var(--od-muted); font-size: 12px; }
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] [role="status"] {
+  background: var(--od-panel); padding: 5px 10px; border-radius: 6px; font-size: 12px;
+}
+
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] > button {
+  align-self: flex-start; width: auto; background: transparent; border-color: transparent; color: var(--od-muted);
+}
+.settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] li strong { font-weight: 600; }
+#settings-sidebar:has(> #od-plugin-shell) .settings-nav-item:not(:hover) { color: #757575; }
+
+/* ttyd keeps its original xterm element, keyboard and socket. */
+body[data-od-plugin="terminal"] {
+  display: flex; flex-direction: column; width: 100%; min-height: 0;
+}
 #od-terminal-tools {
-  position: relative; display: flex; align-items: center; gap: 8px;
-  box-sizing: border-box; height: 56px; padding: 6px 16px;
-  border-bottom: 1px solid #414141; background: #222; color: #f6f6f6;
-  font: 500 14px/20px var(--od-font);
+  position: relative; display: flex; align-items: center; gap: 8px; flex: none;
+  box-sizing: border-box; padding: 22px 24px 18px;
+  border: 1px solid var(--od-soft); border-bottom: none; border-radius: 12px 12px 0 0;
+  color: var(--od-ink); font: 600 16px/1.25 var(--od-font);
 }
 #od-terminal-tools :where(strong,button,.od-connection) {
   display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
 }
 #od-terminal-tools strong { font-weight: 600; margin-right: 6px; }
-#od-terminal-tools svg {
-  width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7;
-  stroke-linecap: round; stroke-linejoin: round;
-}
-#od-terminal-tools button {
-  padding: 0 12px; justify-content: center; min-width: 44px; height: 42px;
-  border: 1px solid #515151; border-radius: 9px; cursor: pointer;
-  background: #303030; color: inherit; font: inherit;
-}
-#od-terminal-tools button:hover { background: #424242; }
-#od-terminal-tools button:focus-visible { outline: 2px solid white; outline-offset: 1px; }
-#od-terminal-tools .od-connection { margin-right: auto; font-size: 13px; color: #ffcf80; }
+#od-terminal-tools strong svg { display: none; }
+#od-terminal-tools button { justify-content: center; min-width: 44px; }
+#od-terminal-tools .od-connection { margin-right: auto; font-size: 13px; color: #894600; }
 #od-terminal-tools .od-connection::before {
   content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
 }
-#od-terminal-tools [data-state="ready"] { color: #90e3b8; }
-#od-terminal-tools [data-state="closed"] { color: #ffa59f; }
+#od-terminal-tools [data-state="ready"] { color: #18724a; }
+#od-terminal-tools [data-state="closed"] { color: #a22e32; }
 #od-terminal-tools .od-feedback:not(:empty) {
-  position: absolute; z-index: 10; right: 12px; top: 64px; padding: 7px 12px;
-  border-radius: 8px; background: #f5f5f5; color: #222; pointer-events: none;
+  position: absolute; z-index: 10; right: 12px; top: 100%; padding: 8px 12px; max-width: 88%;
+  border-radius: 8px; background: var(--od-panel); font-size: 13px; pointer-events: none;
 }
-body[data-od-plugin="terminal"][data-od-expanded] { margin: 0; padding: 0; }
-body[data-od-expanded] > #od-plugin-shell { display: none; }
+body[data-od-plugin="terminal"] #terminal-container {
+  flex: 1; box-sizing: border-box; min-height: 0; width: 100%; overflow: hidden;
+  padding: 0 24px 24px; border: 1px solid var(--od-soft); border-top: none; border-radius: 0 0 12px 12px;
+}
+body[data-od-plugin="terminal"] #terminal-container .terminal {
+  box-sizing: border-box; height: 100%; padding: 10px; border-radius: 8px; background: #000; overflow: hidden;
+}
+body[data-od-plugin="terminal"][data-od-expanded] { padding: 0; }
+body[data-od-plugin="terminal"][data-od-expanded] > :is(#od-plugin-shell,#od-home) { display: none; }
+body[data-od-expanded] #od-terminal-tools { padding: 6px 10px; border: none; }
+body[data-od-plugin="terminal"][data-od-expanded] #terminal-container { padding: 0; border: none; border-radius: 0; }
 @media (max-width: 990px) {
-  #od-terminal-tools { padding: 6px 10px; gap: 6px; }
+  #od-terminal-tools { gap: 6px; }
   #od-terminal-tools button { width: 44px; height: 44px; }
   #od-terminal-tools button span { display: none; }
 }
 @media (max-width: 560px) {
   #od-terminal-tools strong { display: none; }
+}
+@media (max-width: 800px), (max-width: 960px) and (max-height: 500px) {
+  body[data-od-plugin] { --od-control: 44px; padding: calc(130px + env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom)); }
+  #od-home { top: calc(4px + env(safe-area-inset-top)); }
+  body[data-od-plugin] > #od-plugin-shell, #settings-sidebar:has(> #od-plugin-shell) {
+    width: 100%; height: 74px; display: flex; flex-flow: row nowrap; align-items: center;
+    padding: 12px 10px 17px; gap: 6px; overflow-x: auto; border-bottom: 1px solid #ededed; box-sizing: border-box;
+  }
+  body[data-od-plugin] > #od-plugin-shell { inset: calc(44px + env(safe-area-inset-top)) 0 auto; }
+  .settings-page-shell:has(#od-plugin-shell) :is(.settings-page-surface, .modal-body) { display: flex; flex-direction: column; }
+  #settings-sidebar:has(> #od-plugin-shell) { flex: none; }
+  #settings-sidebar:has(> #od-plugin-shell) .settings-nav-item { flex: none; width: auto; min-height: 44px; }
+  .settings-page-shell:has(#od-plugin-shell) .settings-content {
+    margin: 12px 0; padding: 32px 18px 24px; min-height: 0; flex: 1; width: 100%; box-sizing: border-box;
+  }
+  body[data-od-plugin="paseo"] main, body[data-od-plugin="mcp"] #app { padding-inline: 18px; }
+  body[data-od-plugin] main :is(button,.button,.button-link,input:not([type=checkbox],[type=radio])),
+  .settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] button { min-height: 44px; }
+  body[data-od-plugin] main :is(select,textarea,input:not([type=checkbox],[type=radio])),
+  .settings-page-shell:has(#od-plugin-shell) [data-testid="omnigent-integration-section"] select { font-size: 16px; }
+  body[data-od-plugin="mcp"] .shell nav a { min-height: 44px; }
+  body[data-od-plugin="mcp"] .shell nav { border-radius: 20px; }
+  body[data-od-plugin="mcp"] .shell nav a { border-radius: 18px; }
+
+  #od-terminal-tools { padding: 10px 10px 8px; }
+  body[data-od-plugin="terminal"] #terminal-container { padding: 0 10px 10px; }
+}
+@media (max-height: 500px) and (max-width: 960px) {
+  body[data-od-plugin="terminal"] { padding-top: calc(54px + env(safe-area-inset-top)); padding-bottom: 0; }
+  body[data-od-plugin="terminal"] > #od-plugin-shell { top: env(safe-area-inset-top); height: 54px; padding-left: 68px; }
+  body[data-od-plugin="terminal"] > #od-home { z-index: 1; top: calc(9px + env(safe-area-inset-top)); }
+  body[data-od-plugin="terminal"][data-od-expanded] { padding: 0; }
 }

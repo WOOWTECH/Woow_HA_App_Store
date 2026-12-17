@@ -168,7 +168,7 @@ def plan(root, commit, revision, archive, lock):
     assertion = f"assert.equal(manifest.version,'{old}')"
     require(suite.count(assertion) == 1, "Unexpected test pin")
     history = changes.read_text()
-    heading = "## 0.2.23\n\n"
+    heading = "## 0.2.24\n\n"
     note = ("- Agent Connect 0.3.2 adds Claude Code and Codex quick sign-in. Both locks use "
             f"cross-spawn 7.1.2. The bundled Paseo revision is `{revision}`.\n")
     require(history.startswith("# Changelog\n\n" + heading), "Review the HA release version")

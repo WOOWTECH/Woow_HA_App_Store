@@ -29,10 +29,11 @@
   try { language = localStorage.getItem('open-design:locale') || language; } catch { /* private storage */ }
   const en = !language?.toLowerCase().startsWith('zh');
   const tr = (zh, english) => en ? english : zh;
-  const labels = { home: tr('回到工作區','Workspace'), plugins: tr('所有外掛','All plugins'),
+  const labels = { home: tr('返回首頁','Back to home'), plugins: tr('所有外掛','All plugins'),
     terminal: 'Terminal', mcp: 'MCP Server', paseo: 'Agent Connect', omnigent: 'Omnigent' };
   const title = tr('外掛','Plugins');
   const paths = {
+    house:'M3 10 12 3l9 7v11H3z M12 21v-8',
     home:'M19 12H5m7 7-7-7 7-7', plugins:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
     terminal:'M4 5h16v14H4z M8 9l3 3-3 3m5 0h3',
     mcp:'M3 4h18v6H3zM3 14h18v6H3zM7 7h.1M7 17h.1',
@@ -84,7 +85,7 @@
     return a;
   }
   const nav = tag('nav',{id:'od-plugin-nav','aria-label':title},link('home'),
-    tag('div',{class:'od-group'},title),...['terminal','mcp','paseo','omnigent'].map(link),link('plugins'));
+    ...['terminal','mcp','paseo','omnigent'].map(link),link('plugins'));
   const opener = tag('button',{type:'button',id:'od-plugin-menu','aria-expanded':'false',
     'aria-label':tr('切換外掛','Switch plugins'),'aria-controls':'od-plugin-drawer'},icon('menu'),labels[active]);
   const close = tag('button',{type:'button','aria-label':tr('關閉','Close')},icon('close'));
@@ -247,7 +248,12 @@
   }
   if (!native) {
     document.body.dataset.odPlugin = active;
-    document.body.prepend(holder);
+    const home = tag('a', {id:'od-home', href:base + '/', 'aria-label':tr('首頁','Home')}, icon('house'));
+    if (active === 'terminal') {
+      home.target = '_blank';
+      home.rel = 'noopener noreferrer';
+    }
+    document.body.prepend(home, holder);
     if (active === 'paseo') decorateAccounts();
     document.body.append(drawer);
     if (active === 'terminal') {
