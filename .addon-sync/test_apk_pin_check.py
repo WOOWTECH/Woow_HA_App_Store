@@ -223,6 +223,27 @@ class Check(Addon):
         text=c.summary(list(got.values()))
         self.assertIn('not checked, Dockerfile:3: `apk add $X` ($X has no value)',text)
         for r in got.values():self.assertIn(r['result'],c.RESULTS)
+    def test_published_apt_build_with_ci_only_from_args(self):
+        registry={'providers':{'o/a':{'components':[{'id':'x','store_path':'x','config_file':'config.yaml'}]}}}
+        def plan(run,image='ghcr.io/example/{arch}-demo',base='ARG BUILDER\nARG TOOLS\nFROM ${BUILDER} AS build\n'):
+            config={'version':'1','arch':['amd64','aarch64'],'image':image}
+            dockerfile=base+'RUN apt-get update && apt-get install -y curl\n'+run
+            d=self.addon({'x/config.yaml':json.dumps(config),'x/Dockerfile':dockerfile,
+                'x/Dockerfile.aarch64':dockerfile,'x/rootfs/build.sh':'apk add nginx=1.2-r0\n'})
+            return c.plan(registry,d)
+        rows=plan('FROM ${TOOLS}\nRUN test -x /bin/sh\n')
+        self.assertEqual([r['arch'] for r in rows],['amd64','aarch64'])
+        for row in rows:
+            self.assertEqual(row['result'],c.SKIPPED)
+            self.assertIn('apt-get',row['reason'])
+            self.assertFalse(row.get('error'))
+        for run in ('RUN bash -c install','RUN /build', 'ONBUILD RUN apk add x', 'RUN apk add nginx\n','RUN /sbin/apk add nginx\n','RUN bash /build.sh\n',
+                    'RUN echo x > /etc/apk/world\n','FROM alpine\nRUN apk add $PKGS\n','RUN "$INSTALLER"\n'):
+            with self.subTest(run=run):
+                self.assertTrue(all(r.get('error') for r in plan(run)))
+        self.assertTrue(all(r.get('error') for r in plan('',image='')))
+        self.assertTrue(all(r.get('error') for r in plan('',base='FROM ${UNDECLARED}\n')))
+        self.assertTrue(all(r['adds'] for r in plan('RUN apk add nginx\n',base='FROM alpine\n')))
     def test_a_base_image_that_cannot_be_resolved_is_a_tool_error(self):
         d=self.addon({'x/config.yaml':json.dumps({'version':'1','arch':['amd64']}),'x/Dockerfile':'FROM ${NOPE}\nRUN apk add nginx\n'})
         registry={'providers':{'o/a':{'components':[{'id':'x','store_path':'x','config_file':'config.yaml','channel':'stable','enabled':True}]}}}
