@@ -5,6 +5,7 @@ import http.client
 import json
 import os
 import re
+import stat
 import time
 import uuid
 from contextlib import contextmanager
@@ -147,6 +148,15 @@ def exercise(seed, checks):
                                marked[0]["metadata"]["woowPaseoInstallation"])
         if not seed:
             require(identity == expected["identity"])
+
+    with check("Claude Code and Codex private CLI homes"):
+        # The launcher creates both on first boot, even without a login.
+        # Check directory metadata only. Never open or seed real CLI credentials.
+        for provider in (".claude", ".codex"):
+            home = directory.parent / "home" / provider
+            require(home.resolve(strict=True) == home)
+            info = home.lstat()
+            require(stat.S_ISDIR(info.st_mode) and stat.S_IMODE(info.st_mode) == 0o700)
 
     with check("Synthetic project and initial conversation"):
         require([p["name"] for p in projects if p["id"] == project] == [name])

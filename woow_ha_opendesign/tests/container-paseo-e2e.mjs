@@ -48,6 +48,11 @@ async function checkBakedRuntime(){
  assert.equal(runtimeReady({runtimeDir}),true);
  assert.equal(fs.existsSync(tenantRuntimeDir),false,'baked runtime must not install packages into restored tenant data');
  const root=runtimeDirectory({runtimeDir});
+ // The CLI version stayed at 0.17.5. A 0.3.1 runtime would pass a CLI-only check.
+ assert.equal(path.basename(root),'0.17.5-r2-17794edecfc3');
+ for(const base of [root,'/opt/opendesign-paseo']){
+  assert.equal(json(path.join(base,'node_modules/cross-spawn/package.json')).version,'7.1.2');
+ }
  assert.equal(hash(path.join(root,'package-lock.json')),hash('/opt/opendesign-paseo/vendor/pi-paseo/runtime/package-lock.json'));
  assert.equal(json(path.join(root,'node_modules/@getpaseo/cli/package.json')).version,PASEO_VERSION);
  assert.equal(json(path.join(root,'node_modules/@getpaseo/server/package.json')).version,PASEO_VERSION);

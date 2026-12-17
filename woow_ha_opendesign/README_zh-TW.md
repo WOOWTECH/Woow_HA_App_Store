@@ -4,6 +4,7 @@
 
 - 透過 Home Assistant Ingress／側邊欄存取。唯一宣告的區域網路連接埠是內建 MCP server 的 `8081/tcp`，預設不映射。
 - 透過[外掛側邊欄](DOCS.md#plugin-navigation)切換 CLI 終端機、MCP Server、Agent Connect 和 Omnigent。從終端機切換時會開啟新分頁，保留目前的連線。
+- **Agent Connect** 提供 [Claude Code 與 Codex 快速登入](DOCS.md#cli-quick-sign-in)，即使已停止 Paseo 也能操作。登入後，能使用此外掛的人都能使用共用的 CLI 帳號。
 - OpenDesign 只監聽 `127.0.0.1`，由非特權 nginx 提供 Supervisor Ingress 入口。
 - OpenDesign 原生 API BYOK 的供應商、模型與 API 金鑰設定只保留在各管理員瀏覽器的 localStorage；金鑰不會寫入 `/data`、附加元件選項、日誌或 Home Assistant 備份。
 - OpenDesign 專案與應用程式狀態保存於 `/data/opendesign`，由冷備份涵蓋。
@@ -28,7 +29,7 @@
 4. 在 **設定** 設定 API BYOK 的供應商、模型與金鑰；設定只會保留在該瀏覽器。
 5. 開啟 **Local AI → Rescan** 重新掃描已預裝的 CLI。接著進入 **Plugins** 安裝工作流程，再於專案中選取；OpenDesign 會將所選 Skill stage 到專案並交給當次選用的代理。
 6. 如需登入 CLI，請開啟 **Plugins → Expert suites → Personal → CLI 終端機 → 開啟**。執行 `claude` 或 `pi` 後輸入 `/login`，或執行 `codex login --device-auth`、`opencode auth login`。登入狀態保存在 `/data/opendesign/home`。
-7. 在同一個 **Plugins → Expert suites → Personal** 頁面開啟 **Paseo**，進行連線設定、供應商登入、模型選擇與服務啟停；詳見 [Paseo 設定與資料保存](DOCS.md#paseo-setup-and-persistence)。
+7. 開啟 **外掛 → Agent Connect → 開啟 → CLI 帳號登入**。Claude Code 請到官方頁授權，只有在顯示授權碼時才貼回設定頁。Codex 請按「使用 ChatGPT 登入」，將這次產生的裝置碼輸入 ChatGPT 官方頁。已有帳號時，按「確認重新登入」才會重新授權。請勿分享代碼或在設定頁輸入密碼。另見 [Paseo 設定與資料保存](DOCS.md#paseo-setup-and-persistence)。
 8. 要連接 Omnigent（0.2.10 起），進入 **Plugins → Omnigent → Open → Configure** 輸入伺服器網址、帳號與密碼；要使用的已安裝引擎仍須各自完成供應商登入。詳見 [Omnigent 設定](DOCS.md#omnigent-plugin)。
 
 本附加元件沒有設定選項，也沒有主機目錄掛載。

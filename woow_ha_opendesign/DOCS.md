@@ -14,6 +14,8 @@ Projects, the OpenDesign database, application configuration, connector data, an
 
 ## Plugin navigation
 
+The Terminal toolbar shows connection status. Copy uses the selection or, if nothing is selected, the visible text. Clear removes local scrollback and keeps the input line. If the browser blocks fullscreen, the terminal fills the app window. Press Esc to return.
+
 From 0.2.22, use the plugin sidebar to switch between **CLI Terminal**, **MCP Server**, **Agent Connect** and **Omnigent**. Terminal links open in a new tab so your shell stays connected. Agent Connect also keeps **← 返回 OpenDesign** for returning to the Home Assistant app. If a tab's Ingress session expires, reopen OpenDesign from Home Assistant.
 
 nginx serves the two local navigation assets under the validated Ingress prefix. It loads them on OpenDesign's application shell so the browser can switch to Omnigent without a reload. Raw project files, preview frames, exports and API responses bypass the shell filters. If a preview uses absolute paths from the site root, use relative paths to keep its resources under the same preview URL.
@@ -75,7 +77,7 @@ On a core with Pi BYOK support, the image sets `OD_BYOK_RUNTIME=pi` at daemon st
 
 For rollback on a deployment that controls the startup environment, set `OD_BYOK_RUNTIME=opencode` and recreate the container. Remove the override and recreate it to resume the image default. HA exposes no App option for this setting. For a Supervisor-managed installation, use a tested corrective release or restore just this App from a verified pre-update backup after saving newer work. Keep the OpenCode CLI, plugin dependencies and existing profiles for the first Pi release.
 
-The core image also provides Claude Code `2.1.296`, Codex CLI `0.162.1`, and Pi Coding Agent `1.1.0` on `PATH` for OpenDesign's Local AI discovery. The add-on build checks each version under UID 1001; the add-on does not reinstall these provider CLIs on startup. The shared core also supplies the native Paseo launcher. Users can open Local AI and rescan after updating the add-on image. Use the built-in **CLI Terminal** plugin (**Plugins → Expert suites → Personal**; `<Ingress>/console/`) for interactive provider sign-in. OpenDesign's own Plugins page and daemon-managed Skill staging provide the same selected plugin/Skill context to its supported agent adapters.
+The core image also provides Claude Code `2.1.296`, Codex CLI `0.162.1`, and Pi Coding Agent `1.1.0` on `PATH` for OpenDesign's Local AI discovery. The add-on build checks each version under UID 1001; the add-on does not reinstall these provider CLIs on startup. The shared core supplies the native launcher for Agent Connect. Users can open Local AI and rescan after updating the add-on image. Use the built-in **CLI Terminal** plugin (**Plugins → Expert suites → Personal**; `<Ingress>/console/`) for interactive provider sign-in. OpenDesign's own Plugins page and daemon-managed Skill staging provide the same selected plugin/Skill context to its supported agent adapters.
 
 ## Omnigent plugin
 
@@ -137,25 +139,45 @@ After actual HA acceptance and the final version-bump PR merge, the existing imm
 - **MCP client gets 401:** the token was rotated or revoked; copy the current one from **MCP Server**. A browser-style request with an `Origin` header to `/mcp` is refused (403) by design; Claude.ai uses the `/private_<token>/mcp` URL instead.
 
 
+## CLI quick sign-in
+
+In HA add-on 0.2.23, open **Plugins → Agent Connect → Open → CLI 帳號登入**.
+On a phone, tap the plugin name at the top to switch pages. These controls work
+with Paseo stopped. Anyone with access to the workspace can use its signed-in
+CLI accounts. Browser API BYOK stays separate.
+
+- For **Claude Code**, choose **登入 Claude Code**, then open the official Claude
+  authorization page. If it displays a code, return to Agent Connect, paste the
+  complete authorization code and select **提交授權碼**.
+- For **Codex**, choose **使用 ChatGPT 登入**. Copy the device code you just
+  requested and enter it only on the official ChatGPT page. Return to check
+  progress. If copying is unavailable on local HTTP, select the code manually.
+
+For an existing account, checking its status preserves the login. Choose
+**確認重新登入** only when you intend to authorize again for the workspace.
+Switching tabs clears temporary codes from view. Return to check progress.
+**取消登入** cancels the pending flow. **收起** hides it. Never share codes or
+pairing links, and keep passwords and API keys out of this panel. Use a real
+model response to check access after signing in.
+
 ## Paseo setup and persistence
 
-From OpenDesign **Plugins → Expert suites → Personal**, open **Paseo**. The native
+From OpenDesign **Plugins → Expert suites → Personal**, open **Agent Connect**. The native
 launcher opens a new tab inside this add-on's Home Assistant Ingress prefix.
 Home Assistant login is required. There is no extra admin-role check beyond
 access to this add-on's Ingress, matching the built-in MCP administration policy.
 
 **← 返回 OpenDesign** returns to the native Home Assistant app page; select
-Plugins there to open Paseo again. It does not deep-link into the Plugins page.
+Plugins there to open Agent Connect again. It does not deep-link into the Plugins page.
 If startup cannot read its own app metadata, the link is instead
 **← 返回 Home Assistant** and opens Home Assistant's root page. Metadata lookup
 is bounded to three seconds, uses no environment proxy or redirects, and never
 passes the Supervisor token or app options to the browser or service children.
 
-On first start, the managed service downloads its pinned Paseo execution
-packages and creates a marked **Paseo 連線初始化** project/conversation. The same
-conversation is reconciled on later starts. This step requires outbound access
-to the package registry; installation progress/errors appear in setup. Existing
-OpenDesign projects, MCP entries and provider homes are retained on upgrade.
+The image includes the managed Paseo runtime. On first start, the service
+creates a marked **Paseo 連線初始化** project and conversation. Later starts
+reuse them. Existing OpenDesign projects, MCP entries and provider homes
+are retained on upgrade.
 
 Select Claude Code, Codex or Pi, complete that provider's official login, read
 its models, and run the two-turn conversation test. A fresh installation has no
@@ -164,32 +186,27 @@ of a successful model conversation or completed official App pairing.
 
 **停止服務** persists the disabled intent. Restarting the add-on does not enable
 it again; **安裝並啟動** resumes it. The bridge itself stays supervised and available
-while Paseo is stopped. The add-on gives required processes up to 25 seconds to
-shut down inside Supervisor's 30-second timeout.
+while Paseo is stopped. The add-on gives required processes up to 35 seconds to
+shut down inside Supervisor's 45-second timeout.
 
-Paseo state and installed runtime packages live under `/data/opendesign/paseo`;
+Paseo state lives under `/data/opendesign/paseo`;
 provider credentials remain in `/data/opendesign/home`, shared with native
 OpenDesign agent tools. Source material may also live in that home's
 `.local/share/opendesign-paseo`. Cold HA backups retain these directories,
 including CLI credentials, projects, conversations, daemon identity and the
-saved enabled/disabled choice. They exclude only
-`/data/opendesign/paseo/packages/runtime`, the downloaded Paseo execution
-packages. Home Assistant's native `backup_exclude` prunes that subtree before
+saved enabled/disabled choice. Backups exclude the replaceable legacy
+Paseo cache at `/data/opendesign/paseo/packages/runtime` and the OpenCode
+plugin's seeded `node_modules`. Home Assistant uses `backup_exclude` to prune those directories before
 archiving, anchored to Supervisor's `/data/apps/data/<slug>` (or legacy
 `/data/addons/data/<slug>`) root so identically named user project directories
-are retained. Its npm binary hardlinks can otherwise fail Supervisor's streaming
-restore. Provider installations and `packages/npm-cache` remain in the backup.
+are retained. npm binary hardlinks in the runtime cache can otherwise break
+Supervisor's streaming restore. Provider installations and `packages/npm-cache` remain in the backup.
 
-After restore, an enabled service rebuilds the missing packages from the
-image's exact bundled lock using `npm ci`, then checks the CLI version and web
-UI before starting Paseo. A manually stopped service stays stopped; selecting
-**安裝並啟動** performs the same rebuild. The installed-version record alone is
-not treated as proof that package files exist. Restore therefore requires
-outbound access to the package registry and any locked package download hosts.
-The retained npm cache may reduce downloads, but offline recovery is not
-guaranteed. A failed install retains the enabled intent and the supervisor
-retries with a bounded delay; setup reports installation errors. Restoring
-connectivity allows recovery without deleting credentials or user state.
+On restore, an enabled service uses the image's verified runtime. A stopped
+service stays stopped. Agent Connect 0.3.2 uses Paseo 0.17.5 with a new lock
+and runtime revision. A missing or invalid bundled runtime can trigger an npm
+fallback that needs network access. Keep a private cold backup before updating.
+To roll back, save newer work and restore the pre-update add-on and its data.
 This exclusion applies to newly created backups; it does not repair an older
 archive that already contains those hardlinks. The
 bridge code is immutable image content at `/opt/opendesign-paseo`; its private
@@ -204,7 +221,7 @@ Do not bypass that proxy or expose the socket. The setting page supports both
 local HTTP Home Assistant and HTTPS; login/pairing links stay external and do
 not receive an Ingress referrer.
 
-Release maintainers: see [the 0.2.7 packaging/release gate](docs/paseo-release.md).
+See the [Agent Connect 0.3.2 release and upgrade checks](docs/paseo-runtime-0.3.2.md).
 
 
 ### 還原後的 CLI 憑證權限

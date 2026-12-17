@@ -9,7 +9,7 @@ OpenDesign **0.24.1** from the shared WoowTech OpenDesign core image (the same b
 - OpenDesign project and application state is persisted under `/data/opendesign` and is included in cold backups.
 - System Chromium, Playwright and Noto CJK/emoji fonts provide headless HTML rendering.
 - Downloads supported by the pinned upstream application: standalone HTML, ZIP, screenshot PDF, PNG/JPEG, and screenshot-based PPTX. **Editable PPTX is unsupported** and returns a clear error.
-- The native **Paseo** plugin opens a protected setup page through HA Ingress. Its managed runtime, login state and onboarding conversation survive add-on restarts; manual stop remains stopped. See [setup and persistence](DOCS.md#paseo-setup-and-persistence).
+- **Agent Connect** offers [Claude Code and Codex quick sign-in](DOCS.md#cli-quick-sign-in) through HA Ingress, even when Paseo is stopped. CLI logins are shared with everyone who can use the add-on.
 - The core image provides Claude Code `2.1.296`, Codex CLI `0.162.1`, Pi Coding Agent `1.1.0`, and OpenCode `1.18.33`. The build checks each version as UID 1001.
 - **Upgrading from 0.2.20 to 0.2.21** with the Pi-enabled core switches [browser BYOK](DOCS.md#native-api-byok-and-opencode) to Pi by default. Existing conversations keep the `byok-opencode` ID and use the provider settings in your browser. OpenCode remains available for local use and rollback.
 - WoowTech changes from the core: white-label UI, Traditional Chinese (zh-TW) locale fixes, export fixes, the bundled `woowtech-brand` skill, and no `brainstorming` skill.
@@ -29,7 +29,7 @@ OpenDesign **0.24.1** from the shared WoowTech OpenDesign core image (the same b
 4. In **Settings**, configure API BYOK with your provider, model, and key. Those settings remain local to that browser.
 5. Open **Local AI → Rescan** after installation or image updates. In OpenDesign, open **Plugins**, install the workflow you want, then select it in a project. Its Skills and plugin context are resolved by the native OpenDesign daemon for Claude Code, Codex, Pi, or OpenCode runs.
 6. For CLI login, open **Plugins → Expert suites → Personal → CLI Terminal → Open**. Run `claude` or `pi` followed by `/login`, `codex login --device-auth`, or `opencode auth login`. The terminal uses the persistent `/data/opendesign/home` profile.
-7. On the same **Plugins → Expert suites → Personal** page, open **Paseo** for its connection setup, provider login, model selection and service controls. See [Paseo setup and persistence](DOCS.md#paseo-setup-and-persistence).
+7. For quick sign-in, open **Plugins → Agent Connect → Open**. Complete Claude authorization on its official page and paste the result back only if asked. For Codex, enter the device code on the official ChatGPT page. The same panel manages [Paseo and pairing](DOCS.md#paseo-setup-and-persistence).
 8. To connect Omnigent (0.2.10 and later), open **Plugins → Omnigent → Open → Configure** and enter the server URL, username and password. Complete provider sign-in for each installed engine you want to use. See [Omnigent setup](DOCS.md#omnigent-plugin).
 
 There are no add-on configuration options and no host directory mappings.

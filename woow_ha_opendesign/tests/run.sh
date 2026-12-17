@@ -4,6 +4,8 @@ export PYTHONDONTWRITEBYTECODE=1
 cd "$(dirname "$0")/.."
 
 python3 tests/validate.py
+python3 -B tests/align032-ha.test.py
+(cd rootfs/opt/ha-opendesign && sha256sum -c ../../../tests/fixtures/od-plugins.sha256)
 python3 mcp-runtime/tests/verify_vendor.py
 python3 -B mcp-runtime/tests/unit/test_od_rules.py
 sh -n paseo-runtime/install.sh

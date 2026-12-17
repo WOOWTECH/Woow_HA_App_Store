@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { access, constants, lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { access, chmod, constants, lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -37,6 +37,8 @@ test('Stable → PR upgrade preserves synthetic data and Agent Connect identity'
   for (const dir of [paseo, state, join(root, 'old'), join(root, 'new')]) {
     await mkdir(dir, { recursive: true });
   }
+  const homes = ['.claude', '.codex'].map(name => join(data, 'opendesign', 'home', name));
+  for (const home of homes) await mkdir(home, { recursive: true, mode: 0o700 });
   const installationId = randomUUID();
   const onboarding = { initialized: true, projectId: randomUUID(), conversationId: randomUUID() };
   const marked = { id: onboarding.projectId, metadata: { woowPaseoInstallation: randomUUID() } };
@@ -152,6 +154,18 @@ test('Stable → PR upgrade preserves synthetic data and Agent Connect identity'
       fault = scenario;
       await run('verify', false);
       fault = undefined;
+    });
+  }
+  for (const home of homes) {
+    await t.test('refuses a public or redirected CLI home on upgrade ' + basename(home), async () => {
+      await chmod(home, 0o755);
+      await run('verify', false);
+      await rm(home, { recursive: true });
+      await symlink(state, home);
+      await run('verify', false);
+      await rm(home);
+      await mkdir(home, { mode: 0o700 });
+      await run('verify', true);
     });
   }
   await t.test('detects a replaced installation even if all OpenDesign rows survived', async () => {

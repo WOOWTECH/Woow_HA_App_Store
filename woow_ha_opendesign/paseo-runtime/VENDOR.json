@@ -1,11 +1,12 @@
 {
   "repository": "https://github.com/WOOWTECH/opendesign-paseo-plugin",
-  "commit": "6e0add40859ce0019aff0c3a9d18af4e57088b01",
+  "commit": "b49e27deb69b7c953c5867a4de91dd7f49310a93",
   "package": "@woowtech/opendesign-cli-image",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "paseo_cli_version": "0.17.5",
-  "archive_sha256": "50244ae050b2eb4fda265b433ae21279ee4d35bb45c2f0cac8de81e101cc325e",
-  "lock_sha256": "f53bcc7e5a7d56ea0a1db8285e27f7ee7d27db8d78452bedb3979a612152a801",
-  "status": "public-release-v0.3.1-verified",
-  "core_requirement": "native woow-paseo launcher and atomic per-entry MCP CAS (w2.5)"
+  "archive_sha256": "a98326718b0be7515bd5042bd3d083a5cfa58e0d2c3ba91737740975ced260fa",
+  "lock_sha256": "96b43cb752f82c973211c13bf5548b3bef0381f6463711ea55cd34601574385b",
+  "status": "public-release-v0.3.2-verified",
+  "core_requirement": "native woow-paseo launcher and atomic per-entry MCP CAS (w2.5)",
+  "runtime_revision": "0.17.5-r2-17794edecfc3"
 }

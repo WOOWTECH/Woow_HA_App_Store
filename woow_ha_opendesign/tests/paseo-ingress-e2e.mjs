@@ -21,9 +21,20 @@ test('nginx enforces actual Supervisor peer, sanitized context, routes, origins 
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ha-paseo-nginx-'));
  fs.mkdirSync(path.join(dir,'nginx'),{recursive:true});
  for(const name of ['client','proxy','fastcgi','uwsgi','scgi'])fs.mkdirSync(path.join(dir,'nginx',name));
+ const loginCalls=[];
  const calls=[];const state=path.join(dir,'desired.json');
  const desired=()=>fs.existsSync(state)&&JSON.parse(fs.readFileSync(state)).desired;
- const manager={status:async()=>({phase:desired()?'running':'disabled',desiredEnabled:desired()}),
+ const manager={status:async()=>({schemaVersion:1,phase:desired()?'running':'disabled',desiredEnabled:desired(),
+    daemon:{reachable:desired()===true},providers:[{provider:'claude',authentication:'login_required'},{provider:'codex',status:'ready'}]}),
+  // Exercise the real bridge without starting a CLI or contacting a provider.
+  login:async(step,provider,options={})=>{
+   loginCalls.push([provider,step,options.confirmReauth===true]);
+   if(step==='cancel')return {provider,state:'cancelled'};
+   if(step==='complete')return {provider,state:'complete'};
+   if(provider==='claude')return {provider,state:'pending',requiresCode:true,authorizationUrl:'https://claude.ai/'};
+   if(step==='start'&&!options.confirmReauth)return {provider,state:'credential_present'};
+   return {provider,state:'pending',deviceCode:'UI-FIXTURE',authorizationUrl:'https://auth.openai.com/'};
+  },
   enable:async()=>{calls.push('enable');fs.writeFileSync(state,JSON.stringify({desired:true}));},
   disable:async()=>{calls.push('disable');fs.writeFileSync(state,JSON.stringify({desired:false}));},
   restore:async()=>{calls.push('restore');},shutdown:async()=>{},cancelPending(){},cancelQueuedOperations(){}};
@@ -50,12 +61,14 @@ test('nginx enforces actual Supervisor peer, sanitized context, routes, origins 
  fs.writeFileSync(path.join(dir,'paseo-setup.conf'),setupConfig);
  const nginxConfig=fs.readFileSync(path.join(root,'rootfs/etc/nginx/nginx.conf'),'utf8')
   .replace('listen 8099 default_server;',`listen 127.0.0.1:${port} default_server;`)
+  .replaceAll('/opt/ha-opendesign/',path.join(root,'rootfs/opt/ha-opendesign/'))
   .replaceAll('/tmp/ha-opendesign-nginx',path.join(dir,'nginx'))
   .replace('/etc/nginx/mime.types',process.env.NGINX_MIME_TYPES||'/etc/nginx/mime.types')
   .replaceAll('/etc/nginx/paseo-proxy.conf',path.join(dir,'paseo-proxy.conf'))
   .replaceAll('/etc/nginx/paseo-setup.conf',path.join(dir,'paseo-setup.conf'));
  fs.writeFileSync(path.join(dir,'nginx.conf'),nginxConfig);
  const nginx=spawn(process.env.NGINX_BIN||'nginx',['-p',dir+'/', '-e','stderr','-c',path.join(dir,'nginx.conf')],{stdio:['ignore','ignore','pipe']});
+ t.diagnostic(`fixture=${dir} node=${process.pid} nginx=${nginx.pid}`);
  let log='';nginx.stderr.on('data',b=>log+=b);
  const send=(route,h=headers,body,localAddress='127.0.0.1')=>new Promise((resolve,reject)=>{
   // SIGHUP retires nginx workers and their idle keep-alive connections.
@@ -76,6 +89,37 @@ test('nginx enforces actual Supervisor peer, sanitized context, routes, origins 
  assert.equal(setup.headers['referrer-policy'],'same-origin');assert.match(setup.headers['cache-control'],/no-store/);
  assert.match(setup.headers['content-security-policy'],/frame-ancestors 'none'/);
  assert.equal((await send('/paseo/assets/setup.js')).text,fs.readFileSync(path.join(packageRoot,'ui/setup.js'),'utf8'));
+ assert.ok(setup.text.includes(`data-ingress-path="${prefix}"`));
+ for (const asset of ['od-plugins.js','od-plugins.css']) {
+  assert.equal(setup.text.split(prefix+'/_woow/'+asset).length,2);
+  assert.equal((await send('/_woow/'+asset)).status,200);
+ }
+ await t.test('CLI sign-in stays on the authenticated setup page and requires explicit reauthorization',async()=>{
+  const login=(provider,step,extra={},h=postHeaders)=>send('/api/paseo-bridge',h,
+   JSON.stringify({action:'login',provider,step,...extra}));
+  for(const provider of ['claude','codex']){
+   for(const change of [{Origin:'null'},{Referer:origin+prefix+'/plugins'},{'Sec-Fetch-Site':'cross-site'},
+    {'X-Remote-User-Id':''},{'X-Ingress-Path':prefix+'other'}]){
+    assert.equal((await login(provider,'start',{},{...postHeaders,...change})).status,403);
+   }
+   assert.equal(loginCalls.length,0);
+   for(const step of ['start','status','cancel']){
+    const result=await login(provider,step);
+    assert.equal(result.status,200);
+    assert.match(result.headers['cache-control'],/no-store/);
+    assert.equal(JSON.parse(result.text).provider,provider);
+    assert.deepEqual(loginCalls.shift(),[provider,step,false]);
+   }
+   assert.equal((await login(provider,'start',{confirmReauth:true})).status,200);
+   assert.deepEqual(loginCalls.shift(),[provider,'start',true]);
+   assert.equal((await login(provider,'status',{confirmReauth:true})).status,400);
+  }
+  assert.equal((await login('codex','complete',{code:'fixture'})).status,400);
+  assert.equal((await login('claude','complete',{code:'bad input'})).status,400);
+  assert.equal((await login('claude','complete',{code:'fixture'})).status,200);
+  assert.deepEqual(loginCalls.shift(),['claude','complete',false]);
+  assert.deepEqual(loginCalls,[]);
+ });
  // A different repository prefix and missing metadata affect only the anchor,
  // not runtime bytes, CSP, assets or authenticated status/API behavior.
  for(const [target,label] of [['/app/local_woow_ha_opendesign','← 返回 OpenDesign'],['/','← 返回 Home Assistant']]){
@@ -111,4 +155,8 @@ test('nginx enforces actual Supervisor peer, sanitized context, routes, origins 
  await stop();await start();
  assert.equal(calls.filter(x=>x==='enable').length,1);assert.ok(calls.includes('restore'));
  assert.equal(JSON.parse((await send('/api/paseo-bridge')).text).desiredEnabled,false);
+ if(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH){
+  const {checkQuickLogin}=await import('./paseo-login-browser.mjs');
+  await t.test('phone quick sign-in through Ingress with Paseo stopped',()=>checkQuickLogin({origin,prefix,headers,send,loginCalls}));
+ }else t.diagnostic('Phone browser test skipped. Set PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH to enable it.');
 });
