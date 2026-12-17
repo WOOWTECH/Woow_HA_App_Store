@@ -29,6 +29,8 @@ is a file conflict, `ERROR: <package>: trying to overwrite <path> owned by <pack
 `N error(s); ...` line). That line was confirmed from real apk output of apk-tools 3.0.9 (Alpine 3.24), 2.14.13 (3.21)
 and 2.12.9 (3.16), natively, and on an exported image with the helper's apk 3.0.9 (`--root --arch --no-scripts`).
 
+A prebuilt image with CI-only FROM arguments can be skipped when every stage is readable and installs only with
+apt-get. An apk reference, external build script or unrecognized command leaves an unresolved base as a tool error.
 A tool error fails the run and leaves the add-on's issue as it is: a base image that cannot be resolved or pulled, a
 check that did not finish, an `apk add --simulate` that failed without apk's own answer that the packages cannot be
 installed (an index it could not fetch or trust, a database it could not open), or an install that failed with any
@@ -50,7 +52,7 @@ registry no longer ships is closed as not planned; an add-on still shipped is ne
 from __future__ import annotations
 import argparse, datetime, json, os, pathlib, re, shlex, subprocess, sys
 import yaml
-from addon_build import Unresolved, base_image, substitute
+from addon_build import Unresolved, base_image, build_args, instructions, substitute
 from addon_sync import Blocked, GitHub, markdown_cell, publishes_releases, workflow_command
 
 ARCHES=('amd64','aarch64')
@@ -287,6 +289,36 @@ def shipped(registry):
             if publishes_releases(comp) and comp.get('store_enabled',True):out.append((repo,comp))
     return out
 
+def prebuilt_apt_only(root, arch, version, config):
+    """A published image can have FROM arguments supplied only by the producer's CI.
+    Allow that case only for a plain apt build without apk or indirect install scripts.
+    Never substitute a guessed base image for a real apk check."""
+    image=config.get('image')
+    if not isinstance(image,str) or not image.strip():return False
+    try:
+        spec=build_args(root,version,arch)
+        text=pathlib.Path(spec['dockerfile']).read_text(encoding='utf-8')
+        args=set();apt=False;unknown_base=False;global_args=True
+        for _,op,rest in instructions(text):
+            if op=='FROM':global_args=False
+            if global_args and op=='ARG' and re.fullmatch(r'\w+',rest):args.add(rest)
+            if op=='FROM' and '$' in rest:
+                match=re.fullmatch(r'\$\{(\w+)\}(?:\s+AS\s+[\w.-]+)?',rest,re.I)
+                if not match or match[1] not in args:return False
+                unknown_base=True
+            if op in ('ONBUILD','SHELL') or '\t' in op:return False
+            if op!='RUN':continue
+            if re.search(r'\bapk\b|\.sh\b|\$\(|`|<<',rest) or not rest.strip():return False
+            for _,words,depth,redirects,_ in simple_commands(_run_text(rest),script=False):
+                if not words or depth or redirects:return False
+                if words[:2]==['apt-get','install']:apt=True
+                elif words[:2]==['command','-v']:continue
+                elif (words[0].endswith('/python3') and words[1:3]==['-I','-c'] and len(words)==4
+                      and re.fullmatch(r'import [\w.]+',words[3])):continue
+                elif words[0] not in ('test','apt-get','rm','mkdir','ln','useradd','groupadd'):return False
+        return apt and unknown_base
+    except (ValueError,OSError,yaml.YAMLError):return False
+
 def plan(registry, store, arches=ARCHES, only=None):
     """One row per shipped add-on and arch its config.yaml lists: {'id', 'arch', 'store_path', and collect()'s fields or
     a 'result' already decided (skipped, not checked)}."""
@@ -304,6 +336,8 @@ def plan(registry, store, arches=ARCHES, only=None):
                 row.update(result=SKIPPED,reason='no Dockerfile (installs the published image)');continue
             try:row.update(collect(root,arch,version))
             except (ValueError,OSError,yaml.YAMLError) as e:
+                if isinstance(e,Unresolved) and prebuilt_apt_only(root,arch,version,config):
+                    row.update(result=SKIPPED,reason='published image with CI build arguments, apt-get only');continue
                 row.update(result=UNCHECKED,reason=f'base image not resolved: {e}',error=True);continue
             if not row['adds'] and not row['unchecked']:
                 row.update(result=SKIPPED,reason='no apk add in the build')
