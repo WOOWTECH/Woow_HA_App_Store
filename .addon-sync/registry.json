@@ -978,6 +978,34 @@
           "note": "Canonical source since 2026-10-06 (owner decision); 0.1.2 carries the Store 0.1.1 fix plus the current bind-tools pin. Source-built on the device; CI must build amd64 and aarch64 before distribution. Never downgrade the Store copy."
         }
       ]
+    },
+    "WOOWTECH/Woow_ha_woowtechbot_add_on": {
+      "default_branch": "main",
+      "required_workflows": [
+        ".github/workflows/check.yml"
+      ],
+      "observe_workflow_names": [
+        "HA add-on candidate checks",
+        "image publish (manual)",
+        "WOOW addon release (manual)"
+      ],
+      "ref_policy": "release",
+      "branch_rules": {
+        "required_checks": [
+          "source-and-proxy"
+        ],
+        "upgrade_comparison_pending": "#59"
+      },
+      "components": [
+        {
+          "id": "woowtechbot",
+          "source_path": ".",
+          "config_file": "config.yaml",
+          "store_path": "woowtechbot",
+          "channel": "stable",
+          "enabled": true
+        }
+      ]
     }
   },
   "excluded_repositories": [

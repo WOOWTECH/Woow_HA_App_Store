@@ -507,12 +507,20 @@ class RealStore(unittest.TestCase):
         import yaml
         registry=json.loads((HERE/'registry.json').read_text())
         rows=c.plan(registry,STORE)
+        synced=json.loads((HERE/'catalog.json').read_text())['components']
         expected=[]
         for _,comp in c.shipped(registry):
+            if comp['id'] not in synced and not (STORE/comp['store_path']).exists():continue
             config=yaml.safe_load((STORE/comp['store_path']/comp['config_file']).read_text())
             expected+=[(comp['id'],a) for a in c.ARCHES if a in config['arch']]
         self.assertEqual([(r['id'],r['arch']) for r in rows],expected)
         self.assertNotIn('woow_mcp_opendesign',{r['id'] for r in rows})
+    def test_registered_add_on_waits_for_its_first_sync(self):
+        registry={'providers':{'o/a':{'components':[{'id':'new','store_path':'new','config_file':'config.yaml'}]}}}
+        d=pathlib.Path(tempfile.mkdtemp());self.addCleanup(shutil.rmtree,d)
+        self.assertEqual(c.plan(registry,d),[])
+        (d/'.addon-sync').mkdir();(d/'.addon-sync'/'catalog.json').write_text(json.dumps({'components':{'new':{}}}))
+        with self.assertRaises(OSError):c.plan(registry,d)
 
 import unittest.mock
 if __name__=='__main__':unittest.main()

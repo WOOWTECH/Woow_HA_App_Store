@@ -289,12 +289,16 @@ def shipped(registry):
 
 def plan(registry, store, arches=ARCHES, only=None):
     """One row per shipped add-on and arch its config.yaml lists: {'id', 'arch', 'store_path', and collect()'s fields or
-    a 'result' already decided (skipped, not checked)}."""
+    a 'result' already decided (skipped, not checked)}. A newly registered add-on that is not in catalog.json and has
+    no Store directory yet is left out until its first sync; once synced, a missing directory is still an error."""
     rows=[]
+    catalog=pathlib.Path(store)/'.addon-sync'/'catalog.json'
+    synced=set(json.loads(catalog.read_text(encoding='utf-8')).get('components') or {}) if catalog.is_file() else set()
     for repo,comp in shipped(registry):
         if only and comp['id'] not in only:continue
         root=pathlib.Path(store)/comp['store_path']
         config_path=root/comp.get('config_file','config.yaml')
+        if comp['id'] not in synced and not root.exists():continue
         config=(json.loads if config_path.suffix=='.json' else yaml.safe_load)(config_path.read_text(encoding='utf-8')) or {}
         version=str(config.get('version','0'))
         for arch in [a for a in arches if a in (config.get('arch') or [])]:
