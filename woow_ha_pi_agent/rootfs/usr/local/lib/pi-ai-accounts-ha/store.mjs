@@ -110,10 +110,13 @@ function decodeJwt(token) {
 }
 
 /** Who a login belongs to. `key` tells saved logins apart; the token itself only when nothing else does. */
+// A token counts only when it is a non-empty string: Claude Code can leave a login file whose tokens are blank
+// (`claude auth status` then reports no login), and such a file must not be shown, saved or switched to as a login.
+const filled = value => typeof value === 'string' && value.length > 0;
 export function identify(provider, data) {
   if (provider === 'claude') {
     const oauth = data?.credentials?.claudeAiOauth;
-    if (!oauth || typeof oauth !== 'object' || (typeof oauth.refreshToken !== 'string' && typeof oauth.accessToken !== 'string')) return null;
+    if (!oauth || typeof oauth !== 'object' || (!filled(oauth.refreshToken) && !filled(oauth.accessToken))) return null;
     const account = data.account?.oauthAccount && typeof data.account.oauthAccount === 'object' ? data.account.oauthAccount : null;
     const uuid = text(account?.accountUuid, 128), organization = text(account?.organizationUuid, 128);
     return { key: uuid ? `account:${uuid}:${organization || ''}` : `token:${digest(oauth.refreshToken || oauth.accessToken)}`,
@@ -122,7 +125,7 @@ export function identify(provider, data) {
   const auth = data?.auth;
   if (!auth || typeof auth !== 'object') return null;
   const tokens = auth.tokens && typeof auth.tokens === 'object' ? auth.tokens : null;
-  if (tokens && (typeof tokens.refresh_token === 'string' || typeof tokens.access_token === 'string')) {
+  if (tokens && (filled(tokens.refresh_token) || filled(tokens.access_token))) {
     const raw = typeof tokens.id_token === 'string' ? tokens.id_token : tokens.id_token?.raw_jwt;
     const claims = decodeJwt(raw) || {};
     const info = claims['https://api.openai.com/auth'] && typeof claims['https://api.openai.com/auth'] === 'object' ? claims['https://api.openai.com/auth'] : {};

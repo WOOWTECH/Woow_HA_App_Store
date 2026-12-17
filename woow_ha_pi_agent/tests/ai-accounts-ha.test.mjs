@@ -26,8 +26,11 @@ after(() => {
 });
 
 // Tests look at the login files themselves (f.accounts.observe) instead of waiting for the server's timer, and judge
-// them at once (stableMs 0) unless a test is about files that are still being written.
-async function fixture(t, { mode = 'normal', login = {}, env: extra = {}, storeOptions = { stableMs: 0 }, watchMs = 0 } = {}) {
+// them at once (stableMs 0) unless a test is about files that are still being written. "At once" needs the store's
+// clock 1 ms ahead: a file's mtime has sub-millisecond digits and Date.now() is whole milliseconds, so a look in the
+// same millisecond as the write would see the file as newer than now, i.e. still being written (about 1 look in 20 on
+// pi1; CI saw it once as a token refresh judged together with an old name).
+async function fixture(t, { mode = 'normal', login = {}, env: extra = {}, storeOptions = { stableMs: 0, now: () => new Date(Date.now() + 1) }, watchMs = 0 } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-accounts-'));
   const f = { dir, home: path.join(dir, 'home'), agent: path.join(dir, 'agent'), bin: path.join(dir, 'bin'), logs: path.join(dir, 'cli-log'), control: path.join(dir, 'control') };
   for (const folder of [f.home, f.agent, f.bin, f.logs, f.control]) fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
@@ -373,6 +376,33 @@ test('a login made elsewhere is shown, can be saved, and is never lost by a swit
   assert.equal(read(paths.credentials).claudeAiOauth.refreshToken, 'refresh-C-1');
 });
 
+test('a login file whose tokens are blank is no login: not shown, not saved, and a new login replaces it', async t => {
+  // woowtech-ha (12-17): Claude Code had emptied its tokens while ~/.claude.json still named the account.
+  // `claude auth status` said no login, but the page showed it as the active login and would have saved it.
+  const f = await fixture(t);
+  const paths = claudePaths(f);
+  const named = claudeFiles('C');
+  fs.mkdirSync(path.dirname(paths.credentials), { mode: 0o700 });
+  fs.writeFileSync(paths.credentials, JSON.stringify({ claudeAiOauth: { ...named.credentials.claudeAiOauth, accessToken: '', refreshToken: '', expiresAt: 0 } }), { mode: 0o600 });
+  fs.writeFileSync(paths.config, JSON.stringify({ oauthAccount: named.account }), { mode: 0o600 });
+  const codexFile = path.join(f.home, '.codex/auth.json');
+  const blankCodex = codexAuth('Z'); blankCodex.tokens = { ...blankCodex.tokens, access_token: '', refresh_token: '' };
+  fs.mkdirSync(path.dirname(codexFile), { mode: 0o700 }); fs.writeFileSync(codexFile, JSON.stringify(blankCodex), { mode: 0o600 });
+  const status = (await f.api()).json;
+  assert.equal(f.provider(status, 'claude').active, null);
+  assert.equal(f.provider(status, 'codex').active, null);
+  for (const provider of ['claude', 'codex']) {
+    assert.deepEqual(await f.api({ action: 'save-current', provider }), { status: 409, json: { error: { code: 'CREDENTIALS_MISSING' } } });
+    assert.deepEqual((await f.api({ action: 'deactivate', provider, confirm: true })).json.operation, { action: 'deactivate', ok: true, provider, id: null, changed: false });
+  }
+  assert.equal(fs.existsSync(f.store), false, 'nothing is saved');
+  // A new login replaces the blank one without keeping it as an account.
+  await claudeLogin(f, 'A');
+  const after = (await f.api()).json;
+  assert.deepEqual(f.provider(after, 'claude').accounts.map(item => [item.email, item.active]), [['a@example.test', true]]);
+  assert.equal(read(paths.credentials).claudeAiOauth.refreshToken, 'refresh-A-1');
+});
+
 test('Codex device login runs in a CODEX_HOME of its own; the active login changes only when it succeeds', async t => {
   const f = await fixture(t, { env: { OPENAI_API_KEY: 'sk-fixture' } });
   // ~/.codex/auth.json may be a link (Omnigent sessions link theirs to it): it is written through and stays a link.
@@ -581,4 +611,12 @@ test('who a login belongs to', () => {
   const tokenOnly = identify('claude', { credentials: c.credentials, account: {} });
   assert.match(tokenOnly.key, /^token:[a-f0-9]{32}$/); assert.equal(tokenOnly.email, null);
   assert.equal(identify('claude', { credentials: { mcpOAuth: {} }, account: {} }), null);
+  // Blank tokens are no login, even when ~/.claude.json still names the account; one filled token is enough.
+  const blank = { ...c.credentials.claudeAiOauth, accessToken: '', refreshToken: '', expiresAt: 0 };
+  assert.equal(identify('claude', { credentials: { claudeAiOauth: blank }, account: { oauthAccount: c.account } }), null);
+  assert.equal(identify('claude', { credentials: { claudeAiOauth: { ...blank, accessToken: 'access-C-only' } }, account: { oauthAccount: c.account } }).key, 'account:uuid-C:org-C');
+  const z = codexAuth('Z');
+  assert.equal(identify('codex', { auth: { ...z, tokens: { ...z.tokens, access_token: '', refresh_token: '' } } }), null);
+  assert.equal(identify('codex', { auth: { ...z, tokens: { ...z.tokens, access_token: '' } } }).key, 'chatgpt:acct-Z:user-Z');
+  assert.equal(identify('codex', { auth: { OPENAI_API_KEY: '' } }), null);
 });

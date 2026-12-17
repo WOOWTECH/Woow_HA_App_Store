@@ -1,3 +1,11 @@
+## 0.15.39
+
+- 修正：設定 → AI 帳號把「權杖是空的」Claude Code 登入檔當成目前使用的帳號（woowtech-ha 發現：`claude auth status` 說沒登入，頁面卻顯示 `~/.claude.json` 裡的帳號；這種檔也可能被存成帳號，切換過去仍然沒登入）。現在至少要有一個非空的權杖才算登入，Codex 的 `auth.json` 也一樣。空的登入檔顯示為未登入、不能存、「登出（保留存檔）」不動它，下次登入或切換時直接換掉、不會先存成帳號。已存的帳號不受影響。
+- 測試：AI 帳號測試加上空白權杖的情況（頁面、存檔、登出、下一次登入），並把測試時鐘提前 1 毫秒，修掉偶發失敗（與 Podman 0.12.0-r11 相同）。
+
+- Fix: Settings → AI 帳號 treated a Claude Code login file whose tokens are blank as the active login (found on woowtech-ha: `claude auth status` reported no login while the page showed the account still named in `~/.claude.json`; such a file could also be saved as an account, and switching to it signed nothing in). A login now needs at least one non-empty token; the same holds for Codex `auth.json`. A blank file is shown as no login, cannot be saved, is left alone by "sign out (keep the copy)", and the next login or switch replaces it without saving it. Saved accounts are unchanged.
+- Tests: the AI accounts tests cover blank logins (page, save, sign-out, the next login), and the test clock runs 1 ms ahead to remove an intermittent failure (as in Podman 0.12.0-r11).
+
 ## 0.15.38
 
 - 新增「AI 帳號」設定分頁（Settings → AI 帳號，緊接 Agent Connect）：在網頁登入 Claude Code 與 Codex，不用開終端機。Claude Code 開官方登入頁、把授權碼貼回來；Codex 顯示一次性代碼，到 OpenAI 裝置登入頁輸入。每個 CLI 可以存好幾個帳號，一次用一個，一鍵切換；切換前先把目前的登入存回，不會遺失。只管理這台主機，不顯示用量。
