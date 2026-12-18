@@ -3,7 +3,7 @@
 由 `WOOWTECH` 帳號的 315 個 repo（掃描當時的數量）實際掃描產生（2026-10-06，掃描到第 3 層的 `config.yaml|yml|json`，並以 manifest 內容判斷，不靠 repo 名稱）。
 **即時的版本、來源 SHA 與映像 digest 以 [`catalog.json`](catalog.json) 為準；映射與政策以 [`registry.json`](registry.json) 為準。** 本表只說明各來源為什麼納入或排除。
 
-## 已登錄來源（26 個 repo、52 個 context）
+## 已登錄來源（27 個 repo、53 個 context）
 
 「rebrand」欄＝是否已出現在 `catalog.json`（ha-rebrand 的 `release/addons/catalog.json` 與它逐位元組相同）。
 「CI／映像要求」是 Store consumer 會重新檢查的條件；沒有 required workflow 的本機建置項目只做結構檢查，**不代表 Docker 建置或實機健康已驗證**（Tailscale 例外：它的 `Build` 在 CI 實際建置 amd64＋aarch64）。
@@ -62,6 +62,7 @@
 | [Woow_ha_pi_agent_add_on](https://github.com/WOOWTECH/Woow_ha_pi_agent_add_on) | 正式 Release（`main`） | `.` | `woow_ha_pi_agent`／stable | `woow_ha_pi_agent` | ✓ | `build.yml`；各架構映像 digest | 預建映像（amd64、aarch64） | 已同步 |
 | [Woow_ha_vpn_headscale_package](https://github.com/WOOWTECH/Woow_ha_vpn_headscale_package) | 正式 Release（`main`） | `headscale` | `woow-headscale`／stable | `headscale` | ✓ | `release.yml`（amd64 建置） | 本機建置（aarch64、amd64） | 已同步 |
 | [Woow_ha_vpn_tailscale_package](https://github.com/WOOWTECH/Woow_ha_vpn_tailscale_package) | 正式 Release（`main`） | `tailscale` | `woow-tailscale`／stable | `woow-tailscale` | ✓ | `build.yml` | 本機建置（aarch64、amd64） | 已同步 |
+| [Woow_ha_woowtechbot_add_on](https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on) | 正式 Release（`main`） | `.` | `woowtechbot`／stable | `woowtechbot` | — | `check.yml`；各架構映像 digest | 預建映像（amd64、aarch64） | 待首次同步 |
 
 ## 不納入的來源
 
