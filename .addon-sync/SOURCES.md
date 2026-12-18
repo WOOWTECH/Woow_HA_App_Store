@@ -85,7 +85,7 @@
 `woow_ha_core` 與 `local_audio` 曾以 `stage: experimental` 納入 stable catalog，已於 2026-11-15 從集中 Store 下架；`Woow_ha_mcp_addons` 的 MCP Server（目前上架 7 支，`woow_mcp_opendesign` 已於 2026-10-15 下架）原本也是 `stage: experimental`，負責人 2026-10-09 決定上架 stable catalog（該 repo 同時保留自己的 store）；0.4.11 起（該 repo PR #59，隨 0.4.11 正式 Release 生效）manifest 改標 `stage: stable`。2026-10-21 起和其他來源一樣走下方「正式 Release」規則（WOOW addon pipeline #76、ADR-0005；取代 2026-10-20 的手動發 Release 例外）：`ref_policy: release`，`required_workflows` 是該 repo 的 `woow-addon-release.yml`（`WOOW addon release`），在 PR 與推送 `claude-delivery` 時執行；通過後呼叫共用的 `woow-addon-release.yml`，每支升版的 addon 各發一個 `<slug>-v<version>`。映像不在 GitHub 上建置，所以這個 workflow 另外檢查：Store 啟用的每一支，其版本的 amd64 映像可以從 GHCR 匿名拉取；還沒有正式 Release 的版本，`docs/operations/release-decision-*.md` 有寫到這個版本（建置 VM 驗收過的紀錄）。舊的整個 repo 一個 `v<version>` tag 保留不動，`v0.2.2` 是改制時的種子正式 Release。只在 `claude-delivery` 升版號、沒通過檢查時，catalog 不會前進。
 `vscode`（`Woow_ha_vscode_add_on`）已退役並由不同的 `woow_ha_code_server` 取代，不會重新上架；2026-11 起（pipeline #103）不再是 registry 的來源，改列在 `excluded_repositories`（`reason: archived`），repo 隨後 archive。
 
-2026-11-15 依維護者要求，`netease_cloud_music_api`、`ytm_po_token_generator`、`local_audio`、`ha_mcp_webhook_proxy`、`ha_mcp`、`woow_ha_core` 從集中 Store 與 Local Download 下架，目前 catalog 共 38 個 App。這 6 個 mapping 保留 `enabled: true`，新增 `store_enabled: false` 與下架原因；consumer 忽略其來源通知，來源 repo 的共用發布、Release 與升版比對繼續運作。表格保留這些來源的路徑與發布政策以供追蹤，`rebrand` 欄標為「—」。
+2026-11-15 依維護者要求，`netease_cloud_music_api`、`ytm_po_token_generator`、`local_audio`、`ha_mcp_webhook_proxy`、`ha_mcp`、`woow_ha_core` 從集中 Store 與 Local Download 下架，目前 catalog 共 39 個 App。這 6 個 mapping 保留 `enabled: true`，新增 `store_enabled: false` 與下架原因；consumer 忽略其來源通知，來源 repo 的共用發布、Release 與升版比對繼續運作。表格保留這些來源的路徑與發布政策以供追蹤，`rebrand` 欄標為「—」。
 
 ## 維運
 

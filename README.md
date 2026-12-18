@@ -2,7 +2,7 @@
 
 [![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FWOOWTECH%2FWoow_HA_App_Store)
 
-一鍵加入 38 個 WOOWTECH 自製／鏡像維護 Home Assistant App 的統一 store repo。
+一鍵加入 39 個 WOOWTECH 自製／鏡像維護 Home Assistant App 的統一 store repo。
 
 ## 使用方式
 
@@ -16,14 +16,14 @@
    ```
    https://github.com/WOOWTECH/Woow_HA_App_Store
    ```
-4. 按 **Add** → 關閉 → 頁面下拉即可看到 38 個 App
+4. 按 **Add** → 關閉 → 頁面下拉即可看到 39 個 App
 
 ### 方法三：CLI (HAOS SSH)
 ```bash
 ha store add https://github.com/WOOWTECH/Woow_HA_App_Store
 ```
 
-## 內含 Apps（38 個）
+## 內含 Apps（39 個）
 
 > 版本欄會隨 catalog 同步更新（`woow_ha_core_1..5` 這類多實例列顯示各實例的版本，版本不一致時依序列出）；即時版本以各目錄的 `config.yaml` 與 `.addon-sync/catalog.json` 為準。
 > 「本機建置」= 沒有預建映像，安裝時由 Supervisor 在裝置上 build，耗時且吃記憶體，小機器請留意。
@@ -214,7 +214,7 @@ Hermes Paseo 的最新[安裝與首次 project 建立教學](https://github.com/
   3. 全部通過後才更新 App 目錄與 [`.addon-sync/catalog.json`](.addon-sync/catalog.json)。
   
   細節見 [`.addon-sync/README.md`](.addon-sync/README.md)。
-- **只同步正式 Release**（ADR-0002）：目前上架的 38 個 App（含 7 個 `woow_mcp_*`）全部只同步正式 Release。`ha_mcp`、`ha_mcp_webhook_proxy` 已於 2026-11-15 下架；它們的來源 `Woow_ha_ai_mcp` 自 pipeline #216 起也是 Mirror 來源、只發正式 Release（版本上限見下方升版比對的 `sha` 模式）。每個來源的設定以 [`registry.json`](.addon-sync/registry.json) 的 `ref_policy` 為準。
+- **只同步正式 Release**（ADR-0002）：目前上架的 39 個 App（含 7 個 `woow_mcp_*`）全部只同步正式 Release。`ha_mcp`、`ha_mcp_webhook_proxy` 已於 2026-11-15 下架；它們的來源 `Woow_ha_ai_mcp` 自 pipeline #216 起也是 Mirror 來源、只發正式 Release（版本上限見下方升版比對的 `sha` 模式）。每個來源的設定以 [`registry.json`](.addon-sync/registry.json) 的 `ref_policy` 為準。
 - **僅從本 store 下架**：registry 的 component 設 `store_enabled: false` 並記錄 `reason`，同一個 PR 移除套件目錄與 catalog 項目。consumer 不再同步該項，舊通知也無法加回；`enabled` 保留為 true，來源 repo 的通知發布、正式 Release 與升版比對繼續運作。`enabled: false` 則代表整個共用發布流程退役，不能用來取代單純的商店下架。
 - 觸發方式（盡力而為，不是即時）：
   - 排程每 5 分鐘一次，錯開整點。此帳號的 GitHub 排程實測常延遲 2–7 小時。
@@ -229,11 +229,15 @@ Hermes Paseo 的最新[安裝與首次 project 建立教學](https://github.com/
 
 ## 本機下載（Local Download）
 
+已有 woowtechbot 的使用者請先做完整冷備份。商店版與本機版使用不同的外掛 ID，加入商店不會自動搬移資料。0.1.7 首次啟動會轉換舊資料，若要回復原版本，需搭配升級前的備份。
+
 `.addon-sync/download_addon.py` 只需 Python 3 標準函式庫，可把 catalog 中的 App 下載成 HAOS `/addons/` 的 local addon 目錄：
 
 ```sh
 python3 download_addon.py --list
 python3 download_addon.py woow_ha_pi_agent --destination ./local-addons --arch amd64
+# woowtechbot 僅供新安裝。ARM64 主機請將 amd64 改為 aarch64
+python3 download_addon.py woowtechbot --destination ./local-addons --arch amd64
 ```
 
 - 驗證 catalog ID、來源封存檔與 manifest 雜湊。
