@@ -1,0 +1,422 @@
+{
+  "recorded_at_utc": "2026-11-21T00:48:39.995836+00:00",
+  "version": "0.1.7-rc.7",
+  "scope": "Complete prebuilt candidate on real woowtech HA, isolated add-on; existing Cloudflare HA URL",
+  "runtime_source_commit": "eb8b24ffefebbd7c4084c642ade737606392768d",
+  "image_equivalence": {
+    "builder_oci_index": "sha256:62e09672e3699ca71835b7723f513d99eb78a99a742de4dbdd5ce6e902f4e2ec",
+    "runtime_manifest": "sha256:ee7f32ff6b36bbd2af092eed14518d3bd0e2742556b298a8c93c7749013d5b2d",
+    "config_digest": "sha256:89a43b54a43e9bb2855cc05566fe14fb24e29b280a59b615918d48037c50e52c",
+    "ha_image_id": "sha256:89a43b54a43e9bb2855cc05566fe14fb24e29b280a59b615918d48037c50e52c",
+    "rootfs_layers_equal": true,
+    "rootfs_layer_count": 52,
+    "runtime_configuration_equal": true,
+    "full_candidate_content_equal": true,
+    "explanation": "Builder reports OCI index ID; HA legacy image store reports config digest. Both resolve through verified archive to identical config and all 52 uncompressed layers."
+  },
+  "manifest_packaging_fix": {
+    "description": "Omit explicit null defaults for optional first_admin_email/signin_relay_url/signin_relay_token; real Supervisor refused the prior manifest before app start",
+    "manifest_sha256": "dae35bbc5013f5cdedfdde1d098cd144ac47cedd97e194d91076e4658385b6f4",
+    "runtime_changed": false,
+    "actual_fresh_install_and_start": true,
+    "smtp_required_for_pairing": false
+  },
+  "resource_limits": {
+    "cpu": 1,
+    "memory_bytes": 2147483648,
+    "lan_ports_published": false,
+    "built_on_ha": false
+  },
+  "ha_ingress_via_cloudflare": {
+    "origin": "https://ha.example.com",
+    "passed": true,
+    "checks": {
+      "current_step": "basic_complete",
+      "model_onboarding_deferred_via_ui": false,
+      "initial_bot_setup_via_ui": false,
+      "optional_import_declined_via_ui": false,
+      "app_shell": true,
+      "settings_pages": [
+        {
+          "id": "overview",
+          "heading": "ha.example.com\n\nRunning · woowtechbot 0.1.169",
+          "body_chars": 468,
+          "passed": true
+        },
+        {
+          "id": "phone",
+          "heading": "Phone & devices\n\nW\nFor ha.example.com",
+          "body_chars": 147,
+          "passed": true
+        },
+        {
+          "id": "ai",
+          "heading": "AI\n\nW\nFor ha.example.com",
+          "body_chars": 2136,
+          "passed": true
+        },
+        {
+          "id": "bots",
+          "heading": "You and your bots\n\nW\nFor ha.example.com\n\nWhat bots on ha.example.com know about you, and settings for all of them.",
+          "body_chars": 1297,
+          "passed": true
+        },
+        {
+          "id": "desktops",
+          "heading": "Desktops & browser\n\nW\nFor ha.example.com\n\nWhere your bots open websites and use apps.",
+          "body_chars": 840,
+          "passed": true
+        },
+        {
+          "id": "vault",
+          "heading": "Vault\n\nW\nFor ha.example.com\n\nPasswords and logins your bots can use.",
+          "body_chars": 321,
+          "passed": true
+        },
+        {
+          "id": "usage",
+          "heading": "Spending\n\nW\nFor ha.example.com",
+          "body_chars": 187,
+          "passed": true
+        },
+        {
+          "id": "transfer",
+          "heading": "Import & export\n\nW\nFor ha.example.com",
+          "body_chars": 536,
+          "passed": true
+        },
+        {
+          "id": "data",
+          "heading": "Data\n\nW\nFor ha.example.com",
+          "body_chars": 641,
+          "passed": true
+        },
+        {
+          "id": "people",
+          "heading": "People\n\nW\nFor ha.example.com",
+          "body_chars": 554,
+          "passed": true
+        },
+        {
+          "id": "account",
+          "heading": "Your account\n\n?\nYour sign-in on ha.example.com",
+          "body_chars": 73,
+          "passed": true
+        },
+        {
+          "id": "app",
+          "heading": "This browser\n\nSaved in this browser\n\nHelp for this browser. Language and notifications are in General, looks in Appearance.",
+          "body_chars": 218,
+          "passed": true
+        },
+        {
+          "id": "general",
+          "heading": "General\n\nSaved in this browser",
+          "body_chars": 954,
+          "passed": true
+        },
+        {
+          "id": "appearance",
+          "heading": "Appearance\n\nSaved in this browser",
+          "body_chars": 1417,
+          "passed": true
+        }
+      ],
+      "main_pages": [
+        {
+          "id": "automations",
+          "heading": "Automations",
+          "body_chars": 110,
+          "passed": true
+        },
+        {
+          "id": "team-map",
+          "heading": "Team map",
+          "body_chars": 146,
+          "passed": true
+        },
+        {
+          "id": "published-apps",
+          "heading": "Published apps",
+          "body_chars": 14,
+          "passed": true
+        }
+      ],
+      "sse": {
+        "status": 200,
+        "content_type_ok": true,
+        "received_bytes": 62,
+        "passed": true
+      },
+      "png_upload_status": 201,
+      "png_upload_metadata": {
+        "mime_ok": true,
+        "byte_count": 68,
+        "passed": true
+      },
+      "png_download": {
+        "status": 200,
+        "content_type_ok": true,
+        "bytes_match": true,
+        "sha256": "279adf59590296ee460f8255805b33e46f484f263ab49f13b758a21b14ef3933",
+        "passed": true
+      },
+      "png_upload_passed": true,
+      "reload_keeps_session": true,
+      "extended_complete": true,
+      "larger_file_roundtrip_and_audio_range": [
+        {
+          "name": "ha-ingress-full.csv",
+          "upload": 201,
+          "download": 200,
+          "bytes": 2380010,
+          "received_bytes": 2380010,
+          "content_type": "text/csv",
+          "equal": true
+        },
+        {
+          "name": "ha-ingress-range.wav",
+          "upload": 201,
+          "download": 200,
+          "bytes": 32044,
+          "received_bytes": 32044,
+          "content_type": "audio/wav",
+          "equal": true,
+          "range": {
+            "status": 206,
+            "bytes": 1000,
+            "equal": true
+          }
+        }
+      ],
+      "synthetic_chat_over_cf_ingress": {
+        "sent_status": 202,
+        "read_status": 200,
+        "message_stored": true,
+        "sse_delivered": true,
+        "sse_bytes": 1340,
+        "no_model_requested": true
+      },
+      "browser_streams": [
+        {
+          "kind": "relative-string",
+          "opened": true,
+          "frame": true,
+          "bytes": 2257
+        },
+        {
+          "kind": "absolute-url-object",
+          "opened": true,
+          "frame": true,
+          "bytes": 2257
+        }
+      ],
+      "own_room_deleted": true,
+      "own_browser_bot_deleted": true
+    },
+    "browser_js_errors": 0,
+    "app_requests_outside_ingress": [],
+    "cleanup": {
+      "ha_ingress_own_attachment_deleted": true,
+      "ha_ingress_own_app_session_revoked": true,
+      "own_pending_browser_pairing_cleared": true,
+      "old_access_token_probe_before_status": 200,
+      "own_ha_refresh_revoked": true,
+      "old_access_token_probe_status": 401
+    }
+  },
+  "real_model": {
+    "passed": true,
+    "provider": "existing budget-limited LiteLLM test credential",
+    "model": "woowtech/claude-haiku-5-5",
+    "through": "browser -> Cloudflare HA -> Supervisor Ingress -> app -> LiteLLM",
+    "synthetic_image_only": true,
+    "result": {
+      "sent_status": 202,
+      "sse_status": 200,
+      "recognized_red": true,
+      "sse_model_reply": true,
+      "sse_bytes": 21082,
+      "tool_error_count": 0,
+      "elapsed_seconds": 3.57
+    },
+    "browser_js_errors": 0,
+    "app_requests_outside_ingress": [],
+    "cleanup": {
+      "own_model_bot_deleted": true,
+      "ha_ingress_own_attachment_deleted": true,
+      "ha_ingress_own_app_session_revoked": true,
+      "pending_pair_probe_status": 200,
+      "own_pending_browser_pairing_cleared": true,
+      "old_access_token_probe_before_status": 200,
+      "own_ha_refresh_revoked": true,
+      "old_access_token_probe_status": 401
+    },
+    "test_key_removed": true,
+    "test_key_total_spend_before_usd": 1.357314,
+    "test_key_total_spend_after_usd": 1.360887,
+    "cost_delta_may_include_concurrent_key_use": true
+  },
+  "toolchain": {
+    "passed": 36,
+    "failed": 0,
+    "seconds": 48.41,
+    "ha_core_probes": 24,
+    "ha_core_all_200": true,
+    "ha_core_probe_max_ms": 40.09,
+    "min_host_available_memory_bytes": 8205979648,
+    "fixture_oom_killed": false,
+    "original_unchanged": true,
+    "full_capacity_benchmark": false
+  },
+  "supervisor_lifecycle": {
+    "scope": "real HA Supervisor; full candidate; disposable addon only",
+    "version": "0.1.7-rc.7",
+    "image_id": "sha256:89a43b54a43e9bb2855cc05566fe14fb24e29b280a59b615918d48037c50e52c",
+    "phases": {
+      "create": {
+        "ok": true,
+        "phase": "create",
+        "records": {
+          "bot": true,
+          "thread": true,
+          "room": true,
+          "roomMessage": true,
+          "scalarConfig": true,
+          "pairedSession": true
+        },
+        "files": {
+          "attachmentBytes": true,
+          "appFile": true,
+          "syntheticCredentialFixtures": true
+        },
+        "ids": {
+          "botId": "ed595a48-5a70-49a4-a441-59a3863b33bd",
+          "threadId": "8197c60b-de06-4f76-bfa5-50df1a70de42"
+        },
+        "appVersion": "0.1.169"
+      },
+      "restart": {
+        "ok": true,
+        "phase": "restart-verify",
+        "records": {
+          "bot": true,
+          "thread": true,
+          "room": true,
+          "roomMessage": true,
+          "scalarConfig": true,
+          "pairedSession": true
+        },
+        "files": {
+          "attachmentBytes": true,
+          "appFile": true,
+          "syntheticCredentialFixtures": true
+        },
+        "ids": {
+          "botId": "ed595a48-5a70-49a4-a441-59a3863b33bd",
+          "threadId": "8197c60b-de06-4f76-bfa5-50df1a70de42"
+        },
+        "appVersion": "0.1.169"
+      },
+      "supervisor_restore": {
+        "ok": true,
+        "phase": "cold-restore-verify",
+        "records": {
+          "bot": true,
+          "thread": true,
+          "room": true,
+          "roomMessage": true,
+          "scalarConfig": true,
+          "pairedSession": true
+        },
+        "files": {
+          "attachmentBytes": true,
+          "appFile": true,
+          "syntheticCredentialFixtures": true
+        },
+        "ids": {
+          "botId": "ed595a48-5a70-49a4-a441-59a3863b33bd",
+          "threadId": "8197c60b-de06-4f76-bfa5-50df1a70de42"
+        },
+        "appVersion": "0.1.169"
+      }
+    },
+    "whole_ha_restore": false,
+    "real_provider_credentials": false,
+    "backup": {
+      "slug": "8c8e6c9e",
+      "type": "partial",
+      "apps": [
+        "local_woowtechbot_full_verify_1120"
+      ],
+      "homeassistant": false
+    },
+    "after_backup_mutation": {
+      "changedConfig": true,
+      "removedOwnFixtureFile": true
+    },
+    "original_unchanged": true,
+    "restored_fixture": {
+      "slug": "local_woowtechbot_full_verify_1120",
+      "version": "0.1.7-rc.7",
+      "state": "started",
+      "ingress_panel": true
+    },
+    "complete": true
+  },
+  "cleanup": {
+    "fixture_uninstalled": true,
+    "synthetic_backup_removed": true,
+    "transfer_files_removed": true,
+    "fixture_manifest_removed": true,
+    "original_backup_retained": true,
+    "original_unchanged": true,
+    "original": {
+      "slug": "local_woowtechbot",
+      "version": "0.1.4",
+      "state": "started",
+      "boot": "auto",
+      "ingress_panel": false,
+      "healthy": true
+    },
+    "preexisting_registry_untouched": true,
+    "image_cache_not_pruned": true
+  },
+  "source_regression": {
+    "command": "bash scripts/check.sh <unmodified pinned upstream>",
+    "exit_code": 0,
+    "node_tests": 125,
+    "python_tests": 15,
+    "failed": 0,
+    "skipped": 0,
+    "mocked_tests_included": true,
+    "not_live_acceptance": true
+  },
+  "harness_issues_retained": [
+    "Initial browser attempts contained onboarding/selector/navigation/API-contract mistakes; attempt 9 passed the complete live entry checks.",
+    "Model attempt 1 used modelId instead of the documented model field and was refused before sending.",
+    "Model attempt 2 returned the correct real reply but interacted before the app shell settled; it recorded one root-path 404 and an inconclusive pending-pair cleanup. It is not the final acceptance run. Waiting for the actual app shell produced the fully passing third run."
+  ],
+  "not_covered": [
+    "Dedicated direct bot Cloudflare hostname (not supplied); existing HA hostname via Ingress WAS tested",
+    "Native mobile App and physical USB/scrcpy",
+    "Actual Claude Code/Codex account login recovery; lifecycle credential files were synthetic",
+    "In-place update of the original HA 0.1.4 installation",
+    "Whole HA backup/restore or HA host reboot",
+    "Maximum parallel workload on this HA host",
+    "Mailcow external inbox delivery",
+    "GHCR image publication and HA store release",
+    "Every business action behind each of the 17 navigation pages"
+  ],
+  "complete_commercial_acceptance": false,
+  "raw_evidence_sha256": {
+    "full-fixture-installed.json": "34c82b9dc1bf9507fb398926992d87d445c834b256be0b6b32e74ee84bfc1df4",
+    "image-equivalence.json": "d8a07fbd955894b459e457382399066b0110f9b03ac5b247beef26a648e0939c",
+    "live-entry-attempt-9.json": "9cd0c14df50952ca78cb37301caa6a77bfbd683cf217f4751a861108d7e57d65",
+    "model-via-cf-ha.json": "bc246aa0b07a92f79c32e8c02a74b78e79171e190363d94c4cf1c7be1efbcbe6",
+    "tools-real-ha.json": "dad05ad4d45028f8f702e881c6bad9a15d07472d53bf37358c28f9872240a847",
+    "supervisor-lifecycle.json": "b6e1bf298310b06f6dfbe561ce9813bd98ef5f8cd8ac03c6ce9fd7866d6ede89",
+    "cleanup.json": "7ac1a573c548ca67ed04b20a9bad61cb378d827eb90e6a4390afadfc1a01895b",
+    "source-check.log": "48f593996651d8685dacbc7bfbb28bdca3aa4cdfd77faab7576748c93c419804"
+  }
+}

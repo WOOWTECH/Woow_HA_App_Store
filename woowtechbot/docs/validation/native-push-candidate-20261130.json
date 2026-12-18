@@ -1,0 +1,72 @@
+{
+  "version": "rc.28 + unreleased native push candidate",
+  "scope": "rc.28 release image with rebuilt server index mounted read-only; network-none synthetic data/provider",
+  "checks": {
+    "unpaired_bots_denied": true,
+    "pending_probe_does_not_redeem": true,
+    "no_exchange_session_set_unchanged": true,
+    "pair_returns_bearer_and_session": true,
+    "used_pair_no_longer_pending": true,
+    "used_pair_rejected": true,
+    "bearer_session_accepted": true,
+    "bearer_bots_200": true,
+    "sse_http_200": true,
+    "sse_content_type": true,
+    "bearer_message_post_202": true,
+    "bearer_history_has_synthetic_reply": true,
+    "local_provider_called": true,
+    "sse_delivers_synthetic_reply": true,
+    "replay_http_200": true,
+    "sse_last_event_id_resumed": true,
+    "sse_replay_delivers_reply": true,
+    "push_bearer_rejected_403": true,
+    "native_contract_advertised": true,
+    "native_bearer_device_get_200": true,
+    "native_wrong_environment_409": true,
+    "native_disabled_relay_503": true,
+    "logged_out_bearer_rejected": true
+  },
+  "observations": {
+    "sessionVia": "bearer",
+    "pushAdvertisedAuth": "cookie",
+    "pushAdvertisedPath": "/api/woowtech/android-push/device",
+    "messagePostStatus": 202,
+    "sseKinds": [
+      "hello",
+      "bot",
+      "message",
+      "message.patch",
+      "runtime",
+      "notify"
+    ],
+    "pushBearerStatus": 403,
+    "pushBearerError": "android_push_forbidden"
+  },
+  "nativePhoneTested": false,
+  "complete": true,
+  "finishedAt": "2026-11-30T07:38:56.315Z",
+  "baseImageId": "sha256:447bffad2b5014ba0adab4dd9d37bcd1536b04efbfb07f45f5b43e086bf61b2d",
+  "overlayIndexSHA256": "283c0b90b7964ca3962ade7f30e83089708eed8eddb72cabe51178e450c5ab7a",
+  "patchSHA256": "2eb01efb79319b6c1987313865dc1535ca63da259ea893e50c4beafc0787efd3",
+  "sourceTests": {
+    "nativeRoutes": 9,
+    "cookieRoutes": 4,
+    "pushOutbox": 7,
+    "fullServerCookieAndBearer": 2,
+    "typecheck": true,
+    "bundleBuild": true
+  },
+  "addonChecks": {
+    "nodeTests": 297,
+    "pythonTests": 8,
+    "distributionSelfTests": 18
+  },
+  "cleanup": {
+    "removed": true,
+    "oomKilled": false,
+    "productionPairingCreated": false
+  },
+  "released": false,
+  "productionUpdated": false,
+  "realFcmTested": false
+}

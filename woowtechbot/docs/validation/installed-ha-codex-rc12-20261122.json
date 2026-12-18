@@ -1,0 +1,396 @@
+{
+  "schema": "woowtechbot.installed-ha-codex-recovery.v1",
+  "date": "2026-11-22",
+  "timezone": "Asia/Taipei",
+  "commercial_acceptance_complete": false,
+  "release": {
+    "version": "0.1.7-rc.12",
+    "addon_slug": "local_woowtechbot",
+    "image_source_commit": "511eaf8ecaff0605cc92d1416b87424fd19bde60",
+    "acceptance_base_commit": "5e82ad71c15f3afa96f396c71ce1c2d8c5ba42b2",
+    "image_config_digest": "sha256:9cb3bbde125c24bbd504c8505fd85f29935bb1c5a4374c7f0bf4af9bcf3cd00e",
+    "runtime_code_changed": false,
+    "built_on_ha": false
+  },
+  "authentication": {
+    "phase": "completed",
+    "exit_code": 0,
+    "started_at": "2026-11-22T06:15:36.001Z",
+    "finished_at": "2026-11-22T06:20:12.374Z",
+    "login_status_exit": 0,
+    "chatgpt_login": true,
+    "flow": "official device authentication inside existing HA add-on, completed by user",
+    "credential_copied_from_other_host": false
+  },
+  "model": {
+    "engine": "codex",
+    "cli_version": "0.170.0",
+    "model": "gpt-6-luna",
+    "cli_phases": [
+      {
+        "phase": "before-restart",
+        "at": "2026-11-22T06:28:49.807Z",
+        "runtime": "8a2752f75f7baf2367aab71f4d07846404490582d8238304daff7087c88eb4f8",
+        "baseline_valid": false,
+        "runtime_changed": false,
+        "all_engines_passed": false,
+        "complete": false,
+        "supervisor_action_verified": false,
+        "codex": {
+          "selected": true,
+          "phase_passed": true,
+          "recovery_passed": false,
+          "real_model_completed": true,
+          "version_matches": true,
+          "credential_metadata_ok": true,
+          "auth": "subscription",
+          "nonce_match": true,
+          "tool_actions": false,
+          "reason": "passed"
+        }
+      },
+      {
+        "phase": "after-restart",
+        "at": "2026-11-22T06:36:00.926Z",
+        "runtime": "603d5893ab5425a3c9dbff7f6f6e31fec775308b039354bdcf8ede1b3f08d5aa",
+        "baseline_valid": true,
+        "runtime_changed": true,
+        "all_engines_passed": false,
+        "complete": false,
+        "supervisor_action_verified": false,
+        "codex": {
+          "selected": true,
+          "phase_passed": true,
+          "recovery_passed": true,
+          "real_model_completed": true,
+          "version_matches": true,
+          "credential_metadata_ok": true,
+          "auth": "subscription",
+          "nonce_match": true,
+          "tool_actions": false,
+          "reason": "passed"
+        }
+      },
+      {
+        "phase": "before-restore",
+        "at": "2026-11-22T06:36:42.727Z",
+        "runtime": "603d5893ab5425a3c9dbff7f6f6e31fec775308b039354bdcf8ede1b3f08d5aa",
+        "baseline_valid": false,
+        "runtime_changed": false,
+        "all_engines_passed": false,
+        "complete": false,
+        "supervisor_action_verified": false,
+        "codex": {
+          "selected": true,
+          "phase_passed": true,
+          "recovery_passed": false,
+          "real_model_completed": true,
+          "version_matches": true,
+          "credential_metadata_ok": true,
+          "auth": "subscription",
+          "nonce_match": true,
+          "tool_actions": false,
+          "reason": "passed"
+        }
+      },
+      {
+        "phase": "after-restore",
+        "at": "2026-11-22T06:39:40.648Z",
+        "runtime": "077033f8d31811d0e5a79170587cbd4b74cf1a734193c15823d524e0e29f1384",
+        "baseline_valid": true,
+        "runtime_changed": true,
+        "all_engines_passed": false,
+        "complete": false,
+        "supervisor_action_verified": false,
+        "codex": {
+          "selected": true,
+          "phase_passed": true,
+          "recovery_passed": true,
+          "real_model_completed": true,
+          "version_matches": true,
+          "credential_metadata_ok": true,
+          "auth": "subscription",
+          "nonce_match": true,
+          "tool_actions": false,
+          "reason": "passed"
+        }
+      }
+    ],
+    "application_phases": [
+      {
+        "scope": "real installed HA application with its configured subscription",
+        "phase": "before-restart",
+        "engine": "codex",
+        "model": "gpt-6-luna",
+        "exit_code": 0,
+        "live_reply_exact": true,
+        "tool_allow_list_requested": [
+          "native:*"
+        ],
+        "tool_event_history_checked": true,
+        "tool_events": 0,
+        "existing_bot_ids_preserved": true,
+        "test_bot_removed": true,
+        "error_class": "none"
+      },
+      {
+        "scope": "real installed HA application with its configured subscription",
+        "phase": "after-restart",
+        "engine": "codex",
+        "model": "gpt-6-luna",
+        "exit_code": 0,
+        "live_reply_exact": true,
+        "tool_allow_list_requested": [
+          "native:*"
+        ],
+        "tool_event_history_checked": true,
+        "tool_events": 0,
+        "existing_bot_ids_preserved": true,
+        "test_bot_removed": true,
+        "error_class": "none"
+      },
+      {
+        "scope": "real installed HA application with its configured subscription",
+        "phase": "after-restore",
+        "engine": "codex",
+        "model": "gpt-6-luna",
+        "exit_code": 0,
+        "live_reply_exact": true,
+        "tool_allow_list_requested": [
+          "native:*"
+        ],
+        "tool_event_history_checked": true,
+        "tool_events": 0,
+        "history_complete_checked": true,
+        "existing_bot_ids_preserved": true,
+        "test_bot_removed": true,
+        "error_class": "none"
+      }
+    ],
+    "scope": "default Codex instance only; Claude rc.11 results remain separate",
+    "both_engines_simultaneously_retested": false
+  },
+  "supervisor": {
+    "restart_api": {
+      "result": "ok",
+      "data": {}
+    },
+    "restart_container_changed": true,
+    "backup": {
+      "slug": "9dbdbf9d",
+      "date": "2026-11-22T06:37:11.366554+00:00",
+      "type": "partial",
+      "size_bytes": 73072640,
+      "content": {
+        "homeassistant": false,
+        "folders": [],
+        "addons": [
+          "local_woowtechbot"
+        ]
+      }
+    },
+    "backup_job": {
+      "name": "backup_manager_partial_backup",
+      "reference": "9dbdbf9d",
+      "uuid": "4ef53c38df1240a0a0d9ec72869941e0",
+      "progress": 100,
+      "stage": "await_addon_restarts",
+      "done": true,
+      "errors": [],
+      "created": "2026-11-22T06:37:11.364421+00:00",
+      "extra": null,
+      "child_jobs": [
+        {
+          "name": "backup_store_apps",
+          "reference": "9dbdbf9d",
+          "uuid": "0aa2bf5f46584d8aa4cce454bd8f2d7b",
+          "progress": 100,
+          "stage": null,
+          "done": true,
+          "errors": [],
+          "created": "2026-11-22T06:37:11.377247+00:00",
+          "extra": null,
+          "child_jobs": [
+            {
+              "name": "backup_app_save",
+              "reference": "local_woowtechbot",
+              "uuid": "d37e9394c7954457a4991be311ec74d9",
+              "progress": 100,
+              "stage": null,
+              "done": true,
+              "errors": [],
+              "created": "2026-11-22T06:37:11.378270+00:00",
+              "extra": null,
+              "child_jobs": []
+            }
+          ]
+        },
+        {
+          "name": "backup_store_supervisor_config",
+          "reference": "9dbdbf9d",
+          "uuid": "f4b4d3df1ee54a01bde0e81b6ef4baad",
+          "progress": 100,
+          "stage": null,
+          "done": true,
+          "errors": [],
+          "created": "2026-11-22T06:37:26.087054+00:00",
+          "extra": null,
+          "child_jobs": []
+        }
+      ]
+    },
+    "restore_job": {
+      "name": "backup_manager_partial_restore",
+      "reference": "9dbdbf9d",
+      "uuid": "42753b37d7fa492cb13d55c5c2c5e288",
+      "progress": 100,
+      "stage": "await_addon_restarts",
+      "done": true,
+      "errors": [],
+      "created": "2026-11-22T06:38:30.705888+00:00",
+      "extra": null,
+      "child_jobs": [
+        {
+          "name": "backup_restore_apps",
+          "reference": "9dbdbf9d",
+          "uuid": "653866dc1cbc4784b2a916601b083e89",
+          "progress": 100,
+          "stage": null,
+          "done": true,
+          "errors": [],
+          "created": "2026-11-22T06:38:32.443261+00:00",
+          "extra": null,
+          "child_jobs": [
+            {
+              "name": "backup_app_restore",
+              "reference": "local_woowtechbot",
+              "uuid": "29692d93ef3c46328dc70eaca6a2279b",
+              "progress": 100,
+              "stage": null,
+              "done": true,
+              "errors": [],
+              "created": "2026-11-22T06:38:32.443413+00:00",
+              "extra": null,
+              "child_jobs": []
+            }
+          ]
+        },
+        {
+          "name": "backup_restore_supervisor_config",
+          "reference": "9dbdbf9d",
+          "uuid": "fa98d3f7c6644077b472c7d33c45c29c",
+          "progress": 100,
+          "stage": null,
+          "done": true,
+          "errors": [],
+          "created": "2026-11-22T06:38:55.298173+00:00",
+          "extra": null,
+          "child_jobs": []
+        }
+      ]
+    },
+    "mutated_marker_restored": true,
+    "backup_retained": true,
+    "previous_recovery_backups_retained": [
+      "00bd8131",
+      "9baeecbc",
+      "50b5853e",
+      "364ff0dd",
+      "72a10219"
+    ]
+  },
+  "preservation": {
+    "bot_count": 1,
+    "session_count": 2,
+    "bots_idle": true,
+    "original_bot_id_set_unchanged": true,
+    "original_session_id_set_unchanged": true,
+    "app_configuration_sha256_unchanged": true,
+    "addon_options_unchanged": true,
+    "three_cf_connector_options_unchanged_across_restore": true,
+    "docker": {
+      "id": "466e52665cf4fdb70024f8bc3786932685b79d370ba03a6ce179372fb5740509",
+      "image_id": "sha256:9cb3bbde125c24bbd504c8505fd85f29935bb1c5a4374c7f0bf4af9bcf3cd00e",
+      "started_at": "2026-11-22T06:38:53.92650369Z",
+      "running": true,
+      "health": "healthy",
+      "oom": false,
+      "restarts": 0
+    },
+    "supervisor": {
+      "slug": "local_woowtechbot",
+      "version": "0.1.7-rc.12",
+      "state": "started",
+      "boot": "auto",
+      "ingress": true
+    }
+  },
+  "health_observation": {
+    "from": "2026-11-22T06:35:30Z",
+    "to": "2026-11-22T06:39:27Z",
+    "samples": 92,
+    "ha": {
+      "200": 92
+    },
+    "bot": {
+      "200": 83,
+      "502": 9
+    },
+    "scope": "observed cold-backup/restore window only; monitoring began after the explicit restart",
+    "zero_downtime_claimed": false
+  },
+  "cleanup": {
+    "own_tmp_and_marker_removed": true,
+    "own_completed_login_logs_removed": true,
+    "auth_mode_before": "644",
+    "auth_mode_after": "600",
+    "data_mode": "700",
+    "codex_home_mode": "700",
+    "test_bots_removed_each_phase": true,
+    "original_authentication_retained": true
+  },
+  "android": {
+    "unlock_tool_called_after_user_instruction": true,
+    "status": "attempt_blocked",
+    "enabled": true,
+    "credential_configured": true,
+    "attempt_blocked": true,
+    "device_locked": true,
+    "ready": false,
+    "subsequent_unlock_retries": 0,
+    "mika_task_failure_kind": "model",
+    "mika_task_failure_class": "usage_limit_reached",
+    "native_app_tests_performed_this_round": false,
+    "required_external_action": "reconfigure remote unlock locally on device and supply a usable Mika model/account"
+  },
+  "harness_corrections": {
+    "creation_settings_are_nested": true,
+    "codex_requires_native_star": true,
+    "mcp_tools_excluded": true,
+    "returned_task_thread_used": true,
+    "cli_status_contract": "status=settled, state=completed, ok=true, exitCode=0",
+    "numeric_message_timestamps_required": true,
+    "incomplete_history_refused": true,
+    "incomplete_history_guard_added_after_restart_checks": true,
+    "first_native_selection_failures_retained": 3,
+    "first_completed_runs_misclassified_by_harness_retained": 2
+  },
+  "synthetic_checks": {
+    "command": "bash scripts/check.sh <unmodified pinned OSS source>",
+    "exit_code": 0,
+    "reported_node_tap_tests": 276,
+    "reported_node_tap_failed": 0,
+    "reported_node_tap_skipped": 0,
+    "live_acceptance": false,
+    "application_harness_sha256": "76c782cd63bdd6dbba4fb1f5b16a7b181cbb1965b035a58bb4bb543db3142112"
+  },
+  "remaining": [
+    "native QR/deep-link",
+    "native notification click and question choices",
+    "locked-device automatic original-thread return",
+    "FCM delivery after app termination",
+    "cellular handoff (test tablet lacks cellular hardware)",
+    "public distribution visibility decision and corresponding client acceptance",
+    "local-to-store cross-ID migration if required"
+  ]
+}

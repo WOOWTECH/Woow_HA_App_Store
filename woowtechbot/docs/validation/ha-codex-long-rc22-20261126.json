@@ -1,0 +1,20 @@
+{
+  "at": "2026-11-26T09:49:14.052Z",
+  "version": "0.1.7-rc.22",
+  "scope": "original installed HA app -> real Codex long response; disposable bot, no phone",
+  "model": "gpt-6.2-sol",
+  "passed": true,
+  "exitCode": 0,
+  "state": "completed",
+  "status": "settled",
+  "replyCount": 1,
+  "toolEvents": 0,
+  "characters": 1881,
+  "utf8Bytes": 5391,
+  "sha256": "19f289820adb603a1135505623720aa522966a2da4a16cdc23db97bb5243f670",
+  "labels01to20": true,
+  "end20": true,
+  "turnSucceeded": true,
+  "originalBotsPreserved": true,
+  "testBotRemoved": true
+}

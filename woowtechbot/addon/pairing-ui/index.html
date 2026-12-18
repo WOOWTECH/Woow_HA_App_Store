@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#6183FC">
+    <title>woowtechbot｜登入與裝置配對</title>
+    <link rel="stylesheet" href="./fonts.css">
+    <link rel="stylesheet" href="./style.css">
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">跳至主要內容</a>
+    <div class="shell">
+      <header class="masthead">
+        <div>
+          <p class="eyebrow">Home Assistant add-on</p>
+          <h1>woowtechbot</h1>
+          <p class="muted">登入與裝置配對</p>
+        </div>
+        <div class="app-entry">
+          <a class="button" id="open-app" href="../" target="_self">開啟 woowtechbot</a>
+          <p class="small muted">裝置已配對？從這裡繼續使用。</p>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside class="sidebar">
+          <p class="eyebrow">你的連線設定</p>
+          <nav aria-label="配對頁面">
+            <button class="nav-button" type="button" data-screen="settings" aria-current="page" aria-controls="panel-settings"><span class="step" aria-hidden="true">01</span>管理設定</button>
+            <button class="nav-button" type="button" data-screen="browser" aria-controls="panel-browser"><span class="step" aria-hidden="true">02</span>瀏覽器配對</button>
+            <button class="nav-button" type="button" data-screen="phone" aria-controls="panel-phone"><span class="step" aria-hidden="true">03</span>手機 App 配對</button>
+          </nav>
+          <p class="sidebar-note small muted">從 Home Assistant 管理入口，連接你自己的裝置。</p>
+        </aside>
+
+        <main id="main-content" tabindex="-1">
+          <div id="connection" class="connection" role="status" aria-live="polite" aria-atomic="true">
+            <div><p id="connection-title" class="strong">正在確認 Home Assistant 身分</p><p id="connection-message" class="muted">請稍候，正在讀取服務狀態。</p></div>
+            <button class="button" id="retry" type="button" hidden>重新檢查</button>
+          </div>
+          <noscript><p class="card">請啟用 JavaScript，並從 Home Assistant 側邊欄開啟此外掛，才能讀取設定與配對裝置。</p></noscript>
+
+          <section id="panel-settings" data-panel="settings" aria-labelledby="heading-settings">
+            <div class="section-heading"><p class="eyebrow">管理設定</p><h2 id="heading-settings" tabindex="-1">從這裡開始使用</h2><p class="muted">確認服務設定，再選擇你想連接的裝置。</p></div>
+            <article class="card" aria-labelledby="admin-heading">
+              <div class="card-heading"><h3 id="admin-heading">首位管理員信箱</h3><span class="badge">在 HA 選項中設定</span></div>
+              <p>首位 Email 只在服務尚無管理員時初始化。這裡僅顯示 HA 初始化欄位是否已設定，不代表目前的管理員清單。</p>
+              <dl class="settings-list">
+                <div><dt>首次初始化信箱</dt><dd id="admin-status">確認中</dd></div>
+                <div><dt>Email 登入服務</dt><dd id="email-status">確認中</dd></div>
+              </dl>
+              <p id="admin-help" class="small muted">首次設定請前往 Home Assistant「設定 → 附加元件 → woowtechbot → 設定」。日後請在 woowtechbot 中修改管理員清單；變更 HA 的初始化信箱欄位不會覆寫既有管理員。</p>
+              <p id="email-help" class="small muted">正在確認 Email 登入服務是否就緒。</p>
+            </article>
+            <article class="card" aria-labelledby="pair-heading">
+              <div class="card-heading"><h3 id="pair-heading">一次性裝置配對</h3><span class="badge">管理員權限</span></div>
+              <p>第一次使用，或暫時收不到登入信件時，為你自己的裝置產生一次性配對入口。</p>
+              <div class="actions"><button class="button button-primary" type="button" data-open="browser" disabled>配對瀏覽器</button><button class="button" type="button" data-open="phone" disabled>配對手機 App</button></div>
+              <p id="phone-summary" class="small muted">正在確認手機連線設定。</p>
+              <p class="small muted">只有經 Home Assistant 驗證的管理員能產生配對；配對後的裝置具有管理員權限。</p>
+            </article>
+          </section>
+
+          <section id="panel-browser" data-panel="browser" aria-labelledby="heading-browser" hidden>
+            <div class="section-heading"><p class="eyebrow">一次性配對 / 瀏覽器</p><h2 id="heading-browser" tabindex="-1">連上你的 woowtechbot</h2><p class="muted">在目前的瀏覽器開啟，或複製連結到你自己的另一個瀏覽器。</p></div>
+            <article class="card" id="browser-card" aria-labelledby="browser-card-heading">
+              <div class="card-heading"><h3 id="browser-card-heading">瀏覽器配對</h3><span class="badge" id="browser-badge">確認中</span></div>
+              <p id="browser-state" role="status" aria-live="polite" aria-atomic="true">確認身分後，就能產生一次性配對碼。</p>
+              <div id="browser-secret" class="secret" hidden>
+                <label for="browser-code" class="strong">一次性配對碼</label>
+                <input id="browser-code" class="pairing-code" type="text" value="" readonly autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="browser-countdown browser-expiry">
+                <p class="expiry"><span id="browser-countdown" class="countdown" role="timer" aria-live="off"></span><span class="muted">到期時間 <time id="browser-expiry"></time></span></p>
+                <div class="actions"><a class="button button-primary" id="browser-open" target="_self" aria-disabled="true" tabindex="-1">開啟並配對</a><button class="button" id="copy-code" type="button" disabled>複製配對碼</button><button class="button" id="copy-link" type="button" disabled>複製配對連結</button></div>
+                <p id="browser-link-help" class="small muted"></p>
+                <p class="small muted">使用一次後即失效。請只在你自己的裝置使用。</p>
+              </div>
+              <div class="actions pairing-actions"><button class="button button-primary" id="browser-generate" type="button" disabled>產生配對碼</button><button class="button button-quiet" id="browser-cancel" type="button" disabled hidden>取消這次配對</button></div>
+              <p class="small muted">重新產生會替換你這個 HA 帳號尚未使用的瀏覽器配對碼。取消只撤銷待用配對，不會登出已登入的裝置。</p>
+            </article>
+          </section>
+
+          <section id="panel-phone" data-panel="phone" aria-labelledby="heading-phone" hidden>
+            <div class="section-heading"><p class="eyebrow">一次性配對 / 手機 App</p><h2 id="heading-phone" tabindex="-1">把 woowtechbot 帶在身邊</h2><p class="muted">使用 MausBot 原生手機 App，掃描 QR Code 或手動填入連線資料。</p></div>
+            <div id="phone-setup" class="notice" hidden><h3>先設定手機可連線的網址</h3><p>請在 Home Assistant 的 woowtechbot 外掛設定中填入 <code>public_url</code>，使用手機可連線的服務網址，再依外掛提示套用設定。</p><p class="small muted">設定完成後，按「重新檢查設定」繼續。</p><button class="button" id="check-settings" type="button" disabled>重新檢查設定</button></div>
+            <article class="card" id="phone-card" aria-labelledby="phone-card-heading">
+              <div class="card-heading"><h3 id="phone-card-heading">手機 App 配對</h3><span class="badge" id="phone-badge">確認中</span></div>
+              <p id="phone-state" role="status" aria-live="polite" aria-atomic="true">確認身分與連線設定後，就能產生配對 QR Code。</p>
+              <div id="phone-secret" class="secret" hidden>
+                <div class="phone-layout">
+                  <div class="qr-frame"><img id="phone-qr" width="224" height="224" alt="使用 MausBot App 掃描的一次性配對 QR Code" hidden><p id="qr-fallback" class="small muted" hidden>QR Code 暫時無法顯示。可使用下方網址與配對碼，或在手機上按「開啟 MausBot App」。</p></div>
+                  <div class="phone-instructions"><p class="strong">在你的手機上</p><ol><li>開啟 MausBot App。</li><li>在連接伺服器的畫面掃描 QR Code。</li><li>確認服務後，完成配對。</li></ol><p class="small muted">QR Code 僅供手機 App 使用，且只能使用一次。</p></div>
+                </div>
+                <div class="phone-instructions" aria-labelledby="phone-manual-heading">
+                  <h3 id="phone-manual-heading">手動填入連線資料（MausBot 2.0）</h3>
+                  <p class="small muted">在 App 連線畫面，依序填入伺服器地址與配對碼。</p>
+                  <ol><li>將下方「伺服器網址」填入 App 的伺服器地址欄（提示 <code>cloud.example.com</code>）。</li><li>將下方 12 字元「配對碼」填入 App 的配對碼欄。</li><li>按「連線」（Connect）完成配對。</li></ol>
+                  <label for="phone-address">伺服器網址</label>
+                  <input id="phone-address" class="pairing-code pairing-address" type="text" readonly autocomplete="off" spellcheck="false" aria-describedby="phone-manual-help">
+                  <div class="actions"><button class="button" id="copy-phone-address" type="button" disabled>複製伺服器網址</button></div>
+                  <label for="phone-code">配對碼（12 字元）</label>
+                  <input id="phone-code" class="pairing-code" type="text" readonly autocomplete="off" spellcheck="false" aria-describedby="phone-manual-help">
+                  <div class="actions"><button class="button" id="copy-phone-code" type="button" disabled>複製手機配對碼</button></div>
+                  <p id="phone-manual-help" class="small muted">這與上方 QR Code 是同一次配對，只能使用一次。到期、取消、配對完成或 HA 驗證失效後，畫面會清除這組資料。</p>
+                </div>
+                <p class="expiry"><span id="phone-countdown" class="countdown" role="timer" aria-live="off"></span><span class="muted">到期時間 <time id="phone-expiry"></time></span></p>
+                <div class="actions"><a class="button button-primary" id="phone-open" target="_self" aria-disabled="true" tabindex="-1">開啟 MausBot App</a></div>
+                <p class="small muted">你正在用手機瀏覽？安裝 MausBot App 後，可直接使用上方按鈕。</p>
+              </div>
+              <div class="actions pairing-actions"><button class="button button-primary" id="phone-generate" type="button" disabled>產生手機配對</button><button class="button button-quiet" id="phone-cancel" type="button" disabled hidden>取消這次配對</button></div>
+              <p class="small muted">重新產生只替換你這個 HA 帳號尚未使用的手機配對。取消不會登出已登入的裝置。</p>
+            </article>
+            <p class="small muted attribution">手機端使用 MausBot 原生 App。</p>
+          </section>
+          <p id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+        </main>
+      </div>
+      <footer><span>woowtechbot · Home Assistant</span><span>一次配對，從你的裝置開始。</span></footer>
+    </div>
+  </body>
+</html>

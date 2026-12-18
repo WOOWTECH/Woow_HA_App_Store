@@ -1,0 +1,56 @@
+name: woowtechbot
+version: "0.1.7"
+slug: woowtechbot
+description: "AI 團隊與完整文件工具，基於 OpenMausBot 開源專案"
+arch: [amd64, aarch64]
+image: ghcr.io/woowtech/{arch}-woowtechbot
+startup: application
+boot: auto
+stage: stable
+init: false
+backup: cold
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:robot-happy
+panel_title: woowtechbot
+panel_admin: true
+timeout: 30
+ports:
+  8080/tcp: 18799
+  8081/tcp: null
+ports_description:
+  8080/tcp: "手機 App／瀏覽器 HTTP 入口，使用可信區網或 VPN"
+  8081/tcp: "獨立發布網址的唯讀網站入口；不提供登入或管理 API"
+webui: http://[HOST]:[PORT:8080]/
+options:
+  public_url: ""
+  ingress_origin: null
+  server_name: ""
+  timezone: ""
+  llm_gw_enabled: false
+  llm_gw_upstream: ""
+  llm_gw_max_tokens: 32000
+  android_push_enabled: false
+  android_push_relay_url: ""
+  apporo_odoo_mcp_url: ""
+  woow_prod_odoo_mcp_url: ""
+schema:
+  published_url: url?
+  first_admin_email: email?
+  signin_relay_url: url?
+  signin_relay_token: password?
+  signin_access_client_id: str?
+  signin_access_client_secret: password?
+  public_url: str
+  ingress_origin: url
+  server_name: str(,64)?
+  turns_max_running: int(1,64)?
+  timezone: str?
+  llm_gw_enabled: bool
+  llm_gw_upstream: str
+  llm_gw_max_tokens: int(1,1000000)
+  android_push_enabled: bool
+  android_push_relay_url: str
+  android_push_credential: password?
+  apporo_odoo_mcp_url: password?
+  woow_prod_odoo_mcp_url: password?

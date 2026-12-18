@@ -1,0 +1,124 @@
+{
+  "verified_utc": "2026-11-21T14:35:31Z",
+  "candidate": "0.1.7-rc.10",
+  "upstream": {
+    "version": "0.1.169",
+    "commit": "b832de78c43c8d76e92d6f50fb1a8d33be364480",
+    "enterprise_included": false
+  },
+  "execution_environment": "source checks on the build host; full image on the authorized external KubeVirt Docker builder; no build on the HA host",
+  "image": {
+    "id": "sha256:cea616f9f27c3da0c4cce4700180c23e7bb52ba80b6da8191f698534971d470f",
+    "config_digest": "sha256:83b5a35fc272aac1808ec64cd9a5cfb2a9815c18eb07d84ad9c91988a6f817fc",
+    "size_bytes": 2701763301,
+    "arch": "amd64",
+    "ha_version_label": "0.1.7-rc.10",
+    "oci_version_label": "0.1.7-rc.10",
+    "license_label": "Apache-2.0",
+    "edition": "oss",
+    "claude_code": "2.1.327",
+    "codex": "0.170.0",
+    "isolated_gateway_user": true,
+    "gateway_uid_differs_from_app_uid": true
+  },
+  "source_sha256": {
+    "addon/launcher.cjs": "70c1b8c22617009d6c872b15c620da74e98db63ee6d713c0d9abfc981a6bb5ed",
+    "addon/supervisor.cjs": "795e6ad41c2a6da991680f6d24bffbf829688845d0177e4792d9bf40c3317140",
+    "addon/managed-mcp.cjs": "1f727212599a63dbfee5cbc82a28f01e189a5361eefdd5c8a4c4c0ed911e50e5",
+    "addon/odoo-mcp-settings.cjs": "6cb7cb313d2586b107ca8e4755507b586a5559cf01746d924c0e84f94d837921",
+    "addon/odoo-mcp-readonly.mjs": "ab26c7e4f6d184b0f0df3da4783c072a04d19e680308c13dc1d5ce9afad258b3",
+    "config.yaml": "2b72cd5259f54ca9443d1027703980c45da9fb39b56081cb8c1f9e62c2b5685a",
+    "source.lock.json": "d9c3ddda3f8032b352c6a83524fbd6ae82cdd2bc01e89b01026696cab1bb088f"
+  },
+  "source_checks": {
+    "release_input_python": { "passed": 5, "failed": 0 },
+    "mail_hosting_mcp_supervisor_node": { "passed": 23, "failed": 0, "skipped": 0 },
+    "readonly_gateway_node": { "passed": 1, "failed": 0, "skipped": 0 },
+    "existing_node": { "passed": 106, "failed": 0, "skipped": 0 },
+    "frontend_runtime": { "passed": 8, "failed": 0, "skipped": 0 },
+    "source_patch_python": { "passed": 10, "failed": 0 },
+    "git_diff_check": true,
+    "private_endpoint_secret_scan": "PASS"
+  },
+  "image_verification": {
+    "result": "PASS",
+    "tool_checks": { "passed": 36, "failed": 0 },
+    "python_imports": 55,
+    "healthy": true,
+    "unpaired_public_edge_status": 403,
+    "forged_ingress_status": 403,
+    "runtime_state": "running",
+    "oom_killed": false,
+    "actual_owner_api_first_sync_enabled": true,
+    "actual_owner_api_clear_removed_entry": true
+  },
+  "mcp_contract": {
+    "managed_names": ["ha_apporo_odoo_ro", "ha_woow_prod_odoo_ro"],
+    "app_receives_private_upstream_url": false,
+    "app_receives_loopback_url_only": true,
+    "gateway_runs_as_separate_linux_user": true,
+    "allowed_tool_count": 20,
+    "write_tools_blocked_before_upstream_io": true,
+    "unknown_methods_blocked_before_upstream_io": true,
+    "request_and_response_header_allowlists": true,
+    "private_url_logged": false,
+    "managed_entry_removed_when_option_cleared": true,
+    "name_conflict_fails_closed": true,
+    "real_ha_options_file_mode_before_upgrade": "0600 root:root",
+    "real_ha_options_file_readable_by_app_user": false
+  },
+  "real_endpoint_checks": {
+    "credentials_recorded_in_evidence": false,
+    "direct_entries_removed_after_test": true,
+    "odoo_writes_performed": false,
+    "apporo": {
+      "initialize": true,
+      "session_issued": true,
+      "upstream_tool_count": 41,
+      "gateway_tool_count": 20,
+      "unsafe_tools_visible": false,
+      "write_blocked_locally": true,
+      "health_read": true,
+      "company_read": true,
+      "private_url_absent_from_logs": true
+    },
+    "woow_prod": {
+      "initialize": true,
+      "session_issued": true,
+      "upstream_tool_count": 41,
+      "gateway_tool_count": 20,
+      "unsafe_tools_visible": false,
+      "write_blocked_locally": true,
+      "health_read": true,
+      "company_read": true,
+      "private_url_absent_from_logs": true
+    },
+    "upstream_reported_write_execution_enabled": true,
+    "upstream_reported_direct_writes_enabled": true,
+    "upstream_reported_unknown_methods_enabled": true
+  },
+  "rejected_candidate": {
+    "result": "REJECTED",
+    "reason": "the first image used the upstream Unix tunnel socket for management; OpenMausBot intentionally treats that socket as a remote proxy and denied the MCP registry request",
+    "correction": "use the fixed 127.0.0.1 owner API for managed registry reconciliation; keep private MCP endpoints in the isolated gateway processes"
+  },
+  "mailcow_signin": {
+    "result": "PASS",
+    "real_inbox_delivery": true,
+    "verify_status": 200,
+    "admin_session": true,
+    "logout_status": 200,
+    "code_reuse_status": 401,
+    "otp_recorded_in_evidence": false
+  },
+  "ha_host_mutated": false,
+  "pending_real_acceptance": [
+    "push the source branch and merge the pull request by the repository owner",
+    "publish the immutable rc.10 image and update the add-on repository metadata",
+    "upgrade the existing woowtech HA installation from rc.9 to rc.10",
+    "verify both managed loopback MCP entries expose exactly 20 tools on the installed HA",
+    "repeat real read queries, local write rejection, restart persistence and Supervisor backup/restore on rc.10",
+    "native phone app pairing and idle reconnect",
+    "real Claude Code and Codex account login recovery"
+  ]
+}

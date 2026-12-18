@@ -1,0 +1,30 @@
+{
+  "scope": "Full candidate image on external builder; simulated Supervisor and synthetic data, not live HA or native phone",
+  "version": "0.1.7-rc.22",
+  "paas_merge_commit": "e120fcabd2375f9f7041a3e4a51c702a48e15432",
+  "paas_patch_0017_sha256": "b63bba9e4771b35ed432f3b6acca40c1ee69af32beb13c82ebbc5ad1b995fbe9",
+  "prepared_source_file_count": 8689,
+  "prepared_source_tree_sha256": "4d50e40b61c3f92f7fbaa3bd3df8fae201f262f43ef2559861e813d83d30023d",
+  "oci_index_digest_and_builder_image_id": "sha256:10ef3f1fd69f55359dcdfa6d60e3818cd2d4bdab8da684a09b66c5ed47f8d4fc",
+  "oci_amd64_manifest_digest": "sha256:a11e15a9caac5c2c907ee3b7af277d5723ebb91ad8dd81494797a1e8c9e76c41",
+  "oci_amd64_config_digest": "sha256:5401eb832df0f6d4edd4ab983410626755723589f6b58109bf69a2530327ef50",
+  "image_verification": "36/36 PASS; healthy startup; public unpaired and forged Ingress denied",
+  "chromium": {
+    "version": "158.0.8127.36",
+    "result": "PASS",
+    "avatar_bodies": 10,
+    "avatar_expressions": 10,
+    "black_and_white_face_ink": true,
+    "expression_changes_rendered_eyes": true,
+    "body_changes_rendered_shape": true,
+    "editor_selection_survives_reopen": true,
+    "legacy_festival_id_renders_general_default_without_data_rewrite": true,
+    "festival_choices_visible": 0,
+    "settings_pages": 14,
+    "main_pages": 3,
+    "browser_stream_variants": 2,
+    "runtime_exceptions": 0,
+    "off_prefix_responses": 0
+  },
+  "unit_test_note": "HA-prepared Vitest cannot run in Node because Ingress transform requires browser location; DOM alternatives hit existing node:sqlite bundling. PaaS confirmed its 143 related tests; HA did not count them as a local pass."
+}

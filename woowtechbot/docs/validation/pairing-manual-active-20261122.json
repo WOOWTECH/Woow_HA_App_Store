@@ -1,0 +1,229 @@
+{
+  "time_utc": "2026-11-22T02:25:46.952010+00:00",
+  "scope": "候選前端＋真HA後端整合；UUID 臨時 HA admin；active Chromium",
+  "candidate_deployed": false,
+  "native_phone_tested": false,
+  "complete": false,
+  "active_checks_passed": true,
+  "checks": {
+    "unique_new_admin_created": true,
+    "real_isolated_admin_login": true,
+    "no_existing_fixture_pending_or_app_session": true,
+    "active_fields_match_real_backend": true,
+    "readonly_labels_copy_enabled": true,
+    "qr_and_invite_match_same_pairing": true,
+    "phone_address_real_clipboard_exact": true,
+    "phone_code_real_clipboard_exact": true,
+    "cancel_fields_cleared": true,
+    "cancel_backend_pending_absent": true,
+    "cancel_clears_all_fields_and_rejects_code": true,
+    "visible_normalized_code_redeemed_real_backend": true,
+    "real_used_poll_clears_all_fields_preserves_session": true
+  },
+  "cleanup": {
+    "own_pending_absent": true,
+    "own_app_session_revoked": true,
+    "clipboard_empty": true,
+    "fixture_ha_login_revoked": true,
+    "own_temporary_user_deleted": true,
+    "existing_user_ids_preserved": true,
+    "own_admin_login_revoked": true
+  },
+  "not_tested": [
+    "real TTL expiry clearing",
+    "native phone app",
+    "installed candidate image"
+  ],
+  "mobile_viewports": [
+    {
+      "browser_width": 320,
+      "frame_width": 320,
+      "active_fields_visible": true,
+      "no_horizontal_overflow": true,
+      "fields_and_buttons_fit": true,
+      "buttons_min_44px": true
+    },
+    {
+      "browser_width": 360,
+      "frame_width": 360,
+      "active_fields_visible": true,
+      "no_horizontal_overflow": true,
+      "fields_and_buttons_fit": true,
+      "buttons_min_44px": true
+    },
+    {
+      "browser_width": 390,
+      "frame_width": 390,
+      "active_fields_visible": true,
+      "no_horizontal_overflow": true,
+      "fields_and_buttons_fit": true,
+      "buttons_min_44px": true
+    }
+  ],
+  "chromium_version": "153.0.8010.12",
+  "received_ttl_seconds": 599,
+  "overlay": {
+    "scope": "PR7 static overlay in Chromium; backend provenance and UI checks recorded by parent",
+    "source_commit": "069cbbe00a5e93c5d993074662167cf2f324c73b",
+    "assets": {
+      "index.html": {
+        "sha256": "9bb677f68324dfe8d62dbe5ade0b0ac20bf9f8e4fa439fcc1aee5413aa3d1a03",
+        "served": 1
+      },
+      "app.js": {
+        "sha256": "a5e9b565e28a2188b62dbb533093740334387cf12c1cc19d4819e0e51c1c52de",
+        "served": 1
+      },
+      "style.css": {
+        "sha256": "3663fd0707431b2aa9502686032d6e7ad7178ea79f1df7ef6d2920f35a7cc219",
+        "served": 1
+      }
+    },
+    "installed_candidate": false,
+    "native_mobile_tested": false
+  },
+  "page_error_sources": [
+    {
+      "stage": "fixture_login",
+      "source": "ha_frontend"
+    }
+  ],
+  "real_backend_responses": [
+    {
+      "api": "portal_status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "portal_pairing",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "portal_pairing",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "portal_status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "portal_pairing",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "portal_pairing",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "portal_pairing",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "portal_pairing",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "app_auth_session",
+      "method": "GET",
+      "status": 403
+    },
+    {
+      "api": "portal_pairing",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "api": "portal_pairing",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "portal_status",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "portal_pairing",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "portal_pairing",
+      "method": "DELETE",
+      "status": 200
+    },
+    {
+      "api": "portal_pairing",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "app_auth_pair",
+      "method": "POST",
+      "status": 401
+    },
+    {
+      "api": "portal_pairing",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "api": "portal_pairing",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "app_auth_pair",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "api": "app_auth_session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "portal_pairing",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "portal_pairing",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "app_auth_session",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "portal_pairing",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "portal_pairing",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "api": "app_auth_logout",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "api": "app_auth_session",
+      "method": "GET",
+      "status": 403
+    }
+  ],
+  "own_pairing_ids_observed": 2
+}

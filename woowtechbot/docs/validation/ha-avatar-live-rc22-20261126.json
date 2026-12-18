@@ -1,0 +1,43 @@
+{
+  "scope": "original installed HA rc.22 through public Cloudflare URL; Chromium 143; disposable bot",
+  "version": "0.1.7-rc.22",
+  "at": "2026-11-26T09:56:15.891Z",
+  "browser": "Chrome/143.0.7499.169",
+  "checks": {
+    "realBrowserPairForm": true,
+    "generalChoices": {
+      "bodies": 10,
+      "expressions": 10,
+      "festivalRows": 0,
+      "festivalNames": false
+    },
+    "persistentAvatar": true,
+    "reloadKeepsAvatar": true,
+    "legacyFestivalFallbackWithoutRewrite": true,
+    "advancedEditor": {
+      "bodies": 10,
+      "expressions": 10,
+      "festivalRows": 0,
+      "festivalNames": false,
+      "blackFace": true,
+      "suspiciousExpression": true,
+      "diamondBody": true,
+      "reloadKeepsChoices": true
+    },
+    "uploadedPngAfterReload": true,
+    "noBrowserExceptions": true
+  },
+  "passed": true,
+  "stage": "uploaded-png",
+  "browserSessionId": "eda68184-25b1-4d9c-b711-e67b19467d00",
+  "browserExitCode": 0,
+  "botId": "7fbf9d86-601a-441d-9d83-d3d7c93b76b0",
+  "cleanup": {
+    "originalBotsPreserved": true,
+    "originalSessionsPreserved": true,
+    "testBotRemoved": true,
+    "testPairingRemoved": true,
+    "exactSampleAttachmentsRemoved": 4,
+    "unrelatedAttachmentPreserved": true
+  }
+}

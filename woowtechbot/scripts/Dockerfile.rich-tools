@@ -1,0 +1,4 @@
+FROM sha256:e4e8399d821d0b23343a19cd3e75e6b941231b69d1aa50cfd64de10383359fe4
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends espeak-ng=1.51+dfsg-10+deb12u2 espeak-ng-data=1.51+dfsg-10+deb12u2 libespeak-ng1=1.51+dfsg-10+deb12u2 && rm -rf /var/lib/apt/lists/* && espeak-ng --version && test -d /usr/lib/x86_64-linux-gnu/espeak-ng-data
+LABEL io.woowtech.rich-files.tools="espeak-ng-debian12"

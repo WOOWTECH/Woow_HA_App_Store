@@ -1,0 +1,7 @@
+*
+!addon/
+!addon/*.cjs
+!addon/llm-gw.mjs
+!LICENSE
+!NOTICE
+!CHANGES.md

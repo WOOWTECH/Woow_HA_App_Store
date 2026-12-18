@@ -1,0 +1,54 @@
+diff --git a/server/routes/threads-file-handle.test.ts b/server/routes/threads-file-handle.test.ts
+index c8adcd196..3a0d7fba4 100644
+--- a/server/routes/threads-file-handle.test.ts
++++ b/server/routes/threads-file-handle.test.ts
+@@ -75,12 +75,12 @@ function response(onHead?: () => void): ServerResponse {
+   return res as unknown as ServerResponse;
+ }
+ 
+-async function fixture() {
++async function fixture(filename = "repo-inventory.md") {
+   const store = new Store(() => sonnet);
+   const bot = store.createBot({ name: "Scout" }, { seedMessages: false });
+   const root = join(DATA_DIR, "task-workspaces", bot.id, bot.threadId);
+   mkdirSync(root, { recursive: true });
+-  const inventory = join(root, "repo-inventory.md");
++  const inventory = join(root, filename);
+   writeFileSync(inventory, Buffer.alloc(highWaterMark * 4, 0x61));
+   // The route opens the path fs/promises' realpath gives, which on Windows expands short (8.3) names; realpathSync does not.
+   captured.path = realpathSync.native(inventory);
+@@ -115,6 +115,19 @@ async function fixture() {
+ }
+ 
+ describe("POST /api/threads/:threadId/messages/:messageId/file", () => {
++  it.each(["report.html", "drawing.svg"])("isolates the %s message download just like raw attachments", async (filename) => {
++    const { call } = await fixture(filename);
++    const writeHead = vi.fn();
++    const sink = new Writable({ write(_data, _encoding, done) { done(); } });
++    await call(Object.assign(sink, { writeHead }) as unknown as ServerResponse);
++    expect(writeHead).toHaveBeenCalledWith(200, expect.objectContaining({
++      "content-type": "application/octet-stream",
++      "content-disposition": expect.stringMatching(/^attachment;/),
++      "content-security-policy": "sandbox; default-src 'none'",
++      "x-content-type-options": "nosniff",
++    }));
++  });
++
+   it("closes the opened file when response setup throws", async () => {
+     const { call } = await fixture();
+     const sentinel = new Error("writeHead failed");
+diff --git a/server/routes/threads.ts b/server/routes/threads.ts
+index f77a5b533..8d48d6873 100644
+--- a/server/routes/threads.ts
++++ b/server/routes/threads.ts
+@@ -464,6 +464,10 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
+           pragma: "no-cache",
+           vary: "Authorization",
+           "x-content-type-options": "nosniff",
++          // Match the raw attachment route for active documents and other binary downloads.
++          ...(file.mime === "application/octet-stream"
++            ? { "content-security-policy": "sandbox; default-src 'none'" }
++            : {}),
+           ...(inline
+             ? {
+                 "cross-origin-resource-policy": "same-origin",

@@ -1,0 +1,359 @@
+{
+  "recordedAt": "2026-11-20T08:38:29.984379+00:00",
+  "version": "0.1.7-rc.3",
+  "sourceParent": "0aaec0aa785d27be4522e03caac10dbc37c492e6",
+  "build": {
+    "kind": "Incremental complete image: rc.2 runtime/toolchain plus rebuilt rc.3 frontend; no clean toolchain rebuild",
+    "imageId": "sha256:7c985342bb82c3dd14fa2922168de70dd20a2c7f0b965ad083ec73f1574e5067",
+    "runtimeImageId": "sha256:922665f82ef95872ebd57b3d72582459c4a34d7fe65189efc13796d86a479c48",
+    "frontendImageId": "sha256:9493f800a0a08d01f22e94237ab7f0d449f53e527b99daeacdcf2236ea16ffee",
+    "nodeBaseDigest": "sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54",
+    "baseVerifiedLocally": true,
+    "upstreamCommit": "b832de78c43c8d76e92d6f50fb1a8d33be364480",
+    "published": false
+  },
+  "fixedRegressions": [
+    {
+      "version": "0.1.7-rc.1",
+      "defect": "Browser stream closed 4503 need=container",
+      "observed": [
+        {
+          "kind": "relative-string",
+          "opened": true,
+          "frame": false,
+          "error": "closed",
+          "code": 4503,
+          "reason": "{\"need\":\"container\"}"
+        }
+      ],
+      "fix": "Explicit OMB_BROWSER_SANDBOX=0 inside existing container isolation; app uid remains 1001"
+    },
+    {
+      "version": "0.1.7-rc.2",
+      "defect": "Settings/about icons bypassed ingress path",
+      "observed": [
+        {
+          "path": "/app-icon.svg",
+          "status": 404
+        },
+        {
+          "path": "/app-icon.svg",
+          "status": 404
+        }
+      ],
+      "fix": "Explicit appPath for React src and appUrl for touch-icon href"
+    }
+  ],
+  "browser": {
+    "scope": "Full candidate image; real Chromium and app; simulated Supervisor transport; synthetic data; no real HA/phone/provider",
+    "version": "0.1.7-rc.3",
+    "imageId": "sha256:7c985342bb82c3dd14fa2922168de70dd20a2c7f0b965ad083ec73f1574e5067",
+    "result": "PASS",
+    "pages": [
+      {
+        "id": "overview",
+        "label": "H\nha.test:8123\nRunning",
+        "heading": "ha.test:8123\n\nRunning · woowtechbot 0.1.169",
+        "bodyLength": 488,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "phone",
+        "label": "Phone & devices",
+        "heading": "Phone & devices\n\nH\nFor ha.test:8123",
+        "bodyLength": 147,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "ai",
+        "label": "AI",
+        "heading": "AI\n\nH\nFor ha.test:8123",
+        "bodyLength": 2136,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "bots",
+        "label": "You and your bots",
+        "heading": "You and your bots\n\nH\nFor ha.test:8123\n\nWhat bots on ha.test:8123 know about you, and settings for all of them.",
+        "bodyLength": 1396,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "desktops",
+        "label": "Desktops & browser",
+        "heading": "Desktops & browser\n\nH\nFor ha.test:8123\n\nWhere your bots open websites and use apps.",
+        "bodyLength": 840,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "vault",
+        "label": "Vault",
+        "heading": "Vault\n\nH\nFor ha.test:8123\n\nPasswords and logins your bots can use.",
+        "bodyLength": 381,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "usage",
+        "label": "Spending",
+        "heading": "Spending\n\nH\nFor ha.test:8123",
+        "bodyLength": 1236,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "transfer",
+        "label": "Import & export",
+        "heading": "Import & export\n\nH\nFor ha.test:8123",
+        "bodyLength": 500,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "data",
+        "label": "Data",
+        "heading": "Data\n\nH\nFor ha.test:8123",
+        "bodyLength": 699,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "people",
+        "label": "People",
+        "heading": "People\n\nH\nFor ha.test:8123",
+        "bodyLength": 691,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "account",
+        "label": "?\nYour account\nSigned in to ha.test:8123",
+        "heading": "Your account\n\n?\nYour sign-in on ha.test:8123",
+        "bodyLength": 62,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "app",
+        "label": "This browser\nSaved in this browser",
+        "heading": "This browser\n\nSaved in this browser\n\nHelp for this browser. Language and notifications are in General, looks in Appearance.",
+        "bodyLength": 218,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "general",
+        "label": "General",
+        "heading": "General\n\nSaved in this browser",
+        "bodyLength": 943,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "appearance",
+        "label": "Appearance",
+        "heading": "Appearance\n\nSaved in this browser",
+        "bodyLength": 1469,
+        "prefix": true,
+        "result": "PASS"
+      }
+    ],
+    "websockets": [
+      {
+        "kind": "relative-string",
+        "opened": true,
+        "frame": true,
+        "bytes": 2257
+      },
+      {
+        "kind": "absolute-url-object",
+        "opened": true,
+        "frame": true,
+        "bytes": 2257
+      }
+    ],
+    "blocked": [
+      "USB phone/scrcpy WebSocket needs an authorized physical connected phone; URL shapes above are both browser streams, not phone validation"
+    ],
+    "browser": "Chrome/158.0.8127.36",
+    "paired": true,
+    "step": "complete",
+    "mainPages": [
+      {
+        "id": "automations",
+        "heading": "Automations",
+        "result": "PASS",
+        "scope": "Page navigation and content rendering; no automation execution or app publication"
+      },
+      {
+        "id": "team-map",
+        "heading": "Team map",
+        "result": "PASS",
+        "scope": "Page navigation and content rendering; no automation execution or app publication"
+      },
+      {
+        "id": "published-apps",
+        "heading": "Published apps",
+        "result": "PASS",
+        "scope": "Page navigation and content rendering; no automation execution or app publication"
+      }
+    ],
+    "phoneScreen": {
+      "status": 404,
+      "available": false,
+      "reasonCode": null,
+      "deviceCount": 0
+    },
+    "runtimeExceptions": [],
+    "offPrefixResponses": []
+  },
+  "lifecycle": {
+    "result": {
+      "ok": true,
+      "image_id": "sha256:7c985342bb82c3dd14fa2922168de70dd20a2c7f0b965ad083ec73f1574e5067",
+      "cold_backup_sha256": "5e32f4e08201176ae64258dc1a4a50027e7d1ae63634bd7da8d523e196c6babb",
+      "runtime": "stopped after verification",
+      "coverage": {
+        "api_records": true,
+        "attachment_bytes": true,
+        "paired_session_fixture": true,
+        "app_file": true,
+        "synthetic_claude_codex_fixtures": true,
+        "same_data_restart": true,
+        "cold_archive_restore": true,
+        "supervisor_backup": false,
+        "ha_host_restart": false
+      }
+    },
+    "phases": [
+      {
+        "ok": true,
+        "phase": "create",
+        "records": {
+          "bot": true,
+          "thread": true,
+          "room": true,
+          "roomMessage": true,
+          "scalarConfig": true,
+          "pairedSession": true
+        },
+        "files": {
+          "attachmentBytes": true,
+          "appFile": true,
+          "syntheticCredentialFixtures": true
+        },
+        "ids": {
+          "botId": "9d5330e7-84ed-4e0c-9aae-61827afb8766",
+          "threadId": "3889bf83-3c66-45db-a5aa-5feed72fe698"
+        },
+        "appVersion": "0.1.169"
+      },
+      {
+        "ok": true,
+        "phase": "restart-checkpoint",
+        "checkpoint": "api-state-verified-before-container-stop",
+        "appVersion": "0.1.169"
+      },
+      {
+        "ok": true,
+        "phase": "restart-verify",
+        "records": {
+          "bot": true,
+          "thread": true,
+          "room": true,
+          "roomMessage": true,
+          "scalarConfig": true,
+          "pairedSession": true
+        },
+        "files": {
+          "attachmentBytes": true,
+          "appFile": true,
+          "syntheticCredentialFixtures": true
+        },
+        "ids": {
+          "botId": "9d5330e7-84ed-4e0c-9aae-61827afb8766",
+          "threadId": "3889bf83-3c66-45db-a5aa-5feed72fe698"
+        },
+        "appVersion": "0.1.169"
+      },
+      {
+        "ok": true,
+        "phase": "cold-restore-verify",
+        "records": {
+          "bot": true,
+          "thread": true,
+          "room": true,
+          "roomMessage": true,
+          "scalarConfig": true,
+          "pairedSession": true
+        },
+        "files": {
+          "attachmentBytes": true,
+          "appFile": true,
+          "syntheticCredentialFixtures": true
+        },
+        "ids": {
+          "botId": "9d5330e7-84ed-4e0c-9aae-61827afb8766",
+          "threadId": "3889bf83-3c66-45db-a5aa-5feed72fe698"
+        },
+        "appVersion": "0.1.169"
+      }
+    ],
+    "cleanup": {
+      "ok": true,
+      "stage": "cleanup",
+      "temporary_data_removed": true,
+      "container_removed": true
+    }
+  },
+  "browserCleanup": {
+    "runnerExitCode": 0,
+    "cleanup": "PASS",
+    "oomKilled": false
+  },
+  "sourceSha256": {
+    "Dockerfile": "ce3a35bd7b66e09fc4798f73f54384ca49fce0ae0f2af0ae9f8cae1053c83318",
+    "frontend/transform.mjs": "5b0c6173246e7d376d93d8b9be41468bed91ca6f659fe809b5ca4cbebbef8bfd",
+    "addon/launcher.cjs": "57d338e3ab9235a347190263561fc777c5121cf512b19664000ce1eb0998e921",
+    "addon/ingress-path.cjs": "79d6cedc4220a29ee4ffa1a392b8ce5907519875d18b5c9d5d1c2992aaf49242",
+    "scripts/test-candidate-browser.sh": "8e51b1a1f85d7e542d57165212eac1620f4f540ce5bbc6acec4e8c153ae5a3d9",
+    "scripts/test-candidate-browser.mjs": "fa355e265b78b2e62c768f5a3cdda054a6c01f69b7b66146190de10db450888a",
+    "scripts/test-candidate-lifecycle.sh": "4570e10564ab6777fe88e9a449f51923d901de977cd3ef9d91f5c8c56808854e",
+    "scripts/test-candidate-lifecycle.mjs": "84815e5842ebce70a047d1b77e64fa55c3aba058730ebd65f49765c9e4ee2632",
+    "scripts/fixtures/simulated-supervisor.mjs": "862fc4353a5775ed9da88ad3c2a3e6094f176a06b491c9a52782178c15121c70"
+  },
+  "notValidated": [
+    "Full image install/upgrade on actual HA",
+    "Supervisor full backup restore",
+    "HA host reboot and workload impact",
+    "Native mobile app pairing/idle reconnect",
+    "Physical USB phone/scrcpy WebSocket",
+    "Real Claude/Codex login restore",
+    "Mailcow OTP send and email onboarding"
+  ],
+  "unchanged": {
+    "installedHaVersion": "0.1.4",
+    "rollbackBackup": "da2b5cf1",
+    "noTestHostCapacityChange": true,
+    "noProductionHaBuild": true
+  },
+  "sourceSha256AtExecution": {
+    "Dockerfile": "ce3a35bd7b66e09fc4798f73f54384ca49fce0ae0f2af0ae9f8cae1053c83318",
+    "frontend/transform.mjs": "5b0c6173246e7d376d93d8b9be41468bed91ca6f659fe809b5ca4cbebbef8bfd",
+    "addon/launcher.cjs": "57d338e3ab9235a347190263561fc777c5121cf512b19664000ce1eb0998e921",
+    "addon/ingress-path.cjs": "79d6cedc4220a29ee4ffa1a392b8ce5907519875d18b5c9d5d1c2992aaf49242",
+    "scripts/test-candidate-browser.sh": "8e51b1a1f85d7e542d57165212eac1620f4f540ce5bbc6acec4e8c153ae5a3d9",
+    "scripts/test-candidate-browser.mjs": "fa355e265b78b2e62c768f5a3cdda054a6c01f69b7b66146190de10db450888a",
+    "scripts/test-candidate-lifecycle.sh": "46a4794536267c18fd591f3c5e553ac55a27ceefcddb21b45c33b6a6a17aee86",
+    "scripts/test-candidate-lifecycle.mjs": "84815e5842ebce70a047d1b77e64fa55c3aba058730ebd65f49765c9e4ee2632",
+    "scripts/fixtures/simulated-supervisor.mjs": "8025dc7076314c7ea6dde7ca3e8cbe58775b94c0b1f85ae8265847a09e4b4383"
+  },
+  "postRunSourceChanges": {
+    "testScripts": "Removed trailing blank line only from simulated-supervisor.mjs and test-candidate-lifecycle.sh; behavior unchanged."
+  }
+}

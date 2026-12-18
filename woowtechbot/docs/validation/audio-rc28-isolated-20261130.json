@@ -1,0 +1,98 @@
+{
+  "image": "sha256:447bffad2b5014ba0adab4dd9d37bcd1536b04efbfb07f45f5b43e086bf61b2d",
+  "scope": "Isolated rc.28; synthetic 120-second procedural audio and modulated-tone sidechain fixture; no natural speech, user audio, model, cloud service or phone",
+  "formats": {
+    "wav": {
+      "duration": 120.0,
+      "codec": "pcm_s16le",
+      "sampleRate": "44100",
+      "channels": 2,
+      "bytes": 21168044,
+      "sha256": "6dca17d2059f746d02b926b004f67dc916c3aa06ce194a2e025807e161815fa3",
+      "decodePassed": true
+    },
+    "mp3": {
+      "duration": 120.0,
+      "codec": "mp3",
+      "sampleRate": "44100",
+      "channels": 2,
+      "bytes": 2881453,
+      "sha256": "ff356e5a31adfe9708d80075e609d909a0370d23b5084bb3cf7bd69594c1663c",
+      "decodePassed": true
+    },
+    "m4a": {
+      "duration": 120.0,
+      "codec": "aac",
+      "sampleRate": "44100",
+      "channels": 2,
+      "bytes": 2396056,
+      "sha256": "b78d8a0c9d90aaf5d4278ddad38a2e1a91e5a071191c134590b5e92b36bf14fe",
+      "decodePassed": true
+    },
+    "ogg": {
+      "duration": 120.0065,
+      "codec": "opus",
+      "sampleRate": "48000",
+      "channels": 2,
+      "bytes": 1806783,
+      "sha256": "8e176fbdbe1a47c203eeadd068a8083a4d4c0c61d679640c567ccbb783e7f592",
+      "decodePassed": true
+    },
+    "flac": {
+      "duration": 120.0,
+      "codec": "flac",
+      "sampleRate": "44100",
+      "channels": 2,
+      "bytes": 1935763,
+      "sha256": "2efa98594c78e10b94045c24454ea03a6be13baff40b5d49b5d2a8d7088223d3",
+      "decodePassed": true
+    }
+  },
+  "complete": true,
+  "naturalMandarinIntelligibilityTested": false,
+  "phonePlaybackOrSharingTested": false,
+  "ffmpegVersion": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+  "ffmpegLicense": "ffmpeg is free software; you can redistribute it and/or modify\nit under the terms of the GNU General Public License as published by\nthe Free Software Foundation; either version 3 of the License, or\n(at your option) any later version.\n\nffmpeg is distributed in the hope that it will be useful,\nbut WITHOUT ANY WARRANTY; without even the implied warranty of\nMERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\nGNU General Public License for more details.\n\nYou should have received a copy of the GNU General Public License\nalong with ffmpeg.  If not, see <http://www.gnu.org/licenses/>.",
+  "mixing": {
+    "surrogateOnly": true,
+    "cueSeconds": [
+      0,
+      20,
+      40,
+      60,
+      80,
+      100
+    ],
+    "duckingDbAtEachCue": [
+      -18.602639867699672,
+      -18.60697509939874,
+      -18.602639867699672,
+      -18.57607463719645,
+      -18.602639867699672,
+      -18.634380134808392
+    ],
+    "musicRecoveryDb": [
+      -2.1302051775943064e-05,
+      -1.9797208817396846e-05,
+      -2.1302051775943064e-05,
+      -2.0313729539977305e-05,
+      -2.1302051775943064e-05,
+      -1.9150272639818922e-05
+    ],
+    "integratedLufs": -16.38,
+    "truePeakDbtp": -6.73,
+    "exports": {
+      "mp3": {
+        "codec": "mp3",
+        "duration": 120.0,
+        "decodePassed": true
+      },
+      "m4a": {
+        "codec": "aac",
+        "duration": 120.0,
+        "decodePassed": true
+      }
+    },
+    "passed": true
+  }
+}

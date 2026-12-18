@@ -1,0 +1,399 @@
+{
+  "verified_utc": "2026-11-21T02:07:06.150757+00:00",
+  "scope": "Full rc8 image installed on the original woowtech HA add-on; actual HA sidebar over existing Cloudflare HA hostname; no independent bot hostname or real mail delivery",
+  "runtime_source": "66ac22badbd1d420ad946734d15840fb9dc3a220",
+  "source_ci_url": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/actions/runs/44852849235",
+  "installation": {
+    "installed": true,
+    "version": "0.1.7-rc.8",
+    "source": "66ac22badbd1d420ad946734d15840fb9dc3a220",
+    "image_config": "sha256:a1f25c704193417e09b063c9a6a6d513f48c15463c9cd5c65f4cba8ad4bc2806",
+    "backup": "eb309484",
+    "previous_backups_retained": true,
+    "persistent_file_hashes_equal": true,
+    "ha_options_equal": true,
+    "bot_ids_equal": true,
+    "ingress_panel": true,
+    "boot": "auto",
+    "oom_killed": false,
+    "built_on_ha": false,
+    "real_mail_sent": false
+  },
+  "registry": {
+    "tag": "0.1.7-rc.8",
+    "manifest_digest": "sha256:b8bb91bef5c3d2a545c934d60b21ee4811f6ef63e85e876444401666fcfd5b35",
+    "config_digest": "sha256:a1f25c704193417e09b063c9a6a6d513f48c15463c9cd5c65f4cba8ad4bc2806",
+    "layers": 60,
+    "source_commit": "66ac22badbd1d420ad946734d15840fb9dc3a220",
+    "via": "private SSH tunnel to HA loopback registry",
+    "built_on_ha": false
+  },
+  "builder": {
+    "runtime-proof.json": {
+      "enterprise": false,
+      "files": {
+        "/opt/omb-addon/mail-settings.cjs": "4eec222b4d2ef4efef64ba27172f9da01666af4df66f215e4f480c19254d27bd",
+        "/app/dist-server/index.js": "210456ed237c4a259ae4103fd5975ec2769cb2b6c7cd64ecfdba6de75c5e9185"
+      }
+    },
+    "transfer-plan.json": {
+      "manifest_digest": "sha256:b8bb91bef5c3d2a545c934d60b21ee4811f6ef63e85e876444401666fcfd5b35",
+      "config_digest": "sha256:a1f25c704193417e09b063c9a6a6d513f48c15463c9cd5c65f4cba8ad4bc2806",
+      "layers": 60,
+      "present_layers": 52,
+      "missing_layers": 8,
+      "missing_bytes": 41178364
+    },
+    "running_test_containers": [],
+    "builder_free_bytes": 2075574272
+  },
+  "settings_schema": {
+    "version": "0.1.7-rc.8",
+    "state": "started",
+    "service_auth_schema_keys_present": true,
+    "service_auth_optional": true,
+    "secret_field_masks_input": true,
+    "schema_representation": "Supervisor list of field descriptors, not mapping; initial shape check corrected",
+    "translation_file_copied": true,
+    "ui_translation_display_verified": false
+  },
+  "ingress": {
+    "complete": true,
+    "checks": {
+      "current_step": "basic_complete",
+      "model_onboarding_deferred_via_ui": false,
+      "initial_bot_setup_via_ui": false,
+      "optional_import_declined_via_ui": true,
+      "app_shell": true,
+      "settings_pages": [
+        {
+          "id": "overview",
+          "heading": "ha.example.com\n\nRunning · woowtechbot 0.1.169",
+          "body_chars": 453,
+          "passed": true
+        },
+        {
+          "id": "phone",
+          "heading": "Phone & devices\n\nW\nFor ha.example.com",
+          "body_chars": 147,
+          "passed": true
+        },
+        {
+          "id": "ai",
+          "heading": "AI\n\nW\nFor ha.example.com",
+          "body_chars": 2136,
+          "passed": true
+        },
+        {
+          "id": "bots",
+          "heading": "You and your bots\n\nW\nFor ha.example.com\n\nWhat bots on ha.example.com know about you, and settings for all of them.",
+          "body_chars": 1297,
+          "passed": true
+        },
+        {
+          "id": "desktops",
+          "heading": "Desktops & browser\n\nW\nFor ha.example.com\n\nWhere your bots open websites and use apps.",
+          "body_chars": 840,
+          "passed": true
+        },
+        {
+          "id": "vault",
+          "heading": "Vault\n\nW\nFor ha.example.com\n\nPasswords and logins your bots can use.",
+          "body_chars": 321,
+          "passed": true
+        },
+        {
+          "id": "usage",
+          "heading": "Spending\n\nW\nFor ha.example.com",
+          "body_chars": 187,
+          "passed": true
+        },
+        {
+          "id": "transfer",
+          "heading": "Import & export\n\nW\nFor ha.example.com",
+          "body_chars": 536,
+          "passed": true
+        },
+        {
+          "id": "data",
+          "heading": "Data\n\nW\nFor ha.example.com",
+          "body_chars": 641,
+          "passed": true
+        },
+        {
+          "id": "people",
+          "heading": "People\n\nW\nFor ha.example.com",
+          "body_chars": 554,
+          "passed": true
+        },
+        {
+          "id": "account",
+          "heading": "Your account\n\n?\nYour sign-in on ha.example.com",
+          "body_chars": 73,
+          "passed": true
+        },
+        {
+          "id": "app",
+          "heading": "This browser\n\nSaved in this browser\n\nHelp for this browser. Language and notifications are in General, looks in Appearance.",
+          "body_chars": 218,
+          "passed": true
+        },
+        {
+          "id": "general",
+          "heading": "General\n\nSaved in this browser",
+          "body_chars": 954,
+          "passed": true
+        },
+        {
+          "id": "appearance",
+          "heading": "Appearance\n\nSaved in this browser",
+          "body_chars": 1417,
+          "passed": true
+        }
+      ],
+      "main_pages": [
+        {
+          "id": "automations",
+          "heading": "Automations",
+          "body_chars": 110,
+          "passed": true
+        },
+        {
+          "id": "team-map",
+          "heading": "Team map",
+          "body_chars": 158,
+          "passed": true
+        },
+        {
+          "id": "published-apps",
+          "heading": "Published apps",
+          "body_chars": 14,
+          "passed": true
+        }
+      ],
+      "sse": {
+        "status": 200,
+        "content_type_ok": true,
+        "received_bytes": 62,
+        "passed": true
+      },
+      "png_upload_status": 201,
+      "png_upload_metadata": {
+        "mime_ok": true,
+        "byte_count": 68,
+        "passed": true
+      },
+      "png_download": {
+        "status": 200,
+        "content_type_ok": true,
+        "bytes_match": true,
+        "sha256": "279adf59590296ee460f8255805b33e46f484f263ab49f13b758a21b14ef3933",
+        "passed": true
+      },
+      "png_upload_passed": true,
+      "reload_keeps_session": true,
+      "extended_complete": true,
+      "larger_file_roundtrip_and_audio_range": [
+        {
+          "name": "ha-ingress-full.csv",
+          "upload": 201,
+          "download": 200,
+          "bytes": 2380010,
+          "received_bytes": 2380010,
+          "content_type": "text/csv",
+          "equal": true
+        },
+        {
+          "name": "ha-ingress-range.wav",
+          "upload": 201,
+          "download": 200,
+          "bytes": 32044,
+          "received_bytes": 32044,
+          "content_type": "audio/wav",
+          "equal": true,
+          "range": {
+            "status": 206,
+            "bytes": 1000,
+            "equal": true
+          }
+        }
+      ],
+      "synthetic_chat_over_cf_ingress": {
+        "sent_status": 202,
+        "read_status": 200,
+        "message_stored": true,
+        "sse_delivered": true,
+        "sse_bytes": 1340,
+        "no_model_requested": true
+      },
+      "browser_streams": [
+        {
+          "kind": "relative-string",
+          "opened": true,
+          "frame": true,
+          "bytes": 2257
+        },
+        {
+          "kind": "absolute-url-object",
+          "opened": true,
+          "frame": true,
+          "bytes": 2257
+        }
+      ],
+      "own_room_deleted": true,
+      "own_browser_bot_deleted": true,
+      "browser_settings_restored": true
+    },
+    "browser_js_errors": 0,
+    "escaped_requests": [],
+    "cleanup": {
+      "ha_ingress_own_attachment_deleted": true,
+      "ha_ingress_own_app_session_revoked": true,
+      "pending_pair_probe_status": 200,
+      "own_pending_browser_pairing_cleared": true,
+      "old_access_token_probe_before_status": 200,
+      "own_ha_refresh_revoked": true,
+      "old_access_token_probe_status": 401
+    }
+  },
+  "live_model": {
+    "sent_status": 202,
+    "sse_status": 200,
+    "recognized_red": true,
+    "sse_model_reply": true,
+    "sse_bytes": 21065,
+    "tool_error_count": 0,
+    "elapsed_seconds": 4.54
+  },
+  "live_model_cleanup": {
+    "own_model_bot_deleted": true,
+    "ha_ingress_own_attachment_deleted": true,
+    "ha_ingress_own_app_session_revoked": true,
+    "pending_pair_probe_status": 200,
+    "own_pending_browser_pairing_cleared": true,
+    "old_access_token_probe_before_status": 200,
+    "own_ha_refresh_revoked": true,
+    "old_access_token_probe_status": 401
+  },
+  "temporary_model_credentials": {
+    "configured": false,
+    "refresh_status": null,
+    "action": "clear",
+    "synthetic_model_test_on_original_install": true,
+    "test_key_alias": "omb-test-litellm",
+    "no_production_provider_credentials": true
+  },
+  "mail_integration": {
+    "result": {
+      "ok": true,
+      "image_id": "sha256:e288bc1b7b8030d528e3378c99c1fda21e578b305e416cff3be9744037ade3f9",
+      "realApp": true,
+      "httpsTransport": true,
+      "mailSubstitute": true,
+      "mailcowDelivery": false,
+      "phaseCount": 4
+    },
+    "phases": [
+      {
+        "ok": true,
+        "phase": "trusted",
+        "checks": {
+          "allowlistBeforeRelay": true,
+          "busy": true,
+          "badkey": true,
+          "redirect": true,
+          "unavailable": true,
+          "redirectNeverFollowed": true,
+          "htmlAndFalseSuccessRejected": true,
+          "threeIndependentCredentialHeaders": true,
+          "resendThrottle": true,
+          "adminEmailLogin": true,
+          "oneUseCode": true,
+          "tokenNotInConfigApi": true,
+          "httpsRequestContract": true
+        },
+        "mailSubstitute": true,
+        "realDelivery": false
+      },
+      {
+        "ok": true,
+        "phase": "restart",
+        "checks": {
+          "emailSessionPersists": true,
+          "pendingCodeInvalidatedByRestart": true
+        },
+        "mailSubstitute": true,
+        "realDelivery": false
+      },
+      {
+        "ok": true,
+        "phase": "untrusted",
+        "checks": {
+          "tlsFailureSendsNoCredential": true
+        },
+        "mailSubstitute": true,
+        "realDelivery": false
+      },
+      {
+        "ok": true,
+        "phase": "wrong-hostname",
+        "checks": {
+          "tlsFailureSendsNoCredential": true
+        },
+        "mailSubstitute": true,
+        "realDelivery": false
+      }
+    ],
+    "cleanup": {
+      "ok": true,
+      "stage": "complete",
+      "temporary_data_removed": true
+    }
+  },
+  "final_health": {
+    "version": "0.1.7-rc.8",
+    "state": "started",
+    "boot": "auto",
+    "ingress_panel": true,
+    "image": "sha256:a1f25c704193417e09b063c9a6a6d513f48c15463c9cd5c65f4cba8ad4bc2806",
+    "oom_killed": false,
+    "app": {
+      "healthy": true,
+      "bot_count": 1,
+      "provider_configured": false,
+      "provider_cleanup_file_present": false
+    },
+    "configured": {
+      "signin_relay_url": false,
+      "signin_relay_token": false,
+      "signin_access_client_id": false,
+      "signin_access_client_secret": false
+    },
+    "backups": [
+      "940611ad",
+      "da2b5cf1",
+      "eb309484"
+    ],
+    "previously_started_regressions": []
+  },
+  "earlier_live_checks": {
+    "document": "installed-ha-upgrade-20261121.json",
+    "version": "0.1.7-rc.7",
+    "checks": [
+      "host reboot",
+      "bounded simultaneous document/data/OCR and SSE load"
+    ],
+    "configuration_api_hash": "failed: provider test changed config while host observation was pending; not certified by that reboot test",
+    "rc8_upgrade_persistent_file_hashes": "passed in a separate controlled upgrade"
+  },
+  "not_verified": [
+    "Independent public bot Cloudflare hostname",
+    "Native phone app and USB/scrcpy",
+    "Claude Code/Codex subscription login restoration",
+    "Actual Cloudflare Access service-token edge policy",
+    "Actual Mailcow delivery and inbox OTP login",
+    "Maximum capacity or long duration soak",
+    "GHCR/store distribution"
+  ],
+  "commercial_acceptance_complete": false
+}

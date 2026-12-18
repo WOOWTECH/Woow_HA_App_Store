@@ -1,0 +1,31 @@
+{
+  "at": "2026-11-26T10:18:48Z",
+  "scope": "original installed HA rc.22; standalone Supervisor add-on restart and real original-bot replies",
+  "version": "0.1.7-rc.22",
+  "supervisorRestart": {
+    "apiResultOk": true,
+    "jobId": null,
+    "containerStartedAtChanged": true
+  },
+  "botCount": 2,
+  "sessionCount": 3,
+  "checks": {
+    "botIds": true,
+    "profileSha256": true,
+    "sessionIds": true,
+    "chatPages": true,
+    "configSha256": true,
+    "dataFormatSha256": true,
+    "originalBotRepliesAfterRestart": true,
+    "versionPreserved": true,
+    "addonStarted": true,
+    "containerStartedAtChanged": true,
+    "publicHealth200": true
+  },
+  "chatScope": "current API message page only; one original main thread has older pages",
+  "originalReplyModels": [
+    "gpt-6-sol",
+    "gpt-6.2-sol"
+  ],
+  "passed": true
+}

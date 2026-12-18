@@ -1,0 +1,72 @@
+diff --git a/server/workspace-backup.test.ts b/server/workspace-backup.test.ts
+index 4d451fa..7b55e42 100644
+--- a/server/workspace-backup.test.ts
++++ b/server/workspace-backup.test.ts
+@@ -122,6 +122,34 @@ function caseSensitiveTempFolder(): boolean {
+ afterEach(() => { for (const root of scratch.splice(0)) rmSync(root, { recursive: true, force: true }); });
+ 
+ describe("encrypted full workspace backups", () => {
++  it.skipIf(process.platform === "win32")("omits transient Codex launcher symlinks while retaining skills and project files", async () => {
++    const source = directory();
++    expect(omittedFromWorkspaceBackup(".codex/tmp/arg0/run")).toBe(true);
++    expect(omittedFromWorkspaceBackup(".codex/tmp-notes")).toBe(false);
++    expect(omittedFromWorkspaceBackup("project/.codex/tmp/notes")).toBe(false);
++    const external = join(directory(), "tool");
++    writeFileSync(external, "outside");
++    const temp = join(source, ".codex", "tmp", "arg0", "temporary");
++    const skill = join(source, ".codex", "skills", "demo");
++    const nested = join(source, "project", ".codex", "tmp");
++    for (const path of [temp, skill, nested]) mkdirSync(path, { recursive: true });
++    symlinkSync(external, join(temp, "apply_patch"));
++    symlinkSync(join(directory(), "missing"), join(temp, "missing"));
++    writeFileSync(join(temp, "temporary"), "ephemeral");
++    writeFileSync(join(skill, "SKILL.md"), "keep skill");
++    writeFileSync(join(nested, "notes"), "keep project");
++    const backup = await createWorkspaceBackup(source, { password: PASSWORD });
++    const target = directory();
++    const staged = await stageWorkspaceBackup(target, backup.path, { password: PASSWORD });
++    commitPendingWorkspaceRestore(target, staged.id);
++    expect(applyPendingWorkspaceRestore(target)).toMatchObject({ restored: true });
++    expect(existsSync(join(target, ".codex", "tmp"))).toBe(false);
++    expect(readFileSync(join(target, ".codex", "skills", "demo", "SKILL.md"), "utf8")).toBe("keep skill");
++    expect(readFileSync(join(target, "project", ".codex", "tmp", "notes"), "utf8")).toBe("keep project");
++    symlinkSync(external, join(source, ".codex", "other"));
++    await expect(createWorkspaceBackup(source, { password: PASSWORD })).rejects.toThrow(/outside the workspace/);
++  });
++
+   it("leaves waits out of backups and Cloud sends", () => expect(omittedFromWorkspaceBackup("waits.json")).toBe(true));
+   it("leaves the Grok Bot connector's key out of backups and Cloud sends", () => expect(omittedFromWorkspaceBackup("grok-connector-key")).toBe(true));
+ 
+diff --git a/server/workspace-backup.ts b/server/workspace-backup.ts
+index d5dd510..5b114da 100644
+--- a/server/workspace-backup.ts
++++ b/server/workspace-backup.ts
+@@ -105,6 +105,12 @@ export interface WorkspaceRestoreResult {
+ /** `pathsRewritten`: the source data folder was rewritten in text too, by the restore or by repairMovedWorkspacePaths. */
+ export type LastWorkspaceRestore = WorkspaceRestoreResult & { restored: true; id: string; pathsRewritten?: true };
+ 
++// Codex creates per-process links to its installed tools here. Recreate them on the destination.
++// Scope this to the workspace root so a project's own .codex files remain portable.
++function codexRuntimeTemp(path: string): boolean {
++  return path === ".codex/tmp" || path.startsWith(".codex/tmp/");
++}
++
+ function excluded(name: string): boolean {
+   return EXCLUDED.has(name) || setAsideRegistryCopy(name) || excludedWorkspaceAuthPath(name) || name.startsWith("openmausbot-server.lease.") || name.startsWith("box-create-requests.lock.") || /^perm-[A-Za-z0-9_-]+\.sock$/.test(name);
+ }
+@@ -346,7 +352,7 @@ export async function createWorkspaceBackupSnapshot(dataDir: string, options: Cr
+       for (const name of readdirSync(directory).sort()) {
+         if (!prefix && (excluded(name) || LEGACY_SIDECARS.has(name))) continue;
+         const path = prefix ? `${prefix}/${name}` : name;
+-        if (excludedWorkspaceAuthPath(path) || ephemeralWorkspaceTokenPath(path) || redownloadedOrgLibraryPath(path) || dataEngineSpillPath(path)) continue;
++        if (codexRuntimeTemp(path) || excludedWorkspaceAuthPath(path) || ephemeralWorkspaceTokenPath(path) || redownloadedOrgLibraryPath(path) || dataEngineSpillPath(path)) continue;
+         if (privacy && omittedAsTeamPrivate(path, privacy)) continue;
+         // Reject noncanonical spellings: a case-sensitive host must not export auth paths active on Windows/Mac.
+         if (forbiddenArchivePath(path)) throw new Error("A workspace filename conflicts with a protected authentication or runtime path.");
+@@ -996,5 +1002,5 @@ export function removeWorkspaceBackupJob(dataDir: string, id: string): void {
+ }
+ 
+ export function omittedFromWorkspaceBackup(path: string): boolean {
+-  return excluded(path.split("/")[0]) || excludedWorkspaceAuthPath(path) || ephemeralWorkspaceTokenPath(path) || redownloadedOrgLibraryPath(path) || dataEngineSpillPath(path);
++  return codexRuntimeTemp(path) || excluded(path.split("/")[0]) || excludedWorkspaceAuthPath(path) || ephemeralWorkspaceTokenPath(path) || redownloadedOrgLibraryPath(path) || dataEngineSpillPath(path);
+ }

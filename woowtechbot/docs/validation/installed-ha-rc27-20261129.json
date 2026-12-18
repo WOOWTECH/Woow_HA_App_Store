@@ -1,0 +1,382 @@
+{
+ "at": "2026-11-29T10:41Z",
+ "version": "0.1.7-rc.27",
+ "request": "owner 2026-11-29: 「favicon圖例都要去用去背的」; to Podman also 「像網站上面的」 with a screenshot of a dark Chrome tab strip, where the white tile showed as a white square next to the woowtech site's transparent icon",
+ "icons": {
+  "source": "Woow_podman_woowtechbot e2f38936 image/rootfs/opt/woowtechbot-podman/brand/ (make-icons.mjs, PR #17), byte for byte; downloaded from raw.githubusercontent.com at that commit and checked against the sha256 values Podman published",
+  "sha256": {
+   "app-icon.svg": "72a72a6a16cbc3f94492fcfa151b8186c3279b005b570d8eb823ab1ce38c256a",
+   "app-icon-192.png": "fab3d0f4f8896961cb3222d85e1eb3346f2ce9e9f8d803e30c0c09ce518520e8",
+   "app-icon-512.png": "76e139269bcb2202723956e45a317bbf5bb49c736fe67fc992c74c8222359f81",
+   "apple-touch-icon.png": "0316ef5e3ec4d9b1d3ddf66b843834eee9a16795225aa4d72e59c532fb9d3a7f (unchanged since rc.26)"
+  },
+  "drawing": "the 0019 helmet alone (blue #377FE6, circle, idle, white features) on a transparent background, scale 8.2 (about 90 % of the icon), the bubble 25 % opaque; the SVG holds only the drawing (no script, no external reference)",
+  "iphone": "apple-touch-icon.png keeps its full-bleed white square: iOS fills transparent pixels of a home-screen icon with black",
+  "sources": {
+   "woowtechbot-icon.svg": "same file as app-icon.svg",
+   "src/tile-square.svg": "f82f0919d2d93883a919c83deee14a10d7d3454de6123256faaa25856a087af4 (unchanged: the white square the iPhone icon is rendered from)"
+  },
+  "store": {
+   "icon.png": "864b85378f3a1a0cb6c91c7040e49e5c6ff515231f2e43d04c491f90b205d703 (128 px)",
+   "logo.png": "2e16ee8237982263a81caf48e3dd464b920df2c3bceef158bc28872108d23591 (256 px)",
+   "rendered": "branding/render-store-icons.sh from the new woowtechbot-icon.svg with the rc.26 image's Chrome (/opt/openmausbot-browser/chrome) on the HA host, --network none",
+   "checked": "corners and edges fully transparent; helmet centred (icon bbox 6..121, logo 12..243)"
+  }
+ },
+ "build": {
+  "appArtifact": {
+   "workflowRun": 46252795112,
+   "commit": "9d7b243",
+   "sha256": "07226912b490f144336edd9873c1df91fc8e1f35971cdba280252d185cca68d9"
+  },
+  "checksRun": {
+   "workflowRun": 46252795208,
+   "conclusion": "success"
+  },
+  "overlayBase": "127.0.0.1:55000/woowtechbot-full-verify-amd64:0.1.7-rc.26 (sha256:15726ba475b78537a8e3468324c82623b76ecc61a04ed1faacfea2688fa4c5f1)",
+  "imageId": "sha256:9748a39624820e09522168ebaef66ec356210b265d16dd9374e94cdbaab4427d",
+  "localRegistryDigest": "sha256:5c549585633d538e14332edccb6a00ec242c5d66868667dd1db0a2139c029f93",
+  "layers": 57,
+  "vsRc26": "dist-server and skills identical to rc.26; add-on files identical; in dist the three icons, index.html and the web manifest changed, and 50 front-end chunks got new names because they carry the new icon URLs (287 files in both)",
+  "indexRefs": [
+   "app-icon.svg?v=72a72a6a16cb",
+   "apple-touch-icon.png?v=0316ef5e3ec4",
+   "manifest.webmanifest?v=f4c6a9ab3406"
+  ]
+ },
+ "environment": "HA host, fresh data volume, --network none; simulated Supervisor and driver share the app network namespace with 172.30.32.2 added to lo; driver Chrome debugging port 9333",
+ "browserAcceptance": {
+  "scope": "Full candidate image; real Chromium and app; simulated Supervisor transport; synthetic data; no real HA/phone/provider",
+  "version": "0.1.7-rc.27",
+  "imageId": "sha256:9748a39624820e09522168ebaef66ec356210b265d16dd9374e94cdbaab4427d",
+  "result": "PASS",
+  "pages": [
+   {
+    "id": "overview",
+    "label": "H\nha.test:8123\nRunning",
+    "heading": "ha.test:8123\n\nRunning · woowtechbot 0.1.169",
+    "bodyLength": 459,
+    "prefix": true,
+    "result": "PASS"
+   },
+   {
+    "id": "phone",
+    "label": "Phone & devices",
+    "heading": "Phone & devices\n\nH\nFor ha.test:8123",
+    "bodyLength": 208,
+    "prefix": true,
+    "result": "PASS"
+   },
+   {
+    "id": "ai",
+    "label": "AI",
+    "heading": "AI\n\nH\nFor ha.test:8123",
+    "bodyLength": 2136,
+    "prefix": true,
+    "result": "PASS"
+   },
+   {
+    "id": "bots",
+    "label": "You and your bots",
+    "heading": "You and your bots\n\nH\nFor ha.test:8123\n\nWhat bots on ha.test:8123 know about you, and settings for all of them.",
+    "bodyLength": 1396,
+    "prefix": true,
+    "result": "PASS"
+   },
+   {
+    "id": "desktops",
+    "label": "Desktops & browser",
+    "heading": "Desktops & browser\n\nH\nFor ha.test:8123\n\nWhere your bots open websites and use apps.",
+    "bodyLength": 840,
+    "prefix": true,
+    "result": "PASS"
+   },
+   {
+    "id": "vault",
+    "label": "Vault",
+    "heading": "Vault\n\nH\nFor ha.test:8123\n\nPasswords and logins your bots can use.",
+    "bodyLength": 381,
+    "prefix": true,
+    "result": "PASS"
+   },
+   {
+    "id": "usage",
+    "label": "Spending",
+    "heading": "Spending\n\nH\nFor ha.test:8123",
+    "bodyLength": 1240,
+    "prefix": true,
+    "result": "PASS"
+   },
+   {
+    "id": "transfer",
+    "label": "Import & export",
+    "heading": "Import & export\n\nH\nFor ha.test:8123",
+    "bodyLength": 500,
+    "prefix": true,
+    "result": "PASS"
+   },
+   {
+    "id": "data",
+    "label": "Data",
+    "heading": "Data\n\nH\nFor ha.test:8123",
+    "bodyLength": 699,
+    "prefix": true,
+    "result": "PASS"
+   },
+   {
+    "id": "people",
+    "label": "People",
+    "heading": "People\n\nH\nFor ha.test:8123",
+    "bodyLength": 691,
+    "prefix": true,
+    "result": "PASS"
+   },
+   {
+    "id": "account",
+    "label": "?\nYour account\nSigned in to ha.test:8123",
+    "heading": "Your account\n\n?\nYour sign-in on ha.test:8123",
+    "bodyLength": 96,
+    "prefix": true,
+    "result": "PASS"
+   },
+   {
+    "id": "app",
+    "label": "This browser\nSaved in this browser",
+    "heading": "This browser\n\nSaved in this browser\n\nHelp for this browser. Language and notifications are in General, looks in Appearance.",
+    "bodyLength": 218,
+    "prefix": true,
+    "result": "PASS"
+   },
+   {
+    "id": "general",
+    "label": "General",
+    "heading": "General\n\nSaved in this browser",
+    "bodyLength": 765,
+    "prefix": true,
+    "result": "PASS"
+   },
+   {
+    "id": "appearance",
+    "label": "Appearance",
+    "heading": "Appearance\n\nSaved in this browser",
+    "bodyLength": 1469,
+    "prefix": true,
+    "result": "PASS"
+   }
+  ],
+  "websockets": [
+   {
+    "kind": "relative-string",
+    "opened": true,
+    "frame": true,
+    "bytes": 2257
+   },
+   {
+    "kind": "absolute-url-object",
+    "opened": true,
+    "frame": true,
+    "bytes": 2257
+   }
+  ],
+  "blocked": [
+   "USB phone/scrcpy WebSocket needs an authorized physical connected phone; URL shapes above are both browser streams, not phone validation"
+  ],
+  "browser": "Chrome/158.0.8127.36",
+  "step": "complete",
+  "pairLink": {
+   "path": "/api/hassio_ingress/candidate-browser-1120/pair",
+   "result": "PASS"
+  },
+  "paired": true,
+  "appLink": {
+   "path": "/api/hassio_ingress/candidate-browser-1120/",
+   "result": "PASS"
+  },
+  "brandAssets": [
+   {
+    "name": "app-icon.svg",
+    "version": "72a72a6a16cb",
+    "status": 200
+   },
+   {
+    "name": "apple-touch-icon.png",
+    "version": "0316ef5e3ec4",
+    "status": 200
+   },
+   {
+    "name": "manifest.webmanifest",
+    "version": "f4c6a9ab3406",
+    "status": 200
+   },
+   {
+    "name": "app-icon-192.png",
+    "version": "fab3d0f4f889",
+    "status": 200
+   },
+   {
+    "name": "app-icon-512.png",
+    "version": "76e139269bcb",
+    "status": 200
+   },
+   {
+    "name": "app-icon.svg",
+    "version": "72a72a6a16cb",
+    "status": 200
+   }
+  ],
+  "mainPages": [
+   {
+    "id": "automations",
+    "heading": "Automations",
+    "result": "PASS",
+    "scope": "Page navigation and content rendering; no automation execution or app publication"
+   },
+   {
+    "id": "team-map",
+    "heading": "Team map",
+    "result": "PASS",
+    "scope": "Page navigation and content rendering; no automation execution or app publication"
+   },
+   {
+    "id": "published-apps",
+    "heading": "Published apps",
+    "result": "PASS",
+    "scope": "Page navigation and content rendering; no automation execution or app publication"
+   }
+  ],
+  "botListedBeforeReload": false,
+  "avatar": {
+   "bodies": 10,
+   "expressions": 10,
+   "festivalRows": 0,
+   "festivalNames": false,
+   "newBotCircle": true,
+   "clipped": true,
+   "blackWhite": true,
+   "expressionChanged": true,
+   "pearlWhite": true,
+   "bodyChanged": true,
+   "reopened": true,
+   "legacyFestivalCircle": true,
+   "result": "PASS"
+  },
+  "phoneScreen": {
+   "status": 404,
+   "available": false,
+   "reasonCode": null,
+   "deviceCount": 0
+  },
+  "runtimeExceptions": [],
+  "offPrefixResponses": []
+ },
+ "install": {
+  "backup": {
+   "reference": "5a253e8f",
+   "name": "woowtechbot-before-rc27-20261129",
+   "kind": "partial, add-on only, cold"
+  },
+  "manifestBackup": "/addons/woowtechbot/config.rc26-before-rc27.yaml.bak (only the version line changed)",
+  "storeIconBackups": [
+   "icon.png.rc26.bak",
+   "logo.png.rc26.bak"
+  ],
+  "botsIdleBefore": true,
+  "update": "2026-11-29T10:41:18Z-10:41:25Z, POST /addons/local_woowtechbot/update {\"backup\": false}",
+  "publicProbe": {
+   "samples": 84,
+   "from": "10:39:55",
+   "to": "10:43:19",
+   "non200": [
+    "10:40:12 502",
+    "10:40:15 502",
+    "10:40:21 502",
+    "10:40:23 502",
+    "10:40:26 502",
+    "10:41:20 502"
+   ],
+   "note": "10:40:12-10:40:26 is the cold backup (about 19 s), 10:41:20 the update (about 4 s)"
+  }
+ },
+ "after": {
+  "version": "0.1.7-rc.27",
+  "state": "started",
+  "docker": {
+   "image_id": "sha256:9748a39624820e09522168ebaef66ec356210b265d16dd9374e94cdbaab4427d",
+   "running": true,
+   "health": "healthy",
+   "oom": false,
+   "restarts": 0
+  },
+  "botsSame": true,
+  "sessionsSame": true,
+  "appsSame": true,
+  "fileHashesSame": true,
+  "optionsSame": {
+   "local_woowtechbot": true,
+   "a456737e_cloudflared": true,
+   "2ebc1c52_cloudflared": true,
+   "1b7b4ce7_cloudflared": true
+  },
+  "botAvatarFieldsUnchanged": true,
+  "push": {
+   "pushReady": true,
+   "modelReady": true,
+   "registered": true,
+   "sessionLive": true,
+   "llmGatewayEnabled": false,
+   "relayPending": 0,
+   "eventsSent": 0
+  }
+ },
+ "public": {
+  "assets": 251,
+  "identical": 251,
+  "different": 0,
+  "missing": 0,
+  "icons": {
+   "app-icon.svg?v=72a72a6a16cb": [
+    200,
+    true,
+    "MISS"
+   ],
+   "apple-touch-icon.png?v=0316ef5e3ec4": [
+    200,
+    true,
+    "HIT"
+   ],
+   "manifest.webmanifest": [
+    200,
+    "DYNAMIC"
+   ],
+   "./app-icon-192.png?v=fab3d0f4f889": [
+    200,
+    true,
+    "any",
+    "MISS"
+   ],
+   "./app-icon-512.png?v=76e139269bcb": [
+    200,
+    true,
+    "any",
+    "MISS"
+   ]
+  }
+ },
+ "supervisorStore": {
+  "icon": "200 864b85378f3a1a0cb6c91c7040e49e5c6ff515231f2e43d04c491f90b205d703",
+  "logo": "200 2e16ee8237982263a81caf48e3dd464b920df2c3bceef158bc28872108d23591"
+ },
+ "notes": [
+  "Home-screen shortcuts added earlier may keep an OS-owned copy of the white-tile icon until they are added again.",
+  "No phone, model or push event was sent by these checks."
+ ],
+ "ghcr": {
+  "at": "2026-11-29T10:5xZ",
+  "ownerConsent": "owner chose 「推，用 rc.26 的方式（建議）」 in the HA conversation",
+  "tag": "ghcr.io/woowtech/amd64-woowtechbot:0.1.7-rc.27",
+  "manifestDigest": "sha256:6d31d890f2a253687f3b32537174c2c6e87e408d11cdefad9da6368d94bffb1f",
+  "configDigest": "sha256:9748a39624820e09522168ebaef66ec356210b265d16dd9374e94cdbaab4427d",
+  "layers": 57,
+  "method": "from the HA host: gh token over stdin to docker login, push of the local-registry image whose id was checked first, logout by trap; no registry login left on the HA host; manifest and config read back from the build host"
+ }
+}

@@ -1,0 +1,265 @@
+{
+  "at": "2026-11-28T23:00Z",
+  "version": "0.1.7-rc.25",
+  "imageId": "sha256:a47e0da86ed2ded26c102c025419fb32cbbaea0460151476d65f5a797f2b5010",
+  "built": {
+    "appArtifact": {
+      "workflowRun": 46198354343,
+      "commit": "1282200cd37b315195e96bc18bcf88e446933ae2",
+      "sha256": "02ddabcf83254b48b32356861a7f97cd6077250bea07171338bf18a986ea72a9"
+    },
+    "overlayBase": "127.0.0.1:55000/woowtechbot-full-verify-amd64:0.1.7-rc.24 (sha256:53b28e25963f41c9882df31cd05155084585fa0bd5ba867ed8f8db55b886506f)",
+    "layers": 47,
+    "appTreesIdenticalToArtifact": [
+      "dist",
+      "dist-server",
+      "skills"
+    ],
+    "addonFilesIdenticalToCommit": [
+      "launcher.cjs",
+      "android-push-settings.cjs",
+      "server-name.cjs"
+    ]
+  },
+  "patches": {
+    "0019-bubble-helmet-avatar.patch": "2666de0a7cb5c93a64b1f1abadafaa3ec2e8e3a069cda1c1685c074e06d63290",
+    "0020-zh-tw-translations.patch": "87129d6322acdc3952168b3be475f56a26a4cbbf471e13cc3942ee6ff07813df",
+    "appliesOn": [
+      "PaaS series 0001-0018 on b832de78 (result identical to the development tree)",
+      "HA prepare-source.py"
+    ],
+    "translationDraftSha256": "cd82f00229c96b30a19333b264029d65f1d27ea28588b4bf9839ba6b6373999f",
+    "translationsAfterRebrandEqualDraft": 458,
+    "translationsInBuiltBundle": 458
+  },
+  "environment": "HA host, fresh data volume, --network none; simulated Supervisor and driver share the app network namespace with 172.30.32.2 added to lo (the host Supervisor network holds 172.30.32.0/23); driver Chrome debugging port 9333",
+  "browserAcceptance": {
+    "scope": "Full candidate image; real Chromium and app; simulated Supervisor transport; synthetic data; no real HA/phone/provider",
+    "version": "0.1.7-rc.25",
+    "result": "PASS",
+    "pages": [
+      {
+        "id": "overview",
+        "label": "H\nha.test:8123\nRunning",
+        "heading": "ha.test:8123\n\nRunning · woowtechbot 0.1.169",
+        "bodyLength": 459,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "phone",
+        "label": "Phone & devices",
+        "heading": "Phone & devices\n\nH\nFor ha.test:8123",
+        "bodyLength": 114,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "ai",
+        "label": "AI",
+        "heading": "AI\n\nH\nFor ha.test:8123",
+        "bodyLength": 2136,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "bots",
+        "label": "You and your bots",
+        "heading": "You and your bots\n\nH\nFor ha.test:8123\n\nWhat bots on ha.test:8123 know about you, and settings for all of them.",
+        "bodyLength": 1396,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "desktops",
+        "label": "Desktops & browser",
+        "heading": "Desktops & browser\n\nH\nFor ha.test:8123\n\nWhere your bots open websites and use apps.",
+        "bodyLength": 840,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "vault",
+        "label": "Vault",
+        "heading": "Vault\n\nH\nFor ha.test:8123\n\nPasswords and logins your bots can use.",
+        "bodyLength": 381,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "usage",
+        "label": "Spending",
+        "heading": "Spending\n\nH\nFor ha.test:8123",
+        "bodyLength": 1220,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "transfer",
+        "label": "Import & export",
+        "heading": "Import & export\n\nH\nFor ha.test:8123",
+        "bodyLength": 500,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "data",
+        "label": "Data",
+        "heading": "Data\n\nH\nFor ha.test:8123",
+        "bodyLength": 699,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "people",
+        "label": "People",
+        "heading": "People\n\nH\nFor ha.test:8123",
+        "bodyLength": 554,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "account",
+        "label": "?\nYour account\nSigned in to ha.test:8123",
+        "heading": "Your account\n\n?\nYour sign-in on ha.test:8123",
+        "bodyLength": 96,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "app",
+        "label": "This browser\nSaved in this browser",
+        "heading": "This browser\n\nSaved in this browser\n\nHelp for this browser. Language and notifications are in General, looks in Appearance.",
+        "bodyLength": 218,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "general",
+        "label": "General",
+        "heading": "General\n\nSaved in this browser",
+        "bodyLength": 765,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "appearance",
+        "label": "Appearance",
+        "heading": "Appearance\n\nSaved in this browser",
+        "bodyLength": 1469,
+        "prefix": true,
+        "result": "PASS"
+      }
+    ],
+    "websockets": [
+      {
+        "kind": "relative-string",
+        "opened": true,
+        "frame": true,
+        "bytes": 2257
+      },
+      {
+        "kind": "absolute-url-object",
+        "opened": true,
+        "frame": true,
+        "bytes": 2257
+      }
+    ],
+    "blocked": [
+      "USB phone/scrcpy WebSocket needs an authorized physical connected phone; URL shapes above are both browser streams, not phone validation"
+    ],
+    "browser": "Chrome/158.0.8127.36",
+    "step": "complete",
+    "pairLink": {
+      "path": "/api/hassio_ingress/candidate-browser-1120/pair",
+      "result": "PASS"
+    },
+    "paired": true,
+    "appLink": {
+      "path": "/api/hassio_ingress/candidate-browser-1120/",
+      "result": "PASS"
+    },
+    "brandAssets": [
+      {
+        "name": "app-icon.svg",
+        "version": "d9f7d603282c",
+        "status": 200
+      },
+      {
+        "name": "apple-touch-icon.png",
+        "version": "217fe540639e",
+        "status": 200
+      },
+      {
+        "name": "manifest.webmanifest",
+        "version": "334e3f97b3a0",
+        "status": 200
+      },
+      {
+        "name": "app-icon-192.png",
+        "version": "18e066279648",
+        "status": 200
+      },
+      {
+        "name": "app-icon-512.png",
+        "version": "5f13e4046b10",
+        "status": 200
+      },
+      {
+        "name": "app-icon.svg",
+        "version": "d9f7d603282c",
+        "status": 200
+      }
+    ],
+    "mainPages": [
+      {
+        "id": "automations",
+        "heading": "Automations",
+        "result": "PASS",
+        "scope": "Page navigation and content rendering; no automation execution or app publication"
+      },
+      {
+        "id": "team-map",
+        "heading": "Team map",
+        "result": "PASS",
+        "scope": "Page navigation and content rendering; no automation execution or app publication"
+      },
+      {
+        "id": "published-apps",
+        "heading": "Published apps",
+        "result": "PASS",
+        "scope": "Page navigation and content rendering; no automation execution or app publication"
+      }
+    ],
+    "botListedBeforeReload": false,
+    "botListedAfterReload": true,
+    "sub": "shows-circle",
+    "previewAfterReload": {
+      "outline": "circle",
+      "d": "M5 34a27 27 0 1 0 54 0a27 27 0 1 0 -54 0Z"
+    },
+    "avatar": {
+      "bodies": 10,
+      "expressions": 10,
+      "festivalRows": 0,
+      "festivalNames": false,
+      "newBotCircle": true,
+      "clipped": true,
+      "blackWhite": true,
+      "expressionChanged": true,
+      "pearlWhite": true,
+      "bodyChanged": true,
+      "reopened": true,
+      "legacyFestivalCircle": true,
+      "result": "PASS"
+    },
+    "phoneScreen": {
+      "status": 404,
+      "available": false,
+      "reasonCode": null,
+      "deviceCount": 0
+    },
+    "runtimeExceptions": [],
+    "offPrefixResponses": []
+  }
+}

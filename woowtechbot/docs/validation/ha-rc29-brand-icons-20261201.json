@@ -1,0 +1,25 @@
+{
+  "color": "#6183FC",
+  "files": {
+    "app-icon.svg": "4a991ddc765b7965f9a8ce2b5fd4ccaaf72af25e431a9fa1a20e0437d66d0d60",
+    "app-icon-192.png": "d9fbee8920207bb7785c687f420206e6d16f07d71cf8f0c583c336a2f51eb7a3",
+    "app-icon-512.png": "b72b2084d7653dff9b74d643fcbe6653cee2d986f7fe2c93abb01ee507da8e0e",
+    "apple-touch-icon.png": "20bc2578d17d24a762ac8e02999a4d53da4f3da8dc291a1a2605232927ca0a3b"
+  },
+  "parity": {
+    "ha": true,
+    "paas": true,
+    "marketplace": true
+  },
+  "version": "0.1.7-rc.29",
+  "image_id": "sha256:a834ca784447494880703d4e1e3ef1a9c6c2ee8e0be689b4108bb1a181efb2e0",
+  "ghcr_digest": "sha256:c40f4e4baeb67d6529608bb0458aa68cd0261b969e7abf490a917eb3dc2c8c23",
+  "frontend_build_run": 46536799952,
+  "source_commit": "a1d76dbbb90de5cc8d2b29ee2173668ae4f26d07",
+  "installed_version": "0.1.7-rc.29",
+  "public_icons_byte_equal": true,
+  "store_icons_byte_equal": true,
+  "configuration_restored_byte_equal": true,
+  "startup_note": "The existing launcher enabled two managed MCP servers during restart. Both were returned to their pre-upgrade disabled state through the API; config.json SHA256 then matched the pre-upgrade snapshot.",
+  "scope": "Brand assets and web static bundle only; underlying app server and toolchain inherited from the immutable rc.28 image. No Android or Email OTP acceptance claim."
+}

@@ -1,0 +1,35 @@
+{
+  "time_utc": "2026-11-21T13:20:47.027885+00:00",
+  "scope": "real HA temporary non-admin authorization and cleanup",
+  "origin": "https://ha.example.com",
+  "slug": "local_woowtechbot",
+  "checks": {
+    "stale_temporary_users_removed": 0,
+    "create_response_shape": [
+      "user"
+    ],
+    "created_user_shape": [
+      "credentials",
+      "group_ids",
+      "id",
+      "is_active",
+      "is_owner",
+      "local_only",
+      "name",
+      "system_generated",
+      "username"
+    ],
+    "temporary_non_admin_created": true,
+    "temporary_user_group": [
+      "system-users"
+    ],
+    "real_non_admin_login": true,
+    "sidebar_link_visible_to_non_admin": false,
+    "non_admin_denied_before_ingress": true,
+    "management_api_status": null,
+    "temporary_member_session_revoked": true,
+    "temporary_user_deleted": true,
+    "own_admin_session_revoked": true
+  },
+  "complete": true
+}

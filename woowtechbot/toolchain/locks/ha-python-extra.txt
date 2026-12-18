@@ -1,0 +1,1 @@
+polars-runtime-compat==1.44.2

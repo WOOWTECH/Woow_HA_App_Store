@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "at_utc": "2026-11-25T11:19:09Z",
+  "version": "0.1.7-rc.19",
+  "scope": "replace the OpenMausBot icons and product name with the PaaS woowtechbot branding; add HA store icon/logo; install rc.19 on the original woowtech HA",
+  "reason": "the owner asked the HA add-on to follow the PaaS approach and replace every MausBot-related icon",
+  "source": {
+    "image_commit": "f6f84fbdce1755295aa4bd7ba86453e109801088",
+    "paas_files_byte_identical": "paas-odoo-ci c57af2c woowtechbot/ (production image 20261123.0428): patches/0006-brand-code.patch, rebrand.sh, rebrand/rebrand.mjs, assets/*",
+    "rebrand_output": "173 English strings changed, 1140 translated strings changed in 15 languages, 1138 source hashes re-recorded; code copies synced in 47 files; shared/settings-places.ts regenerated; icons copied",
+    "same_upstream_comparison_with_paas": "src/locales and the four icons identical; other differences are the existing HA Ingress transform and sign-in relay only"
+  },
+  "image": {
+    "ref": "ghcr.io/woowtech/amd64-woowtechbot:0.1.7-rc.19",
+    "oci_index": "sha256:9365f609498057f7213985ac45af9a44510244e880a108e1744177998fa1722a",
+    "amd64_manifest": "sha256:04446a336911b8fd6e6447ea578834d34d58c06af955262cec56d111e469635f",
+    "config_digest": "sha256:77649f5a432e9d607e5fcd0926c8980993eed2e785b0bb4eeed25e76b397a624",
+    "compressed_mb": 2723,
+    "new_download_from_rc18_mb": 21,
+    "installed_container_config_digest_match": true
+  },
+  "checks": {
+    "tools": "36 passed, 0 failed",
+    "runtime": {
+      "unpaired": 403,
+      "forgedIngress": 403,
+      "edition": "oss"
+    },
+    "document_read_smoke": [
+      "pdf",
+      "xlsx",
+      "csv"
+    ],
+    "icons_in_dist_and_served_equal_paas_assets": [
+      "app-icon.svg",
+      "app-icon-192.png",
+      "app-icon-512.png",
+      "apple-touch-icon.png"
+    ],
+    "names": {
+      "title": "woowtechbot",
+      "apple_mobile_web_app_title": "woowtechbot",
+      "manifest_name": "woowtechbot",
+      "api_brand": "woowtechbot"
+    },
+    "bundle_strings": {
+      "isn't a woowtechbot server": 1,
+      "isn't a MausBot server": 0,
+      "不是 woowtechbot 伺服器": 1,
+      "不是 MausBot 伺服器": 0,
+      "install MausBot from the (phone app kept)": 1,
+      "a personal bot in woowtechbot": 2,
+      "a personal bot in OpenMausBot": 0,
+      "Your woowtechbot sign-in code": 2,
+      "Your MausBot sign-in code": 0
+    },
+    "on_ha_cpu_probe": {
+      "document_read_smoke": true,
+      "icons_served_equal_paas_assets": true,
+      "manifest_name": "woowtechbot"
+    }
+  },
+  "upgrade": {
+    "backup_before": {
+      "slug": "751bad0c",
+      "name": "woowtechbot-before-rc19-f6f84fbd",
+      "size_bytes": 77711360,
+      "cold_backup_restart_taipei": "19:17:19-19:17:30"
+    },
+    "store": {
+      "icon": true,
+      "logo": true,
+      "panel_icon": "mdi:robot-happy"
+    },
+    "public_probe": {
+      "probes": 150,
+      "interval_s": 2,
+      "status_changes": [
+        {
+          "from_taipei": "19:18:31",
+          "status": "200"
+        },
+        {
+          "from_taipei": "19:18:35",
+          "status": "502"
+        },
+        {
+          "from_taipei": "19:18:39",
+          "status": "200"
+        }
+      ]
+    },
+    "unchanged": {
+      "bot_ids": true,
+      "session_ids": true,
+      "app_ids": true,
+      "file_hashes": true,
+      "addon_options": true
+    },
+    "docker": {
+      "image_id": "sha256:77649f5a432e9d607e5fcd0926c8980993eed2e785b0bb4eeed25e76b397a624",
+      "running": true,
+      "health": "healthy",
+      "oom": false,
+      "restarts": 0
+    },
+    "live": {
+      "public_icons_equal_paas_assets": true,
+      "sign_in_page_phone_link": "Open in the MausBot app (rc.18 said woowtechbot app)",
+      "codex_real_turn": {
+        "model": "gpt-6-luna",
+        "seconds": 6,
+        "succeeded": true,
+        "reply": "RC19-OK",
+        "temporary_bot_deleted": true
+      }
+    }
+  },
+  "not_changed": [
+    "the MausBot phone app (its icon, splash and mascot are inside the app)",
+    "existing bot names (the main bot is still called MausBot)",
+    "MausBot Cloud/Relay wording, OpenMausBot links and the openmausbot command",
+    "LICENSE and NOTICE"
+  ]
+}

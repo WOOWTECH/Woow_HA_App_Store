@@ -1,0 +1,38 @@
+{
+  "time_utc": "2026-11-21T11:45:30.796177+00:00",
+  "scope": "real HA Core/Supervisor and Chromium; installed woowtechbot production candidate",
+  "slug": "local_woowtechbot",
+  "mode": "production",
+  "checks": {
+    "real_ha_login": true,
+    "real_sidebar_redirect_and_admin_auth": true,
+    "first_admin_seed_status": true,
+    "no_preexisting_portal_pairing_replaced": true,
+    "phone_payload_contract": {
+      "external_origin": "https://bot.example.com",
+      "external_path": "/pair",
+      "external_fragment_has_code": true,
+      "invite_scheme": "openmausbot",
+      "invite_host": "pair",
+      "invite_has_query": true,
+      "qr_svg": true
+    },
+    "public_phone_link_qr_and_cancel": true,
+    "invalid_token_and_spoofed_header_refused": true,
+    "unpaired_app_protected_and_off_list_mail_blocked": true,
+    "clipboard_code_and_link_with_browser_permission": true,
+    "regeneration_invalidates_old_code": true,
+    "real_pair_form_and_seeded_admin_loaded": true,
+    "cancel_used_pairing_preserves_login": true,
+    "own_app_session_revoked": true,
+    "logout_returns_to_management_portal": true,
+    "own_ha_refresh_revoked": true
+  },
+  "complete": true,
+  "not_covered": [
+    "native phone app",
+    "real non-admin HA account",
+    "email delivery",
+    "HA reboot"
+  ]
+}

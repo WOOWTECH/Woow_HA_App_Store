@@ -1,0 +1,2 @@
+# Unified patch context keeps its original whitespace bytes.
+patches/*.patch -whitespace

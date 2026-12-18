@@ -1,0 +1,61 @@
+configuration:
+  published_url:
+    name: 發布網站的獨立網址
+    description: 選填 HTTPS 網址，須與 woowtechbot 及 HA 使用不同主機名稱。將此網址轉送至外掛 8081 後，可使用完整網頁模組、資料檔與瀏覽器草稿儲存；不提供登入或管理 API。
+  first_admin_email:
+    name: 首位管理員 email
+    description: 只在首次尚無管理員時初始化；之後請在 woowtechbot 管理成員。填入信箱不會自動寄信，尚未設定寄信服務時可從 HA 管理入口配對。
+  signin_relay_url:
+    name: 公司登入信代寄網址
+    description: 固定使用 HTTPS 且路徑必須是 /api/woowtechbot/signin-mail；須與專用代寄權杖一起設定。
+  signin_relay_token:
+    name: 公司登入信專用權杖
+    description: Odoo 代寄 API 的專用 Bearer；不是 SMTP 密碼或 Cloudflare Access 憑證。
+  signin_access_client_id:
+    name: Cloudflare Access Client ID
+    description: 只有代寄網址受 Cloudflare Access Service Auth 保護時才填；須與 Client Secret 成對設定。
+  signin_access_client_secret:
+    name: Cloudflare Access Client Secret
+    description: 只供外掛伺服器通過限定代寄路徑的 Service Auth；不會取代 Odoo 專用權杖。
+  public_url:
+    name: 手機可連線的服務網址
+    description: 填入此 woowtechbot 的區網、VPN 或 HTTPS 獨立入口；不要使用 HA Ingress 的臨時網址。
+  ingress_origin:
+    name: Home Assistant 網址
+    description: 填入你目前開啟 HA 的完整來源網址，不含路徑，例如 https://ha.example.com。用於 Ingress 與管理員身分驗證。
+  server_name:
+    name: 伺服器名稱
+    description: 選填。手機 App 與登入頁顯示的這台伺服器名稱（最多 64 字）；同時使用 PaaS、Podman 或多台 HA 時，可用它分辨是哪一台。留空時用 woowtechbot。重新啟動外掛後生效。
+  turns_max_running:
+    name: 同時任務數
+    description: 選填。同時執行的對話回合上限（1–64）。留空時由 OpenMausBot 依主機記憶體自動決定（auto）；PaaS 預設 5、Podman 預設 3。主機記憶體較小時可調低。重新啟動外掛後生效。
+  timezone:
+    name: 時區
+    description: 選填。伺服器使用的時區（IANA 名稱），影響排程與時間顯示，例如 Asia/Taipei、Asia/Tokyo、Asia/Shanghai、Asia/Hong_Kong、America/New_York、America/Los_Angeles、Europe/London、UTC。留空時跟隨 Home Assistant 的系統時區；格式不對時忽略並寫入日誌。重新啟動外掛後生效。
+  llm_gw_enabled:
+    name: 啟用模型輸出上限閘道
+    description: 選用。只有模型服務需要請求正規化時才開：啟用本機 OpenAI 相容閘道 http://127.0.0.1:8092/v1，轉送到下方「模型服務網址」並補上輸出上限；再到應用的模型設定改用這個閘道網址。
+  llm_gw_upstream:
+    name: 模型服務網址
+    description: 閘道轉送的 OpenAI 相容模型服務網址，例如 https://models.example.com/v1；啟用閘道時必填。金鑰請在應用中設定，不要寫在網址裡。
+  llm_gw_max_tokens:
+    name: OpenAI 相容模型輸出上限
+    description: 直接模型連線與選用輸出閘道都會使用；預設 32000，避免長回覆或大型工具呼叫在 4096 tokens 被截斷。
+  android_push_enabled:
+    name: 啟用 Android 直裝版遠端推播
+    description: 預設關閉。需先部署相符的 Firebase 中繼，設定專用 HTTPS 網址與安裝權杖；一般持續連線通知不受影響。
+  android_push_relay_url:
+    name: Android 推播中繼網址
+    description: 僅接受專用 HTTPS /v1/android-push 網址；不得包含帳密或查詢參數。
+  android_push_credential:
+    name: Android 推播安裝權杖
+    description: 由中繼為這個 HA 安裝獨立核發，與其他服務不得共用；只供伺服器對中繼驗證。
+  apporo_odoo_mcp_url:
+    name: Apporo Odoo MCP 私密網址
+    description: 選填。只接受 Apporo 專用 HTTPS /private_…/mcp 網址；外掛會自動建立本機唯讀閘道，bot 不會取得原始私密網址。
+  woow_prod_odoo_mcp_url:
+    name: WOOWTECH Odoo 正式站 MCP 私密網址
+    description: 選填。只接受 WOOWTECH 正式站專用 HTTPS /private_…/mcp 網址；外掛會自動建立本機唯讀閘道，寫入與任意方法會在送出前被拒絕。
+network:
+  8080/tcp: 手機 App／瀏覽器 HTTP 入口，使用可信區網或 VPN
+  8081/tcp: 獨立發布網址的唯讀網站入口；不提供登入或管理 API

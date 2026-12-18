@@ -1,0 +1,159 @@
+{
+  "time_utc": "2026-11-21T15:58:25Z",
+  "scope": "published rc.11, original woowtech HA upgrade, two real read-only Odoo MCP endpoints, restart persistence and Supervisor cold restore",
+  "release": {
+    "version": "0.1.7-rc.11",
+    "pull_request": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/pull/4",
+    "merge_commit": "c604c787a8d1e4f105c58c206844eaee769757d6",
+    "source_head": "af4d91ab79ac3a80e92798d4176f5390cd13b04e",
+    "main_ci": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/actions/runs/44920209569",
+    "github_release": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/releases/tag/v0.1.7-rc.11",
+    "ghcr_reference": "ghcr.io/woowtech/amd64-woowtechbot:0.1.7-rc.11",
+    "oci_index_digest": "sha256:d841baa5e422848b8821eb3c89e37101ddb6d18206b2f54db49a60fed924de4a",
+    "image_config_digest": "sha256:0fd5f99c1365b47a2047a9908b8eda6ca4bfa2fe27bd690595b7b09a1b33916f",
+    "ha_local_registry_manifest_digest": "sha256:d408f8044a3e22333717f068199f9e377cf4f131fc5c9999fe1be4f5bbe5fff6",
+    "ha_image_size_bytes": 6902520879,
+    "repository_visibility": "private",
+    "package_visibility": "private"
+  },
+  "pre_upgrade": {
+    "version": "0.1.7-rc.10",
+    "state": "started",
+    "health": "healthy",
+    "boot": "auto",
+    "public_health_status": 200,
+    "data_format_sha256": "0ca212658dcfc401c6b8f4650d2f850cb3e5de89d35642c2e9be3eadf103cc1d",
+    "application_config_sha256": "91f7f620f3f57bd77b9fcbf3c54607e7e548274f0217f8c755e1d8f9b578958b",
+    "bot_identity_set_sha256": "39b8932060d6f33fa723af04aab8f1e02929af1fcb85bcadda1263b8c6b628fc",
+    "bot_count": 1,
+    "backup_slug": "364ff0dd",
+    "backup_name": "woowtechbot-rc11-pre-upgrade-20261121",
+    "backup_version": "0.1.7-rc.10",
+    "backup_size_mb": 67.64
+  },
+  "upgrade": {
+    "built_on_ha": false,
+    "exact_registry_digest_pulled": true,
+    "image_config_digest_verified_before_install": true,
+    "local_manifest_backup": "/root/woowtechbot-config-rc10-before-rc11.yaml",
+    "version": "0.1.7-rc.11",
+    "version_latest": "0.1.7-rc.11",
+    "state": "started",
+    "health": "healthy",
+    "boot": "auto",
+    "ingress": true,
+    "update_available": false,
+    "oom_killed": false,
+    "container_restart_count": 0,
+    "public_health_status": 200,
+    "data_format_unchanged": true,
+    "bot_identity_set_unchanged": true,
+    "mail_relay_options_retained": true,
+    "ghcr_auth_absent_after_pull": true
+  },
+  "mcp_security": {
+    "endpoint_count": 2,
+    "credentials_recorded": false,
+    "odoo_writes_executed": 0,
+    "gateway_process_count": 2,
+    "gateway_user": "woow-mcp",
+    "maus_can_read_gateway_environment": false,
+    "options_mode": "0600",
+    "options_owner": "root:root",
+    "maus_can_read_options": false,
+    "application_private_url_hits": 0,
+    "secret_log_hits_last_500_lines": 0,
+    "managed_entries": [
+      {
+        "name": "ha_apporo_odoo_ro",
+        "url": "http://127.0.0.1:8093/mcp",
+        "enabled": true,
+        "result_budget": 16000,
+        "header_keys": []
+      },
+      {
+        "name": "ha_woow_prod_odoo_ro",
+        "url": "http://127.0.0.1:8094/mcp",
+        "enabled": true,
+        "result_budget": 16000,
+        "header_keys": []
+      }
+    ]
+  },
+  "real_endpoint_acceptance": {
+    "phases": [
+      "after_initial_configuration",
+      "after_supervisor_restart",
+      "after_supervisor_restore"
+    ],
+    "each_endpoint": {
+      "gateway_health_status": 200,
+      "initialize_status": 200,
+      "session_issued": true,
+      "notifications_initialized_status": 202,
+      "tools_list_status": 200,
+      "tool_catalog_exact": true,
+      "tool_count": 20,
+      "health_read": true,
+      "company_read": true,
+      "write_tool_local_error": -32601,
+      "unknown_method_local_error": -32601,
+      "session_close_status": 200
+    }
+  },
+  "supervisor_cold_restore": {
+    "backup_slug": "72a10219",
+    "backup_name": "woowtechbot-rc11-mcp-restore-acceptance-20261121",
+    "backup_version": "0.1.7-rc.11",
+    "backup_size_mb": 67.64,
+    "homeassistant_included": false,
+    "folders": [],
+    "restore_job_id": "b05c053bd35348d1b217d9b3e9b68acb",
+    "marker_before_sha256": "1161148f60801a3c6f1b8ff187fb9643c667020935a684518c2d710501c85f3d",
+    "marker_mutated_sha256": "4429f7a5f46cc0d330520c5ba7d34028f747e3e3be2ba2e9666552abe0f460d2",
+    "marker_after_restore_sha256": "1161148f60801a3c6f1b8ff187fb9643c667020935a684518c2d710501c85f3d",
+    "negative_control_options_cleared": true,
+    "negative_control_gateway_processes": 0,
+    "negative_control_managed_entries": 0,
+    "marker_restored_exactly": true,
+    "mcp_options_restored": true,
+    "gateway_processes_restored": 2,
+    "managed_entries_restored": 2,
+    "data_format_unchanged": true,
+    "bot_identity_set_unchanged": true,
+    "post_restore_real_reads_passed": true,
+    "post_restore_write_blocked": true,
+    "public_health_status": 200,
+    "live_test_marker_removed": true,
+    "backup_retained": true
+  },
+  "retained_recovery": {
+    "rc9_backup_slug": "50b5853e",
+    "rc10_backup_slug": "364ff0dd",
+    "rc11_acceptance_backup_slug": "72a10219",
+    "rc10_manifest_backup_retained": true,
+    "rc10_docker_image_retained": false,
+    "note": "Supervisor removed the untagged rc.10 image during update; the rc.10 partial backup and manifest copy remain."
+  },
+  "final_state": {
+    "version": "0.1.7-rc.11",
+    "state": "started",
+    "health": "healthy",
+    "boot": "auto",
+    "ingress": true,
+    "public_health_status": 200,
+    "apporo_mcp_enabled": true,
+    "woow_prod_mcp_enabled": true,
+    "mail_relay_enabled": true,
+    "oom_killed": false,
+    "container_restart_count": 0,
+    "ghcr_auth_absent": true
+  },
+  "not_covered": [
+    "native mobile app scan and idle reconnect on a physical phone",
+    "real Claude Code and Codex subscription login recovery",
+    "public GitHub repository, public GHCR package and public add-on store distribution"
+  ],
+  "installed_mcp_acceptance_passed": true,
+  "commercial_acceptance_complete": false
+}

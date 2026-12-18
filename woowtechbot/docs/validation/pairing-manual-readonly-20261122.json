@@ -1,0 +1,128 @@
+{
+  "time_utc": "2026-11-22T02:14:42.602213+00:00",
+  "scope": "候選前端＋真HA後端整合；唯讀 Chromium",
+  "candidate_deployed": false,
+  "native_phone_tested": false,
+  "complete": false,
+  "readonly_checks_passed": true,
+  "pairing_mutations": 0,
+  "bot_operations": 0,
+  "ownership": "shared HA user+kind; POST replaces pending; DELETE has no expected ID",
+  "not_tested": [
+    "own pending mint",
+    "clipboard contents",
+    "expiry clearing",
+    "cancel clearing",
+    "used clearing",
+    "native phone",
+    "installed candidate image"
+  ],
+  "checks": {
+    "real_ha_login": true,
+    "real_status_200": true,
+    "real_phone_pending_200": true,
+    "existing_active_pending": false,
+    "value_matches_backend": true,
+    "readonly_fields": true,
+    "copy_buttons_state_matches": true,
+    "secret_visibility_matches": true,
+    "labels_present": true,
+    "inactive_qr_absent": true,
+    "own_ha_login_revoked": true
+  },
+  "mobile_viewports": [
+    {
+      "browser_width": 320,
+      "frame_width": 320,
+      "no_horizontal_overflow": true,
+      "visible_targets_min_44px": true
+    },
+    {
+      "browser_width": 360,
+      "frame_width": 360,
+      "no_horizontal_overflow": true,
+      "visible_targets_min_44px": true
+    },
+    {
+      "browser_width": 390,
+      "frame_width": 390,
+      "no_horizontal_overflow": true,
+      "visible_targets_min_44px": true
+    }
+  ],
+  "overlay": {
+    "scope": "PR7 static overlay in Chromium; backend provenance and UI checks recorded by parent",
+    "source_commit": "069cbbe00a5e93c5d993074662167cf2f324c73b",
+    "assets": {
+      "index.html": {
+        "sha256": "9bb677f68324dfe8d62dbe5ade0b0ac20bf9f8e4fa439fcc1aee5413aa3d1a03",
+        "served": 1
+      },
+      "app.js": {
+        "sha256": "a5e9b565e28a2188b62dbb533093740334387cf12c1cc19d4819e0e51c1c52de",
+        "served": 1
+      },
+      "style.css": {
+        "sha256": "3663fd0707431b2aa9502686032d6e7ad7178ea79f1df7ef6d2920f35a7cc219",
+        "served": 1
+      }
+    },
+    "installed_candidate": false,
+    "native_mobile_tested": false
+  },
+  "unexpected_ingress_writes_blocked": 0,
+  "page_error_count": 1,
+  "page_error_sources": [
+    {
+      "stage": "login",
+      "source": "ha_frontend"
+    }
+  ],
+  "real_backend_responses": [
+    {
+      "api": "status",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "api": "pairing",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "api": "pairing",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "api": "status",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "api": "pairing",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "api": "pairing",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "api": "pairing",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "api": "pairing",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "api": "status",
+      "status": 200,
+      "method": "GET"
+    }
+  ]
+}

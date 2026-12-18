@@ -1,0 +1,1523 @@
+{
+  "schema": 1,
+  "at_utc": "2026-11-22T17:17:21Z",
+  "version": "0.1.7-rc.13",
+  "scope": "real installed HA native Android downloads/opening and file-picker uploads/model integration, with separate raw HTTP backend component evidence",
+  "source": {
+    "baseline_merge": "52db5d4c1ba81be31859e12956734db33bda25eb",
+    "image_config_digest": "sha256:fac87f596cfcd981bbc462c7cc34d82af04c08c916e799b239396d57cb09aa48",
+    "runtime_changed": false
+  },
+  "real_model": "claude-haiku-5-5",
+  "mock_used": false,
+  "server_delivery": [
+    {
+      "name": "r3-report.pdf",
+      "mime": "application/pdf",
+      "bytes": 1752,
+      "sha256": "8c33b6613cdf955bdfe7b75acd00cca1aa83ed97cfa9e33ba06db0f032c31ee7",
+      "attachment_count": 1,
+      "status": 200,
+      "content_type": "application/pdf",
+      "source_bytes_match": true,
+      "served_bytes_match": true,
+      "passed": true
+    },
+    {
+      "name": "r3-letter.docx",
+      "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "bytes": 36736,
+      "sha256": "009c413706167be22f87516cdcb6e8c5c67c915b6c04cbd30dbce4d7590c72f0",
+      "attachment_count": 1,
+      "status": 200,
+      "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "source_bytes_match": true,
+      "served_bytes_match": true,
+      "passed": true
+    },
+    {
+      "name": "r3-ledger.xlsx",
+      "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "bytes": 5132,
+      "sha256": "a24aafb603903f9a5f0a143945e6048ab68e1be4ba2a9b33cf41cf2ede60554a",
+      "attachment_count": 1,
+      "status": 200,
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "source_bytes_match": true,
+      "served_bytes_match": true,
+      "passed": true
+    },
+    {
+      "name": "r3-image-v2.png",
+      "mime": "image/png",
+      "bytes": 10454,
+      "sha256": "3e28bc72bbd5f7c92a9f5fe3db3871252c53100e13ae76b849cfd179f0915893",
+      "attachment_count": 1,
+      "status": 200,
+      "content_type": "image/png",
+      "source_bytes_match": true,
+      "served_bytes_match": true,
+      "passed": true
+    },
+    {
+      "name": "r3-audio.wav",
+      "mime": "audio/wav",
+      "bytes": 176444,
+      "sha256": "0e628b33f82dfcd99ade72802918770d6f08188501eb77fce6436c8e928944fc",
+      "attachment_count": 1,
+      "status": 200,
+      "content_type": "audio/wav",
+      "source_bytes_match": true,
+      "served_bytes_match": true,
+      "passed": true
+    },
+    {
+      "name": "r3-video-v2.mp4",
+      "mime": "video/mp4",
+      "bytes": 59507,
+      "sha256": "7873a400f682456383f2d98a9f5b7e5be46ccdf45b9edda15c18b7554407456e",
+      "attachment_count": 1,
+      "status": 200,
+      "content_type": "video/mp4",
+      "source_bytes_match": true,
+      "served_bytes_match": true,
+      "passed": true
+    },
+    {
+      "name": "r3-bundle.zip",
+      "mime": "application/zip",
+      "bytes": 400,
+      "sha256": "06995bf31ba5c38f09ae18ac2015fe0c4d77a432fa86e0324062813568ef6932",
+      "attachment_count": 1,
+      "status": 200,
+      "content_type": "application/zip",
+      "source_bytes_match": true,
+      "served_bytes_match": true,
+      "passed": true
+    },
+    {
+      "name": "r3-input.csv",
+      "mime": "text/csv",
+      "bytes": 164,
+      "sha256": "21c3b2de55a18d23fe98e85511963b44b32f0014823124f4293a96e323cdd163",
+      "attachment_count": 1,
+      "status": 200,
+      "content_type": "text/csv; charset=utf-8",
+      "source_bytes_match": true,
+      "served_bytes_match": true,
+      "passed": true
+    }
+  ],
+  "server_upload_and_model": {
+    "at_utc": "2026-11-22T14:58:02Z",
+    "scope": "actual installed HA HTTP upload -> real Claude Haiku processing -> attached processed CSV; this test used an isolated backend bot, no Android file picker",
+    "phone_ui_test": false,
+    "mock_used": false,
+    "http_formats": [
+      {
+        "name": "r3-report.pdf",
+        "status": 201,
+        "stored_sha256_matches": true,
+        "bytes": 1752,
+        "mime": "application/pdf"
+      },
+      {
+        "name": "r3-letter.docx",
+        "status": 201,
+        "stored_sha256_matches": true,
+        "bytes": 36736,
+        "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      },
+      {
+        "name": "r3-ledger.xlsx",
+        "status": 201,
+        "stored_sha256_matches": true,
+        "bytes": 5132,
+        "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      },
+      {
+        "name": "r3-image-v2.png",
+        "status": 201,
+        "stored_sha256_matches": true,
+        "bytes": 10454,
+        "mime": "image/png"
+      },
+      {
+        "name": "r3-audio.wav",
+        "status": 201,
+        "stored_sha256_matches": true,
+        "bytes": 176444,
+        "mime": "audio/wav"
+      },
+      {
+        "name": "r3-video-v2.mp4",
+        "status": 201,
+        "stored_sha256_matches": true,
+        "bytes": 59507,
+        "mime": "video/mp4"
+      },
+      {
+        "name": "r3-bundle.zip",
+        "status": 201,
+        "stored_sha256_matches": true,
+        "bytes": 400,
+        "mime": "application/zip"
+      },
+      {
+        "name": "r3-input.csv",
+        "status": 201,
+        "stored_sha256_matches": true,
+        "bytes": 164,
+        "mime": "text/csv"
+      }
+    ],
+    "checks": {
+      "r3-report.pdf_seed": true,
+      "r3-letter.docx_seed": true,
+      "r3-ledger.xlsx_seed": true,
+      "r3-image-v2.png_seed": true,
+      "r3-bundle.zip_seed": true,
+      "r3-input.csv_seed": true,
+      "pdf_title": true,
+      "docx_title": true,
+      "xlsx_total": true,
+      "csv_rows": true,
+      "csv_total": true,
+      "png_color_bars": true,
+      "wav_duration": true,
+      "video_duration": true,
+      "video_codecs": true,
+      "zip_entries": true,
+      "processed_rows": true,
+      "processed_line_totals": true,
+      "processed_csv_http": true,
+      "real_model_exit": true
+    },
+    "all_checks": true,
+    "processed_csv": {
+      "status": 200,
+      "bytes": 208,
+      "source_stored_http_same": true,
+      "sha256": "ddfe115d10ca67ed3a9594244312dbfcdca8c7dcaa966bd9e43693f309f3b78f"
+    },
+    "csv_total_json_type": "str",
+    "notes": [
+      "Numeric CSV total 330.0 was serialized as a string in analysis.json; Decimal value verified, numeric JSON schema not asserted."
+    ]
+  },
+  "fixture_correction": {
+    "reason": "default fallback font rendered seed too small; initial standalone Tesseract did not match",
+    "initial_asset_checks": "attachment-r3-asset-content-evidence.json",
+    "corrected_to_explicit_installed_font": true,
+    "large_font_ocr_exact": true
+  },
+  "android": {
+    "status": "PARTIAL_WITH_DECLARED_CSV_AND_VIEWER_GAPS",
+    "native_download_open": "EIGHT_NATIVE_SAVE_HASH_PASS_OPEN_RESULTS_PER_FORMAT",
+    "native_file_picker_upload": "SEVEN_FORMATS_PASS_CSV_NATIVE_REFUSED",
+    "camera_capture_upload": "PASS_REAL_NATIVE_DARK_PHOTO_AND_PILLOW_PROCESSING",
+    "initial_device_lock": "mika_unlock_device returned attempt_blocked; no repeated attempt",
+    "later_device_state": "unlocked ready",
+    "current_blocker": null,
+    "native_pdf_download_open": {
+      "status": "PASS",
+      "real_native_app": true,
+      "ha_target_confirmed": true,
+      "native_viewer": "com.google.android.apps.nbu.files",
+      "viewer_opened": true,
+      "unknown_pdf_seed_matches": true,
+      "download_bytes": 1752,
+      "download_bytes_match": true,
+      "download_sha256_matches": true,
+      "download_used_own_folder": true
+    },
+    "prior_queue_wait_resolved": true,
+    "native_pdf_upload_model": {
+      "at_utc": "2026-11-22T15:09:08Z",
+      "status": "PASS",
+      "package": "com.openmausbot.companion",
+      "ha_hostname": "bot.example.com",
+      "picker_package": "com.google.android.documentsui",
+      "filename": "r3-report.pdf",
+      "bytes": 1752,
+      "sha256": "8c33b6613cdf955bdfe7b75acd00cca1aa83ed97cfa9e33ba06db0f032c31ee7",
+      "model_tool_names": [
+        "Bash"
+      ],
+      "server_response_delta_ms": 7052,
+      "checks": {
+        "actual_native_file_picker": true,
+        "sent_once": true,
+        "server_one_user_message": true,
+        "new_saved_upload_path_not_original_delivery_copy": true,
+        "exact_file_bytes_and_hash": true,
+        "model_read_unknown_seed": true,
+        "model_pdf_title": true,
+        "model_pdf_pages": true,
+        "expected_seed_not_in_phone_goal": true,
+        "parent_injected_user_message": false
+      },
+      "all_checks": true
+    },
+    "office_task_status": "failed",
+    "office_per_file": [
+      {
+        "filename": "r3-letter.docx",
+        "download_hash_matches": true,
+        "download_bytes_match": true,
+        "native_open_reported": true,
+        "seed_matches": true
+      },
+      {
+        "filename": "r3-ledger.xlsx",
+        "download_hash_matches": true,
+        "download_bytes_match": true,
+        "native_open_reported": false,
+        "seed_matches": null
+      }
+    ],
+    "excel_open_issue": {
+      "status": "PASS_ALTERNATE_SHEETS_ROUTE_DIRECT_ATTACHMENT_ROUTING_UNRESOLVED",
+      "download_verified": true,
+      "viewer_selected": "org.billthefarmer.editor",
+      "all_files_access_requested": true,
+      "broad_access_granted": false,
+      "spreadsheet_content_read": true,
+      "cause_confirmed": false,
+      "reason": "Initial package/handler diagnosis did not find a spreadsheet viewer; later task reported the Sheets package already installed from Google Play. Installation time and discrepancy unresolved; direct real Sheets UI test required.",
+      "resolved_route": "Existing Sheets app -> local file picker; unknown seed and computed cells verified",
+      "direct_attachment_intent_root_cause_resolved": false
+    },
+    "format_open_tasks": {
+      "office": {
+        "at_utc": "2026-11-22T15:10:34Z",
+        "tag": "att-r3-office-open",
+        "status": "failed",
+        "partial_report_from_failed_task": true,
+        "answer_sanitized": {
+          "ha_hostname": "bot.example.com",
+          "connected": true,
+          "files": [
+            {
+              "filename": "r3-letter.docx",
+              "card_found": true,
+              "download_succeeded": true,
+              "download_path": "/sdcard/Download/HA-Attach-R3-fdf8ae89/r3-letter.docx",
+              "download_bytes": 36736,
+              "download_sha256": "009c413706167be22f87516cdcb6e8c5c67c915b6c04cbd30dbce4d7590c72f0",
+              "viewer_package": "com.google.android.apps.docs.editors.docs",
+              "opened": true,
+              "title": "R3 Attachment Letter",
+              "seed_observed": "<private_fixture_seed>",
+              "sheet_name": null,
+              "total_cell_observed": null,
+              "error": null
+            },
+            {
+              "filename": "r3-ledger.xlsx",
+              "card_found": true,
+              "download_succeeded": true,
+              "download_path": "/sdcard/Download/HA-Attach-R3-fdf8ae89/r3-ledger.xlsx",
+              "download_bytes": 5132,
+              "download_sha256": "a24aafb603903f9a5f0a143945e6048ab68e1be4ba2a9b33cf41cf2ede60554a",
+              "viewer_package": "org.billthefarmer.editor",
+              "opened": false,
+              "title": null,
+              "seed_observed": null,
+              "sheet_name": null,
+              "total_cell_observed": null,
+              "error": "附件啟動編輯器後出現存取所有檔案的授權提示；未授權，返回後顯示空白 Untitled.txt，未開啟試算表，因此無法讀取工作表、F2 或 D5。已返回指定 bot。"
+            }
+          ]
+        },
+        "file_comparisons": [
+          {
+            "filename": "r3-letter.docx",
+            "download_hash_matches": true,
+            "download_bytes_match": true,
+            "native_open_reported": true,
+            "seed_matches": true
+          },
+          {
+            "filename": "r3-ledger.xlsx",
+            "download_hash_matches": true,
+            "download_bytes_match": true,
+            "native_open_reported": false,
+            "seed_matches": null
+          }
+        ]
+      },
+      "media": {
+        "at_utc": "2026-11-22T15:12:29Z",
+        "tag": "att-r3-media-open",
+        "status": "failed",
+        "partial_report_from_failed_task": true,
+        "answer_sanitized": {
+          "ha_hostname": "bot.example.com",
+          "connected": true,
+          "files": [
+            {
+              "filename": "r3-image-v2.png",
+              "card_found": true,
+              "download_succeeded": null,
+              "download_path": null,
+              "download_bytes": null,
+              "download_sha256": null,
+              "viewer_package": "com.openmausbot.companion",
+              "opened": true,
+              "play_pressed": null,
+              "position_before": null,
+              "position_after": null,
+              "duration_observed": null,
+              "colors_observed": "紅、橙、黃、綠、藍、靛、紫",
+              "seed_observed": "<private_fixture_seed>",
+              "error": "預覽顯示分享，未確認有儲存至指定資料夾的功能；未保存。"
+            },
+            {
+              "filename": "r3-audio.wav",
+              "card_found": true,
+              "download_succeeded": null,
+              "download_path": null,
+              "download_bytes": null,
+              "download_sha256": null,
+              "viewer_package": "com.google.android.apps.nbu.files",
+              "opened": true,
+              "play_pressed": true,
+              "position_before": "00:02",
+              "position_after": "00:01",
+              "duration_observed": "00:02",
+              "colors_observed": null,
+              "seed_observed": null,
+              "error": "開啟後自動播放至 00:02；重新按播放後顯示 00:01，等待兩秒後未再次讀取進度。未確認保存至指定資料夾。"
+            },
+            {
+              "filename": "r3-video-v2.mp4",
+              "card_found": true,
+              "download_succeeded": null,
+              "download_path": null,
+              "download_bytes": null,
+              "download_sha256": null,
+              "viewer_package": "com.google.android.apps.nbu.files",
+              "opened": true,
+              "play_pressed": true,
+              "position_before": "00:02",
+              "position_after": "00:02",
+              "duration_observed": "00:02",
+              "colors_observed": "紅、橙、黃、綠、藍、靛、紫色直條；畫面顯示 R3 IMAGE FIXTURE",
+              "seed_observed": "<private_fixture_seed>",
+              "error": "開啟後自動播放至 00:02；重新按播放後顯示 00:01，等待兩秒後為 00:02。播放器選單僅見檔案資訊，未確認保存至指定資料夾。"
+            }
+          ]
+        },
+        "file_comparisons": [
+          {
+            "filename": "r3-image-v2.png",
+            "download_hash_matches": null,
+            "download_bytes_match": null,
+            "native_open_reported": true,
+            "seed_matches": true
+          },
+          {
+            "filename": "r3-audio.wav",
+            "download_hash_matches": null,
+            "download_bytes_match": null,
+            "native_open_reported": true,
+            "seed_matches": null
+          },
+          {
+            "filename": "r3-video-v2.mp4",
+            "download_hash_matches": null,
+            "download_bytes_match": null,
+            "native_open_reported": true,
+            "seed_matches": null
+          }
+        ]
+      },
+      "archive": {
+        "at_utc": "2026-11-22T15:16:29Z",
+        "tag": "att-r3-archive-open",
+        "status": "done",
+        "answer_sanitized": {
+          "ha_hostname": "bot.example.com",
+          "connected": true,
+          "files": [
+            {
+              "filename": "r3-bundle.zip",
+              "card_found": true,
+              "download_succeeded": true,
+              "download_path": "/sdcard/Download/HA-Attach-R3-fdf8ae89/r3-bundle.zip",
+              "download_bytes": 400,
+              "download_sha256": "06995bf31ba5c38f09ae18ac2015fe0c4d77a432fa86e0324062813568ef6932",
+              "viewer_package": "com.google.android.apps.nbu.files",
+              "opened": true,
+              "entries": [
+                "ownREADME.txt",
+                "r3-input.csv"
+              ],
+              "seed_observed": null,
+              "headers": null,
+              "items": null,
+              "error": "檔案管理器顯示壓縮包項目，但未提供直接預覽 ownREADME.txt 的選項；未解壓縮，故未讀到其中的測試碼。"
+            },
+            {
+              "filename": "r3-input.csv",
+              "card_found": true,
+              "download_succeeded": true,
+              "download_path": "/sdcard/Download/HA-Attach-R3-fdf8ae89/r3-input.csv",
+              "download_bytes": 164,
+              "download_sha256": "21c3b2de55a18d23fe98e85511963b44b32f0014823124f4293a96e323cdd163",
+              "viewer_package": "org.billthefarmer.editor",
+              "opened": true,
+              "entries": null,
+              "seed_observed": "<private_fixture_seed>",
+              "headers": [
+                "item",
+                "quantity",
+                "unit_price",
+                "seed"
+              ],
+              "items": [
+                "csv-a",
+                "csv-b",
+                "csv-c"
+              ],
+              "error": "直接開啟附件時，編輯器顯示存取所有檔案的提示；未授權，改以系統選檔器開啟已保存的 CSV。"
+            }
+          ]
+        },
+        "file_comparisons": [
+          {
+            "filename": "r3-bundle.zip",
+            "download_hash_matches": true,
+            "download_bytes_match": true,
+            "native_open_reported": true,
+            "seed_matches": null
+          },
+          {
+            "filename": "r3-input.csv",
+            "download_hash_matches": true,
+            "download_bytes_match": true,
+            "native_open_reported": true,
+            "seed_matches": true
+          }
+        ]
+      }
+    },
+    "per_format_status": [
+      {
+        "format": "PDF",
+        "download": "PASS_NATIVE_SAVE_HASH_AND_SIZE",
+        "open": "PASS_NATIVE_VIEWER_CONTENT",
+        "upload_model": "PASS_NATIVE_PICKER_EXACT_FILE_AND_UNKNOWN_CONTENT"
+      },
+      {
+        "format": "DOCX",
+        "download": "PASS_NATIVE_SAVE_HASH_AND_SIZE",
+        "open": "PASS_GOOGLE_DOCS_CONTENT",
+        "upload_model": "PASS_NATIVE_MULTISELECT_EXACT_BYTES_UNKNOWN_SEEDS_NUMERIC_TOTAL"
+      },
+      {
+        "format": "XLSX",
+        "download": "PASS_NATIVE_SAVE_HASH_AND_SIZE",
+        "open": "PASS_EXISTING_SHEETS_LOCAL_FILE_PICKER_REAL_CELLS_DIRECT_ATTACHMENT_INTENT_NOT_RETESTED",
+        "upload_model": "PASS_NATIVE_MULTISELECT_EXACT_BYTES_UNKNOWN_SEEDS_NUMERIC_TOTAL"
+      },
+      {
+        "format": "PNG",
+        "download": "PASS_NATIVE_SAVE_HASH_AND_SIZE",
+        "open": "PASS_NATIVE_IMAGE_PREVIEW_UNKNOWN_SEED",
+        "upload_model": "PASS_NATIVE_PICKER_EXACT_BYTES_AND_REAL_MODEL"
+      },
+      {
+        "format": "WAV",
+        "download": "PASS_NATIVE_SAVE_HASH_AND_SIZE",
+        "open": "PLAYER_OPEN_REPLAY_POSITION_OBSERVED_FINAL_POSITION_NOT_RECHECKED",
+        "upload_model": "PASS_NATIVE_PICKER_EXACT_BYTES_AND_REAL_MODEL"
+      },
+      {
+        "format": "MP4",
+        "download": "PASS_NATIVE_SAVE_HASH_AND_SIZE",
+        "open": "PASS_FIXTURE_FRAME_AND_PLAYBACK_TO_DURATION_REPORTED_SEED_PREVIOUSLY_SEEN",
+        "upload_model": "PASS_NATIVE_PICKER_EXACT_BYTES_AND_REAL_MODEL"
+      },
+      {
+        "format": "ZIP",
+        "download": "PASS_NATIVE_SAVE_HASH_AND_SIZE",
+        "open": "PASS_ARCHIVE_ENTRY_LIST_README_PREVIEW_NOT_TESTED",
+        "upload_model": "PASS_NATIVE_PICKER_EXACT_BYTES_ZIP_CONTENT_AND_INNER_CSV_NUMERIC_TOTAL"
+      },
+      {
+        "format": "CSV",
+        "download": "PASS_NATIVE_SAVE_HASH_AND_SIZE",
+        "open": "PASS_SYSTEM_PICKER_TO_TEXT_EDITOR_DIRECT_OPEN_PERMISSION_PROMPT_NOT_GRANTED",
+        "upload_model": "FAIL_NATIVE_PICKER_UNSUPPORTED_ATTACHMENT_CANONICAL_HTTP_COMPONENT_PASS"
+      }
+    ],
+    "native_office_upload_model": {
+      "at_utc": "2026-11-22T15:22:41Z",
+      "group": "office",
+      "task_status": "done",
+      "checks": {
+        "native_task_done": true,
+        "native_app": true,
+        "ha_hostname": true,
+        "native_picker_reported": true,
+        "r3-letter.docx_uploaded_once": true,
+        "r3-letter.docx_exact_hash": true,
+        "r3-letter.docx_seed_absent_from_phone_goal": true,
+        "r3-ledger.xlsx_uploaded_once": true,
+        "r3-ledger.xlsx_exact_hash": true,
+        "r3-ledger.xlsx_seed_absent_from_phone_goal": true,
+        "native_user_message_count_bounded": true,
+        "structured_model_reply_found": true,
+        "docx_unknown_seed": true,
+        "docx_title": true,
+        "xlsx_unknown_seed": true,
+        "xlsx_sheet": true,
+        "xlsx_rows": true,
+        "xlsx_total_value": true,
+        "xlsx_total_numeric_type": true
+      },
+      "all_checks": true,
+      "native_user_message_count": 1,
+      "server_response_delta_ms": 7721,
+      "no_parent_injected_user_message": true
+    },
+    "xlsx_handler_diagnosis": {
+      "at_utc": "2026-11-22T15:22:43Z",
+      "tag": "att-r3-xlsx-diagnose",
+      "status": "failed",
+      "partial_report_from_failed_task": true,
+      "answer_sanitized": {
+        "installed_spreadsheet_viewers": [],
+        "xlsx_mime_handlers": [
+          {
+            "package": "org.billthefarmer.editor"
+          }
+        ],
+        "previous_intent_mime_if_observable": null,
+        "viewer_used": null,
+        "opened_in_real_spreadsheet_viewer": false,
+        "sheet_name": null,
+        "seed_observed": null,
+        "total_cell_observed": null,
+        "all_files_access_granted": false,
+        "default_changed": false,
+        "error": "查詢常見試算表應用程式未找到已安裝的適用檢視器；XLSX MIME 的 ACTION_VIEW 查詢僅回傳文字編輯器，未以試算表開啟，因此無法讀取儲存格。先前啟動時的實際 Intent MIME 無法觀察。已返回本輪 MausBot 專用 upload 對話。"
+      }
+    },
+    "native_downloads": {
+      "at_utc": "2026-11-22T15:27:27Z",
+      "status": "PASS_EIGHT_NATIVE_DOWNLOADED_FILES_HASH_AND_SIZE",
+      "files": [
+        {
+          "filename": "r3-report.pdf",
+          "bytes": 1752,
+          "sha256": "8c33b6613cdf955bdfe7b75acd00cca1aa83ed97cfa9e33ba06db0f032c31ee7",
+          "exact_hash_and_size": true,
+          "native_save_ui": true,
+          "route": "native attachment export; saved own Download folder",
+          "saved_in_own_directory": true
+        },
+        {
+          "filename": "r3-letter.docx",
+          "bytes": 36736,
+          "sha256": "009c413706167be22f87516cdcb6e8c5c67c915b6c04cbd30dbce4d7590c72f0",
+          "exact_hash_and_size": true,
+          "native_save_ui": true,
+          "route": "native attachment export; saved own Download folder",
+          "saved_in_own_directory": true
+        },
+        {
+          "filename": "r3-ledger.xlsx",
+          "bytes": 5132,
+          "sha256": "a24aafb603903f9a5f0a143945e6048ab68e1be4ba2a9b33cf41cf2ede60554a",
+          "exact_hash_and_size": true,
+          "native_save_ui": true,
+          "route": "native attachment export; saved own Download folder",
+          "saved_in_own_directory": true
+        },
+        {
+          "filename": "r3-image-v2.png",
+          "bytes": 10454,
+          "sha256": "3e28bc72bbd5f7c92a9f5fe3db3871252c53100e13ae76b849cfd179f0915893",
+          "exact_hash_and_size": true,
+          "native_save_ui": true,
+          "route": "MausBot 預覽分享 → 儲存至裝置",
+          "saved_in_own_directory": true
+        },
+        {
+          "filename": "r3-audio.wav",
+          "bytes": 176444,
+          "sha256": "0e628b33f82dfcd99ade72802918770d6f08188501eb77fce6436c8e928944fc",
+          "exact_hash_and_size": true,
+          "native_save_ui": true,
+          "route": "附件 → Files 播放器分享 → 儲存至裝置",
+          "saved_in_own_directory": true
+        },
+        {
+          "filename": "r3-video-v2.mp4",
+          "bytes": 59507,
+          "sha256": "7873a400f682456383f2d98a9f5b7e5be46ccdf45b9edda15c18b7554407456e",
+          "exact_hash_and_size": true,
+          "native_save_ui": true,
+          "route": "附件 → Files 播放器分享 → 儲存至裝置",
+          "saved_in_own_directory": true
+        },
+        {
+          "filename": "r3-bundle.zip",
+          "bytes": 400,
+          "sha256": "06995bf31ba5c38f09ae18ac2015fe0c4d77a432fa86e0324062813568ef6932",
+          "exact_hash_and_size": true,
+          "native_save_ui": true,
+          "route": "native attachment export; saved own Download folder",
+          "saved_in_own_directory": true
+        },
+        {
+          "filename": "r3-input.csv",
+          "bytes": 164,
+          "sha256": "21c3b2de55a18d23fe98e85511963b44b32f0014823124f4293a96e323cdd163",
+          "exact_hash_and_size": true,
+          "native_save_ui": true,
+          "route": "native attachment export; saved own Download folder",
+          "saved_in_own_directory": true
+        }
+      ],
+      "all_eight": true,
+      "media_helper_copy_used": false,
+      "public_staging_used": false
+    },
+    "media_save_followup": {
+      "at_utc": "2026-11-22T15:24:49Z",
+      "tag": "att-r3-media-save",
+      "status": "done",
+      "answer_sanitized": {
+        "ha_hostname": "bot.example.com",
+        "files": [
+          {
+            "filename": "r3-image-v2.png",
+            "save_ui_available": true,
+            "route": "MausBot 預覽分享 → 儲存至裝置",
+            "source_was_this_owned_export": true,
+            "saved": true,
+            "download_path": "/sdcard/Download/HA-Attach-R3-fdf8ae89/r3-image-v2.png",
+            "download_bytes": 10454,
+            "download_sha256": "3e28bc72bbd5f7c92a9f5fe3db3871252c53100e13ae76b849cfd179f0915893",
+            "error": null
+          },
+          {
+            "filename": "r3-audio.wav",
+            "save_ui_available": true,
+            "route": "附件 → Files 播放器分享 → 儲存至裝置",
+            "source_was_this_owned_export": true,
+            "saved": true,
+            "download_path": "/sdcard/Download/HA-Attach-R3-fdf8ae89/r3-audio.wav",
+            "download_bytes": 176444,
+            "download_sha256": "0e628b33f82dfcd99ade72802918770d6f08188501eb77fce6436c8e928944fc",
+            "error": null
+          },
+          {
+            "filename": "r3-video-v2.mp4",
+            "save_ui_available": true,
+            "route": "附件 → Files 播放器分享 → 儲存至裝置",
+            "source_was_this_owned_export": true,
+            "saved": true,
+            "download_path": "/sdcard/Download/HA-Attach-R3-fdf8ae89/r3-video-v2.mp4",
+            "download_bytes": 59507,
+            "download_sha256": "7873a400f682456383f2d98a9f5b7e5be46ccdf45b9edda15c18b7554407456e",
+            "error": null
+          }
+        ]
+      },
+      "file_comparisons": [
+        {
+          "filename": "r3-image-v2.png",
+          "download_hash_matches": true,
+          "download_bytes_match": true,
+          "native_open_reported": null,
+          "seed_matches": null
+        },
+        {
+          "filename": "r3-audio.wav",
+          "download_hash_matches": true,
+          "download_bytes_match": true,
+          "native_open_reported": null,
+          "seed_matches": null
+        },
+        {
+          "filename": "r3-video-v2.mp4",
+          "download_hash_matches": true,
+          "download_bytes_match": true,
+          "native_open_reported": null,
+          "seed_matches": null
+        }
+      ]
+    },
+    "xlsx_later_package_observation": {
+      "at_utc": "2026-11-22T15:32:37Z",
+      "tag": "att-r3-xlsx-viewer",
+      "status": "failed",
+      "partial_report_from_failed_task": true,
+      "answer_sanitized": {
+        "official_package_verified": false,
+        "developer": null,
+        "installed_before": true,
+        "install_attempted": false,
+        "installed": true,
+        "installed_version_if_available": "1.26.463.00.90",
+        "purchase_or_subscription": false,
+        "new_signin_performed": false,
+        "all_files_access_granted": false,
+        "default_changed": false,
+        "viewer_package": null,
+        "opened_in_spreadsheet_ui": false,
+        "sheet_name": null,
+        "seed_observed": null,
+        "total_cell_observed": null,
+        "line_total_cells": null,
+        "error": "指定套件已安裝，安裝來源顯示 Google Play；官方頁面未能開啟，尚未核實開發者。開啟 Files by Google 時出現傳送通知權限確認，依要求停在該畫面，未代答，尚未開啟試算表或返回 MausBot。"
+      }
+    },
+    "archive_first_upload_failure": {
+      "at_utc": "2026-11-22T15:29:14Z",
+      "tag": "att-r3-archive-upload",
+      "status": "failed",
+      "partial_report_from_failed_task": true,
+      "answer_sanitized": {
+        "package": "com.openmausbot.companion",
+        "ha_hostname": "bot.example.com",
+        "bot_label": "HA Attach R3 fdf8ae89 upload",
+        "file_picker_package": null,
+        "picked_filenames": [],
+        "attachments_visible_before_send": false,
+        "sent_count": 0,
+        "reply_observed": null,
+        "processed_attachment_visible": null,
+        "error": "已確認主機顯示已連線並開啟指定對話，但附件新增按鈕沒有反應；重新開啟對話及重新啟動應用程式後仍無法開啟選單或系統選檔器，因此未選檔、未傳送訊息。畫面留在指定對話。"
+      }
+    },
+    "first_camera_task": {
+      "at_utc": "2026-11-22T15:26:37Z",
+      "tag": "att-r3-camera",
+      "status": "failed",
+      "partial_report_from_failed_task": true,
+      "answer_sanitized": {
+        "ha_hostname": "bot.example.com",
+        "bot_label": "HA Attach R3 fdf8ae89 upload",
+        "camera_option_found": true,
+        "camera_package": null,
+        "preview_safe_blank_surface": null,
+        "shutter_pressed": false,
+        "photo_confirmed": false,
+        "attached_before_send": false,
+        "sent_count": 0,
+        "reply_observed": null,
+        "own_photo_reference": null,
+        "error": "已確認主機連線，附件選單有拍照（Take photo）。選取後出現「要允許『MausBot』拍攝相片及錄製影片嗎？」權限確認，依要求停在此步，未授權、未開啟相機預覽或拍攝，也未傳送訊息。"
+      }
+    },
+    "recovery_first_task": {
+      "at_utc": "2026-11-22T15:33:55Z",
+      "tag": "att-r3-attach-recover",
+      "status": "failed",
+      "partial_report_from_failed_task": true,
+      "answer_sanitized": {
+        "permission_or_modal_dismissed": false,
+        "full_stop_performed": false,
+        "stop_method": "已使用冷啟動功能要求重新啟動，但結果未提供完整停止的確認證據",
+        "app_data_cleared": false,
+        "ha_hostname": null,
+        "connected": true,
+        "upload_bot_attachment_button_enabled": null,
+        "upload_bot_menu_opened": null,
+        "system_file_picker_opened": null,
+        "file_picker_package": null,
+        "own_download_folder_visible": null,
+        "delivery_bot_menu_opened": null,
+        "own_ui_closed": null,
+        "new_pairing_created": false,
+        "message_sent_count": 0,
+        "error": "起始畫面未顯示任何視窗；冷啟動後顯示已連線，但未確認 HA Address。由於無法確認已完整停止 App，未繼續附件診斷；目前停在 MausBot 主畫面，未回到 upload bot。"
+      }
+    },
+    "xlsx_native_open": {
+      "at_utc": "2026-11-22T15:44:47Z",
+      "status": "PASS_SCOPED_XLSX_NATIVE_SPREADSHEET_VIEW",
+      "task_overall_status": "failed",
+      "checks": {
+        "real_spreadsheet_ui": true,
+        "package": true,
+        "sheet": true,
+        "d2": true,
+        "d3": true,
+        "d4": true,
+        "d5": true,
+        "broad_access_not_granted": true,
+        "default_not_changed": true,
+        "fixture_seed_match": true
+      },
+      "all_scoped_checks": true,
+      "route": "Open local downloaded file via Sheets and Android system picker",
+      "original_attachment_tap_routing_retested": false,
+      "new_installation_proven": false,
+      "cleanup_navigation_warning": "已從系統選檔器開啟本機檔案並讀取儲存格。Files 通知提示的不允許按鈕點擊後畫面未變，已返回，未確認通知權限狀態。MausBot 未能返回指定 upload bot：搜尋輸入未完整套用；切換到另一個同名已儲存連線時顯示需要配對，已切回原本已連線的連線，未新增配對。目前停在 MausBot 設定頁。",
+      "permission_notification_final_state_proven": false,
+      "marker_already_seen_in_same_mika_conversation_via_prior_office_upload": true,
+      "direct_screenshot_export_available": false
+    },
+    "independent_phone_byte_challenge": {
+      "task_status": "done",
+      "computed_from_phone_local_bytes": true,
+      "files_modified": false,
+      "network_download_performed": false,
+      "expected_sha512_in_phone_goal": false,
+      "checks": [
+        {
+          "filename": "r3-report.pdf",
+          "bytes": 1752,
+          "exists": true,
+          "sha512_matches_unshared_source": true,
+          "bytes_match": true
+        },
+        {
+          "filename": "r3-letter.docx",
+          "bytes": 36736,
+          "exists": true,
+          "sha512_matches_unshared_source": true,
+          "bytes_match": true
+        },
+        {
+          "filename": "r3-ledger.xlsx",
+          "bytes": 5132,
+          "exists": true,
+          "sha512_matches_unshared_source": true,
+          "bytes_match": true
+        },
+        {
+          "filename": "r3-image-v2.png",
+          "bytes": 10454,
+          "exists": true,
+          "sha512_matches_unshared_source": true,
+          "bytes_match": true
+        },
+        {
+          "filename": "r3-audio.wav",
+          "bytes": 176444,
+          "exists": true,
+          "sha512_matches_unshared_source": true,
+          "bytes_match": true
+        },
+        {
+          "filename": "r3-video-v2.mp4",
+          "bytes": 59507,
+          "exists": true,
+          "sha512_matches_unshared_source": true,
+          "bytes_match": true
+        },
+        {
+          "filename": "r3-bundle.zip",
+          "bytes": 400,
+          "exists": true,
+          "sha512_matches_unshared_source": true,
+          "bytes_match": true
+        },
+        {
+          "filename": "r3-input.csv",
+          "bytes": 164,
+          "exists": true,
+          "sha512_matches_unshared_source": true,
+          "bytes_match": true
+        }
+      ],
+      "all_eight_blind_matches": true
+    },
+    "camera_minimal_permission_attempt": {
+      "at_utc": "2026-11-22T15:49:25Z",
+      "tag": "att-r3-camera-one-time",
+      "status": "failed",
+      "partial_report_from_failed_task": true,
+      "answer_sanitized": {
+        "ha_hostname": "bot.example.com",
+        "permission_scope_granted": null,
+        "tool_enforced_handoff": false,
+        "camera_option_found": false,
+        "camera_package": null,
+        "safe_blank_preview": null,
+        "shutter_pressed": false,
+        "photo_confirmed": false,
+        "attached_before_send": false,
+        "sent_count": 0,
+        "own_photo_reference": null,
+        "reply_observed": null,
+        "error": "已確認既存 HA 連線顯示已連線，並位於指定 upload 對話。點擊「新增照片或檔案」後畫面沒有變化，附件選單未開啟，因此未見拍照選項、未進入相機或權限頁，無法完成拍照與上傳。"
+      }
+    },
+    "archive_retry_failure": {
+      "at_utc": "2026-11-22T15:46:14Z",
+      "tag": "att-r3-archive-retry",
+      "status": "failed",
+      "partial_report_from_failed_task": true,
+      "answer_sanitized": {
+        "package": "com.openmausbot.companion",
+        "ha_hostname": "bot.example.com",
+        "bot_label": "HA Attach R3 fdf8ae89 upload",
+        "file_picker_package": null,
+        "picked_filenames": [],
+        "attachments_visible_before_send": [],
+        "sent_count": 0,
+        "reply_observed": null,
+        "processed_attachment_visible": null,
+        "error": "HA 連線顯示已連線；鍵盤未顯示時點擊附件新增按鈕沒有反應。正常冷啟動後再次進入指定對話並重試，仍未開啟附件選單或系統選檔器，因此未選檔、未傳訊。無法獨立確認完整停止；目前留在指定對話。"
+      }
+    },
+    "actual_force_stop_test": {
+      "at_utc": "2026-11-22T16:01:56Z",
+      "tag": "att-r3-picker-ui-reset",
+      "status": "failed",
+      "partial_report_from_failed_task": true,
+      "answer_sanitized": {
+        "force_stop_button_seen": true,
+        "force_stop_performed": true,
+        "force_stop_result": "已按強制停止並確認；返回應用程式資訊後，強制停止按鈕顯示停用。已重新開啟 MausBot。",
+        "tool_enforced_handoff": false,
+        "app_data_cleared": false,
+        "ha_hostname": "bot.example.com",
+        "connected": true,
+        "display": {
+          "width": 2560,
+          "height": 1600,
+          "rotation": null
+        },
+        "upload_button_enabled": null,
+        "upload_button_clickable": true,
+        "upload_button_bounds": {
+          "unit": "0–999 正規化座標",
+          "left": 372,
+          "top": 935,
+          "right": 407,
+          "bottom": 990
+        },
+        "upload_menu_opened": false,
+        "system_picker_opened": false,
+        "picker_package": null,
+        "delivery_menu_opened": false,
+        "new_pairing": false,
+        "message_sent_count": 0,
+        "error": "強制停止後，upload 與 delivery 的附件按鈕各點一次皆無畫面變化，未展開選單，故無法測試系統選檔器；按鈕啟用狀態未明確顯示。目前已返回 upload 對話，沒有選檔、分享或權限彈窗。"
+      }
+    },
+    "gesture_input_resolution": {
+      "at_utc": "2026-11-22T16:09:08Z",
+      "tag": "att-r3-attach-input-method",
+      "status": "done",
+      "answer_sanitized": {
+        "ha_hostname": "bot.example.com",
+        "connected": true,
+        "display": {
+          "width": 2560,
+          "height": 1600,
+          "rotation": null
+        },
+        "observation_image_size": null,
+        "button_bounds": {
+          "left": 372,
+          "top": 935,
+          "right": 407,
+          "bottom": 990
+        },
+        "coordinate_unit": "0–999 正規化座標",
+        "physical_point_used": {
+          "normalized": {
+            "x": 390,
+            "y": 962
+          },
+          "approximate_pixels": {
+            "x": 998,
+            "y": 1541
+          },
+          "note": "由本次顯示尺寸與正規化手勢點換算；工具接受的是正規化座標，並非直接輸入實體像素。"
+        },
+        "methods": [
+          {
+            "method": "無障礙節點點擊",
+            "tool_available": true,
+            "tap_result": "畫面未變化",
+            "menu_opened": false
+          },
+          {
+            "method": "中心點一般裝置手勢",
+            "tool_available": true,
+            "tap_result": "選單展開",
+            "menu_opened": true
+          }
+        ],
+        "visible_menu_items": [
+          "照片圖庫",
+          "拍照（Take photo）",
+          "選擇檔案",
+          "貼上圖片（Paste image）"
+        ],
+        "picker_opened": true,
+        "picker_package": "com.google.android.documentsui",
+        "all_modals_closed": true,
+        "tool_enforced_handoff": false,
+        "message_sent_count": 0,
+        "error": null
+      }
+    },
+    "zip_extraction_attempt": {
+      "at_utc": "2026-11-22T16:05:04Z",
+      "tag": "att-r3-zip-extract",
+      "status": "failed",
+      "partial_report_from_failed_task": true,
+      "answer_sanitized": {
+        "native_file_manager": "Files by Google",
+        "extraction_performed": false,
+        "extraction_directory": null,
+        "new_directory_confirmed": false,
+        "archive_kept": true,
+        "extracted_entries": [
+          "ownREADME.txt",
+          "r3-input.csv"
+        ],
+        "readme_viewer": null,
+        "readme_opened": false,
+        "readme_title": null,
+        "seed_observed": null,
+        "extracted_files": [],
+        "all_files_access_granted": false,
+        "error": "解壓縮確認畫面列出兩個壓縮包項目，但未顯示或提供選擇解壓目的地，無法保證解至指定全新子資料夾且不覆蓋既有資料；已取消，未解壓或開啟 README。原 ZIP 仍顯示於 Files。"
+      }
+    },
+    "input_method_note": "Ordinary gesture on fresh bounds opened attachment menu; seven native file-picker formats plus real camera upload completed. Accessibility node click failures remain recorded.",
+    "native_image_upload_model": {
+      "at_utc": "2026-11-22T16:30:06Z",
+      "group": "image",
+      "task_tag": "att-r3-image-gesture",
+      "task_status": "done",
+      "checks": {
+        "native_task_done": true,
+        "native_app": true,
+        "ha_hostname": true,
+        "native_picker_reported": true,
+        "r3-image-v2.png_uploaded_once": true,
+        "r3-image-v2.png_exact_hash": true,
+        "r3-image-v2.png_seed_absent_from_phone_goal": true,
+        "native_user_message_count_bounded": true,
+        "structured_model_reply_found": true,
+        "unknown_image_seed": true,
+        "image_bars": true,
+        "image_dimensions": true
+      },
+      "all_checks": true,
+      "native_user_message_count": 1,
+      "server_response_delta_ms": 6499,
+      "no_parent_injected_user_message": true
+    },
+    "native_media_upload_model": {
+      "at_utc": "2026-11-22T16:30:43Z",
+      "group": "media",
+      "task_tag": "att-r3-media-gesture",
+      "task_status": "done",
+      "checks": {
+        "native_task_done": true,
+        "native_app": true,
+        "ha_hostname": true,
+        "native_picker_reported": true,
+        "r3-audio.wav_uploaded_once": true,
+        "r3-audio.wav_exact_hash": true,
+        "r3-video-v2.mp4_uploaded_once": true,
+        "r3-video-v2.mp4_exact_hash": true,
+        "native_user_message_count_bounded": true,
+        "structured_model_reply_found": true,
+        "wav_duration": true,
+        "wav_rate_channels": true,
+        "mp4_duration": true,
+        "mp4_dimensions": true,
+        "mp4_codecs": true
+      },
+      "all_checks": true,
+      "native_user_message_count": 1,
+      "server_response_delta_ms": 4531,
+      "no_parent_injected_user_message": true
+    },
+    "csv_upload_rejection": {
+      "status": "FAIL_OBSERVED_NATIVE_CLIENT",
+      "filename": "r3-input.csv",
+      "native_picker_package": "com.google.android.documentsui",
+      "observed_message": "r3-input.csv is not a supported attachment",
+      "csv_added_to_draft": false,
+      "user_message_sent": false,
+      "zip_draft_removed_before_image_test": true,
+      "server_canonical_text_csv_upload_and_real_model_pass": true,
+      "failure_layer_confirmed": false,
+      "actual_provider_mime": "MediaProvider record text/comma-separated-values; exact DocumentsUI returned URI MIME not obtained",
+      "android_native_app_not_patched": true,
+      "cause_status": "SUSPECTED_TYPE_ALIAS_MISMATCH_NOT_PROVEN"
+    },
+    "camera_gesture_attempt": {
+      "status": "FAIL_NO_CAPTURE",
+      "take_photo_option_opened": true,
+      "permission_dialog_seen": true,
+      "permission_granted_confirmed": false,
+      "photo_captured": false,
+      "message_sent": false,
+      "tool_enforced_handoff": false,
+      "retry_uses_ordinary_device_gesture": "ONE_TIME_PERMISSION_GRANTED_CAMERA_OPEN_NO_SHUTTER"
+    },
+    "image_dimension_note": "Model said image dimensions read from displayed image; byte identity and dimensions in source fixture verified independently. No ffprobe/PIL image measurement by model claimed.",
+    "ui_observation_source": "Mika-controlled real device, task UI reports; no direct screenshot export. Server history, stored bytes and real model tools independently correlated.",
+    "app_observation": {
+      "package": "com.openmausbot.companion",
+      "version_name": "2.0.0",
+      "version_code": 20000,
+      "installer": "com.android.vending",
+      "last_update": "2026-11-22 09:10:01"
+    },
+    "csv_mime_diagnostic": {
+      "at_utc": "2026-11-22T16:44:00Z",
+      "tag": "att-r3-csv-mime",
+      "status": "done",
+      "answer_sanitized": {
+        "app": {
+          "package": "com.openmausbot.companion",
+          "version_name": "2.0.0",
+          "version_code": 20000,
+          "installer": "com.android.vending",
+          "last_update": "2026-11-22 09:10:01"
+        },
+        "files": [
+          {
+            "filename": "r3-input.csv",
+            "bytes": 164,
+            "actual_provider_mime": "text/comma-separated-values",
+            "provider": "content://media/external/file",
+            "query_method": "依指定完整路徑查詢 MediaProvider 的 mime_type 欄位",
+            "mime_was_observed_not_guessed": true
+          }
+        ],
+        "visible_rejection_or_accept_filter": null,
+        "error": "已讀到 MediaProvider 的 MIME 紀錄，但未取得系統選檔器所回傳文件 URI 的實際類型，無法確認兩者相同。目前畫面為空白，未看到拒絕訊息或接受類型清單。"
+      }
+    },
+    "native_zip_upload_model": {
+      "at_utc": "2026-11-22T16:51:15Z",
+      "group": "zip",
+      "task_tag": "att-r3-zip-only",
+      "task_status": "done",
+      "checks": {
+        "native_task_done": true,
+        "native_app": true,
+        "ha_hostname": true,
+        "native_picker_reported": true,
+        "r3-bundle.zip_uploaded_once": true,
+        "r3-bundle.zip_exact_hash": true,
+        "r3-bundle.zip_seed_absent_from_phone_goal": true,
+        "native_user_message_count_bounded": true,
+        "structured_model_reply_found": true,
+        "zip_entries": true,
+        "zip_unknown_seed": true,
+        "csv_unknown_seed": true,
+        "csv_rows": true,
+        "csv_total_value": true,
+        "csv_total_numeric_type": true
+      },
+      "all_checks": true,
+      "native_user_message_count": 1,
+      "server_response_delta_ms": 8105,
+      "no_parent_injected_user_message": true
+    },
+    "camera_permission_and_preview": {
+      "at_utc": "2026-11-22T16:49:19Z",
+      "tag": "att-r3-camera-permission-gesture",
+      "status": "failed",
+      "partial_report_from_failed_task": true,
+      "answer_sanitized": {
+        "package": "com.openmausbot.companion",
+        "ha_hostname": null,
+        "permission_scope_granted": "僅允許這一次（相機）；位置選擇不允許",
+        "tool_enforced_handoff": false,
+        "camera_option_found": true,
+        "camera_package": "com.google.android.GoogleCamera",
+        "safe_blank_preview": false,
+        "shutter_pressed": false,
+        "photo_confirmed": false,
+        "attached_before_send": false,
+        "sent_count": 0,
+        "own_photo_reference": null,
+        "reply_observed": null,
+        "error": "前後鏡頭預覽均可見環境細節，無法確認為安全的空白或深色平面；已取消相機，請調整鏡頭。畫面顯示已連線及指定對話，但本次未重新核對 HA 位址。"
+      }
+    },
+    "native_processed_result": {
+      "status": "PASS_SCOPED_REAL_NATIVE_PROCESSING_RESULT",
+      "task_overall_status": "failed",
+      "scope": "native followup uses prior native ZIP -> real model -> attached processed CSV -> native save and open",
+      "evidence": {
+        "checks": {
+          "native_app": true,
+          "ha_target": true,
+          "native_request_once": true,
+          "result_attached_once": true,
+          "native_saved": true,
+          "native_opened": true,
+          "actual_processing_model_tools": true,
+          "original_fixture_not_referenced_by_model_tool": true,
+          "result_rows": true,
+          "result_columns": true,
+          "result_totals": true,
+          "source_rows_preserved": true,
+          "result_download_http": true,
+          "phone_sha256": true,
+          "phone_bytes": true
+        },
+        "all_checks": true,
+        "files": [
+          {
+            "bytes": 192,
+            "sha256": "aca6a193a9bb649a9c52db14cea60e2fbdf3ac3fa76b868582abc6dc3df4f4a7",
+            "status": 200,
+            "stored_http_same": true,
+            "headers": [
+              "item",
+              "quantity",
+              "unit_price",
+              "seed",
+              "line_total"
+            ],
+            "rows": 3,
+            "totals": [
+              "110.0",
+              "178",
+              "42"
+            ],
+            "source_rows_preserved": true
+          }
+        ]
+      },
+      "no_parent_injected_user_message": true,
+      "tool_window_upper_bound_added_after_review": true,
+      "tool_window": "Request to next user message or locally observed terminal task timestamp; bounded real read repeated after review."
+    },
+    "ordinary_scene_camera_attempt": {
+      "permission_scope_granted": "本次未出現權限對話框；未新增授權",
+      "camera_package": "com.google.android.GoogleCamera",
+      "scene_suitable": false,
+      "shutter_pressed": false,
+      "photo_confirmed": false,
+      "attached_before_send": false,
+      "sent_count": 0,
+      "own_photo_reference": null,
+      "reply_observed": null,
+      "error": "前後鏡頭預覽均過暗、細節難辨，無法確認有可安全拍攝的普通場景；已取消，請將鏡頭調向光線足夠且無敏感資訊的牆面或桌面。"
+    },
+    "native_dark_camera": {
+      "at_utc": "2026-11-22T17:13:29Z",
+      "task_status": "done",
+      "scope": "native camera shutter and upload, real model/Pillow processing; no well-lit object/OCR acceptance claimed",
+      "checks": {
+        "native_task_done": true,
+        "native_package": true,
+        "ha_hostname": true,
+        "google_camera_reported": true,
+        "shutter_pressed_reported": true,
+        "photo_confirmed_reported": true,
+        "attached_before_send_reported": true,
+        "native_send_once": true,
+        "one_distinct_new_image": true,
+        "not_existing_fixture_image": true,
+        "real_model_image_reply": true,
+        "actual_pillow_tool": true,
+        "model_dimensions_match_bytes": true,
+        "model_mean_luma_matches_pillow": true,
+        "model_luma_in_range": true
+      },
+      "all_checks": true,
+      "image_measurements": [
+        {
+          "kind": "stored-image",
+          "bytes": 1195529,
+          "sha256": "4187e0c2cd14148bcefd9c01d1301c0161b397698536d02b5e782da18e3688b5",
+          "width": 3072,
+          "height": 1728,
+          "format": "JPEG",
+          "mean_luma_l": 22.21500274281443,
+          "mean_rgb_arithmetic": 22.699156772943187,
+          "dark_fraction_under32": 0.7550169391396605
+        }
+      ],
+      "model_reply_measurements": [
+        {
+          "received_image": true,
+          "image_width": 3072,
+          "image_height": 1728,
+          "mean_luma": 22.22,
+          "can_read_text": false
+        }
+      ],
+      "ui_source": "Mika reported actual device operations; no direct screenshot export",
+      "photo_exported_to_parent": false,
+      "no_parent_injected_user_message": true
+    },
+    "camera_dark_ui_report": {
+      "package": "com.openmausbot.companion",
+      "ha_hostname": "bot.example.com",
+      "camera_package": "com.google.android.GoogleCamera",
+      "permission_scope": "本次未出現權限對話框，未新增授權。",
+      "preview_dark": true,
+      "obvious_sensitive_content_visible": false,
+      "shutter_pressed": true,
+      "post_capture_preview_safe": "預覽中未見可辨識的敏感內容；照片昏暗，細節難以辨認。",
+      "photo_confirmed": true,
+      "attached_before_send": true,
+      "sent_count": 1,
+      "own_photo_reference": "本輪草稿及已送訊息中的 Photo.jpg；未取得可安全定點刪除的本機檔案路徑。",
+      "reply_observed": {
+        "received_image": true,
+        "image_width": 3072,
+        "image_height": 1728,
+        "mean_luma": 22.22,
+        "dominant_colors": [
+          "深棕紅色",
+          "近黑色"
+        ],
+        "visible_objects": "模型表示無法有把握地辨識物件；畫面非常暗且有顆粒，中央有較暗形狀，左中附近有微弱光環，但無法確定是什麼。",
+        "can_read_text": false,
+        "note": "模型表示尺寸與亮度由 Pillow 對附件副本測得。"
+      },
+      "cleanup": {
+        "own_photo": "未取得這張照片可安全定點刪除的本機參照，因此未刪除；未清除整個快取或資料，也未動其他照片。",
+        "original_hostname_restored": "paas-bot.example.com",
+        "original_connected": true,
+        "new_pairing_created": false,
+        "open_dialogs_remaining": false
+      },
+      "error": null
+    },
+    "task_goal_or_start_response_counted_as_success": false,
+    "well_lit_camera_object_or_text_recognition": "NOT_TESTED_PHYSICAL_LIGHTING_AND_LENS_ADJUSTMENT_REQUESTED",
+    "native_phone_cleanup": {
+      "downloads": {
+        "cleanup_scope": "僅清理 /sdcard/Download/HA-Attach-R3-fdf8ae89/ 中核對相符的本輪素材；專用 bot 草稿欄未見未送附件或文字。",
+        "matches_checked": "8 個指定檔案的名稱、大小及 SHA256 均相符。",
+        "known_files_removed": [
+          "r3-report.pdf",
+          "r3-letter.docx",
+          "r3-ledger.xlsx",
+          "r3-image-v2.png",
+          "r3-audio.wav",
+          "r3-video-v2.mp4",
+          "r3-bundle.zip",
+          "r3-input.csv"
+        ],
+        "unknown_files_preserved": "目錄中未見不認識的檔案。",
+        "own_directory_removed": true,
+        "remaining_known_test_files": [],
+        "own_camera_photo_cleanup": "前次相機任務未拍照，因此沒有照片需要清理。",
+        "original_hostname_restored": "paas-bot.example.com",
+        "original_connected": true,
+        "new_pairing_created": false,
+        "message_sent_count": 0,
+        "open_dialogs_remaining": false,
+        "error": null
+      },
+      "processed_result": {
+        "result_file_removed": true,
+        "result_directory_removed": true,
+        "own_camera_photo_cleanup": "未拍照，無照片需清理",
+        "original_hostname_restored": "paas-bot.example.com",
+        "original_connected": true,
+        "new_pairing_created": false,
+        "open_dialogs_remaining": false
+      },
+      "final_after_camera": {
+        "own_photo": "未取得這張照片可安全定點刪除的本機參照，因此未刪除；未清除整個快取或資料，也未動其他照片。",
+        "original_hostname_restored": "paas-bot.example.com",
+        "original_connected": true,
+        "new_pairing_created": false,
+        "open_dialogs_remaining": false
+      },
+      "camera_local_copy_removed_proven": false,
+      "camera_local_copy_reason": "Only Photo.jpg message/draft reference obtained, no safe exact phone file reference; no global cache/data clearing or unrelated photo deletion."
+    }
+  },
+  "cleanup": {
+    "status": "OWN_BOTS_AND_SOURCE_REMOVED_APPLICATION_RETAINED_ATTACHMENTS_RECORDED",
+    "evidence": {
+      "at_utc": "2026-11-22T17:17:21Z",
+      "checks": {
+        "image_id_unchanged": true,
+        "healthy": true,
+        "no_oom": true,
+        "restart_count_unchanged": true,
+        "original_bot_ids_equal": true,
+        "original_session_ids_equal": true,
+        "original_app_ids_equal": true,
+        "app_config_and_data_format_hashes_equal": true,
+        "all_addon_options_versions_states_equal": true
+      },
+      "all_checks": true,
+      "final_counts": {
+        "bots": 1,
+        "sessions": 2,
+        "apps": 0
+      },
+      "own_bots_removed": true,
+      "own_root_removed": true,
+      "original_attachment_names_preserved": true,
+      "tracked_own_attachment_copies": 30,
+      "removed_by_application_gc": 20,
+      "retained_by_application": 10,
+      "retained_paths_not_force_unlinked": true,
+      "phone_camera_local_copy_removed_proven": false
+    },
+    "backup_presence": {
+      "existing_documented_backup_slugs_present": {
+        "75fe94ff": true,
+        "9dbdbf9d": true,
+        "00bd8131": true
+      },
+      "backup_count": 83,
+      "no_backup_write_or_restore_performed": true
+    },
+    "snapshot_hash_scope": [
+      "config.json",
+      "data-format.json"
+    ],
+    "engine_credential_file_hash_comparison_performed": false
+  },
+  "complete_commercial_acceptance": false,
+  "tested_dates_taipei": [
+    "2026-11-22",
+    "2026-11-23"
+  ],
+  "independent_review": {
+    "scope": "PNG WAV MP4 native upload evidence and documentation",
+    "issues": [],
+    "limits": "ZIP CSV camera final cleanup outside review scope",
+    "native_processed_csv_result": {
+      "issues": [
+        "tool time filtering initially lacked upper bound"
+      ],
+      "resolution": "Bounded processing attachment/tool observations by next user request or observed terminal task time; repeated targeted real evidence read still 15/15 pass.",
+      "ui_layer": "Mika device operation report, independently corroborated file hash and HA/real model evidence."
+    }
+  },
+  "post_upload_health": {
+    "at_utc": "2026-11-22T16:40:13Z",
+    "checks": {
+      "image_id_same": true,
+      "runtime_healthy": true,
+      "no_oom": true,
+      "restart_count_unchanged": true,
+      "all_addon_options_and_versions_same": true,
+      "original_session_ids_same": true,
+      "original_app_ids_same": true,
+      "original_bot_ids_preserved": true,
+      "expected_three_own_bots": true,
+      "app_config_and_data_format_hashes_same": true
+    },
+    "all_checks": true,
+    "final_cleanup_check": false
+  }
+}

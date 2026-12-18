@@ -1,0 +1,32 @@
+{
+  "kind": "synthetic_fixture_only",
+  "expected_images": [
+    "ghcr.io/woowtech/amd64-woowtechbot:0.1.7-rc.11",
+    "ghcr.io/woowtech/aarch64-woowtechbot:0.1.7-rc.11"
+  ],
+  "release_cases": [
+    {"id": "current_reference", "valid": true},
+    {"id": "single_quoted_version", "overrides": {"version": "'0.1.7-rc.11'"}, "valid": true},
+    {"id": "version_mismatch", "lock_overrides": {"version": "0.1.7-rc.10"}, "valid": false},
+    {"id": "duplicate_version", "suffix": "\nversion: \"0.1.7-rc.11\"", "valid": false},
+    {"id": "unverified_architecture", "overrides": {"arch": "[aarch64]"}, "valid": false},
+    {"id": "amd64_only_manifest", "overrides": {"arch": "[amd64]"}, "valid": false},
+    {"id": "docker_architecture_name_rejected", "overrides": {"arch": "[amd64, arm64]"}, "valid": false},
+    {"id": "lock_architecture_mismatch", "lock_overrides": {"arch": "aarch64"}, "valid": false},
+    {"id": "lock_amd64_only", "lock_overrides": {"arch": ["amd64"]}, "valid": false},
+    {"id": "tag_in_image_rejected", "overrides": {"image": "ghcr.io/woowtech/amd64-woowtechbot:latest"}, "valid": false},
+    {"id": "digest_in_image_rejected", "overrides": {"image": "ghcr.io/woowtech/amd64-woowtechbot@sha256:abc"}, "valid": false},
+    {"id": "unknown_image_placeholder", "overrides": {"image": "ghcr.io/woowtech/{machine}-woowtechbot"}, "valid": false},
+    {"id": "invalid_slug", "overrides": {"slug": "../woowtechbot"}, "valid": false},
+    {"id": "unsupported_version", "overrides": {"version": "latest"}, "valid": false}
+  ],
+  "checksum_cases": [
+    {"id": "valid_manifest", "paths": ["micromamba", "wheels/example.whl"], "valid": true},
+    {"id": "duplicate_artifact", "paths": ["micromamba", "micromamba"], "valid": false},
+    {"id": "parent_traversal", "paths": ["../example"], "valid": false},
+    {"id": "absolute_artifact", "paths": ["/example"], "valid": false},
+    {"id": "noncanonical_artifact", "paths": ["wheels//example.whl"], "valid": false},
+    {"id": "self_hash", "paths": ["SHA256SUMS"], "valid": false},
+    {"id": "empty_manifest", "paths": [], "valid": false}
+  ]
+}

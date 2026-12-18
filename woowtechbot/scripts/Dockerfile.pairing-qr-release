@@ -1,0 +1,6 @@
+# rc.28 changes only the HA pairing portal. Reuse the verified rc.27 app and
+# toolchain by immutable manifest; the ordinary full build remains supported.
+FROM ghcr.io/woowtech/amd64-woowtechbot@sha256:6d31d890f2a253687f3b32537174c2c6e87e408d11cdefad9da6368d94bffb1f
+COPY addon/pairing-portal.cjs /opt/omb-addon/pairing-portal.cjs
+COPY CHANGES.md /usr/share/doc/woowtechbot/CHANGES.md
+LABEL io.hass.version="0.1.7-rc.28" org.opencontainers.image.version="0.1.7-rc.28"

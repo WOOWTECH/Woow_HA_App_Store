@@ -1,0 +1,149 @@
+{
+  "time_utc": "2026-11-21T15:25:40Z",
+  "candidate": "0.1.7-rc.11",
+  "scope": "rc.10 installed-HA gateway launch defect, minimal hotfix, complete image verification and isolated real-endpoint acceptance",
+  "source": {
+    "branch": "fix/ha-mcp-execpath-rc11",
+    "tested_head": "0fb974fbba350e5e528da352df7cf52e5e206e43",
+    "pull_request": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/pull/4",
+    "mergeable": true,
+    "ci": [
+      {
+        "event": "push",
+        "url": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/actions/runs/44918547830",
+        "result": "success"
+      },
+      {
+        "event": "pull_request",
+        "url": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/actions/runs/44918542922",
+        "result": "success"
+      }
+    ]
+  },
+  "installed_rc10_finding": {
+    "real_ha_version": "0.1.7-rc.10",
+    "image_config_digest": "sha256:83b5a35fc272aac1808ec64cd9a5cfb2a9815c18eb07d84ad9c91988a6f817fc",
+    "pre_upgrade_backup_slug": "50b5853e",
+    "pre_upgrade_backup_scope": [
+      "local_woowtechbot"
+    ],
+    "failure": "the isolated child intentionally had no PATH and relative node lookup exited before upstream I/O",
+    "negative_control": {
+      "minimal_env_relative_node_exit": 127,
+      "minimal_env_absolute_node_exit": 0,
+      "absolute_node": "/usr/local/bin/node"
+    },
+    "oom_killed": false,
+    "secret_log_hits": 0,
+    "data_format_unchanged": true,
+    "application_config_unchanged": true,
+    "bot_identity_set_unchanged": true,
+    "safe_recovery": {
+      "mcp_options_cleared": true,
+      "state": "started",
+      "health": "healthy",
+      "boot": "auto",
+      "public_health_status": 200
+    }
+  },
+  "hotfix": {
+    "change": "spawn the credential-minimized gateways with process.execPath",
+    "inherits_parent_path": false,
+    "inherits_parent_credentials": false,
+    "regression_asserts_no_path": true,
+    "complete_image_test_starts_both_gateways_without_external_network": true
+  },
+  "source_regression": {
+    "pinned_unmodified_upstream_commit": "b832de78c43c8d76e92d6f50fb1a8d33be364480",
+    "isolated_worktree": true,
+    "dirty_source_clone_preserved": true,
+    "release_input_tests": 5,
+    "settings_sync_supervisor_tests": 23,
+    "read_only_gateway_tests": 1,
+    "existing_node_tests": 106,
+    "frontend_runtime_tests": 8,
+    "python_patch_tests": 10,
+    "failed": 0,
+    "skipped": 0
+  },
+  "candidate_image": {
+    "built_on_external_builder": true,
+    "built_on_ha": false,
+    "local_reference": "woowtechbot-candidate:0.1.7-rc.11",
+    "image_index_id": "sha256:d841baa5e422848b8821eb3c89e37101ddb6d18206b2f54db49a60fed924de4a",
+    "platform_manifest": "sha256:62ce09fbd72f8e39672179603342b42339349688a2f7981ab13b660becd7de7a",
+    "config_digest": "sha256:0fd5f99c1365b47a2047a9908b8eda6ca4bfa2fe27bd690595b7b09a1b33916f",
+    "size_bytes": 2701763564,
+    "tool_checks": {
+      "passed": 36,
+      "failed": 0,
+      "python_imports": 55,
+      "claude_code": "2.1.327",
+      "codex": "0.170.0"
+    },
+    "edition": "oss",
+    "unpaired_public_edge_status": 403,
+    "forged_ingress_status": 403,
+    "synthetic_gateway_health_count": 2,
+    "synthetic_managed_entry_count": 2,
+    "running": true,
+    "oom_killed": false
+  },
+  "real_endpoint_isolated_acceptance": {
+    "endpoint_count": 2,
+    "credentials_recorded": false,
+    "odoo_writes_executed": 0,
+    "each_endpoint": {
+      "initialize": true,
+      "session_issued": true,
+      "notifications_initialized_status": 202,
+      "tools_list_status": 200,
+      "tool_catalog_exact": true,
+      "tool_count": 20,
+      "health_read": true,
+      "company_read": true,
+      "write_tool_local_error": -32601,
+      "unknown_method_local_error": -32601,
+      "session_close_status": 200
+    },
+    "managed_entries": [
+      {
+        "name": "ha_apporo_odoo_ro",
+        "url": "http://127.0.0.1:8093/mcp",
+        "enabled": true,
+        "result_budget": 16000
+      },
+      {
+        "name": "ha_woow_prod_odoo_ro",
+        "url": "http://127.0.0.1:8094/mcp",
+        "enabled": true,
+        "result_budget": 16000
+      }
+    ],
+    "gateway_process_count": 2,
+    "gateway_user": "woow-mcp",
+    "maus_can_read_gateway_environment": false,
+    "secret_log_hits": 0,
+    "after_container_restart": {
+      "tool_catalog_exact": true,
+      "health_read": true,
+      "write_blocked": true,
+      "container_health": "healthy",
+      "oom_killed": false,
+      "restart_count": 0
+    }
+  },
+  "cleanup": {
+    "temporary_container_removed": true,
+    "temporary_volume_removed": true,
+    "private_local_file_retained": false
+  },
+  "pending_real_acceptance": [
+    "merge pull request 4 by the repository owner",
+    "publish the immutable rc.11 image and release",
+    "upgrade the real woowtech HA installation from rc.10 to rc.11",
+    "repeat both endpoint reads, local write rejection, add-on restart and Supervisor backup restore on the real HA"
+  ],
+  "candidate_passed": true,
+  "commercial_acceptance_complete": false
+}

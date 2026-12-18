@@ -1,0 +1,234 @@
+{
+  "verifiedAt": "2026-12-03T01:58:20.761364+00:00",
+  "target": {
+    "platform": "Home Assistant OS",
+    "addon": "local_woowtechbot",
+    "origin": "https://bot.example.com",
+    "before": "0.1.7-rc.29",
+    "installed": "0.1.7-rc.30",
+    "image": "sha256:e4e8399d821d0b23343a19cd3e75e6b941231b69d1aa50cfd64de10383359fe4",
+    "deploymentSource": "3aa1f08b9513b584d2fdb346eb19e283f9054732",
+    "sharedFeatureSource": "3814fc50f746f3087a39b1233d3572b81375dc6e",
+    "haFeatureSource": "1664ce6c47a779951efcb74f566830be3e6aee99",
+    "compiledServerSHA256": "d2de11f1f887b23de575d36fa2ee8582e53892edfc9207557e5efa7fe1b48d15",
+    "rendererSHA256": "7ca6624c7b853c38ea946481ad599e8a5f58257f3ab6ccd05935205154fef2fc"
+  },
+  "deployment": {
+    "normalSupervisorUpdate": true,
+    "backup": {
+      "slug": "74dce91b",
+      "name": "woowtechbot-before-file-artifacts-rc30-20261203",
+      "date": "2026-12-03T00:36:29.912805+00:00",
+      "type": "partial",
+      "size": 114.58,
+      "compressed": true
+    },
+    "retainedOldImageAndBackup": true,
+    "health": {
+      "image_id": "sha256:e4e8399d821d0b23343a19cd3e75e6b941231b69d1aa50cfd64de10383359fe4",
+      "running": true,
+      "health": "healthy",
+      "oom": false,
+      "restarts": 0
+    }
+  },
+  "preservation": {
+    "originalBotsPresent": true,
+    "originalBotCount": 4,
+    "newAcceptanceBotCount": 1,
+    "existingSessionIdsUnchanged": true,
+    "originalSessionCount": 7,
+    "publishedAppIdsUnchanged": true,
+    "appConfigDataFormatAndAddonOptionsHashesUnchanged": true,
+    "credentialBytesNotClaimedUnchanged": "Claude refreshed credentials during normal runtime restart/status; no manual credential substitution",
+    "existingDisabledManagedMcpPreserved": true
+  },
+  "liveModel": {
+    "provider": "claude",
+    "model": "claude-sonnet-5",
+    "botName": "檔案製作驗收 2026-12-03",
+    "users": 1,
+    "successfulTerminals": 1,
+    "generateFileToolSuccesses": 10,
+    "errors": 0,
+    "attachments": 10,
+    "busy": false,
+    "historyRetained": true
+  },
+  "formats": [
+    {
+      "name": "ha-story.pdf",
+      "bytes": 15085,
+      "sha256": "c88b7e62d8cead39a0cc4780ca77c78e71dc018d66c12d0b0f7debeb3fd5f1e5",
+      "type": "application/pdf",
+      "disposition": "attachment; filename=\"ha-story.pdf\"; filename*=UTF-8''ha-story.pdf",
+      "nosniff": true,
+      "contentReadback": {
+        "pages": 1,
+        "containsChineseStory": true
+      },
+      "browserDownloadMatches": true
+    },
+    {
+      "name": "ha-story.docx",
+      "bytes": 36721,
+      "sha256": "0d9c2c17ddfb770f84172964545b7b6cdfb74221cfc54c99196abe0972ca4cc8",
+      "type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "disposition": "attachment; filename=\"ha-story.docx\"; filename*=UTF-8''ha-story.docx",
+      "nosniff": true,
+      "contentReadback": {
+        "paragraphs": 2,
+        "containsChineseStory": true
+      },
+      "browserDownloadMatches": true
+    },
+    {
+      "name": "ha-story.pptx",
+      "bytes": 29444,
+      "sha256": "b45caa04dd8684c24cfd38f499d0b7a7e0eed1b7da11e48da57a454f268951e4",
+      "type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "disposition": "attachment; filename=\"ha-story.pptx\"; filename*=UTF-8''ha-story.pptx",
+      "nosniff": true,
+      "contentReadback": {
+        "slides": 2,
+        "containsChineseStory": true
+      },
+      "browserDownloadMatches": true
+    },
+    {
+      "name": "ha-story.mp4",
+      "bytes": 18767,
+      "sha256": "8455ade41afd29a877c5be564254967372e6c18a8aae156513e68b8db6b357d4",
+      "type": "video/mp4",
+      "disposition": "attachment; filename=\"ha-story.mp4\"; filename*=UTF-8''ha-story.mp4",
+      "nosniff": true,
+      "contentReadback": {
+        "duration": 3.0,
+        "video": true,
+        "audio": false
+      },
+      "browserDownloadMatches": true
+    },
+    {
+      "name": "ha-story.html",
+      "bytes": 370,
+      "sha256": "39cc1a22c0f6cf677083f216ecac80d04839822b30235015c68dcea6e685d115",
+      "type": "application/octet-stream",
+      "disposition": "attachment; filename=\"ha-story.html\"; filename*=UTF-8''ha-story.html",
+      "nosniff": true,
+      "contentReadback": {
+        "containsChineseStory": true,
+        "hasScript": false
+      },
+      "browserDownloadMatches": true
+    },
+    {
+      "name": "ha-story.zip",
+      "bytes": 426,
+      "sha256": "f1c5fbd2e3c8e2794e878fef1ef52ab3c4f5de15cbf014e3d2b28318606d006c",
+      "type": "application/zip",
+      "disposition": "attachment; filename=\"ha-story.zip\"; filename*=UTF-8''ha-story.zip",
+      "nosniff": true,
+      "contentReadback": {
+        "entries": [
+          "story.txt",
+          "readme.txt"
+        ],
+        "crcOk": true
+      },
+      "browserDownloadMatches": true
+    },
+    {
+      "name": "ha-story.xlsx",
+      "bytes": 4965,
+      "sha256": "50b71fd91b0f8f90357e8d6071b16f29b57be3656396cd8c39725ecdc4d01358",
+      "type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "disposition": "attachment; filename=\"ha-story.xlsx\"; filename*=UTF-8''ha-story.xlsx",
+      "nosniff": true,
+      "contentReadback": {
+        "rows": 3,
+        "columns": 2
+      },
+      "browserDownloadMatches": true
+    },
+    {
+      "name": "ha-story.csv",
+      "bytes": 90,
+      "sha256": "d0d0cdd117da0666bf5ea49fb6e0293395a03e2869365cdc45559bf0c5a1e184",
+      "type": "text/csv; charset=utf-8",
+      "disposition": "attachment; filename=\"ha-story.csv\"; filename*=UTF-8''ha-story.csv",
+      "nosniff": true,
+      "contentReadback": {
+        "rows": 3
+      },
+      "browserDownloadMatches": true
+    },
+    {
+      "name": "ha-story.png",
+      "bytes": 18196,
+      "sha256": "b4d90635a9836df962d550e4ad27ab329e28065d9b5a105e159eb74319c4184c",
+      "type": "image/png",
+      "disposition": "attachment; filename=\"ha-story.png\"; filename*=UTF-8''ha-story.png",
+      "nosniff": true,
+      "contentReadback": {
+        "width": 1280,
+        "height": 240
+      },
+      "browserDownloadMatches": true
+    },
+    {
+      "name": "ha-story.svg",
+      "bytes": 684,
+      "sha256": "7054f16fe1e61c5e91d65296166c77ccffbdc43e1aae59338f6fbf93f4fa1880",
+      "type": "application/octet-stream",
+      "disposition": "attachment; filename=\"ha-story.svg\"; filename*=UTF-8''ha-story.svg",
+      "nosniff": true,
+      "contentReadback": {
+        "rootValid": true,
+        "containsChineseStory": true
+      },
+      "browserDownloadMatches": true
+    }
+  ],
+  "browser": {
+    "normalPublicHTTPS": true,
+    "clientOnly": true,
+    "admin": false,
+    "productionWebApp": true,
+    "actualDownloadUiClicks": 10,
+    "savedFilesHashMatched": 10,
+    "pngPreviewLoaded": true,
+    "pngVisibleChineseStory": true,
+    "newModelMessageSent": false,
+    "temporarySessionRevoked": true,
+    "temporaryProfileRemoved": true,
+    "privateAuthFilesRemoved": true,
+    "pngPreviewDownloadUsesStoredUuidFilename": true
+  },
+  "qualification": {
+    "scope": "actual HAOS deployment, real Claude model generation, persisted attachments, normal HTTPS browser downloads and byte/content readback",
+    "notClaimed": [
+      "full native mobile workspace readiness",
+      "production Podman or PaaS upgrade by this HA deployment",
+      "arbitrary office layout or complex MP4 editing"
+    ],
+    "limitations": [
+      "Built-in MP4 generation creates silent text-card videos",
+      "PNG image preview currently displays/downloads the stored UUID filename; content bytes match the named generated attachment",
+      "DOCX/PPTX are supported modern Word/PowerPoint formats; legacy DOC/PPT are not claimed"
+    ],
+    "harnessCorrections": [
+      "Chrome startup used existing wrapper to avoid long temporary socket paths",
+      "PNG uses image-preview download control, not the document save-button selector; final clicks and hashes verified"
+    ]
+  },
+  "evidence": {
+    "candidateToolchain": "evidence/candidate-result.json",
+    "candidateRestart": "evidence/final-launcher-restart.json",
+    "liveGeneration": "evidence/live-result.json",
+    "readback": "evidence/live-readback.json",
+    "browser": "evidence/browser/result.json",
+    "pngScreenshot": "evidence/browser/png-preview-ready.png",
+    "finalState": "evidence/snapshot-final.json"
+  }
+}

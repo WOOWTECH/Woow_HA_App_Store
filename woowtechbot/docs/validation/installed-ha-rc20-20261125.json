@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "at_utc": "2026-11-25T11:58:19Z",
+  "version": "0.1.7-rc.20",
+  "scope": "hide upstream's promotions in the production build (PaaS patch 0016); install rc.20 on the original woowtech HA",
+  "reason": "the owner asked PaaS, HA and Podman to remove the MausBot name and upstream advertising (relayed by the PaaS line); names and icons came in rc.19",
+  "source": {
+    "image_commit": "8d8e680e2701702cfc3007bc57e5bda843f7762c",
+    "patch_0016": "byte-identical to paas-odoo-ci PR #776 commit 65af163 (sha256 322f77a56f7e29ffa515e333017f5f888b318bb5a1649cc73fdb8e80837f3ca8), applied after 0013"
+  },
+  "image": {
+    "ref": "ghcr.io/woowtech/amd64-woowtechbot:0.1.7-rc.20",
+    "oci_index": "sha256:9f569c94ee26a0de719c51c318b7b7c92411be0e80b7b199baa600acb13566c2",
+    "amd64_manifest": "sha256:9ffdca4addada81816c1c8e409310d3a8b644118e513af92052ba5287ba82468",
+    "config_digest": "sha256:2f75576876a2ed9dd98420f19120c4a096b51545d641e8d7f7cc8027b0d70997",
+    "compressed_mb": 2723,
+    "new_download_from_rc19_mb": 21,
+    "installed_container_config_digest_match": true
+  },
+  "checks": {
+    "tools": "36 passed, 0 failed",
+    "runtime": {
+      "unpaired": 403,
+      "forgedIngress": 403,
+      "edition": "oss"
+    },
+    "document_read_smoke": [
+      "pdf",
+      "xlsx",
+      "csv"
+    ],
+    "icons_and_names_as_rc19": true,
+    "vitest_happy_dom_on_ha_tree": {
+      "src/lib/promotions.test.ts": "4 passed",
+      "same_7_failures_on_rc19_and_rc20": "brand.test.ts index/rail title (HA ingress script in index.html), SidebarProfileMenu update label and phone choice, SidebarProfileMenu.updates restart: pre-existing with the HA transform, not from 0016",
+      "node_environment": "files importing src/lib/brand.ts fail to load (location is not defined in HA ingress-runtime); same on rc.19"
+    },
+    "fresh_install_browser": {
+      "scope": "Promotions on a fresh install: real Chromium and app, simulated Supervisor transport, synthetic data",
+      "rc19_profile_menu": [
+        "? You Signed in to ha.test:8123",
+        "Phone & devices Not set up on ha.test:8123",
+        "Settings",
+        "Automations",
+        "Team map",
+        "Published apps",
+        "Announcements",
+        "Help",
+        "Sign out"
+      ],
+      "rc20_profile_menu": [
+        "? You Signed in to ha.test:8123",
+        "Phone & devices Not set up on ha.test:8123",
+        "Settings",
+        "Automations",
+        "Team map",
+        "Published apps",
+        "Help",
+        "Sign out"
+      ],
+      "rc19_announcements_page_promotions": [
+        "MausBot is better with your team (Teams plan)",
+        "ModelGo is now in MausBot",
+        "Move from Grok Bot",
+        "$50 of Boat credit for you"
+      ],
+      "rc19_announcements_page_hits": {
+        "Teams": 0,
+        "Product Hunt": 0,
+        "Grok": 1,
+        "MausBot Cloud": 0,
+        "Cloud": 0,
+        "Boat": 6,
+        "ModelGo": 2,
+        "GitHub": 0,
+        "Star": 0,
+        "$": 4,
+        "month": 0,
+        "What's new": 0,
+        "Announcements": 1,
+        "sponsor": 0
+      },
+      "first_dialogs_both": [
+        "Meet woowtechbot Hand off any task to your team of bots Sign in with Claude Other ways to connect · Set up later"
+      ]
+    }
+  },
+  "upgrade": {
+    "backup_before": {
+      "slug": "252d0197",
+      "name": "woowtechbot-before-rc20-8d8e680e",
+      "size_bytes": 77731840
+    },
+    "public_probe": {
+      "probes": 120,
+      "interval_s": 2,
+      "status_changes": [
+        {
+          "from_taipei": "19:57:51",
+          "status": "200"
+        },
+        {
+          "from_taipei": "19:57:55",
+          "status": "502"
+        },
+        {
+          "from_taipei": "19:57:59",
+          "status": "200"
+        }
+      ]
+    },
+    "unchanged": {
+      "bot_ids": true,
+      "session_ids": true,
+      "app_ids": true,
+      "file_hashes": true,
+      "addon_options": true
+    },
+    "docker": {
+      "image_id": "sha256:2f75576876a2ed9dd98420f19120c4a096b51545d641e8d7f7cc8027b0d70997",
+      "running": true,
+      "health": "healthy",
+      "oom": false,
+      "restarts": 0
+    },
+    "live": {
+      "frontend_bundle_equals_rc20_dist": "assets/index-BSeioAZr.js (rc.19 was assets/index-BdIj7Gst.js)",
+      "codex_real_turn": {
+        "model": "gpt-6-luna",
+        "seconds": 5,
+        "succeeded": true,
+        "reply": "RC20-OK",
+        "temporary_bot_deleted": true
+      }
+    }
+  },
+  "not_changed": [
+    "the MausBot Cloud settings page",
+    "strings naming the MausBot phone app, relay or accounts",
+    "the account menu's Help, What's new and Feedback links (still upstream's)",
+    "existing bot names"
+  ]
+}

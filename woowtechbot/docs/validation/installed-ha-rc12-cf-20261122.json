@@ -1,0 +1,654 @@
+{
+  "schema": "woowtechbot.installed-ha-cf-rc12.v1",
+  "date_taipei": "2026-11-22",
+  "scope": "external complete image, original HA upgrade, real CF Web GUI/PaaS existing binding, public app and real HA ingress pairing",
+  "complete_commercial_acceptance": false,
+  "this_integration_passed": true,
+  "release": {
+    "version": "0.1.7-rc.12",
+    "source_commit": "21c2e264ab338ca6ea92013e0126f3e46dc028d0",
+    "image": "ghcr.io/woowtech/amd64-woowtechbot:0.1.7-rc.12",
+    "index_digest": "sha256:5848781c4e8bddc282dccc391cfbe74baa92d58ed0ba6a22cb7533c3fd669e5f",
+    "platform_manifest": "sha256:06a1758c4b4e195f4ee51b9a90ea8368dbb319e59482c8f6cea2c87277e9c16d",
+    "config_digest": "sha256:9cb3bbde125c24bbd504c8505fd85f29935bb1c5a4374c7f0bf4af9bcf3cd00e",
+    "layers": 30,
+    "compressed_layer_bytes": 2701736870,
+    "visibility": "private",
+    "merge_commit": "511eaf8ecaff0605cc92d1416b87424fd19bde60",
+    "pull_request": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/pull/10",
+    "release_url": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/releases/tag/v0.1.7-rc.12",
+    "source_push_ci": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/actions/runs/44983329049",
+    "source_pr_ci": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/actions/runs/44983558343",
+    "merge_ci": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/actions/runs/44983679222",
+    "all_ci_success": true
+  },
+  "candidate": {
+    "built_on_ha": false,
+    "builder": "external KubeVirt VM",
+    "tools_base": {
+      "base_id": "sha256:30f0c0dd656558477b76986211da20d786c13c262861b84f14211635fd06af82",
+      "runtime_id": "sha256:d841baa5e422848b8821eb3c89e37101ddb6d18206b2f54db49a60fed924de4a",
+      "base_layers": 20,
+      "runtime_layers": 30,
+      "exact_layer_prefix": true
+    },
+    "image_files": {
+      "hosting-relay.mjs": {
+        "sha256": "03cf0683951480cbe7d0ac823368e01e481d3dc080eedf803ceec7ebc31857b4",
+        "exact": true
+      },
+      "pairing-ui/app.js": {
+        "sha256": "a5e9b565e28a2188b62dbb533093740334387cf12c1cc19d4819e0e51c1c52de",
+        "exact": true
+      },
+      "pairing-ui/index.html": {
+        "sha256": "9bb677f68324dfe8d62dbe5ade0b0ac20bf9f8e4fa439fcc1aee5413aa3d1a03",
+        "exact": true
+      },
+      "vendor/qrcode-terminal/vendor/QRCode/index.js": {
+        "sha256": "7377be90fc61a40268acf7f30d5bd89c2fca99c57ef5391623de8c151b8da7df",
+        "exact": true
+      }
+    },
+    "full_image_tools_passed": 36,
+    "full_image_tools_failed": 0,
+    "edition": "oss",
+    "claude_code": "2.1.327",
+    "codex": "0.170.0",
+    "unpaired_public": 403,
+    "forged_ingress": 403,
+    "synthetic_isolated_gateways_started": 2,
+    "published_apps_real_container_http_and_restart": true,
+    "candidate_tests_are_not_live_cf": true
+  },
+  "upgrade": {
+    "previous_version": "0.1.7-rc.11",
+    "installed_version": "0.1.7-rc.12",
+    "pre_upgrade_partial_backup": {
+      "slug": "00bd8131",
+      "name": "woowtechbot-rc12-pre-upgrade-20261122",
+      "date": "2026-11-22T04:10:12.477579+00:00",
+      "type": "partial",
+      "size": 69.16,
+      "size_bytes": 72519680,
+      "location": null,
+      "locations": [
+        null
+      ],
+      "protected": false,
+      "location_attributes": {
+        ".local": {
+          "protected": false,
+          "size_bytes": 72519680
+        }
+      },
+      "compressed": true,
+      "content": {
+        "homeassistant": false,
+        "folders": [],
+        "addons": [
+          "local_woowtechbot"
+        ]
+      }
+    },
+    "backup_job_id": "df624ca0a52144f9b4738b0e2903c4a0",
+    "backup_job_done": true,
+    "backup_job_errors": [],
+    "upgrade_job_id": "851ac67e69504653a268277d219504b3",
+    "upgrade_job_not_available_in_later_poll": true,
+    "actual_installed_version_and_image_independently_verified": true,
+    "local_registry_manifest": "sha256:188d61f56c44a8079076115c9fa9a2f7b598e8fdd3b1539990c1a59cfcaba4a0",
+    "before_manifest_preserved": true,
+    "preserved_options_hashes": true,
+    "data_format_unchanged": true,
+    "application_config_unchanged": true,
+    "original_bot_ids_preserved": true,
+    "existing_recovery_backup_slugs": [
+      "9baeecbc",
+      "50b5853e",
+      "364ff0dd",
+      "72a10219"
+    ],
+    "health_observations": {
+      "samples": 119,
+      "ha_200": 119,
+      "bot_200": 117,
+      "bot_502": 2,
+      "exact_downtime_not_claimed": true
+    }
+  },
+  "cf_web_gui_paas": {
+    "version": "1.1.3",
+    "latest_release_verified": "v1.1.3",
+    "ha_addon": "a456737e_cloudflared",
+    "access_id": 67,
+    "workspace_id": 3,
+    "binding_state": "claimed",
+    "route": {
+      "hostname": "bot.example.com",
+      "service_url": "http://local-woowtechbot:8080",
+      "public": true,
+      "protected": false,
+      "awaiting_publication": false
+    },
+    "subscription_state": "in_progress",
+    "connector_count": 1,
+    "tunnel_status": "running",
+    "binding_conflict": false,
+    "review_ready": true,
+    "service_ready": true,
+    "access_ready": false,
+    "public_route_uses_app_pairing_not_cf_access_login": true,
+    "external_probe_http": 200,
+    "route_and_all_existing_connector_options_unchanged": true,
+    "read_only_gui_requests": true,
+    "final_read_at_utc": "2026-11-22T05:33:35.888216+00:00",
+    "final_read_checks": {
+      "status_live_connected": true,
+      "service_ready": true,
+      "public_mode_access_gate_expected": true,
+      "one_connector": true,
+      "no_binding_conflict": true,
+      "review_ready": true,
+      "public_probe_checked": true,
+      "all": true
+    },
+    "own_ha_login_revoked": true
+  },
+  "live_published_app": {
+    "time_utc": "2026-11-22T04:23:31.306294+00:00",
+    "scope": "real installed HA / public CF HTTP and Chromium, no response substitution",
+    "native_phone_tested": false,
+    "checks": {
+      "cf_get_head_untransformed_and_isolated": true,
+      "anonymous_cf_real_calculation_zero_errors": true,
+      "real_sidebar_ingress_same_source_and_zero_errors": true
+    },
+    "complete": true,
+    "public_http": {
+      "GET": {
+        "http_status": 200,
+        "html_mime": true,
+        "no_store": true,
+        "no_transform": true,
+        "opaque_sandbox": true,
+        "empty_head": null,
+        "source_sha256": "cbec58b65bd48eb79c059e92f930b4044f6dfcec76051247be399247e5835c07",
+        "source_exact": true,
+        "challenge_platform_script": false,
+        "pass": true
+      },
+      "HEAD": {
+        "http_status": 200,
+        "html_mime": true,
+        "no_store": true,
+        "no_transform": true,
+        "opaque_sandbox": true,
+        "empty_head": true,
+        "source_sha256": null,
+        "source_exact": null,
+        "challenge_platform_script": null,
+        "pass": true
+      }
+    },
+    "anonymous_cf_browser": {
+      "http": {
+        "http_status": 200,
+        "html_mime": true,
+        "no_store": true,
+        "no_transform": true,
+        "opaque_sandbox": true,
+        "empty_head": null,
+        "source_sha256": "cbec58b65bd48eb79c059e92f930b4044f6dfcec76051247be399247e5835c07",
+        "source_exact": true,
+        "challenge_platform_script": false,
+        "pass": true
+      },
+      "calculation": {
+        "default": "241.00",
+        "changed": "240.00",
+        "decimal": "0.30",
+        "pass": true
+      },
+      "no_session_supplied": true,
+      "page_errors": 0
+    },
+    "installed_version": {
+      "source": "HA authenticated WebSocket supervisor/api GET add-on info",
+      "http_status": null,
+      "websocket_success": true,
+      "slug_matches": true,
+      "supervisor_result_ok": true,
+      "version": "0.1.7-rc.12",
+      "state": "started"
+    },
+    "ha_ingress_http": {
+      "GET": {
+        "http_status": 200,
+        "html_mime": true,
+        "no_store": true,
+        "no_transform": true,
+        "opaque_sandbox": true,
+        "empty_head": null,
+        "source_sha256": "cbec58b65bd48eb79c059e92f930b4044f6dfcec76051247be399247e5835c07",
+        "source_exact": true,
+        "challenge_platform_script": false,
+        "pass": true
+      },
+      "HEAD": {
+        "http_status": 200,
+        "html_mime": true,
+        "no_store": true,
+        "no_transform": true,
+        "opaque_sandbox": true,
+        "empty_head": true,
+        "source_sha256": null,
+        "source_exact": null,
+        "challenge_platform_script": null,
+        "pass": true
+      }
+    },
+    "ha_ingress_browser": {
+      "calculation": {
+        "default": "241.00",
+        "changed": "240.00",
+        "decimal": "0.30",
+        "pass": true
+      },
+      "page_errors": 0
+    },
+    "own_ha_login_revoked": true
+  },
+  "live_installed_pairing": {
+    "time_utc": "2026-11-22T04:24:27.064597+00:00",
+    "scope": "安裝版前端＋真 HA 後端；UUID 臨時 HA admin；Chromium",
+    "metadata": {
+      "expected_version": "0.1.7-rc.12"
+    },
+    "frontend_source": "real network response bytes; local addon/pairing-ui SHA256",
+    "native_phone_tested": false,
+    "bot_operations": 0,
+    "complete": true,
+    "active_checks_passed": true,
+    "installed_checks_passed": true,
+    "checks": {
+      "installed_version_observed": true,
+      "unique_new_admin_created": true,
+      "real_isolated_admin_login": true,
+      "required_script_stylesheet_hashes_match": true,
+      "all_observed_assets_match_local_source": true,
+      "no_existing_fixture_pending_or_app_session": true,
+      "active_fields_match_real_backend": true,
+      "readonly_labels_copy_enabled": true,
+      "qr_and_invite_match_same_pairing": true,
+      "phone_address_real_clipboard_exact": true,
+      "phone_code_real_clipboard_exact": true,
+      "cancel_fields_cleared": true,
+      "cancel_backend_pending_absent": true,
+      "cancel_clears_all_fields_and_rejects_code": true,
+      "visible_normalized_code_redeemed_real_backend": true,
+      "real_used_poll_clears_all_fields_preserves_session": true
+    },
+    "cleanup": {
+      "own_pending_absent": true,
+      "own_app_session_revoked": true,
+      "clipboard_empty": true,
+      "fixture_ha_login_revoked": true,
+      "own_temporary_user_deleted": true,
+      "existing_user_ids_preserved": true,
+      "own_admin_login_revoked": true
+    },
+    "not_tested": [
+      "real TTL expiry clearing",
+      "native phone app",
+      "full image provenance beyond Supervisor version and frontend hashes"
+    ],
+    "mobile_viewports": [
+      {
+        "browser_width": 320,
+        "frame_width": 320,
+        "active_fields_visible": true,
+        "no_horizontal_overflow": true,
+        "fields_and_buttons_fit": true,
+        "buttons_min_44px": true
+      },
+      {
+        "browser_width": 360,
+        "frame_width": 360,
+        "active_fields_visible": true,
+        "no_horizontal_overflow": true,
+        "fields_and_buttons_fit": true,
+        "buttons_min_44px": true
+      },
+      {
+        "browser_width": 390,
+        "frame_width": 390,
+        "active_fields_visible": true,
+        "no_horizontal_overflow": true,
+        "fields_and_buttons_fit": true,
+        "buttons_min_44px": true
+      }
+    ],
+    "chromium_version": "149.0.7827.55",
+    "installed_version_evidence": {
+      "source": "HA authenticated WebSocket supervisor/api GET add-on info",
+      "http_status": null,
+      "websocket_success": true,
+      "slug_matches": true,
+      "supervisor_result_ok": true,
+      "version": "0.1.7-rc.12",
+      "state": "started",
+      "matches_expected_metadata": true
+    },
+    "installed_assets": [
+      {
+        "name": "app.js",
+        "local_sha256": "a5e9b565e28a2188b62dbb533093740334387cf12c1cc19d4819e0e51c1c52de",
+        "observed": true,
+        "responses": [
+          {
+            "status": 200,
+            "from_service_worker": false,
+            "bytes": 22559,
+            "sha256": "a5e9b565e28a2188b62dbb533093740334387cf12c1cc19d4819e0e51c1c52de",
+            "matches_local_source": true
+          }
+        ],
+        "matches_local_source": true
+      },
+      {
+        "name": "style.css",
+        "local_sha256": "3663fd0707431b2aa9502686032d6e7ad7178ea79f1df7ef6d2920f35a7cc219",
+        "observed": true,
+        "responses": [
+          {
+            "status": 200,
+            "from_service_worker": false,
+            "bytes": 10022,
+            "sha256": "3663fd0707431b2aa9502686032d6e7ad7178ea79f1df7ef6d2920f35a7cc219",
+            "matches_local_source": true
+          }
+        ],
+        "matches_local_source": true
+      },
+      {
+        "name": "index.html",
+        "local_sha256": "9bb677f68324dfe8d62dbe5ade0b0ac20bf9f8e4fa439fcc1aee5413aa3d1a03",
+        "observed": true,
+        "responses": [
+          {
+            "status": 200,
+            "from_service_worker": false,
+            "bytes": 11837,
+            "sha256": "9bb677f68324dfe8d62dbe5ade0b0ac20bf9f8e4fa439fcc1aee5413aa3d1a03",
+            "matches_local_source": true
+          }
+        ],
+        "matches_local_source": true
+      }
+    ],
+    "index_document_hash_available": true,
+    "received_ttl_seconds": 598,
+    "page_error_sources": [
+      {
+        "stage": "fixture_login",
+        "source": "ha_frontend"
+      }
+    ],
+    "real_backend_responses": [
+      {
+        "api": "portal_status",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "app_auth_session",
+        "method": "GET",
+        "status": 403
+      },
+      {
+        "api": "portal_pairing",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_status",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "DELETE",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "app_auth_pair",
+        "method": "POST",
+        "status": 401
+      },
+      {
+        "api": "portal_pairing",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "app_auth_pair",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "api": "app_auth_session",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "app_auth_session",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "app_auth_session",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "app_auth_logout",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "api": "app_auth_session",
+        "method": "GET",
+        "status": 403
+      }
+    ],
+    "own_pairing_ids_observed": 2
+  },
+  "first_attempts_and_test_instrumentation": {
+    "cf_sidebar_wrong_navigation": {
+      "failure": "TimeoutError",
+      "own_ha_login_revoked": true,
+      "resolution": "use actual HA sidebar ingress link"
+    },
+    "cf_status_ready_interpretation": {
+      "first_assertion_failed": true,
+      "resolution": "service_ready is overall readiness; public route deliberately leaves access_ready false"
+    },
+    "installed_version_rest_probe": {
+      "http_status": 401,
+      "own_login_revoked": true,
+      "resolution": "use authenticated HA WebSocket supervisor/api; actual observed version rc.12"
+    },
+    "worker_block_context_control": [
+      {
+        "context": "default",
+        "http": {
+          "http_status": 200,
+          "html_mime": true,
+          "no_store": true,
+          "no_transform": true,
+          "opaque_sandbox": true,
+          "empty_head": null,
+          "source_sha256": "cbec58b65bd48eb79c059e92f930b4044f6dfcec76051247be399247e5835c07",
+          "source_exact": true,
+          "challenge_platform_script": false,
+          "pass": true
+        },
+        "calculation": {
+          "default": "241.00",
+          "changed": "240.00",
+          "decimal": "0.30",
+          "pass": true
+        },
+        "page_errors": []
+      },
+      {
+        "context": "explicit_block",
+        "http": {
+          "http_status": 200,
+          "html_mime": true,
+          "no_store": true,
+          "no_transform": true,
+          "opaque_sandbox": true,
+          "empty_head": null,
+          "source_sha256": "cbec58b65bd48eb79c059e92f930b4044f6dfcec76051247be399247e5835c07",
+          "source_exact": true,
+          "challenge_platform_script": false,
+          "pass": true
+        },
+        "calculation": {
+          "default": "241.00",
+          "changed": "240.00",
+          "decimal": "0.30",
+          "pass": true
+        },
+        "page_errors": [
+          {
+            "type": "Error",
+            "message": "Failed to read the 'serviceWorker' property from 'Navigator': Service worker is disabled because the context is sandboxed and lacks the 'allow-same-origin' flag."
+          }
+        ]
+      }
+    ],
+    "service_worker_init_script_attribution": "Installed Playwright coreBundle.js injects navigator.serviceWorker access when serviceWorkers=block; default context passes and block context reproduces one error; no runtime CSP relaxation.",
+    "installed_pairing_ha_frontend_error_not_hidden": [
+      {
+        "stage": "fixture_login",
+        "source": "ha_frontend"
+      }
+    ],
+    "installed_pairing_shutdown_warnings": "Response.finished tasks emitted Target closed during browser shutdown; observed asset hashes and cleanup were already confirmed; not claimed whole HA frontend zero-error."
+  },
+  "cleanup": {
+    "own_site_deleted": true,
+    "other_sites_preserved": true,
+    "own_bot_deleted": true,
+    "original_bot_ids_preserved": true,
+    "original_sessions_preserved": true,
+    "own_pending_pairing_absent": true,
+    "own_fixture_root_removed": true,
+    "remaining_bots": 1,
+    "remaining_sessions": 2,
+    "own_public_url_after_cleanup": 404
+  },
+  "not_repeated": [
+    "Mailcow actual inbox/OTP",
+    "Odoo reads/writes",
+    "whole HA host reboot",
+    "Supervisor restore rollback rc12 to rc11",
+    "30 conversational rounds"
+  ],
+  "not_completed": [
+    "Native phone QR/deep-link, notification click/question choices and cellular handoff",
+    "Codex real account/model recovery; the session Codex account switch is not proof of HA add-on account replacement",
+    "Public repository/package distribution decision and matching public-store acceptance",
+    "Sustained multi-tenant capacity"
+  ],
+  "final_runtime": {
+    "image_config": "sha256:9cb3bbde125c24bbd504c8505fd85f29935bb1c5a4374c7f0bf4af9bcf3cd00e",
+    "status": "running",
+    "health": "healthy",
+    "oom_killed": false,
+    "restart_count": 0,
+    "started_at": "2026-11-22T04:13:08.319861896Z"
+  },
+  "final_preservation": {
+    "original_bots_only": true,
+    "remaining_bots": 1,
+    "original_sessions_preserved": true,
+    "remaining_sessions": 2,
+    "application_config_unchanged": true,
+    "data_format_unchanged": true
+  },
+  "review_hardening": {
+    "expected_version_required": true,
+    "installed_state_must_be_started": true,
+    "published_script_rejects_optimized_python": true,
+    "actual_live_run_already_had_expected_rc12_and_started": true,
+    "live_rerun_after_guard_edits": false
+  },
+  "tool_validation": {
+    "source_and_proxy": "PASS",
+    "offline_http_parser_cases": 8,
+    "offline_required_input_guard_cases": 2,
+    "diff_check": "PASS",
+    "sensitive_pattern_scan": "PASS",
+    "local_doc_links": "PASS",
+    "offline_checks_do_not_replace_live_results": true
+  }
+}

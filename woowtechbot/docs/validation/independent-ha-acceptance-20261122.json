@@ -1,0 +1,661 @@
+{
+  "schema": "woowtechbot.independent-ha-acceptance.v1",
+  "date": "2026-11-22",
+  "timezone": "Asia/Taipei",
+  "commercial_acceptance_complete": false,
+  "acceptance_base_commit": "8c004ac06a44a07a5b69a590b8f8b14e957738d6",
+  "runtime_version": "0.1.7-rc.11",
+  "runtime_changed": false,
+  "built_on_ha": false,
+  "public_cf_controlled_replay": {
+    "scope": "controlled public CF missed-event replay",
+    "version": "0.1.7-rc.11",
+    "native_mobile_tested": false,
+    "controller": {
+      "created": true,
+      "renamed": true,
+      "deleted": true,
+      "botAbsentConfirmed": true,
+      "noModelRequested": true,
+      "originalIdsPreserved": true,
+      "originalCount": 1
+    },
+    "receiver": {
+      "type": "result",
+      "schema": "woowtechbot.phone-event-replay.v1",
+      "result": "protocol_only",
+      "status": "PASS",
+      "evidenceClass": "protocol/server-side",
+      "nativeMobileAcceptance": "NOT_TESTED",
+      "sessionCleanup": "PARENT_REQUIRED",
+      "botCleanup": "CONTROLLER_CONFIRMED_AND_DELETION_REPLAYED",
+      "replayedEvents": [
+        {
+          "transition": "created",
+          "kind": "bot",
+          "id": "397d2c2f:81",
+          "seq": 81
+        },
+        {
+          "transition": "created",
+          "kind": "bot",
+          "id": "397d2c2f:82",
+          "seq": 82
+        },
+        {
+          "transition": "renamed",
+          "kind": "bot",
+          "id": "397d2c2f:83",
+          "seq": 83
+        },
+        {
+          "transition": "deleted",
+          "kind": "bot.deleted",
+          "id": "397d2c2f:85",
+          "seq": 85
+        }
+      ],
+      "unproven": [
+        "physical_phone_lifecycle",
+        "native_app_rendering",
+        "unbounded_exactly_once",
+        "independent_model_usage_audit"
+      ],
+      "mode": "live",
+      "marker": "ha-phone-replay-4993711e-0e32-46eb-8ac5-72bd142e7689",
+      "target": "https://bot.example.com",
+      "session": {
+        "dedicatedLabelMatched": true,
+        "adminScopeConfirmed": true,
+        "expectedHaIdentityMatched": true,
+        "tlsVerified": true
+      },
+      "baselineCursor": "397d2c2f:80",
+      "disconnectedMs": 2151,
+      "controllerAttestation": {
+        "created": true,
+        "renamed": true,
+        "deleted": true,
+        "botAbsentConfirmed": true,
+        "noModelRequested": true
+      },
+      "reconnectBoundary": "397d2c2f:85",
+      "checks": {
+        "controlledCreateReplayed": true,
+        "controlledRenameReplayed": true,
+        "controlledDeleteReplayed": true,
+        "allEventsAfterSavedCursor": true,
+        "allEventsAtOrBeforeReconnectBoundary": true,
+        "uniqueObservedEventIds": true,
+        "orderedOwnTransitions": true,
+        "replayDrainPingReceived": true
+      }
+    },
+    "exit_code": 0,
+    "cleanup": {
+      "logout_ack": true,
+      "revoked_session_rejected": true,
+      "revoked_stream_rejected": true,
+      "local_confirmed": {
+        "bot_absent": true,
+        "original_ids_preserved": true,
+        "session_absent": true,
+        "pairing_absent": true,
+        "original_bot_count": 1
+      }
+    }
+  },
+  "codex_read_only_quota": {
+    "query_ok": true,
+    "availability": "limited",
+    "reason": "primary_windows_only",
+    "fetched_at": "2026-11-22T00:17:14.543Z",
+    "quota": {
+      "five_hour": {
+        "known": false,
+        "used_percent": null,
+        "remaining_percent": null,
+        "resets_at": null
+      },
+      "weekly": {
+        "known": true,
+        "used_percent": 100,
+        "remaining_percent": 0,
+        "resets_at": "2026-11-28T04:41:58.000Z"
+      }
+    },
+    "real_model_verified": false,
+    "recovery_verified": false
+  },
+  "private_store": {
+    "evidence_class": "real installed Supervisor, isolated add-on, internal Git and registry",
+    "original_addon": "local_woowtechbot",
+    "test_addon": "ca3d5966_woowtechbot",
+    "repository_slug": "ca3d5966",
+    "metadata": [
+      {
+        "version": "0.1.7-rc.10",
+        "metadata_commit": "ae00f1e2b2cf5b63174e97772acf0ba7e7e84635",
+        "transport": "private HA network HTTP git + existing local image registry",
+        "public_distribution_tested": false
+      },
+      {
+        "version": "0.1.7-rc.11",
+        "metadata_commit": "4c66ca5d53e9037112ecb6fe5b6a70035889141a",
+        "transport": "private HA network HTTP git + existing local image registry",
+        "public_distribution_tested": false
+      }
+    ],
+    "discovery": {
+      "advanced": false,
+      "arch": [
+        "amd64"
+      ],
+      "available": true,
+      "build": false,
+      "description": "AI 團隊與完整文件工具，基於 OpenMausBot 開源專案",
+      "documentation": true,
+      "homeassistant": null,
+      "icon": false,
+      "installed": false,
+      "logo": false,
+      "name": "woowtechbot isolated store acceptance",
+      "repository": "ca3d5966",
+      "slug": "ca3d5966_woowtechbot",
+      "stage": "experimental",
+      "update_available": false,
+      "url": null,
+      "version_latest": "0.1.7-rc.10",
+      "version": null
+    },
+    "install": {
+      "result": "ok",
+      "data": {
+        "job_id": "0c7e61e93ac3449ca3aab6b2c9e282c9"
+      }
+    },
+    "verify_stages": [
+      {
+        "health": {
+          "app": "openmausbot",
+          "version": "0.1.169",
+          "pid": 28,
+          "static": true,
+          "capabilities": {
+            "guardedMessages": 1,
+            "guardedRequests": 1,
+            "guardedFullAccess": 1,
+            "guardedOnBehalfOf": 1
+          },
+          "box": "off"
+        },
+        "bot_count": 1,
+        "marker": "store-20261122-before-upgrade\n",
+        "claude_auth_present": false,
+        "codex_auth_present": false,
+        "docker": {
+          "image": "127.0.0.1:55000/woowtechbot-full-verify-amd64:0.1.7-rc.10",
+          "image_id": "sha256:83b5a35fc272aac1808ec64cd9a5cfb2a9815c18eb07d84ad9c91988a6f817fc",
+          "running": true,
+          "health": "healthy",
+          "oom": false,
+          "restarts": 0,
+          "ports": {}
+        }
+      },
+      {
+        "health": {
+          "app": "openmausbot",
+          "version": "0.1.169",
+          "pid": 28,
+          "static": true,
+          "capabilities": {
+            "guardedMessages": 1,
+            "guardedRequests": 1,
+            "guardedFullAccess": 1,
+            "guardedOnBehalfOf": 1
+          },
+          "box": "off"
+        },
+        "bot_count": 1,
+        "marker": "store-20261122-before-upgrade\n",
+        "claude_auth_present": false,
+        "codex_auth_present": false,
+        "docker": {
+          "image": "127.0.0.1:55000/woowtechbot-full-verify-amd64:0.1.7-rc.11",
+          "image_id": "sha256:0fd5f99c1365b47a2047a9908b8eda6ca4bfa2fe27bd690595b7b09a1b33916f",
+          "running": true,
+          "health": "healthy",
+          "oom": false,
+          "restarts": 0,
+          "ports": {}
+        }
+      },
+      {
+        "health": {
+          "app": "openmausbot",
+          "version": "0.1.169",
+          "pid": 30,
+          "static": true,
+          "capabilities": {
+            "guardedMessages": 1,
+            "guardedRequests": 1,
+            "guardedFullAccess": 1,
+            "guardedOnBehalfOf": 1
+          },
+          "box": "off"
+        },
+        "bot_count": 1,
+        "marker": "store-20261122-before-upgrade\n",
+        "claude_auth_present": false,
+        "codex_auth_present": false,
+        "docker": {
+          "image": "127.0.0.1:55000/woowtechbot-full-verify-amd64:0.1.7-rc.10",
+          "image_id": "sha256:83b5a35fc272aac1808ec64cd9a5cfb2a9815c18eb07d84ad9c91988a6f817fc",
+          "running": true,
+          "health": "healthy",
+          "oom": false,
+          "restarts": 0,
+          "ports": {}
+        }
+      }
+    ],
+    "backup": [
+      {
+        "slug": "4d733918",
+        "name": "woowtechbot-isolated-store-20261122",
+        "date": "2026-11-22T00:12:51.391454+00:00",
+        "type": "partial",
+        "size": 2.84,
+        "size_bytes": 2979840,
+        "location": null,
+        "locations": [
+          null
+        ],
+        "protected": false,
+        "location_attributes": {
+          ".local": {
+            "protected": false,
+            "size_bytes": 2979840
+          }
+        },
+        "compressed": true,
+        "content": {
+          "homeassistant": false,
+          "folders": [],
+          "addons": [
+            "ca3d5966_woowtechbot"
+          ]
+        }
+      }
+    ],
+    "backup_job": {
+      "result": "ok",
+      "data": {
+        "job_id": "ace1b2e5c27d4f29ad104aa613a2365e"
+      }
+    },
+    "update_job": {
+      "result": "ok",
+      "data": {
+        "job_id": "f391df78989c439ea87a624aff558bbb"
+      }
+    },
+    "restore_job": {
+      "result": "ok",
+      "data": {
+        "job_id": "734a7f0c448e474ca38979754bf40eab"
+      }
+    },
+    "completed_jobs": [
+      {
+        "name": "backup_manager_partial_restore",
+        "reference": "4d733918",
+        "uuid": "734a7f0c448e474ca38979754bf40eab",
+        "progress": 100,
+        "stage": "await_addon_restarts",
+        "done": true,
+        "errors": [],
+        "created": "2026-11-22T00:15:36.165829+00:00",
+        "extra": null,
+        "child_jobs": [
+          {
+            "name": "backup_restore_apps",
+            "reference": "4d733918",
+            "uuid": "8e6bb39cac96483090783e59b4392e89",
+            "progress": 100,
+            "stage": null,
+            "done": true,
+            "errors": [],
+            "created": "2026-11-22T00:15:37.302607+00:00",
+            "extra": null,
+            "child_jobs": [
+              {
+                "name": "backup_app_restore",
+                "reference": "ca3d5966_woowtechbot",
+                "uuid": "0e62b4c30c364a6a829c612170f8ccc1",
+                "progress": 100,
+                "stage": null,
+                "done": true,
+                "errors": [],
+                "created": "2026-11-22T00:15:37.302764+00:00",
+                "extra": null,
+                "child_jobs": []
+              }
+            ]
+          },
+          {
+            "name": "backup_restore_supervisor_config",
+            "reference": "4d733918",
+            "uuid": "0889edc6c76448d5b42e89ef5fd060d6",
+            "progress": 100,
+            "stage": null,
+            "done": true,
+            "errors": [],
+            "created": "2026-11-22T00:15:39.524021+00:00",
+            "extra": null,
+            "child_jobs": []
+          }
+        ]
+      },
+      {
+        "name": "backup_manager_partial_backup",
+        "reference": "4d733918",
+        "uuid": "ace1b2e5c27d4f29ad104aa613a2365e",
+        "progress": 100,
+        "stage": "await_addon_restarts",
+        "done": true,
+        "errors": [],
+        "created": "2026-11-22T00:12:51.386331+00:00",
+        "extra": null,
+        "child_jobs": [
+          {
+            "name": "backup_store_apps",
+            "reference": "4d733918",
+            "uuid": "46d4fb7b746645ed960104433d49f2ea",
+            "progress": 100,
+            "stage": null,
+            "done": true,
+            "errors": [],
+            "created": "2026-11-22T00:12:51.408433+00:00",
+            "extra": null,
+            "child_jobs": [
+              {
+                "name": "backup_app_save",
+                "reference": "ca3d5966_woowtechbot",
+                "uuid": "baaa3084f06d4b6a821e12d5ec2b24ab",
+                "progress": 100,
+                "stage": null,
+                "done": true,
+                "errors": [],
+                "created": "2026-11-22T00:12:51.412668+00:00",
+                "extra": null,
+                "child_jobs": []
+              }
+            ]
+          },
+          {
+            "name": "backup_store_supervisor_config",
+            "reference": "4d733918",
+            "uuid": "28bdece9c2da400dba6e12534a962898",
+            "progress": 100,
+            "stage": null,
+            "done": true,
+            "errors": [],
+            "created": "2026-11-22T00:12:52.925497+00:00",
+            "extra": null,
+            "child_jobs": []
+          }
+        ]
+      }
+    ],
+    "cleanup": {
+      "isolated_addon_absent": true,
+      "test_repository_absent": true,
+      "test_backup_absent": true,
+      "prior_backups_preserved": true,
+      "original": {
+        "slug": "local_woowtechbot",
+        "version": "0.1.7-rc.11",
+        "state": "started",
+        "boot": "auto",
+        "ingress": true
+      },
+      "original_docker": {
+        "image": "127.0.0.1:55000/woowtechbot-full-verify-amd64:0.1.7-rc.11",
+        "image_id": "sha256:0fd5f99c1365b47a2047a9908b8eda6ca4bfa2fe27bd690595b7b09a1b33916f",
+        "runtime": "fa995032b2847f90e8ce0244c9847e36c9a293f5082d044e059117946b09c52c",
+        "started_at": "2026-11-21T23:16:31.400649252Z",
+        "health": "healthy",
+        "oom": false,
+        "restarts": 0
+      },
+      "temporary_container_absent": true
+    },
+    "settings_differences": [
+      "private internal registry image reference",
+      "isolated display name",
+      "boot manual",
+      "host port disabled"
+    ],
+    "no_model_credentials": true,
+    "no_mcp_or_mail_settings": true,
+    "unproven": [
+      "public GitHub/GHCR distribution",
+      "cross-ID migration of original local install",
+      "arbitrary data-format downgrade"
+    ],
+    "supervisor": {
+      "version": "2026.11.0",
+      "healthy": true,
+      "supported": false,
+      "resolution": {
+        "unsupported": [
+          "software"
+        ],
+        "unhealthy": []
+      }
+    }
+  },
+  "new_helper_fixtures": {
+    "phone_event_replay": {
+      "passed": 35,
+      "failed": 0,
+      "skipped": 0
+    },
+    "codex_quota": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    "evidence_class": "synthetic helper validation only"
+  },
+  "remaining": [
+    "physical native phone lock/wake/network switching and rendering",
+    "real Codex inference plus restart/restore after quota/account availability",
+    "product decision for repository/package/store visibility and corresponding public distribution acceptance"
+  ],
+  "peer_review": {
+    "codex_quota": "No blocking secret-output or false-recovery issues found; HTTP timeout/disconnect branches not covered by new parser fixtures.",
+    "phone_event_replay": "No blocking issues found; protocol_only and parent-owned cleanup are explicit; parent live cleanup separately verified."
+  },
+  "private_ghcr_clean_download": {
+    "scope": "authenticated clean OCI download from private GHCR; not anonymous/public distribution",
+    "registry": "ghcr.io",
+    "repository": "woowtech/amd64-woowtechbot",
+    "version": "0.1.7-rc.11",
+    "index_digest": "sha256:d841baa5e422848b8821eb3c89e37101ddb6d18206b2f54db49a60fed924de4a",
+    "platform_manifest_digest": "sha256:62ce09fbd72f8e39672179603342b42339349688a2f7981ab13b660becd7de7a",
+    "config_digest": "sha256:0fd5f99c1365b47a2047a9908b8eda6ca4bfa2fe27bd690595b7b09a1b33916f",
+    "layer_count": 30,
+    "objects": [
+      {
+        "digest": "sha256:0fd5f99c1365b47a2047a9908b8eda6ca4bfa2fe27bd690595b7b09a1b33916f",
+        "bytes": 21618,
+        "verified": true
+      },
+      {
+        "digest": "sha256:dd051e1b8c92ff101fa3071ab97ea4924885942f15644e01c3dc095764e863e3",
+        "bytes": 28247982,
+        "verified": true
+      },
+      {
+        "digest": "sha256:22a7c5e442cd30f0c37eb73f2f6d91be1c6b63bd1c4278641b042fe77b260f33",
+        "bytes": 3314,
+        "verified": true
+      },
+      {
+        "digest": "sha256:5030a48eb5b08bea228f0db8440fed216cf91b5ca4d999bc2a692c2eb0a60114",
+        "bytes": 51100367,
+        "verified": true
+      },
+      {
+        "digest": "sha256:e727da478d47d626146e734dd426cad789beb1fe49c55a06a175621d30f31064",
+        "bytes": 1713083,
+        "verified": true
+      },
+      {
+        "digest": "sha256:c34f02d00fde0767e1607c15d336cb71414e607acb0b4e63680a37c007b76204",
+        "bytes": 448,
+        "verified": true
+      },
+      {
+        "digest": "sha256:833d2de6f265b73416d5e764ccff2399641b81cb2090c2d2aaf1344792d483e3",
+        "bytes": 172600681,
+        "verified": true
+      },
+      {
+        "digest": "sha256:d0215fd4c0075032db329c8258a618f5423efc06230e6b9b79e704dbad2d5fec",
+        "bytes": 202750067,
+        "verified": true
+      },
+      {
+        "digest": "sha256:29b7bf0907aa63a8b2290ba59c12f0a26f28179ea13826fd4df8ac9b5f88edd2",
+        "bytes": 93,
+        "verified": true
+      },
+      {
+        "digest": "sha256:e5b85e0d9da295ee0e7bd8aca4f791ff34ca8a18b982781a83b3fbc9700bad7a",
+        "bytes": 343743808,
+        "verified": true
+      },
+      {
+        "digest": "sha256:4b59a1c70cb4763d306d9e5c5d2d82c260f3f6f1734d4dddcc111e71d57b113c",
+        "bytes": 30443395,
+        "verified": true
+      },
+      {
+        "digest": "sha256:1c06c1ded1a35cb102b2a3aa5101e4cb3e08472e50d78fe5f86981fbe981a3b2",
+        "bytes": 12808152,
+        "verified": true
+      },
+      {
+        "digest": "sha256:ca714c7cd2a8db322879ba4bfeea5494e44ba9cc16bb633d7dc877cb014d4a7f",
+        "bytes": 8131068,
+        "verified": true
+      },
+      {
+        "digest": "sha256:f0c32c7f49fb708a5754047a822e41ee680596a3131563416e0ab2d2676421d5",
+        "bytes": 52425,
+        "verified": true
+      },
+      {
+        "digest": "sha256:4c4c99680f0cea4f67aa62d2be873e9247ddc5a747af35979354a329780d2810",
+        "bytes": 220,
+        "verified": true
+      },
+      {
+        "digest": "sha256:dfa2d08afa1ffc2b781b136b48f5c464e6a92383ea89a7393432f6513d083d0b",
+        "bytes": 6820,
+        "verified": true
+      },
+      {
+        "digest": "sha256:df411b2927ba148afcd23d194e743d422b4429b8c6e501591d295e6d1126fea9",
+        "bytes": 196694,
+        "verified": true
+      },
+      {
+        "digest": "sha256:56e4138cb344437ce905f5b0666c930a020d0a6e025e03f7c8cc3b93a09350a7",
+        "bytes": 437,
+        "verified": true
+      },
+      {
+        "digest": "sha256:4f862978c3ebf82ec4641d6ca85206d2b9e014e67a6cc44639a7c72e7a3df379",
+        "bytes": 11575,
+        "verified": true
+      },
+      {
+        "digest": "sha256:1f7cd1b368df096efd987cdfc5dc9bd0ea458c1854f561a2e90e1d6d9e4dfa05",
+        "bytes": 5592,
+        "verified": true
+      },
+      {
+        "digest": "sha256:9f85628679cd3cfe5c9e6c16430c5174ac7e1a102d789be8285e12212cba5b5a",
+        "bytes": 1849771302,
+        "verified": true
+      },
+      {
+        "digest": "sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1",
+        "bytes": 32,
+        "verified": true
+      },
+      {
+        "digest": "sha256:93db3307c70972830da3d9c71d7c987f7a74a6008f646321d0099716dcf99bfd",
+        "bytes": 1256,
+        "verified": true
+      },
+      {
+        "digest": "sha256:268841299cc97e7aa3fc471dcfb529e26a09fe8840fe70c17a4e7cc7a96963e2",
+        "bytes": 8469,
+        "verified": true
+      },
+      {
+        "digest": "sha256:c6b5ff58de027c2fe0fb43a513ee3fe5f66d3ee1b9ce8e554e83873b2d40e7ac",
+        "bytes": 6367,
+        "verified": true
+      },
+      {
+        "digest": "sha256:5cf663e77067b17775c44762aed6e439db63f2350797695beee5c20e25b66611",
+        "bytes": 8007,
+        "verified": true
+      },
+      {
+        "digest": "sha256:9a00b592f8d3807bde8d2f337828df72d22361bc4020915807167292caa18e3f",
+        "bytes": 1105,
+        "verified": true
+      },
+      {
+        "digest": "sha256:2b7e6400d0ee02e19a3f6f6f5e0453fffe0ba2e5b969d88755172bbf50bb51b9",
+        "bytes": 5197,
+        "verified": true
+      },
+      {
+        "digest": "sha256:62983a5a04949f9f0692145a2bfc10395cc274268743845e759e08d518d9ab95",
+        "bytes": 95405,
+        "verified": true
+      },
+      {
+        "digest": "sha256:f086058bc483275368a50af614d11500add8e47f041da7cbeeae40b7df340372",
+        "bytes": 12379,
+        "verified": true
+      },
+      {
+        "digest": "sha256:c5b29d3ae65bb62cc39a5232b8150cc4ba0e6395adbbf8c99ed580ef10ea350d",
+        "bytes": 9348,
+        "verified": true
+      }
+    ],
+    "bytes_downloaded": 2701763564,
+    "fresh_destination": true,
+    "initial_attempt": "fresh destination; resumed authenticated ranges and completed unwritten sparse ranges; final full-object verification required",
+    "all_descriptors_size_and_sha256_verified": true,
+    "credentials_persisted": false,
+    "image_executed": false,
+    "public_distribution_tested": false,
+    "visibility_changed": false,
+    "final_range_phase_seconds": 20.89,
+    "index_downloaded_at": "2026-11-22T00:19:23.419745+00:00",
+    "complete_verified_at": "2026-11-22T00:30:48.568393+00:00",
+    "index_to_complete_elapsed_seconds": 685.15
+  }
+}

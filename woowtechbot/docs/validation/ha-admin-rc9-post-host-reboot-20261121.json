@@ -1,0 +1,31 @@
+{
+  "time_utc": "2026-11-21T12:47:09.759710+00:00",
+  "origin": "https://ha.example.com",
+  "scope": "real HA login, same-origin iframe auth bridge and server-side current_user verification",
+  "checks": {
+    "auth_contract": {
+      "hasHass": true,
+      "hasAuth": true,
+      "refresh": "function",
+      "hasToken": true
+    },
+    "real_browser_iframe_access_token": true,
+    "real_core_admin_verification": {
+      "status": 200,
+      "admin": true
+    },
+    "own_refresh_session_revoked": true,
+    "revoked_token_refused": {
+      "status": 401,
+      "admin": false
+    }
+  },
+  "not_covered": [
+    "actual add-on portal installation",
+    "non-admin real account",
+    "native phone",
+    "email delivery"
+  ],
+  "core_version": "2026.7.2",
+  "complete": true
+}

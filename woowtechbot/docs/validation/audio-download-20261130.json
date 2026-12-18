@@ -1,0 +1,232 @@
+{
+  "baseImageId": "sha256:447bffad2b5014ba0adab4dd9d37bcd1536b04efbfb07f45f5b43e086bf61b2d",
+  "baseline": {
+    "scope": "Isolated rc.28 audio upload/download/range; no phone",
+    "formats": {
+      "wav": {
+        "uploadStatus": 201,
+        "downloadStatus": 200,
+        "mime": "audio/wav",
+        "exactBytes": true,
+        "noStore": true,
+        "rangeStatus": 206,
+        "rangeExact": true,
+        "unauthDenied": true,
+        "deleteStatus": 200
+      },
+      "mp3": {
+        "uploadStatus": 201,
+        "downloadStatus": 200,
+        "mime": "audio/mpeg",
+        "exactBytes": true,
+        "noStore": true,
+        "rangeStatus": 206,
+        "rangeExact": true,
+        "unauthDenied": true,
+        "deleteStatus": 200
+      },
+      "m4a": {
+        "uploadStatus": 201,
+        "downloadStatus": 404,
+        "mime": "application/json",
+        "exactBytes": false,
+        "noStore": false,
+        "rangeStatus": 404,
+        "rangeExact": false,
+        "unauthDenied": true,
+        "deleteStatus": 200
+      },
+      "ogg": {
+        "uploadStatus": 201,
+        "downloadStatus": 404,
+        "mime": "application/json",
+        "exactBytes": false,
+        "noStore": false,
+        "rangeStatus": 404,
+        "rangeExact": false,
+        "unauthDenied": true,
+        "deleteStatus": 200
+      },
+      "flac": {
+        "uploadStatus": 201,
+        "downloadStatus": 404,
+        "mime": "application/json",
+        "exactBytes": false,
+        "noStore": false,
+        "rangeStatus": 404,
+        "rangeExact": false,
+        "unauthDenied": true,
+        "deleteStatus": 200
+      }
+    },
+    "productionPairingCreated": false,
+    "complete": false
+  },
+  "candidate": {
+    "scope": "Isolated rc.28 audio upload/download/range; no phone",
+    "formats": {
+      "wav": {
+        "uploadStatus": 201,
+        "downloadStatus": 200,
+        "mime": "audio/wav",
+        "exactBytes": true,
+        "noStore": true,
+        "rangeStatus": 206,
+        "rangeExact": true,
+        "unauthDenied": true,
+        "deleteStatus": 200
+      },
+      "mp3": {
+        "uploadStatus": 201,
+        "downloadStatus": 200,
+        "mime": "audio/mpeg",
+        "exactBytes": true,
+        "noStore": true,
+        "rangeStatus": 206,
+        "rangeExact": true,
+        "unauthDenied": true,
+        "deleteStatus": 200
+      },
+      "m4a": {
+        "uploadStatus": 201,
+        "downloadStatus": 200,
+        "mime": "audio/mp4",
+        "exactBytes": true,
+        "noStore": true,
+        "rangeStatus": 206,
+        "rangeExact": true,
+        "unauthDenied": true,
+        "deleteStatus": 200
+      },
+      "ogg": {
+        "uploadStatus": 201,
+        "downloadStatus": 200,
+        "mime": "audio/ogg",
+        "exactBytes": true,
+        "noStore": true,
+        "rangeStatus": 206,
+        "rangeExact": true,
+        "unauthDenied": true,
+        "deleteStatus": 200
+      },
+      "flac": {
+        "uploadStatus": 201,
+        "downloadStatus": 200,
+        "mime": "audio/flac",
+        "exactBytes": true,
+        "noStore": true,
+        "rangeStatus": 206,
+        "rangeExact": true,
+        "unauthDenied": true,
+        "deleteStatus": 200
+      },
+      "aac": {
+        "uploadStatus": 201,
+        "downloadStatus": 200,
+        "mime": "audio/aac",
+        "exactBytes": true,
+        "noStore": true,
+        "rangeStatus": 206,
+        "rangeExact": true,
+        "unauthDenied": true,
+        "deleteStatus": 200
+      },
+      "opus": {
+        "uploadStatus": 201,
+        "downloadStatus": 200,
+        "mime": "audio/opus",
+        "exactBytes": true,
+        "noStore": true,
+        "rangeStatus": 206,
+        "rangeExact": true,
+        "unauthDenied": true,
+        "deleteStatus": 200
+      }
+    },
+    "productionPairingCreated": false,
+    "complete": true
+  },
+  "attachmentTestsPassed": 79,
+  "bundleBuild": true,
+  "compiledIndexSHA256": "d0501e0cf4073362a882a7faf4f1ea2df1008bacea3db9c6c13fd34f28facb5b",
+  "patchSHA256": "746e5a3d1a25172727a21ad4581ce4e6ecfc1e5774054a0db5146e2e329c7d81",
+  "productionUpdated": false,
+  "realVoiceTested": false,
+  "phonePlaybackOrShareTested": false,
+  "cleanup": {
+    "removed": true,
+    "oomKilled": false,
+    "productionPairingCreated": false
+  },
+  "combinedCandidate": {
+    "baseBranch": "feat/ha-native-push-bearer-20261130",
+    "nativePushCommit": "26f0b3fd08bc7fccd595d771262f1189a20baf3f",
+    "testsPassed": 101,
+    "fullServerTypecheck": true,
+    "serverBundleBuild": true,
+    "preparedSourceMatch": {
+      "packages/phone-protocol/src/responses.ts": true,
+      "server/request-auth.ts": true,
+      "server/routes/woowtech-android-push.ts": true,
+      "server/routes/woowtech-native-push.test.ts": true,
+      "server/woowtech-android-push.e2e.test.ts": true,
+      "server/woowtech-android-push.ts": true,
+      "server/attachments.test.ts": true,
+      "server/attachments.ts": true
+    },
+    "nativeBearerRuntime": {
+      "version": "rc.28 + unreleased native push candidate",
+      "scope": "rc.28 release image with rebuilt server index mounted read-only; network-none synthetic data/provider",
+      "checks": {
+        "unpaired_bots_denied": true,
+        "pending_probe_does_not_redeem": true,
+        "no_exchange_session_set_unchanged": true,
+        "pair_returns_bearer_and_session": true,
+        "used_pair_no_longer_pending": true,
+        "used_pair_rejected": true,
+        "bearer_session_accepted": true,
+        "bearer_bots_200": true,
+        "sse_http_200": true,
+        "sse_content_type": true,
+        "bearer_message_post_202": true,
+        "bearer_history_has_synthetic_reply": true,
+        "local_provider_called": true,
+        "sse_delivers_synthetic_reply": true,
+        "replay_http_200": true,
+        "sse_last_event_id_resumed": true,
+        "sse_replay_delivers_reply": true,
+        "push_bearer_rejected_403": true,
+        "native_contract_advertised": true,
+        "native_bearer_device_get_200": true,
+        "native_wrong_environment_409": true,
+        "native_disabled_relay_503": true,
+        "logged_out_bearer_rejected": true
+      },
+      "observations": {
+        "sessionVia": "bearer",
+        "pushAdvertisedAuth": "cookie",
+        "pushAdvertisedPath": "/api/woowtech/android-push/device",
+        "messagePostStatus": 202,
+        "sseKinds": [
+          "hello",
+          "bot",
+          "message",
+          "message.patch",
+          "runtime",
+          "notify"
+        ],
+        "pushBearerStatus": 403,
+        "pushBearerError": "android_push_forbidden"
+      },
+      "nativePhoneTested": false,
+      "complete": true,
+      "finishedAt": "2026-11-30T08:03:18.337Z"
+    },
+    "nativeRuntimeCleanup": {
+      "removed": true,
+      "oomKilled": false,
+      "productionPairingCreated": false
+    },
+    "addonCheckPassed": true
+  }
+}

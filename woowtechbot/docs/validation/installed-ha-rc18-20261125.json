@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "at_utc": "2026-11-25T08:22:26Z",
+  "version": "0.1.7-rc.18",
+  "scope": "remove the Hermes engine that rc.15-rc.17 bundled; install rc.18 on the original woowtech HA and delete Hermes data, logins and builds",
+  "reason": "the owner expected Hermes to be enabled only when connecting an external Hermes, and asked for it to be removed entirely",
+  "source": {
+    "revert_of": "82de3eb26e3c62b3ba8e3ccf5f4c481676a215be (PR #23)",
+    "image_commit": "80849974434e500c7fd1829bcc7d5fef04e9fa29",
+    "tree_equals_pre_hermes_main": "7ead2d9 (only version, CHANGES and README differ)",
+    "prepared_source_identical_to_rc14": true,
+    "upstream_archive_sha256": "22ca7b17a1726f05a9fa94c0874ddc22b1a444fa89af84049bc430f1c9c2b0e4 (same as rc.14)"
+  },
+  "image": {
+    "ref": "ghcr.io/woowtech/amd64-woowtechbot:0.1.7-rc.18",
+    "oci_index": "sha256:27cae2977e0c6a2fa15918915bf9c3148ef290e2dea702b663fdad61c3b8b783",
+    "amd64_manifest": "sha256:7525890eb36cb9b5640cf9d7c3e8c0a4d34638c520b8b4e1889cb7428b439a9d",
+    "config_digest": "sha256:91023b62e37715faa0919d65b1c57a5c03d97091fccb23722a5c3823ecac3b0c",
+    "compressed_mb": 2723,
+    "new_download_from_rc14_mb": 21,
+    "installed_container_config_digest_match": true
+  },
+  "checks": {
+    "tools": "36 passed, 0 failed",
+    "runtime": {
+      "unpaired": 403,
+      "forgedIngress": 403,
+      "edition": "oss"
+    },
+    "document_read_smoke": [
+      "pdf",
+      "xlsx",
+      "csv"
+    ],
+    "hermes_absent": {
+      "cli_on_path": false,
+      "opt_hermes": false,
+      "etc_hermes": false,
+      "hermes_env_vars": 0,
+      "image_history_mentions": 0
+    },
+    "on_ha_cpu": {
+      "document_read_smoke": true,
+      "hermes_engine": "unavailable, 0 models (upstream card: not installed)"
+    }
+  },
+  "upgrade": {
+    "clean_backup_after_upgrade": "3cf25453 (woowtechbot-after-rc18-clean-80849974)",
+    "kept_pre_hermes_backup": "520f101e",
+    "public_probe": {
+      "probes": 45,
+      "interval_s": 2,
+      "status_changes": [
+        {
+          "from_taipei": "16:21:00",
+          "status": "200"
+        },
+        {
+          "from_taipei": "16:21:20",
+          "status": "502"
+        },
+        {
+          "from_taipei": "16:21:27",
+          "status": "200"
+        }
+      ]
+    },
+    "same_as_before_hermes": {
+      "bot_ids": true,
+      "session_ids": true,
+      "app_ids": true,
+      "file_hashes": true,
+      "addon_options": true
+    },
+    "docker": {
+      "image_id": "sha256:91023b62e37715faa0919d65b1c57a5c03d97091fccb23722a5c3823ecac3b0c",
+      "running": true,
+      "health": "healthy",
+      "oom": false,
+      "restarts": 0
+    },
+    "codex_reply": {
+      "model": "gpt-6-luna",
+      "reply": "RC18-OK",
+      "seconds": 6,
+      "temporary_bot_deleted": true
+    }
+  },
+  "removed": {
+    "ha_data": [
+      "/data/.hermes (Hermes settings, ChatGPT device login, sessions, memories, logs)",
+      "/data/.cache/hermes-pycache",
+      "/data/.local/state/hermes",
+      "MausBot model cache for the Hermes engine",
+      "workspaces of the deleted Hermes test bots"
+    ],
+    "note": "rc.17 recreated an empty /data/.hermes whenever MausBot checked the Hermes version; it was deleted again after rc.18, which has no Hermes to recreate it",
+    "ha_backups_deleted": {
+      "fb0bdc13": "before rc.16, held the Hermes ChatGPT login",
+      "d50503c1": "before rc.17, held the Hermes ChatGPT login",
+      "4af5e64c": "before rc.18, held an empty Hermes folder"
+    },
+    "ha_test_registry": "tags 0.1.7-rc.15, rc.16, rc.17 deleted through the registry API; garbage collection freed about 1.9 GB",
+    "ghcr_versions_deleted": 9,
+    "github_release_deleted": "v0.1.7-rc.17 and its tag",
+    "branch_deleted": "feat/ha-hermes-engine-20261125",
+    "builder": "rc.15-rc.17 images and workspaces, the Hermes base image and all build cache (23 GB)"
+  },
+  "left_in_place": {
+    "main_conversation": "three incident reports from the 05:17-05:27 Hermes test failures and MausBot's replies stay in the owner's MausBot conversation; MausBot has no message-delete function and the database was not edited",
+    "audit_logs": "MausBot usage, admin-activity and decision logs keep their records of the test bots; audit logs were not edited",
+    "openai_sessions": "Hermes logout does not revoke tokens at OpenAI; every stored copy of the Hermes login was deleted",
+    "git_history": "commits of PR #23 stay in history; main is reverted",
+    "upstream_hermes_card": "MausBot's own engine list still shows upstream's Hermes entry as not installed, as before rc.15"
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "scope": "Original woowtech HA installation upgraded from 0.1.4 to 0.1.7-rc.7; host reboot, actual CF HA sidebar and bounded workload",
+  "runtime_source": "eb8b24ffefebbd7c4084c642ade737606392768d",
+  "manifest_source": "2aca7a5c2cdab88daeaaee08dad0de17db29c71b",
+  "image_config": "sha256:89a43b54a43e9bb2855cc05566fe14fb24e29b280a59b615918d48037c50e52c",
+  "upgrade": {
+    "before": {
+      "slug": "local_woowtechbot",
+      "version": "0.1.4",
+      "state": "started",
+      "boot": "auto",
+      "ingress_panel": false
+    },
+    "backup": {
+      "slug": "940611ad",
+      "type": "partial",
+      "apps": [
+        "local_woowtechbot"
+      ],
+      "exists": true,
+      "bytes": 3051520,
+      "addon_archive_present": true
+    },
+    "original_backup_retained": true,
+    "prebuilt_image": "sha256:89a43b54a43e9bb2855cc05566fe14fb24e29b280a59b615918d48037c50e52c",
+    "original_image_available": true,
+    "built_on_ha": false,
+    "after": {
+      "slug": "local_woowtechbot",
+      "version": "0.1.7-rc.7",
+      "state": "started",
+      "boot": "auto",
+      "ingress_panel": true
+    },
+    "image_id": "sha256:89a43b54a43e9bb2855cc05566fe14fb24e29b280a59b615918d48037c50e52c",
+    "bot_count": 1,
+    "bot_ids_preserved": true,
+    "stable_files_preserved": true,
+    "credential_files_preserved": true,
+    "real_provider_credentials_present": false,
+    "app_health": true,
+    "oom_killed": false
+  },
+  "host_reboot": {
+    "boot_changed": true,
+    "addon": {
+      "slug": "local_woowtechbot",
+      "version": "0.1.7-rc.7",
+      "state": "started",
+      "boot": "auto",
+      "ingress_panel": true
+    },
+    "fixture": {
+      "stage": "verify-content",
+      "original_bots_preserved": true,
+      "synthetic_bot_preserved": true,
+      "synthetic_message_preserved": true,
+      "attachment_sha_equal": true,
+      "paired_session_survived": true,
+      "config_api_hash_equal": false,
+      "configuration_retention_certified": false,
+      "real_model_login_tested": false
+    },
+    "oom_killed": false,
+    "previously_running_not_started": [],
+    "cf_ha_http_status": 200,
+    "host_and_content_passed": true
+  },
+  "host_recovery_note": "Two previously started OpenDesign addons failed Paseo launcher initialization during boot and were restored with Supervisor start; no configuration or image change. All previously started addons subsequently recovered.",
+  "cleanup": {
+    "own_bot_removed": true,
+    "original_bot_count": 1,
+    "own_attachment_removed": true,
+    "own_session_revoked": true,
+    "own_state_and_scripts_removed": true,
+    "opendesign_states": {
+      "1b7b4ce7_woow_ha_opendesign": "started",
+      "d65e8bf4_woow_ha_opendesign": "started"
+    }
+  },
+  "real_model": {
+    "sent_status": 202,
+    "sse_status": 200,
+    "recognized_red": true,
+    "sse_model_reply": true,
+    "sse_bytes": 21119,
+    "tool_error_count": 0,
+    "elapsed_seconds": 5.75
+  },
+  "model_cleanup": {
+    "own_model_bot_deleted": true,
+    "ha_ingress_own_attachment_deleted": true,
+    "ha_ingress_own_app_session_revoked": true,
+    "pending_pair_probe_status": 200,
+    "own_pending_browser_pairing_cleared": true,
+    "old_access_token_probe_before_status": 200,
+    "own_ha_refresh_revoked": true,
+    "old_access_token_probe_status": 401
+  },
+  "bounded_host_load": {
+    "scope": "real original HA add-on: bounded concurrent document/data/OCR and four SSE streams; no external model; not maximum capacity",
+    "version": "0.1.7-rc.7",
+    "image": "sha256:89a43b54a43e9bb2855cc05566fe14fb24e29b280a59b615918d48037c50e52c",
+    "duration_seconds": 38.6,
+    "rows": [
+      {
+        "driver": {
+          "result": "PASS",
+          "mode": "load",
+          "checks": {
+            "documentConversion": true,
+            "dataProcessing": true,
+            "ocr": true,
+            "httpHealth": true,
+            "sse": true
+          },
+          "artifacts": [
+            {
+              "name": "report.docx",
+              "sha256": "8acf2e2f423f6819a5922678964da0a0598a8386a8f90435b25f765792738dea"
+            },
+            {
+              "name": "report.pdf",
+              "sha256": "f24ddf3734ae494372ee6bc72b41d6cbe4540af05ad1ce55a78245a60ada4173"
+            },
+            {
+              "name": "orders.csv",
+              "sha256": "ae9d01007f41fb58db9d1aaf5f3d888649ae5ca317870d23ea1c9d82929e7396"
+            },
+            {
+              "name": "aggregate.json",
+              "sha256": "a294b1cdc48e8927bd21f20dc0141517db4a1c44ac0ca7dc1c6682ff1b24be4a"
+            },
+            {
+              "name": "invoice.png",
+              "sha256": "021c07f54e96027b25df5b77f342a917f39b6e9fbf1c36d61252f1f51f21f4d7"
+            },
+            {
+              "name": "ocr-result.txt",
+              "sha256": "9eb7d1b9c3e882bfba6abae86a4afc3038128ea2b1c9b25a11c029a1feb101aa"
+            }
+          ],
+          "workload": {
+            "concurrentPipelines": [
+              "docx-pdf-text",
+              "csv-pandas-duckdb",
+              "synthetic-image-tesseract"
+            ],
+            "sseStreams": 4,
+            "healthIntervalMs": 500,
+            "httpDurationSeconds": 35
+          },
+          "latenciesMs": {},
+          "http": {
+            "healthRequests": 272,
+            "sseStreams": 4,
+            "sseConnected": true,
+            "p50LatencyMs": 6.82,
+            "p95LatencyMs": 57.67,
+            "maxLatencyMs": 244.62
+          },
+          "durationMs": 35681
+        },
+        "exit": 0
+      },
+      {
+        "cleanup": {
+          "own_session_revoked": true,
+          "own_files_removed": true
+        }
+      }
+    ],
+    "aborted": false,
+    "oom_killed": false,
+    "ha_core_samples": 38,
+    "ha_core_all_200": true,
+    "ha_core_max_ms": 49.31,
+    "min_available_memory_bytes": 6863933440,
+    "previously_running_regressions": [],
+    "passed": true
+  },
+  "not_verified": [
+    "Full config API hash: separately timed provider setup/clear invalidated this measurement; failure retained",
+    "Native phone app and USB/scrcpy",
+    "Independent CF bot hostname",
+    "Actual Claude/Codex login restoration: no credential files present",
+    "Mailcow delivery",
+    "Maximum capacity or long duration soak",
+    "GHCR/store distribution"
+  ]
+}

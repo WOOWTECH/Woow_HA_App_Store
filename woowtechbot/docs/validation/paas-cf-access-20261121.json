@@ -1,0 +1,343 @@
+{
+  "verified_at_utc": "2026-11-21T03:35:38.847742+00:00",
+  "scope": "Real installed HA rc8 + PaaS-linked Cloudflared GUI + dedicated public URL; synthetic fixtures, real limited-budget model",
+  "runtime_source_commit": "66ac22badbd1d420ad946734d15840fb9dc3a220",
+  "runtime_image_config": "sha256:a1f25c704193417e09b063c9a6a6d513f48c15463c9cd5c65f4cba8ad4bc2806",
+  "version": "0.1.7-rc.8",
+  "cf_gui_version": "1.1.3",
+  "cf_gui_release": "https://github.com/WOOWTECH/Woow_ha_cf_tunnel_webgui/releases/tag/v1.1.3",
+  "public_origin": "https://bot.example.com",
+  "ingress_origin": "https://ha.example.com",
+  "paas": {
+    "workspace_id": 3,
+    "owner_user_id": 2,
+    "security_access_id": 67,
+    "subscription_id": 667,
+    "route_id": 139,
+    "plan_monthly_points": 200,
+    "trial_until": "2026-11-27",
+    "portal_url": "https://paas.example.com/woow#/workspace/3/security-access/67/overview",
+    "origin": "http://local-woowtechbot:8080",
+    "binding_state": "claimed",
+    "connectors": 1,
+    "binding_conflict": false,
+    "tunnel_status": "running",
+    "public_route": true,
+    "cloudflare_access_interactive_login": false
+  },
+  "ui": {
+    "ha_ingress": {
+      "settings_pages": [
+        "overview",
+        "phone",
+        "ai",
+        "bots",
+        "desktops",
+        "vault",
+        "usage",
+        "transfer",
+        "data",
+        "people",
+        "account",
+        "app",
+        "general",
+        "appearance"
+      ],
+      "main_pages": [
+        "automations",
+        "team-map",
+        "published-apps"
+      ],
+      "sse": {
+        "status": 200,
+        "content_type_ok": true,
+        "received_bytes": 63,
+        "passed": true
+      },
+      "png_download": {
+        "status": 200,
+        "content_type_ok": true,
+        "bytes_match": true,
+        "sha256": "279adf59590296ee460f8255805b33e46f484f263ab49f13b758a21b14ef3933",
+        "passed": true
+      },
+      "reload_keeps_session": true,
+      "files": [
+        {
+          "name": "ha-ingress-full.csv",
+          "upload": 201,
+          "download": 200,
+          "bytes": 2380010,
+          "received_bytes": 2380010,
+          "content_type": "text/csv",
+          "equal": true
+        },
+        {
+          "name": "ha-ingress-range.wav",
+          "upload": 201,
+          "download": 200,
+          "bytes": 32044,
+          "received_bytes": 32044,
+          "content_type": "audio/wav",
+          "equal": true,
+          "range": {
+            "status": 206,
+            "bytes": 1000,
+            "equal": true
+          }
+        }
+      ],
+      "synthetic_chat_sse": {
+        "sent_status": 202,
+        "read_status": 200,
+        "message_stored": true,
+        "sse_delivered": true,
+        "sse_bytes": 1340,
+        "no_model_requested": true
+      },
+      "browser_websocket_url_shapes": [
+        {
+          "kind": "relative-string",
+          "opened": true,
+          "frame": true,
+          "bytes": 2257
+        },
+        {
+          "kind": "absolute-url-object",
+          "opened": true,
+          "frame": true,
+          "bytes": 2257
+        }
+      ],
+      "room_deleted": true,
+      "browser_bot_deleted": true,
+      "browser_settings_restored": true
+    },
+    "public_https": {
+      "settings_pages": [
+        "overview",
+        "phone",
+        "ai",
+        "bots",
+        "desktops",
+        "vault",
+        "usage",
+        "transfer",
+        "data",
+        "people",
+        "account",
+        "app",
+        "general",
+        "appearance"
+      ],
+      "main_pages": [
+        "automations",
+        "team-map",
+        "published-apps"
+      ],
+      "sse": {
+        "status": 200,
+        "content_type_ok": true,
+        "received_bytes": 63,
+        "passed": true
+      },
+      "png_download": {
+        "status": 200,
+        "content_type_ok": true,
+        "bytes_match": true,
+        "sha256": "279adf59590296ee460f8255805b33e46f484f263ab49f13b758a21b14ef3933",
+        "passed": true
+      },
+      "reload_keeps_session": true,
+      "files": [
+        {
+          "name": "ha-ingress-full.csv",
+          "upload": 201,
+          "download": 200,
+          "bytes": 2380010,
+          "received_bytes": 2380010,
+          "content_type": "text/csv; charset=utf-8",
+          "equal": true
+        },
+        {
+          "name": "ha-ingress-range.wav",
+          "upload": 201,
+          "download": 200,
+          "bytes": 32044,
+          "received_bytes": 32044,
+          "content_type": "audio/wav",
+          "equal": true,
+          "range": {
+            "status": 206,
+            "bytes": 1000,
+            "equal": true
+          }
+        }
+      ],
+      "synthetic_chat_sse": {
+        "sent_status": 202,
+        "read_status": 200,
+        "message_stored": true,
+        "sse_delivered": true,
+        "sse_bytes": 1340,
+        "no_model_requested": true
+      },
+      "browser_websocket_url_shapes": [
+        {
+          "kind": "relative-string",
+          "opened": true,
+          "frame": true,
+          "bytes": 2257
+        },
+        {
+          "kind": "absolute-url-object",
+          "opened": true,
+          "frame": true,
+          "bytes": 2257
+        }
+      ],
+      "room_deleted": true,
+      "browser_bot_deleted": true,
+      "browser_settings_restored": true
+    },
+    "js_errors": {
+      "ha_ingress": 0,
+      "public_https": 0
+    },
+    "app_requests_outside_ingress": []
+  },
+  "real_model": {
+    "ha_ingress": {
+      "sent_status": 202,
+      "sse_status": 200,
+      "recognized_red": true,
+      "sse_model_reply": true,
+      "sse_bytes": 21111,
+      "tool_error_count": 0,
+      "elapsed_seconds": 4.43
+    },
+    "public_https": {
+      "sent_status": 202,
+      "sse_status": 200,
+      "recognized_red": true,
+      "sse_model_reply": true,
+      "sse_bytes": 21532,
+      "tool_error_count": 0,
+      "elapsed_seconds": 2.35
+    }
+  },
+  "final_health": {
+    "time_utc": "2026-11-21T03:34:47.007920+00:00",
+    "addons": [
+      {
+        "version": "0.1.7-rc.8",
+        "version_latest": "0.1.7-rc.8",
+        "state": "started",
+        "boot": "auto",
+        "ingress_panel": true,
+        "slug": "local_woowtechbot",
+        "image": "sha256:a1f25c704193417e09b063c9a6a6d513f48c15463c9cd5c65f4cba8ad4bc2806",
+        "oom_killed": false,
+        "health": "healthy",
+        "public_url": "https://bot.example.com",
+        "ingress_origin": "https://ha.example.com",
+        "mail_configured": {
+          "signin_relay_url": false,
+          "signin_relay_token": false,
+          "signin_access_client_id": false,
+          "signin_access_client_secret": false
+        }
+      },
+      {
+        "version": "1.1.3",
+        "version_latest": "1.1.3",
+        "state": "started",
+        "boot": "auto",
+        "ingress_panel": true,
+        "slug": "a456737e_cloudflared",
+        "image": "sha256:e40d3c5ad7dc207e56b2abf9a41cc19985d0d11a0d49f49486610d9847e62627",
+        "oom_killed": false,
+        "health": null,
+        "options_hash": "5945df9b3ab2bb52d154588f54e00036beb1e7e72ccc895e2863e865d385a9ae"
+      },
+      {
+        "version": "1.1.3",
+        "version_latest": "1.1.3",
+        "state": "started",
+        "boot": "auto",
+        "ingress_panel": true,
+        "slug": "2ebc1c52_cloudflared",
+        "image": "sha256:e40d3c5ad7dc207e56b2abf9a41cc19985d0d11a0d49f49486610d9847e62627",
+        "oom_killed": false,
+        "health": null,
+        "options_hash": "5212af65828346958d3ed922fe2864d2d16468105c736b19176e3fffa7516b8b"
+      },
+      {
+        "version": "1.1.3",
+        "version_latest": "1.1.3",
+        "state": "started",
+        "boot": "auto",
+        "ingress_panel": true,
+        "slug": "1b7b4ce7_cloudflared",
+        "image": "sha256:e40d3c5ad7dc207e56b2abf9a41cc19985d0d11a0d49f49486610d9847e62627",
+        "oom_killed": false,
+        "health": null,
+        "options_hash": "ae250dbdbc84bcc8e0bb6346c120f867d9e6fd255785270495e91770f433abd3"
+      }
+    ],
+    "app": {
+      "healthy": true,
+      "bot_count": 1,
+      "provider_configured": false,
+      "provider_cleanup_file_present": false,
+      "session_count": 0
+    },
+    "preserved_backups": [
+      "940611ad",
+      "da2b5cf1",
+      "dc848cae",
+      "eb309484"
+    ],
+    "backup_check": true,
+    "previous_cf_options_preserved": true
+  },
+  "unauthenticated": [
+    {
+      "path": "/api/health",
+      "status": 200,
+      "content_type": "application/json"
+    },
+    {
+      "path": "/api/auth/session",
+      "status": 403
+    },
+    {
+      "path": "/api/bots",
+      "status": 403
+    }
+  ],
+  "evidence_sha256": {
+    "ingress-passed-public-tab-unselected.json": "612b81cb6eda84bf4662caa4cf21623b848c73eb5da202a27ced2a1351324072",
+    "public-entry-final.json": "7ba8845bb86e9157d71672f76c68e203723bcf7eb8e01ed1165925ab68a99bf3",
+    "public-and-ingress-model.json": "2f6fe1e095107b35965380f212f81c4243f662c8335185aad1b86c659c08e671",
+    "cf-gui-paas-link.json": "f03fe9d9041806c6c6d1d558278b2a19beb47981c43e764814e18cfb3de88e82",
+    "cf-upgrade-result.json": "4e18b98d66e0bb952af702f2e946c9b14dd9f4797ea1813709a8291cfa126a75",
+    "final-health.json": "770ff94f3a8f762a8ba4f2ec5b3ea209afc664828000b358527a714008ab3656",
+    "public-unauthenticated.json": "3c2c0e08bb2407b3b9aff68482cf736a983c2c2140f159778987d2c9f6e3b699",
+    "model-config-clear.json": "b5f3e0aeb1453da4f4baeaf812be473d470bdff380a52bc05d12f78a5f26c951"
+  },
+  "harness_findings": [
+    "Fresh HA login without Keep me logged in lost session during native service-worker controllerchange reload; reproduced with HA only. Fixed test via real checkbox UI; did not modify HA.",
+    "Public navigation needed absolute Frame.goto URL and selecting browser-pairing screen first; original failure evidence retained.",
+    "Ingress full UI passes are recorded in a combined run that later failed on the public test harness; dedicated public-only run passed afterward.",
+    "Model-only runner uses separate success criteria; generic full-UI evaluator flags retained as not applicable."
+  ],
+  "remaining": [
+    "native phone App / USB-scrcpy",
+    "real Claude Code or Codex account login restore",
+    "Mailcow STARTTLS/AUTH delivery and OTP login",
+    "GHCR and HA store distribution"
+  ],
+  "mail_delivery_complete": false,
+  "commercial_acceptance_complete": false
+}

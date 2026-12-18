@@ -1,0 +1,376 @@
+{
+  "schema": 1,
+  "at_utc": "2026-11-22T11:44:12Z",
+  "version": "0.1.7-rc.13",
+  "scope": "installed original HA add-on with a real independently routed published origin; actual model publication, CF, authenticated HA sidebar, Chromium, and add-on restart",
+  "source": {
+    "implementation_merge": "a56e29b6d17d6074844ac2924e895882e7b7eaf7",
+    "image_changed_this_rollout": false,
+    "config_digest": "sha256:fac87f596cfcd981bbc462c7cc34d82af04c08c916e799b239396d57cb09aa48"
+  },
+  "deployment": {
+    "security_access_id": 67,
+    "route_usage": 2,
+    "route_capacity": 3,
+    "monthly_price_twd": 600,
+    "first_period_paid_twd": 600,
+    "old_period_refund": 0,
+    "routes": [
+      {
+        "hostname": "bot.example.com",
+        "service_url": "http://local-woowtechbot:8080",
+        "public": true,
+        "protected": false,
+        "awaiting_publication": false
+      },
+      {
+        "hostname": "apps.example.com",
+        "service_url": "http://local-woowtechbot:8081",
+        "public": true,
+        "protected": false,
+        "awaiting_publication": false
+      }
+    ],
+    "published_url": "https://apps.example.com",
+    "bot_management_url": "https://bot.example.com",
+    "ha_url": "https://ha.example.com"
+  },
+  "cf_gui": {
+    "time_utc": "2026-11-22T11:33:11.765959+00:00",
+    "checks": {
+      "status_live_connected": true,
+      "service_ready": true,
+      "public_mode_access_gate_expected": true,
+      "one_connector": true,
+      "no_binding_conflict": true,
+      "review_ready": true,
+      "public_probe_checked": true,
+      "all": true
+    },
+    "routes": [
+      {
+        "hostname": "bot.example.com",
+        "service_url": "http://local-woowtechbot:8080",
+        "public": true,
+        "protected": false,
+        "awaiting_publication": false
+      },
+      {
+        "hostname": "apps.example.com",
+        "service_url": "http://local-woowtechbot:8081",
+        "public": true,
+        "protected": false,
+        "awaiting_publication": false
+      }
+    ],
+    "external": [
+      {
+        "hostname": "bot.example.com",
+        "status": "public_response",
+        "http_status": 200
+      },
+      {
+        "hostname": "apps.example.com",
+        "status": "undetermined",
+        "http_status": 404
+      }
+    ],
+    "own_ha_login_revoked": true
+  },
+  "publication": {
+    "real_model": "claude-haiku-5-5",
+    "actual_publish_app_success": true,
+    "model_exit_code": 0,
+    "tool_errors": 0,
+    "temporary_synthetic_site_removed_after_acceptance": true,
+    "assets": [
+      {
+        "path": "index",
+        "status": 200,
+        "content_type": "text/html; charset=UTF-8",
+        "csp": "sandbox allow-scripts allow-forms allow-modals allow-popups allow-downloads allow-same-origin; object-src 'none'",
+        "bytes": 1629
+      },
+      {
+        "path": "module.js",
+        "status": 200,
+        "content_type": "text/javascript; charset=UTF-8",
+        "csp": null,
+        "bytes": 66
+      },
+      {
+        "path": "module-part.js",
+        "status": 200,
+        "content_type": "text/javascript; charset=UTF-8",
+        "csp": null,
+        "bytes": 24
+      },
+      {
+        "path": "data.json",
+        "status": 200,
+        "content_type": "application/json; charset=UTF-8",
+        "csp": null,
+        "bytes": 12
+      },
+      {
+        "path": "classic.js",
+        "status": 200,
+        "content_type": "text/javascript; charset=UTF-8",
+        "csp": null,
+        "bytes": 27
+      }
+    ]
+  },
+  "browser": {
+    "time_utc": "2026-11-22T11:41:13.047837+00:00",
+    "scope": "remaining live checks: authenticated HA ingress redirect, isolated origin canaries, persistent-profile process restart",
+    "url": "https://apps.example.com/published/3bb7bf5bccc424ca825ddf8b/?parity_query=space%20value&count=42",
+    "checks": {
+      "actual_ingress_rejects_published_and_null_origins": true,
+      "published_iframe_cannot_read_ha_parent_storage": true,
+      "sidebar_frame_follows_real_ingress_redirect_to_apps": true,
+      "live_module_relative_json_and_management_cors_rejection": true,
+      "published_frame_revisit": true,
+      "fresh_context_canaries_not_visible_to_published_origin": true,
+      "draft_survives_browser_process_restart": true
+    },
+    "complete": true,
+    "fixture_contract": {
+      "assets": "index.html loads ./classic.js and type=module ./module.js, which imports ./module-part.js; fetch ./data.json expects {value:42}",
+      "draft": "input #draft and #save-draft store/recover key wtb_fixture_draft; initial value is 報價草稿42",
+      "parity": "window.parity classic=ok, module=ok, json=42, managementFetch=TypeError, storageLeak=false, cookieLeak=false; leak checks are evaluated after synthetic bot/HA canaries are seeded in a separate fresh context",
+      "management_probe": "fixture probes https://bot.example.com/api/config with credentials:include and expects TypeError for cross-origin access; HA ingress isolation uses /api/health with a 200 no-Origin baseline then 403 for published/null Origin"
+    },
+    "installed": {
+      "source": "HA authenticated WebSocket supervisor/api GET add-on info",
+      "http_status": null,
+      "websocket_success": true,
+      "slug_matches": true,
+      "supervisor_result_ok": true,
+      "version": "0.1.7-rc.13",
+      "state": "started"
+    },
+    "ingress_base_observed": "https://ha.example.com/api/hassio_ingress/<redacted>",
+    "ingress_management_baseline": {
+      "status": 200
+    },
+    "ingress_management": {
+      "https://apps.example.com": {
+        "status": 403,
+        "allow_origin": null
+      },
+      "null": {
+        "status": 403,
+        "allow_origin": null
+      }
+    },
+    "legacy_ingress_navigation": {
+      "chain": [
+        {
+          "status": 302,
+          "url": "https://ha.example.com/api/hassio_ingress/<redacted>/published/3bb7bf5bccc424ca825ddf8b/?parity_query=space%20value&count=42",
+          "location": "https://apps.example.com/published/3bb7bf5bccc424ca825ddf8b/?parity_query=space+value&count=42"
+        },
+        {
+          "status": 200,
+          "url": "https://apps.example.com/published/3bb7bf5bccc424ca825ddf8b/?parity_query=space+value&count=42",
+          "location": null
+        }
+      ],
+      "final_url": "https://apps.example.com/published/3bb7bf5bccc424ca825ddf8b/?parity_query=space+value&count=42",
+      "query_parameters_preserved": true,
+      "query_encoding_normalized": true
+    },
+    "cleanup": {
+      "own_ha_login_revoked": true
+    },
+    "canary_evidence": {
+      "seeded_origins": [
+        "https://bot.example.com",
+        "https://ha.example.com"
+      ],
+      "local_storage_keys": [
+        "bot_fixture_secret",
+        "ha_fixture_secret"
+      ],
+      "cookies": [
+        "fixture_cookie (script-visible)",
+        "fixture_http_cookie (HttpOnly via context.add_cookies)"
+      ],
+      "published_parity": {
+        "storageLeak": false,
+        "cookieLeak": false
+      }
+    }
+  },
+  "addon_restart": {
+    "at": "2026-11-22T11:34:54.168377+00:00",
+    "scope": "actual installed HA rc13 / live CF route / controlled synthetic published app / real add-on restart",
+    "checks": {
+      "docker_start_timestamp_changed": true,
+      "published_module_and_json_after_restart": true,
+      "classic_script_and_calculator_after_restart": true,
+      "browser_draft_survives_addon_restart": true,
+      "published_index_bytes_unchanged": true,
+      "published_app_id_and_url_preserved": true
+    },
+    "complete": true,
+    "restart_recovery_seconds": 12.63
+  },
+  "http_security": {
+    "scope": "real CF route and installed dedicated 8081 published edge",
+    "checks": [
+      {
+        "method": "GET",
+        "path": "/woowtechbot-published-healthz",
+        "status": 200,
+        "expected": 200,
+        "no_set_cookie": true,
+        "no_credentials_cors": true,
+        "head_empty": null
+      },
+      {
+        "method": "GET",
+        "path": "/api/config",
+        "status": 404,
+        "expected": 404,
+        "no_set_cookie": true,
+        "no_credentials_cors": true,
+        "head_empty": null
+      },
+      {
+        "method": "GET",
+        "path": "/api/auth/pairing",
+        "status": 404,
+        "expected": 404,
+        "no_set_cookie": true,
+        "no_credentials_cors": true,
+        "head_empty": null
+      },
+      {
+        "method": "GET",
+        "path": "/api/cloud/services/hosting/v1/apps",
+        "status": 404,
+        "expected": 404,
+        "no_set_cookie": true,
+        "no_credentials_cors": true,
+        "head_empty": null
+      },
+      {
+        "method": "HEAD",
+        "path": "/published/<owned-site>/",
+        "status": 200,
+        "expected": 200,
+        "no_set_cookie": true,
+        "no_credentials_cors": true,
+        "head_empty": true
+      },
+      {
+        "method": "POST",
+        "path": "/published/<owned-site>/",
+        "status": 405,
+        "expected": 405,
+        "no_set_cookie": true,
+        "no_credentials_cors": true,
+        "head_empty": null
+      },
+      {
+        "method": "PUT",
+        "path": "/published/<owned-site>/data.json",
+        "status": 405,
+        "expected": 405,
+        "no_set_cookie": true,
+        "no_credentials_cors": true,
+        "head_empty": null
+      },
+      {
+        "method": "WebSocket upgrade",
+        "path": "/api/events",
+        "status": 502,
+        "body_type": "text/html",
+        "server": "cloudflare"
+      }
+    ],
+    "complete": true,
+    "direct_installed_edge": {
+      "direct_published_edge_websocket_status": 404,
+      "upgraded": false
+    },
+    "cf_websocket_note": "Cloudflared maps the deliberately refused upstream WebSocket handshake to HTTP 502; direct installed edge returns 404, neither path upgrades."
+  },
+  "cf_legacy_redirect": {
+    "scope": "real installed CF bot edge",
+    "status": 302,
+    "path_and_encoded_query_preserved": true,
+    "target_origin": "https://apps.example.com",
+    "complete": true
+  },
+  "cf_management_origin_denials": {
+    "scope": "real installed CF bot edge with Mozilla User-Agent; /api/health as unauthenticated 200 baseline",
+    "checks": [
+      {
+        "origin": null,
+        "status": 200
+      },
+      {
+        "origin": "https://apps.example.com",
+        "status": 403,
+        "no_store": true,
+        "cors_allow_origin": false
+      },
+      {
+        "origin": "null",
+        "status": 403,
+        "no_store": true,
+        "cors_allow_origin": false
+      }
+    ],
+    "complete": true
+  },
+  "cleanup": {
+    "own_app_deleted": true,
+    "own_bot_deleted": true,
+    "original_bots_sessions_apps_preserved": true,
+    "fixture_root_removed": true,
+    "bot_count": 1,
+    "session_count": 2,
+    "app_count": 0
+  },
+  "final_preservation": {
+    "original_bot_count": 1,
+    "original_session_count": 2,
+    "published_app_count": 0,
+    "original_bot_session_site_ids_equal_before": true,
+    "app_config_and_data_format_hashes_equal_before": true,
+    "only_intended_published_url_addon_setting_changed": true,
+    "three_cf_addon_options_versions_states_unchanged": true,
+    "runtime": {
+      "image_id": "sha256:fac87f596cfcd981bbc462c7cc34d82af04c08c916e799b239396d57cb09aa48",
+      "running": true,
+      "health": "healthy",
+      "oom": false,
+      "restarts": 0
+    }
+  },
+  "harness_corrections": [
+    {
+      "initial_failure": "byte-exact query comparison failed on HA ingress because %20 became +",
+      "resolution": "compare decoded ordered query parameters; keep a separate exact-byte redirect assertion on the bot CF edge",
+      "product_change_required": false
+    },
+    {
+      "initial_failure": "temporary project disappeared across restart and the upstream PublishedApp.bot identity became empty, so the first cleanup filter skipped the synthetic site",
+      "resolution": "delete only the recorded exact app id after matching its title and returned URL, then verify the original site-id set",
+      "upstream_contract": "shared/published-apps.ts documents empty bot identity when an included app project folder is gone",
+      "product_change_required": false
+    }
+  ],
+  "not_retested": [
+    "native Android selected HA server / published-origin mobile browser UI",
+    "native QR / notification click / cellular network change",
+    "rc13 full-host restart or disaster restore",
+    "public GitHub/store/GHCR distribution"
+  ],
+  "published_origin_acceptance_complete": true,
+  "commercial_acceptance_complete": false
+}

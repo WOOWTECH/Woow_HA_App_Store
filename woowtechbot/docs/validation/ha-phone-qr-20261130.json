@@ -1,0 +1,486 @@
+{
+  "date": "2026-11-30",
+  "base_commit": "1fbfe4baaf731c67cd16252e1173dd4c2b70b1c5",
+  "base_image": "sha256:9748a39624820e09522168ebaef66ec356210b265d16dd9374e94cdbaab4427d",
+  "candidate_scope": "rc.27 image with ONLY pairing-portal.cjs mounted from worktree; real app and Chromium; simulated HA auth/transport; network-none isolated namespace",
+  "portal_sha256": "c6bcd8852c337593309d87c004942e33e6116602ea580177259834450a4ba385",
+  "android_contract_source": {
+    "repo": "WOOWTECH/woowtech_mika_smart_app",
+    "commit": "ea52da8747cd0dc8467e1ea384a2a284ad5a00e1",
+    "file": "app/src/main/java/com/wangzan101/mika/woowbot/BotPairingQr.kt",
+    "scope": "source inspection, not Kotlin or native camera execution"
+  },
+  "packaging_checks": {
+    "node_pass": 297,
+    "python_pass": 8,
+    "distribution_self_checks": 18,
+    "fail": 0
+  },
+  "candidate": {
+    "scope": "Full candidate image; real Chromium and app; simulated Supervisor transport; synthetic data; no real HA/phone/provider",
+    "version": "mounted-pairing-portal",
+    "imageId": "sha256:9748a39624820e09522168ebaef66ec356210b265d16dd9374e94cdbaab4427d",
+    "result": "PASS",
+    "checks": {
+      "first_admin_configured": true,
+      "email_not_configured_no_fallback": true,
+      "bundled_fonts_loaded": true,
+      "mobile_320_360_no_overflow": true,
+      "regenerated_code_refused": true,
+      "real_browser_pair_form": true,
+      "seeded_email_loaded_by_real_app": true,
+      "cancel_used_does_not_logout": true,
+      "phone_legacy_open_app_preserved": true,
+      "phone_qr_local_render": true,
+      "cancel_phone_does_not_logout": true,
+      "member_refused_and_ui_cleared": true
+    },
+    "blocked": [
+      "HA transport and users are simulated; actual Core auth checked separately",
+      "native phone app; email delivery; complete HA installation"
+    ],
+    "browser": "Chrome/158.0.8127.36",
+    "runtimeExceptions": []
+  },
+  "qr_decode": {
+    "qr_decoded_matches_public_pairing_link": true,
+    "native_phone_tested": false
+  },
+  "live": {
+    "ha": {
+      "auth": {
+        "site": "ha",
+        "origin": "https://bot.example.com",
+        "started": "2026-11-30T05:48:02.433Z",
+        "scope": "Live public HTTPS, real Chromium and backend, own temporary session; no model calls or existing bot edits",
+        "checks": {
+          "real_pair_form": true,
+          "reused_code_refused": true,
+          "authenticated_config": true,
+          "logout": true,
+          "logged_out_rejected": true
+        },
+        "pages": [
+          {
+            "page": "initial",
+            "width": 1440,
+            "overflow": false,
+            "body": true
+          },
+          {
+            "page": "initial",
+            "width": 390,
+            "overflow": true,
+            "body": true
+          }
+        ],
+        "complete": false,
+        "browser": "143.0.7499.169",
+        "invite_fields": [
+          "address",
+          "name",
+          "token"
+        ],
+        "runtime_exception_names": [],
+        "cleanup_session": true,
+        "cleanup_pair": true,
+        "ended": "2026-11-30T05:48:49.779Z"
+      },
+      "token": {
+        "site": "ha",
+        "started": "2026-11-30T05:50:16.009Z",
+        "scope": "Live public HTTPS API; actual wall clock expiry; short-lived test tokens; not Android FCM token lifecycle",
+        "checks": {
+          "initial_token_accepted": true,
+          "logout_old_token_denied": true,
+          "admin_revocation_old_token_denied": true,
+          "cancelled_pair_denied": true,
+          "expired_pair_denied": true,
+          "expired_token_denied": true,
+          "expired_auth_no_store": true
+        },
+        "complete": true,
+        "wall_clock_wait_ms": 61369,
+        "cleanup": true,
+        "ended": "2026-11-30T05:51:40.570Z"
+      },
+      "csv": {
+        "site": "ha",
+        "scope": "Live authenticated CSV upload/download; synthetic file; no message sent; not native Android picker/share",
+        "checks": {
+          "upload": true,
+          "retry_same_file": true,
+          "download": true,
+          "exact_utf8_bom_quotes_multiline": true,
+          "private_no_store": true,
+          "unauthenticated_denied": true,
+          "delete_own_unused": true,
+          "deleted_file_404": true
+        },
+        "complete": true,
+        "session_cleanup": true,
+        "pair_cleanup": true,
+        "time": "2026-11-30T05:54:58.136Z"
+      },
+      "settings_dom": {
+        "site": "ha",
+        "scope": "Real Chromium with DOM click handlers; read-only settings pages; no configuration saves",
+        "checks": [
+          {
+            "page": "Phone & devices",
+            "dialog": true,
+            "headings": [
+              "Phone & devices",
+              "Paired"
+            ],
+            "width": 1440,
+            "scroll": 1440,
+            "formFields": 1
+          },
+          {
+            "page": "AI",
+            "dialog": true,
+            "headings": [
+              "AI",
+              "Providers"
+            ],
+            "width": 1440,
+            "scroll": 1440,
+            "formFields": 1
+          },
+          {
+            "page": "Vault",
+            "dialog": true,
+            "headings": [
+              "Vault",
+              "Saved logins and secrets",
+              "More"
+            ],
+            "width": 1440,
+            "scroll": 1440,
+            "formFields": 2
+          },
+          {
+            "page": "Import & export",
+            "dialog": true,
+            "headings": [
+              "Import & export",
+              "Bring things in",
+              "Take things out"
+            ],
+            "width": 1440,
+            "scroll": 1440,
+            "formFields": 1
+          },
+          {
+            "page": "People",
+            "dialog": true,
+            "headings": [
+              "People",
+              "Members",
+              "People"
+            ],
+            "width": 1440,
+            "scroll": 1440,
+            "formFields": 3
+          },
+          {
+            "page": "Appearance",
+            "dialog": true,
+            "headings": [
+              "Appearance",
+              "Look",
+              "Your themes",
+              "Chat"
+            ],
+            "width": 1440,
+            "scroll": 1440,
+            "formFields": 2
+          }
+        ],
+        "started": "2026-11-30T05:58:24.772Z",
+        "mobile": {
+          "width": 390,
+          "scroll": 902,
+          "offenders": [
+            {
+              "tag": "DIV",
+              "cls": "mention-editor-mirror pointer-events-none absolute inset-0 overflow-hidden",
+              "right": 902
+            }
+          ]
+        },
+        "cleanup_session": true,
+        "cleanup_pair": true,
+        "ended": "2026-11-30T05:58:41.875Z"
+      },
+      "rendered_viewports": {
+        "site": "ha",
+        "scope": "Live HTTPS app in isolated Chromium container; DOM activation; real rendering and resize; no configuration saves",
+        "pages": [],
+        "checks": {
+          "pair_form": true,
+          "logout": true,
+          "logout_refused": true
+        },
+        "browser": "Chrome/158.0.8127.36",
+        "viewports": [
+          {
+            "width": 1440,
+            "scroll": 1440,
+            "mirror": 840,
+            "textarea": 840,
+            "screenshot_captured": true
+          },
+          {
+            "width": 390,
+            "scroll": 390,
+            "mirror": 198,
+            "textarea": 198,
+            "screenshot_captured": true
+          },
+          {
+            "width": 320,
+            "scroll": 320,
+            "mirror": 128,
+            "textarea": 128,
+            "screenshot_captured": true
+          },
+          {
+            "width": 1440,
+            "scroll": 1440,
+            "mirror": 840,
+            "textarea": 840,
+            "screenshot_captured": true
+          }
+        ],
+        "complete": true,
+        "time": "2026-11-30T06:05:22.229Z",
+        "cleanup_session": true
+      }
+    },
+    "paas": {
+      "auth": {
+        "site": "paas",
+        "origin": "https://paas-bot.example.com",
+        "started": "2026-11-30T05:48:10.629Z",
+        "scope": "Live public HTTPS, real Chromium and backend, own temporary session; no model calls or existing bot edits",
+        "checks": {
+          "real_pair_form": true,
+          "reused_code_refused": true,
+          "authenticated_config": true,
+          "logout": true,
+          "logged_out_rejected": true
+        },
+        "pages": [
+          {
+            "page": "initial",
+            "width": 1440,
+            "overflow": false,
+            "body": true
+          },
+          {
+            "page": "initial",
+            "width": 390,
+            "overflow": true,
+            "body": true
+          }
+        ],
+        "complete": false,
+        "browser": "143.0.7499.169",
+        "invite_fields": [
+          "address",
+          "name",
+          "token"
+        ],
+        "runtime_exception_names": [],
+        "cleanup_session": true,
+        "cleanup_pair": true,
+        "ended": "2026-11-30T05:48:51.870Z"
+      },
+      "token": {
+        "site": "paas",
+        "started": "2026-11-30T05:52:01.488Z",
+        "scope": "Live public HTTPS API; actual wall clock expiry; short-lived test tokens; not Android FCM token lifecycle",
+        "checks": {
+          "initial_token_accepted": true,
+          "logout_old_token_denied": true,
+          "admin_revocation_old_token_denied": true,
+          "cancelled_pair_denied": true,
+          "expired_pair_denied": true,
+          "expired_token_denied": true,
+          "expired_auth_no_store": true
+        },
+        "complete": true,
+        "wall_clock_wait_ms": 61367,
+        "cleanup": true,
+        "ended": "2026-11-30T05:53:10.763Z"
+      },
+      "csv": {
+        "site": "paas",
+        "scope": "Live authenticated CSV upload/download; synthetic file; no message sent; not native Android picker/share",
+        "checks": {
+          "upload": true,
+          "retry_same_file": true,
+          "download": true,
+          "exact_utf8_bom_quotes_multiline": true,
+          "private_no_store": true,
+          "unauthenticated_denied": true,
+          "delete_own_unused": true,
+          "deleted_file_404": true
+        },
+        "complete": true,
+        "session_cleanup": true,
+        "pair_cleanup": true,
+        "time": "2026-11-30T05:54:56.845Z"
+      },
+      "settings_dom": {
+        "site": "paas",
+        "scope": "Real Chromium with DOM click handlers; read-only settings pages; no configuration saves",
+        "checks": [
+          {
+            "page": "Phone & devices",
+            "dialog": true,
+            "headings": [
+              "Phone & devices",
+              "Paired"
+            ],
+            "width": 1440,
+            "scroll": 1440,
+            "formFields": 1
+          },
+          {
+            "page": "AI",
+            "dialog": true,
+            "headings": [
+              "AI",
+              "Providers"
+            ],
+            "width": 1440,
+            "scroll": 1440,
+            "formFields": 1
+          },
+          {
+            "page": "Vault",
+            "dialog": true,
+            "headings": [
+              "Vault",
+              "Saved logins and secrets",
+              "More"
+            ],
+            "width": 1440,
+            "scroll": 1440,
+            "formFields": 1
+          },
+          {
+            "page": "Import & export",
+            "dialog": true,
+            "headings": [
+              "Import & export",
+              "Bring things in",
+              "Take things out"
+            ],
+            "width": 1440,
+            "scroll": 1440,
+            "formFields": 1
+          },
+          {
+            "page": "People",
+            "dialog": true,
+            "headings": [
+              "People",
+              "Members",
+              "People"
+            ],
+            "width": 1440,
+            "scroll": 1440,
+            "formFields": 3
+          },
+          {
+            "page": "Appearance",
+            "dialog": true,
+            "headings": [
+              "Appearance",
+              "Look",
+              "Your themes",
+              "Chat"
+            ],
+            "width": 1440,
+            "scroll": 1440,
+            "formFields": 2
+          }
+        ],
+        "started": "2026-11-30T05:58:26.541Z",
+        "mobile": {
+          "width": 390,
+          "scroll": 902,
+          "offenders": [
+            {
+              "tag": "DIV",
+              "cls": "mention-editor-mirror pointer-events-none absolute inset-0 overflow-hidden",
+              "right": 902
+            }
+          ]
+        },
+        "cleanup_session": true,
+        "cleanup_pair": true,
+        "ended": "2026-11-30T05:58:38.439Z"
+      },
+      "rendered_viewports": {
+        "site": "paas",
+        "scope": "Live HTTPS app in isolated Chromium container; DOM activation; real rendering and resize; no configuration saves",
+        "pages": [],
+        "checks": {
+          "pair_form": true,
+          "logout": true,
+          "logout_refused": true
+        },
+        "browser": "Chrome/158.0.8127.36",
+        "viewports": [
+          {
+            "width": 1440,
+            "scroll": 1440,
+            "mirror": 840,
+            "textarea": 840,
+            "screenshot_captured": true
+          },
+          {
+            "width": 390,
+            "scroll": 390,
+            "mirror": 198,
+            "textarea": 198,
+            "screenshot_captured": true
+          },
+          {
+            "width": 320,
+            "scroll": 320,
+            "mirror": 128,
+            "textarea": 128,
+            "screenshot_captured": true
+          },
+          {
+            "width": 1440,
+            "scroll": 1440,
+            "mirror": 840,
+            "textarea": 840,
+            "screenshot_captured": true
+          }
+        ],
+        "complete": true,
+        "time": "2026-11-30T06:05:51.851Z",
+        "cleanup_session": true
+      }
+    }
+  },
+  "deployment": "not deployed; installed image remains rc.27",
+  "not_tested": [
+    "native camera QR and cancel-before-redemption",
+    "Android CSV picker/preview/share",
+    "cellular network switch",
+    "FCM token rotation/logout/uninstall",
+    "Podman authenticated pages",
+    "complete three-edition page/button/settings persistence parity",
+    "customer clean install/update/rollback"
+  ],
+  "local_rendering_limit": "Local Chromium failed to render frames reliably and left a stale mention mirror during resize. Rechecked both live services in isolated Chrome 158: actual frames/screenshots at 1440,390,320,1440; mirror matched textarea and no horizontal overflow. Local observation was a harness artifact, not a confirmed product bug."
+}

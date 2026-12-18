@@ -1,0 +1,128 @@
+{
+  "time_utc": "2026-11-22T02:36:46.441181+00:00",
+  "scope": "候選前端＋真HA後端整合；UUID 臨時 HA admin；自然 TTL expiry 專項",
+  "candidate_deployed": false,
+  "native_phone_tested": false,
+  "complete": true,
+  "expiry_checks_passed": true,
+  "checks": {
+    "unique_new_admin_created": true,
+    "real_isolated_admin_login": true,
+    "no_existing_fixture_pending_or_app_session": true,
+    "active_fields_match_real_backend": true,
+    "readonly_labels_copy_enabled": true,
+    "qr_and_invite_match_same_pairing": true,
+    "natural_expiry_clears_fields_qr_link_copy": true,
+    "expired_backend_pending_absent": true,
+    "one_mint_no_cancel_or_redeem_before_expiry": true,
+    "expired_visible_code_401": true
+  },
+  "cleanup": {
+    "own_pending_absent": true,
+    "own_app_session_absent": true,
+    "clipboard_empty": true,
+    "fixture_ha_login_revoked": true,
+    "own_temporary_user_deleted": true,
+    "existing_user_ids_preserved": true,
+    "own_admin_login_revoked": true
+  },
+  "not_tested": [
+    "native phone app",
+    "installed candidate image"
+  ],
+  "not_repeated": [
+    "cancel/use/clipboard/mobile: covered by active-result.json"
+  ],
+  "server_clock_modified": false,
+  "api_mocked": false,
+  "wait_segment_limit_seconds": 30,
+  "wait_segments_ms": [
+    30000,
+    30000,
+    30000,
+    30000,
+    30000,
+    30000,
+    30000,
+    30000,
+    30000,
+    30000,
+    30000,
+    30000,
+    30000,
+    30000,
+    30000,
+    30000,
+    30000,
+    30000,
+    30000,
+    29748
+  ],
+  "chromium_version": "153.0.8010.12",
+  "received_ttl_seconds": 598,
+  "expected_expiry_utc": "2026-11-22T02:47:02.206000+00:00",
+  "wait_started_utc": "2026-11-22T02:37:03.888321+00:00",
+  "waited_seconds_monotonic": 599.823,
+  "expiry_badge": "已到期",
+  "observed_expired_utc": "2026-11-22T02:47:03.728487+00:00",
+  "overlay": {
+    "scope": "PR7 static overlay in Chromium; backend provenance and UI checks recorded by parent",
+    "source_commit": "069cbbe00a5e93c5d993074662167cf2f324c73b",
+    "assets": {
+      "index.html": {
+        "sha256": "9bb677f68324dfe8d62dbe5ade0b0ac20bf9f8e4fa439fcc1aee5413aa3d1a03",
+        "served": 1
+      },
+      "app.js": {
+        "sha256": "a5e9b565e28a2188b62dbb533093740334387cf12c1cc19d4819e0e51c1c52de",
+        "served": 1
+      },
+      "style.css": {
+        "sha256": "3663fd0707431b2aa9502686032d6e7ad7178ea79f1df7ef6d2920f35a7cc219",
+        "served": 1
+      }
+    },
+    "installed_candidate": false,
+    "native_mobile_tested": false
+  },
+  "page_error_sources": [
+    {
+      "stage": "fixture_login",
+      "source": "ha_frontend"
+    }
+  ],
+  "real_backend_response_counts": [
+    {
+      "api": "portal_status",
+      "method": "GET",
+      "status": 200,
+      "count": 2
+    },
+    {
+      "api": "portal_pairing",
+      "method": "GET",
+      "status": 200,
+      "count": 135
+    },
+    {
+      "api": "app_auth_session",
+      "method": "GET",
+      "status": 403,
+      "count": 3
+    },
+    {
+      "api": "portal_pairing",
+      "method": "POST",
+      "status": 200,
+      "count": 1
+    },
+    {
+      "api": "app_auth_pair",
+      "method": "POST",
+      "status": 401,
+      "count": 1
+    }
+  ],
+  "own_pairing_ids_observed": 1,
+  "finished_utc": "2026-11-22T02:47:07.291069+00:00"
+}

@@ -1,0 +1,277 @@
+{
+  "recordedAt": "2026-11-20T11:25:50.306319+00:00",
+  "version": "0.1.7-rc.4",
+  "sourceParent": "f0820e38ea7315c0d941aeacd34d2d57fa7c29f1",
+  "commercialAcceptanceComplete": false,
+  "build": {
+    "kind": "External builder; rc.3 full runtime/frontend/toolchain retained; add-on entry and pairing layers rebuilt",
+    "imageId": "sha256:6362741b47f22acc0540671ed0844eb70289478df2a05e5322629a993e2e65d8",
+    "baseImageId": "sha256:7c985342bb82c3dd14fa2922168de70dd20a2c7f0b965ad083ec73f1574e5067",
+    "upstreamCommit": "b832de78c43c8d76e92d6f50fb1a8d33be364480",
+    "published": false
+  },
+  "sourceTests": {
+    "node": {
+      "tests": 106,
+      "failed": 0,
+      "skipped": 0
+    },
+    "frontendRuntime": {
+      "tests": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    "pythonPatch": {
+      "tests": 10,
+      "failed": 0
+    },
+    "scope": "Source/unit and HTTP transport regression tests; includes mocked HA and owner APIs, not real service acceptance"
+  },
+  "browser": {
+    "scope": "Full candidate image; real Chromium and app; simulated Supervisor transport; synthetic data; no real HA/phone/provider",
+    "version": "0.1.7-rc.4",
+    "imageId": "sha256:6362741b47f22acc0540671ed0844eb70289478df2a05e5322629a993e2e65d8",
+    "result": "PASS",
+    "checks": {
+      "first_admin_configured": true,
+      "email_not_configured_no_fallback": true,
+      "bundled_fonts_loaded": true,
+      "mobile_320_360_no_overflow": true,
+      "regenerated_code_refused": true,
+      "real_browser_pair_form": true,
+      "seeded_email_loaded_by_real_app": true,
+      "cancel_used_does_not_logout": true,
+      "phone_qr_local_render": true,
+      "cancel_phone_does_not_logout": true,
+      "member_refused_and_ui_cleared": true
+    },
+    "blocked": [
+      "HA transport and users are simulated; actual Core auth checked separately",
+      "native phone app; email delivery; complete HA installation"
+    ],
+    "browser": "Chrome/158.0.8127.36",
+    "runtimeExceptions": []
+  },
+  "browserCleanup": {
+    "cleanup": "PASS",
+    "oomKilled": false
+  },
+  "qr": {
+    "local_qr_decoded_matches_native_invite": true
+  },
+  "adminSeedLifecycle": {
+    "scope": "Full candidate; real app config, new isolated data, changed options and cold archive restore; no email sent",
+    "phases": [
+      {
+        "phase": "initial",
+        "passed": true,
+        "actual_app_config": true,
+        "marker_preserved": true,
+        "mail_sent": false
+      },
+      {
+        "phase": "changed-option",
+        "passed": true,
+        "actual_app_config": true,
+        "marker_preserved": true,
+        "mail_sent": false
+      },
+      {
+        "phase": "cold-restore",
+        "passed": true,
+        "actual_app_config": true,
+        "marker_preserved": true,
+        "mail_sent": false
+      }
+    ],
+    "cleanup": "PASS"
+  },
+  "realHaAuth": {
+    "time_utc": "2026-11-20T10:52:54.596563+00:00",
+    "origin": "https://ha-test.example.com",
+    "scope": "real HA login, same-origin iframe auth bridge and server-side current_user verification",
+    "checks": {
+      "auth_contract": {
+        "hasHass": true,
+        "hasAuth": true,
+        "refresh": "function",
+        "hasToken": true
+      },
+      "real_browser_iframe_access_token": true,
+      "real_core_admin_verification": {
+        "status": 200,
+        "admin": true
+      },
+      "own_refresh_session_revoked": true,
+      "revoked_token_refused": {
+        "status": 401,
+        "admin": false
+      }
+    },
+    "not_covered": [
+      "actual add-on portal installation",
+      "non-admin real account",
+      "native phone",
+      "email delivery"
+    ],
+    "core_version": "2026.10.1",
+    "complete": true
+  },
+  "realHaPairing": {
+    "time_utc": "2026-11-20T11:23:05.050286+00:00",
+    "scope": "real HA Core/Supervisor and Chromium; isolated minimal pairing add-on",
+    "slug": "local_woowtechbot_pairing_verify_1120",
+    "version": "0.1.7-pairing-test",
+    "checks": {
+      "real_ha_login": true,
+      "real_sidebar_redirect_and_admin_auth": true,
+      "first_admin_seed_status": true,
+      "phone_requires_independent_public_url": true,
+      "invalid_token_and_spoofed_header_refused": true,
+      "unpaired_app_protected_and_unconfigured_mail_blocked": true,
+      "clipboard_code_and_link_with_browser_permission": true,
+      "regeneration_invalidates_old_code": true,
+      "real_pair_form_and_seeded_admin_loaded": true,
+      "cancel_used_pairing_preserves_login": true,
+      "own_app_session_revoked": true,
+      "logout_returns_to_management_portal": true,
+      "own_ha_refresh_revoked": true
+    },
+    "complete": true,
+    "not_covered": [
+      "complete toolchain image installation",
+      "native phone app",
+      "real non-admin HA account",
+      "email delivery",
+      "HA reboot"
+    ],
+    "runtimeIdentity": {
+      "time_utc": "2026-11-20T11:21:30.461959+00:00",
+      "runtime_hashes": {
+        "launcher.cjs": "1f219c0361c04ceb33d41956ec9661197be54d93e03a59d0aa7e44ff4039333f",
+        "ha-admin.cjs": "34d0a19ec4806721458f8c0138d267b56287e66bc37719e0855244736201ff64",
+        "pairing-portal.cjs": "66cec17d48cb9aac99b0c2aa4c92112bba9a4ab56d3308254fbf5a6e9cbb15f9",
+        "admin-email.cjs": "0471c76f39e82dbb211d0beae2c13836957d2230b1f80c1bbff266795c5dc6c9",
+        "qr.cjs": "3b758c7fcfb9bded1a87edfbe45f3d28dbafe0a4f54917017401b177226c12e3",
+        "pairing-ui/app.js": "beefb748f9869b25f1dff94face9720684c07b93f6ff556749b5f50dc6abd096",
+        "pairing-ui/index.html": "fbc0b3f49460a0040161b855597f9be3777030b46588f46b3bd378715e80ff19",
+        "pairing-ui/style.css": "5422cb538ab119b9386c9073cf66ac4ce6778d410e3dac3ba84e2bb76c0e619e"
+      },
+      "match_full_and_minimal_candidate": true,
+      "container_state": "running false sha256:cfd3c19687501b4a0926f554a5715397c57b948addd64fc4a1a14fa43fba2fb9"
+    },
+    "fixtureInstall": {
+      "time_utc": "2026-11-20T11:20:43.931405+00:00",
+      "slug": "local_woowtechbot_pairing_verify_1120",
+      "version": "0.1.7-pairing-test",
+      "image": "127.0.0.1:55000/woowtechbot-pairing-verify-amd64:0.1.7-pairing-test",
+      "installed_started": true,
+      "ingress_panel": true,
+      "lan_port_published": false
+    },
+    "testHarnessCorrection": "First two attempts stopped because Playwright wait_for_function required unsafe-eval under the portal CSP; replaced waits with DOM assertions. Application CSP unchanged. Third attempt passed.",
+    "postRunTestChange": "Error reporting now excludes assertion text to avoid leaking codes; successful test path unchanged.",
+    "cleanup": {
+      "time_utc": "2026-11-20T11:24:16.933359+00:00",
+      "slug": "local_woowtechbot_pairing_verify_1120",
+      "uninstalled": true,
+      "temporary_registry_removed": true,
+      "ha_refresh_revoked": true
+    },
+    "cleanupImages": {
+      "time_utc": "2026-11-20T11:25:06.112155+00:00",
+      "images": {
+        "127.0.0.1:55000/woowtechbot-pairing-verify-amd64:0.1.7-pairing-test": "already absent",
+        "woowtechbot-pairing-minimal:0.1.7-pairing-test": "removed own test tag without force"
+      },
+      "stage_directory_removed": true,
+      "disk_after": [
+        "37171",
+        "29879",
+        "5757",
+        "84%"
+      ]
+    }
+  },
+  "regression": {
+    "defect": "Aborted/oversized local owner responses never settled and left pairing serialization locked",
+    "before": "Actual HTTP reproduction failed as expected",
+    "after": "Actual HTTP regression test passed; final full browser tests also passed"
+  },
+  "sourceSha256": {
+    "Dockerfile": "f0ee4afde1f9fd2ba76f89d11dd8200554920f6de9cd1f026e47e2f47de243d6",
+    "config.yaml": "8f55a15161899d67694011243357359fc8ab16bb98fae2b4b5ef59b1c3b7a928",
+    "addon/launcher.cjs": "1f219c0361c04ceb33d41956ec9661197be54d93e03a59d0aa7e44ff4039333f",
+    "addon/ingress-path.cjs": "79d6cedc4220a29ee4ffa1a392b8ce5907519875d18b5c9d5d1c2992aaf49242",
+    "addon/admin-email.cjs": "0471c76f39e82dbb211d0beae2c13836957d2230b1f80c1bbff266795c5dc6c9",
+    "addon/ha-admin.cjs": "34d0a19ec4806721458f8c0138d267b56287e66bc37719e0855244736201ff64",
+    "addon/pairing-portal.cjs": "66cec17d48cb9aac99b0c2aa4c92112bba9a4ab56d3308254fbf5a6e9cbb15f9",
+    "addon/qr.cjs": "3b758c7fcfb9bded1a87edfbe45f3d28dbafe0a4f54917017401b177226c12e3",
+    "addon/pairing-ui/index.html": "fbc0b3f49460a0040161b855597f9be3777030b46588f46b3bd378715e80ff19",
+    "addon/pairing-ui/app.js": "beefb748f9869b25f1dff94face9720684c07b93f6ff556749b5f50dc6abd096",
+    "addon/pairing-ui/style.css": "5422cb538ab119b9386c9073cf66ac4ce6778d410e3dac3ba84e2bb76c0e619e",
+    "addon/pairing-ui/fonts.css": "dade86a538db62af8e2b95e0af020feb74a8cb62c6e91dfc0351adf504c3e697",
+    "scripts/test-candidate-pairing.sh": "20af300585e2b2e1a6940b0d16b1c30e64fe38ec77f9c4c58f46caffa11f33e7",
+    "scripts/test-candidate-pairing.mjs": "6aba11218cec758276e7e3469d63a038afb4f348876f635e436b03ece785c7c2",
+    "scripts/test-candidate-email-seed.sh": "2b824b2c412e09e223e48c29966ad3e3b8cf6e7f463f9bed72b98022d636c03b",
+    "scripts/test-candidate-email-seed.mjs": "4ecec2d3657e1a9f09bbd2e39739ec3c5ad2df74b9c434289b8cfaba34d5ac0b",
+    "scripts/check-ha-admin-live.py": "868a11cdbae4517eefba1c013d0952f0971008357b7370ee2ec6608ce8633f1a",
+    "scripts/test-ha-pairing-live.py": "aa3265f9d65ddb8867eac2366e1d56e1009621468728c2bd4de82b83399dca68"
+  },
+  "evidenceLogSha256": {
+    "build-final.log": "cab42090c616c20d836de4493017b1b554235bae7c63a6e8d88c24e02c40ae2f",
+    "browser-final.log": "598b438de7c190d9fc01a65b6d332d2465a00f3c4f8331072397f54a2e4efe6d",
+    "seed-lifecycle-final.log": "9fab28517de612a2710ae94e81fb3d5d18634b4ccd35ba706aa8fe845f23af1f",
+    "check-final.log": "19e20f942cc89c99e0578028b6aa2250e379f351a7ade1a367e4b3a5b60935b3",
+    "owner-transport-before-fix.log": "bbff59e9a870d337d68ffe33c67209a490164642fe27005434d5869280bf2b94",
+    "owner-transport-after-fix.log": "e03013b0bafe3613ff1a29aa1a763b6bec3c0e340713b363a0c432d60a48b9e9",
+    "check-precommit.log": "bb6214a9817d2fc9f4826414ff81d9c5596300107b5364debb34c2448a94b536"
+  },
+  "notValidated": [
+    "Full candidate image installation/update on HA",
+    "Supervisor full backup restore and HA host reboot/load",
+    "Native phone pairing and idle reconnect",
+    "Physical USB phone/scrcpy",
+    "Real Claude/Codex login recovery in this candidate",
+    "Mailcow OTP real delivery and verification",
+    "GHCR/store publishing"
+  ],
+  "unchanged": {
+    "installedWoowtechHaVersion": "0.1.4",
+    "rollbackBackup": "da2b5cf1",
+    "noHostBuild": true,
+    "noCapacityChange": true,
+    "noProductionSmtpPasswordCopied": true,
+    "noMailcowRulesChanged": true,
+    "mcpIntegrationDeferredByUser": true
+  },
+  "runtimeSourceIdentity": {
+    "fullImage": {
+      "launcher.cjs": "1f219c0361c04ceb33d41956ec9661197be54d93e03a59d0aa7e44ff4039333f",
+      "ha-admin.cjs": "34d0a19ec4806721458f8c0138d267b56287e66bc37719e0855244736201ff64",
+      "pairing-portal.cjs": "66cec17d48cb9aac99b0c2aa4c92112bba9a4ab56d3308254fbf5a6e9cbb15f9",
+      "admin-email.cjs": "0471c76f39e82dbb211d0beae2c13836957d2230b1f80c1bbff266795c5dc6c9",
+      "qr.cjs": "3b758c7fcfb9bded1a87edfbe45f3d28dbafe0a4f54917017401b177226c12e3",
+      "pairing-ui/app.js": "beefb748f9869b25f1dff94face9720684c07b93f6ff556749b5f50dc6abd096",
+      "pairing-ui/index.html": "fbc0b3f49460a0040161b855597f9be3777030b46588f46b3bd378715e80ff19",
+      "pairing-ui/style.css": "5422cb538ab119b9386c9073cf66ac4ce6778d410e3dac3ba84e2bb76c0e619e"
+    },
+    "minimalImage": {
+      "launcher.cjs": "1f219c0361c04ceb33d41956ec9661197be54d93e03a59d0aa7e44ff4039333f",
+      "ha-admin.cjs": "34d0a19ec4806721458f8c0138d267b56287e66bc37719e0855244736201ff64",
+      "pairing-portal.cjs": "66cec17d48cb9aac99b0c2aa4c92112bba9a4ab56d3308254fbf5a6e9cbb15f9",
+      "admin-email.cjs": "0471c76f39e82dbb211d0beae2c13836957d2230b1f80c1bbff266795c5dc6c9",
+      "qr.cjs": "3b758c7fcfb9bded1a87edfbe45f3d28dbafe0a4f54917017401b177226c12e3",
+      "pairing-ui/app.js": "beefb748f9869b25f1dff94face9720684c07b93f6ff556749b5f50dc6abd096",
+      "pairing-ui/index.html": "fbc0b3f49460a0040161b855597f9be3777030b46588f46b3bd378715e80ff19",
+      "pairing-ui/style.css": "5422cb538ab119b9386c9073cf66ac4ce6778d410e3dac3ba84e2bb76c0e619e"
+    },
+    "allMatchWorkspace": true
+  },
+  "minimalFixture": {
+    "imageId": "sha256:cfd3c19687501b4a0926f554a5715397c57b948addd64fc4a1a14fa43fba2fb9",
+    "archiveSha256": "7caaf23bc06f1441c10df0fbde7e2e82a343701664208cdf8b3694b041ed6bae",
+    "archiveBytes": 135311467,
+    "scope": "Pairing portal and OpenMausBot only; does not contain full toolchain"
+  }
+}

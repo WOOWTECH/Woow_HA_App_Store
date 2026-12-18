@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "tested_date_taipei": "2026-11-22",
+  "recorded_at_utc": "2026-11-22T01:44:12.183028+00:00",
+  "overall": "PARTIAL_NATIVE_ACCEPTANCE",
+  "evidence_class": "physical Android native UI via user-authorized Mika; independent HA API and attachment hash",
+  "runtime": {
+    "addon": "local_woowtechbot",
+    "version": "0.1.7-rc.11",
+    "release_source_commit": "c604c787a8d1e4f105c58c206844eaee769757d6",
+    "upstream_commit": "b832de78c43c8d76e92d6f50fb1a8d33be364480",
+    "public_origin": "https://bot.example.com",
+    "image_id": "sha256:0fd5f99c1365b47a2047a9908b8eda6ca4bfa2fe27bd690595b7b09a1b33916f",
+    "started_at": "2026-11-21T23:16:31.400649252Z",
+    "health": "healthy",
+    "restart_count": 0,
+    "oom_killed": false,
+    "original_bot_identities_preserved": true
+  },
+  "device": {
+    "device": "Pixel Tablet",
+    "android": "16",
+    "sdk": 36,
+    "package": "com.openmausbot.companion",
+    "version_name": "2.0.0",
+    "version_code": 20000,
+    "installer": "com.android.vending"
+  },
+  "source": {
+    "android": "https://play.google.com/store/apps/details?id=com.openmausbot.companion"
+  },
+  "control": {
+    "server": "mika",
+    "version": "0.1.37-woow.11",
+    "built_in_unlock_supported_and_observed": true,
+    "unlock_outcomes_observed": [
+      "unsupported_keyguard",
+      "unlocked"
+    ],
+    "explicit_wake_then_unlock_succeeded": true,
+    "reliable_first_attempt_unlock": "NOT_ESTABLISHED",
+    "credential_read_or_guessed": false,
+    "device_security_settings_changed": false
+  },
+  "pairing": {
+    "manual_address_and_12_character_code": "PASS",
+    "new_client_sessions": 1,
+    "native_session_retained_for_user": true,
+    "paste_invite_link": "NOT_PASSED_CONNECT_REMAINED_DISABLED",
+    "paste_invite_root_cause": "UNKNOWN",
+    "camera_qr": "NOT_TESTED",
+    "deep_link_launch": "NOT_TESTED"
+  },
+  "native_chat": {
+    "status": "PASS",
+    "exact_reply": true,
+    "user_messages": 1,
+    "exact_replies": 1,
+    "server_message_delta_ms": 5856,
+    "same_original_native_conversation": true,
+    "model": "claude-haiku-5-5",
+    "device_observation_window_seconds": 19
+  },
+  "background_return": {
+    "status": "PASS",
+    "exact_reply": true,
+    "user_messages": 1,
+    "exact_replies": 1,
+    "server_message_delta_ms": 1623,
+    "same_original_native_conversation": true,
+    "background_seconds": 58.15,
+    "mechanism": "launch Android Settings, then return to native app",
+    "re_pairing_required": false,
+    "old_messages_preserved": true,
+    "continuous_background_connection": "NOT_OBSERVED"
+  },
+  "attachment": {
+    "status": "PASS",
+    "exact_reply": true,
+    "user_messages": 1,
+    "exact_replies": 1,
+    "server_message_delta_ms": 1395,
+    "same_original_native_conversation": true,
+    "filename": "woowtechbot-native-43f52941.txt",
+    "bytes": 28,
+    "sha256": "832bfd6e8be227e0df8e8740b571ff718b235b722233b1af5263f63c9e52d03e",
+    "server_file_matches_expected_bytes": true,
+    "native_file_picker_upload": true,
+    "native_attachment_open": "Android HTML viewer, Just once, correct plain text",
+    "private_file_used": false,
+    "broad_storage_permission_granted": false
+  },
+  "lock_recovery": {
+    "status": "PASS_SESSION_AND_MANUAL_CONVERSATION_RECOVERY",
+    "natural_keyguard_lock_observed": true,
+    "screen_off_timeout_ms": 120000,
+    "continuous_screen_off_duration": "NOT_MEASURED",
+    "observed_locked_interval_before_first_unlock_ms": 212219,
+    "same_conversation_reply_generated_while_device_locked": true,
+    "corrected_event_exact_reply": true,
+    "re_pairing_required": false,
+    "manual_network_reconnect_required": false,
+    "manual_refresh_required": false,
+    "manual_original_conversation_selection_required": true,
+    "locked_reply_visible_on_first_original_conversation_observation": true,
+    "automatic_last_conversation_return": "NOT_ESTABLISHED",
+    "background_delivery_vs_foreground_fetch": "NOT_DISTINGUISHED",
+    "wake_chat": {
+      "status": "PASS",
+      "exact_reply": true,
+      "user_messages": 1,
+      "exact_replies": 1,
+      "server_message_delta_ms": 1241,
+      "same_original_native_conversation": true
+    }
+  },
+  "network": {
+    "wifi_interruption": "PASS_SHORT_INTERRUPTION_AND_NATIVE_CHAT",
+    "wifi_disabled_observed": true,
+    "disable_command_exit_code": 0,
+    "wait_after_disable_seconds": 2,
+    "enable_command_exit_code": 0,
+    "exit_restore_trap_exit_code": 0,
+    "final_wifi_enabled": true,
+    "final_connectivity_validated": true,
+    "independent_background_marker_completed": true,
+    "guard_exited_and_temp_files_removed": true,
+    "guard_limit": "Immediate state after guard enable still read 0; only subsequent foreground enable and final VALIDATED state prove restoration.",
+    "same_ssid_independently_verified": false,
+    "stored_networks_or_other_settings_changed": false,
+    "app_re_pairing_required": false,
+    "app_manual_reconnect_required": false,
+    "app_refresh_required": false,
+    "original_conversation_visible_without_switching": true,
+    "exact_reply": true,
+    "server_message_delta_ms": 968,
+    "native_messages_sent": 1,
+    "wifi_to_cellular": "NOT_AVAILABLE_ON_THIS_DEVICE",
+    "cellular_feature_detected": false
+  },
+  "notification_permission": "NOT_GRANTED_NOT_TESTED",
+  "harness_adjustments": [
+    "Home/Power key tools unavailable; used Android Settings for background test and natural lock without changing timeout.",
+    "First CLI lock event created another test conversation. Excluded it from original-conversation recovery, then used explicit --thread and verified the original thread."
+  ],
+  "cleanup": {
+    "status": "PASS",
+    "own_test_bot_removed": true,
+    "original_bots_preserved": true,
+    "remaining_bot_count": 1,
+    "paired_devices_preserved": true,
+    "remaining_session_count": 2,
+    "test_attachment_removed_on_tablet": true,
+    "test_attachment_hash_checked_before_tablet_deletion": true,
+    "test_attachment_absent_on_ha": true,
+    "wifi_guard_and_temp_files_removed": true,
+    "retain_app_and_native_pairing_for_user": true,
+    "native_app_left_at_bot_list_connected": true
+  },
+  "candidate_fix": {
+    "pr": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/pull/7",
+    "commit": "069cbbe00a5e93c5d993074662167cf2f324c73b",
+    "deployed": false,
+    "change": "HA phone pairing page exposes readonly server address and one-time code with copy controls",
+    "local_tests": {
+      "node_pass": 173,
+      "python_pass": 15,
+      "fail": 0,
+      "skip": 0,
+      "evidence_class": "synthetic/local, not native deployment acceptance"
+    },
+    "ci": {
+      "push": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/actions/runs/44972346322",
+      "pull_request": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/actions/runs/44972411744",
+      "conclusion": "success"
+    }
+  },
+  "not_proven": [
+    "Native camera QR scan and deep-link launch",
+    "Continuous background connection, exact-once delivery, or automatic last-chat return",
+    "Wi-Fi to cellular switching on a cellular-capable phone",
+    "Notifications or notification permission behavior",
+    "Candidate manual fields in a deployed HA image",
+    "Codex subscription recovery while weekly quota remains exhausted",
+    "Public anonymous distribution while repository and GHCR remain private"
+  ],
+  "private_mcp_connection_or_pairing_credentials_in_artifact": false,
+  "final_runtime": {
+    "image_id": "sha256:0fd5f99c1365b47a2047a9908b8eda6ca4bfa2fe27bd690595b7b09a1b33916f",
+    "started_at": "2026-11-21T23:16:31.400649252Z",
+    "health": "healthy",
+    "restart_count": 0,
+    "oom_killed": false,
+    "same_container_and_image_as_start": true
+  }
+}

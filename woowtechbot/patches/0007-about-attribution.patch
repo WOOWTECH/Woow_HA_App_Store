@@ -1,0 +1,84 @@
+diff --git a/src/components/AboutDialog.attribution.test.ts b/src/components/AboutDialog.attribution.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..4feb5a685e800f72b1d322e3beadfcb1387db412
+--- /dev/null
++++ b/src/components/AboutDialog.attribution.test.ts
+@@ -0,0 +1,29 @@
++import { createElement } from "react";
++import { renderToStaticMarkup } from "react-dom/server";
++import { afterEach, expect, it, vi } from "vitest";
++
++async function fixture() {
++  const location = { pathname: "/", origin: "https://bots.example.test", host: "bots.example.test", protocol: "https:" };
++  vi.stubGlobal("location", location);
++  vi.stubGlobal("window", { location });
++  const [{ APP_REPOSITORY, LICENSE_URL }, { productName }, { setLocale }, { AboutDialog }] = await Promise.all([
++    import("@/lib/app-links"), import("@/lib/brand"), import("@/lib/i18n"), import("./AboutDialog"),
++  ]);
++  return { APP_REPOSITORY, LICENSE_URL, productName, setLocale,
++    about: () => renderToStaticMarkup(createElement(AboutDialog, { open: true, onClose: () => {} })) };
++}
++
++afterEach(() => {
++  vi.unstubAllGlobals();
++});
++
++it("says the product is built on the OpenMausBot open-source project and its licence, in English and both Chinese scripts", async () => {
++  const f = await fixture();
++  expect(f.about()).toContain(`${f.productName()} is built on the OpenMausBot open-source project (Apache License 2.0).`);
++  f.setLocale("zh-tw");
++  expect(f.about()).toContain(`${f.productName()} 以 OpenMausBot 開放原始碼專案為基礎打造（Apache License 2.0）。`);
++  f.setLocale("zh");
++  expect(f.about()).toContain(`${f.productName()} 基于 OpenMausBot 开源项目构建（Apache License 2.0）。`);
++  expect(f.APP_REPOSITORY).toBe("https://github.com/milind-soni/OpenMausBot");
++  expect(f.LICENSE_URL).toBe("https://github.com/milind-soni/OpenMausBot/blob/main/LICENSE");
++});
+diff --git a/src/components/AboutDialog.tsx b/src/components/AboutDialog.tsx
+index 3a6c8cb6671d4de490002b5650ba68d883c7342c..07e6a4699f87ef507a705bf0237eb463d5f15d65 100644
+--- a/src/components/AboutDialog.tsx
++++ b/src/components/AboutDialog.tsx
+@@ -66,7 +66,7 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
+         <p className="mt-1 text-[13px] text-ink-secondary">{version}</p>
+         {connected && <p className="mt-0.5 text-[13px] text-ink-secondary">{connected}</p>}
+         <p className="mt-3 text-[13px] leading-relaxed text-ink-secondary">
+-          {t("about.tagline", { app: APP_NAME })}
++          {t("about.builtOn", { product: productName(), project: APP_NAME })}
+         </p>
+         <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[13px]">
+           <AboutLink href={APP_REPOSITORY} label="GitHub" />
+diff --git a/src/locales/en.json b/src/locales/en.json
+index f7c0f777f1911c84765687f5613666e9425dc116..714d4ddd50acf83b6576bdb93ea0daf07e8e8f7c 100644
+--- a/src/locales/en.json
++++ b/src/locales/en.json
+@@ -9970,6 +9970,7 @@
+   "botIdentity.uploadUnusable": "The uploaded image could not be used as an avatar",
+   "app.openBotList": "Open bot list",
+   "about.tagline": "A desktop home for your agents, built on {app}: open source, Apache 2.0 licensed.",
++  "about.builtOn": "{product} is built on the {project} open-source project (Apache License 2.0).",
+   "about.docs": "Docs",
+   "about.releases": "Releases",
+   "about.license": "License",
+diff --git a/src/locales/zh-tw.json b/src/locales/zh-tw.json
+index e630f3347756aacadcb4a50d37b1d40ffafc3b2e..22a8ec406f85d2aa3c62383f3a5b02de70f5a09e 100644
+--- a/src/locales/zh-tw.json
++++ b/src/locales/zh-tw.json
+@@ -8208,6 +8208,7 @@
+   "botIdentity.uploadUnusable": "上傳的圖片無法用作頭像",
+   "app.openBotList": "開啟機器人清單",
+   "about.tagline": "為你的代理程式打造的桌面家園，以 {app} 為基礎：開放原始碼，採用 Apache 2.0 授權。",
++  "about.builtOn": "{product} 以 {project} 開放原始碼專案為基礎打造（Apache License 2.0）。",
+   "about.docs": "文件",
+   "about.releases": "版本發布",
+   "about.license": "授權",
+diff --git a/src/locales/zh.json b/src/locales/zh.json
+index 5c7a9b6b1983a1f6511bd7dc0bf5fcf2111fe872..6121d4f37419dec5f021fd0561e8a9babe699a6e 100644
+--- a/src/locales/zh.json
++++ b/src/locales/zh.json
+@@ -9210,6 +9210,7 @@
+   "botIdentity.uploadUnusable": "上传的图片无法用作头像",
+   "app.openBotList": "打开机器人列表",
+   "about.tagline": "基于 {app} 构建的桌面代理之家：开源，Apache 2.0 许可。",
++  "about.builtOn": "{product} 基于 {project} 开源项目构建（Apache License 2.0）。",
+   "about.docs": "文档",
+   "about.releases": "发行版",
+   "about.license": "许可证",

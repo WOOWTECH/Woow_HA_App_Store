@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-27",
+  "scope": "original HA add-on upgrade 0.1.7-rc.23 -> 0.1.7-rc.24 (server name only)",
+  "change": {
+    "env": "OMB_SERVER_NAME",
+    "default": "woowtechbot",
+    "keepsInstallationValue": true,
+    "reason": "HA left the name unset, so the app used the container hostname local-woowtechbot; PaaS sets woowtechbot"
+  },
+  "source": {
+    "pr": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/pull/33",
+    "commit": "09b26a866918",
+    "checkSh": "pass",
+    "prCi": "2/2 source-and-proxy pass"
+  },
+  "image": {
+    "id": "sha256:53b28e25963f41c9882df31cd05155084585fa0bd5ba867ed8f8db55b886506f",
+    "base": "0.1.7-rc.23 sha256:cb83a8e7784ee4a1d04407e904a33d75a3bcd9d64f1a043cb97451795543fa31",
+    "baseLayersReusedUnchanged": true,
+    "layers": {
+      "rc23": 41,
+      "rc24": 42
+    },
+    "addonFilesIdenticalToCommit": "43/43",
+    "extraFiles": 0,
+    "labels": {
+      "io.hass.version": "0.1.7-rc.24",
+      "org.opencontainers.image.version": "0.1.7-rc.24"
+    },
+    "localRegistry": "127.0.0.1:55000/woowtechbot-full-verify-amd64:0.1.7-rc.24@sha256:132759570bc387413a38b16156d68570109f49320f306640ff13a217ee02c546",
+    "ghcr": "not published (rc.23 is the latest GHCR tag)"
+  },
+  "isolatedCandidate": [
+    {
+      "case": "default",
+      "label": "woowtechbot",
+      "health": 200,
+      "restarts": 0,
+      "errors": 0
+    },
+    {
+      "case": "OMB_SERVER_NAME=woowtechbot-openclaw",
+      "label": "woowtechbot-openclaw",
+      "health": 200,
+      "restarts": 0,
+      "errors": 0
+    }
+  ],
+  "backup": {
+    "slug": "2e6fdb0d",
+    "name": "woowtechbot-before-rc24-20261127",
+    "sizeMB": 74.42,
+    "type": "partial",
+    "addons": [
+      "local_woowtechbot"
+    ]
+  },
+  "manifestBackup": "/addons/woowtechbot/config.rc23-before-rc24.yaml.bak (only the version line changed)",
+  "publicProbe": {
+    "intervalSeconds": 2,
+    "samples": 94,
+    "non200": [
+      "14:45:35 502",
+      "14:45:41 502",
+      "14:45:43 502",
+      "14:45:49 502",
+      "14:45:52 502",
+      "14:46:46 502"
+    ],
+    "backupOutage": "502 from 14:45:35Z to 14:45:52Z (last 200 14:45:33Z, next 200 14:45:55Z)",
+    "upgradeOutage": "one 502 at 14:46:46Z (200 at 14:46:44Z and 14:46:50Z)"
+  },
+  "after": {
+    "supervisorVersion": "0.1.7-rc.24",
+    "state": "started",
+    "boot": "auto",
+    "docker": {
+      "image_id": "sha256:53b28e25963f41c9882df31cd05155084585fa0bd5ba867ed8f8db55b886506f",
+      "running": true,
+      "health": "healthy",
+      "oom": false,
+      "restarts": 0
+    },
+    "botIdsUnchanged": true,
+    "botCount": 3,
+    "sessionIdsUnchanged": true,
+    "sessionCount": 4,
+    "publishedAppsUnchanged": true,
+    "dataFileHashesUnchanged": true,
+    "addonOptionsUnchanged": {
+      "local_woowtechbot": true,
+      "a456737e_cloudflared": true,
+      "2ebc1c52_cloudflared": true,
+      "1b7b4ce7_cloudflared": true
+    },
+    "publicEnvironment": {
+      "label": "woowtechbot",
+      "environmentIdUnchanged": true,
+      "version": "0.1.169"
+    },
+    "ownerSnapshot": {
+      "healthSame": true,
+      "configDiffs": 0,
+      "engineSnapshotsSame": true,
+      "available": [
+        "chatgpt",
+        "claude",
+        "codex"
+      ]
+    },
+    "push": {
+      "clientSessionLive": true,
+      "deviceRegisteredRevision": 1,
+      "registrationExact": true,
+      "outboxJobs": 0,
+      "relayBindingLive": true,
+      "relayPending": 0,
+      "newEvents": 0
+    }
+  },
+  "browser": {
+    "ha|desktop|zh-TW": {
+      "heading": [
+        "連線至 woowtechbot"
+      ],
+      "buttons": [
+        "連線 [disabled]",
+        "使用電子郵件登入"
+      ],
+      "inputs": [
+        "text|XXXX-XXXX-XXXX|one-time-code",
+        "text"
+      ],
+      "pageErrors": [],
+      "horizontalOverflow": false
+    },
+    "ha|desktop|en-US": {
+      "heading": [
+        "Connect to woowtechbot"
+      ],
+      "buttons": [
+        "Connect [disabled]",
+        "Sign in with email"
+      ],
+      "inputs": [
+        "text|XXXX-XXXX-XXXX|one-time-code",
+        "text"
+      ],
+      "pageErrors": [],
+      "horizontalOverflow": false
+    },
+    "ha|mobile|zh-TW": {
+      "heading": [
+        "連線至 woowtechbot"
+      ],
+      "buttons": [
+        "連線 [disabled]",
+        "使用電子郵件登入"
+      ],
+      "inputs": [
+        "text|XXXX-XXXX-XXXX|one-time-code",
+        "text"
+      ],
+      "pageErrors": [],
+      "horizontalOverflow": false
+    },
+    "ha|mobile|en-US": {
+      "heading": [
+        "Connect to woowtechbot"
+      ],
+      "buttons": [
+        "Connect [disabled]",
+        "Sign in with email"
+      ],
+      "inputs": [
+        "text|XXXX-XXXX-XXXX|one-time-code",
+        "text"
+      ],
+      "pageErrors": [],
+      "horizontalOverflow": false
+    }
+  },
+  "notTested": [
+    "whether already-paired phone apps change their displayed server name",
+    "full 36-tool image check (tool layers identical to rc.23)"
+  ],
+  "noActions": [
+    "no phone operation",
+    "no model request",
+    "no push event",
+    "no pairing code"
+  ]
+}

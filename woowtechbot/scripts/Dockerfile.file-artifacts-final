@@ -1,0 +1,9 @@
+# Assembly only: all application compilation happens on the build host.
+# Base is the complete HA rc.30 candidate (HA frontend/toolchain/launcher preserved).
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+USER root
+RUN rm -rf /app/dist-server
+COPY --chown=maus:maus dist-server /app/dist-server
+COPY addon/managed-mcp.cjs /opt/omb-addon/managed-mcp.cjs
+LABEL io.hass.version="0.1.7-rc.30" org.opencontainers.image.version="0.1.7-rc.30" io.woowtech.file-artifacts.source="3814fc50f746f3087a39b1233d3572b81375dc6e" io.woowtech.file-artifacts.ha-source="1664ce6c47a779951efcb74f566830be3e6aee99"

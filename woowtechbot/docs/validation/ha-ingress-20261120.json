@@ -1,0 +1,35 @@
+{
+  "time_utc": "2026-11-20T08:02:09.697317+00:00",
+  "addon": "local_woowtechbot_ingress_verify_1120",
+  "environment": "real HA Supervisor/browser, minimal ingress fixture",
+  "checks": {
+    "real_ha_login": true,
+    "real_sidebar_iframe": true,
+    "unpaired_protected_api": 403,
+    "real_pair_form_session": true,
+    "real_ingress_sse": true,
+    "real_attachment_roundtrip": {
+      "upload": 201,
+      "download": 200,
+      "equal": true
+    },
+    "session_survives_frame_reload": true,
+    "app_session_revoked": true,
+    "ha_browser_session_revoked": true
+  },
+  "complete": true,
+  "not_covered": [
+    "full toolchain",
+    "native mobile app",
+    "AI provider login",
+    "HA host reboot",
+    "MCP integrations (deferred by user)"
+  ],
+  "image": "omb-ingress-minimal:0.1.6",
+  "archive_sha256": "2a754ff81f4b3d959c3aef57d0531694a95ce33aab31b77a6cdc70a8d583dd22",
+  "matching_gateway_sha256": {
+    "launcher.cjs": "57d338e3ab9235a347190263561fc777c5121cf512b19664000ce1eb0998e921",
+    "ingress-path.cjs": "79d6cedc4220a29ee4ffa1a392b8ce5907519875d18b5c9d5d1c2992aaf49242"
+  },
+  "source_runtime_matches_commit": "cccc2aa76c6d173238f17dd342d252c470db7015"
+}

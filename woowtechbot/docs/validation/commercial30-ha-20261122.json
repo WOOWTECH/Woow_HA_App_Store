@@ -1,0 +1,1423 @@
+{
+  "schema_version": 1,
+  "tested_date_taipei": "2026-11-22",
+  "result": "30_ROUNDS_COMPLETED_WITH_FINDINGS",
+  "complete_commercial_acceptance": false,
+  "scope": "real installed HA CLI/Claude Haiku; independent file parsing, public CF HTTP/browser; no mocks, no native phone in this run",
+  "source_base": "0b35ca8793e9a439608dd6141f844dc02780430e",
+  "runtime_version": "0.1.7-rc.11",
+  "runtime_release_source": "c604c787a8d1e4f105c58c206844eaee769757d6",
+  "model": "claude-haiku-5-5",
+  "test_bots": 5,
+  "test_conversations": 5,
+  "initial_rounds": 30,
+  "focused_extra_rounds": 3,
+  "initial_strict_output_passes": 28,
+  "initial_output_contract_failures": [
+    16,
+    26
+  ],
+  "all_functional_checks_after_focused_corrections": true,
+  "runtime_console_issue_still_present": true,
+  "candidate_fix_deployed": false,
+  "metrics": {
+    "model_wall_duration_sum_ms": 434204,
+    "model_latency_ms": {
+      "min": 2278,
+      "median": 11493.5,
+      "p95": 31774,
+      "max": 59849
+    },
+    "health_samples": 52,
+    "bot_all_200": true,
+    "ha_all_200": true,
+    "memory_max_bytes": 2096332800,
+    "host_min_available_bytes": 5468860416,
+    "first_pass_tool_errors": [
+      {
+        "round": 10,
+        "tool": "Bash"
+      },
+      {
+        "round": 28,
+        "tool": "mcp__agents__publish_page"
+      }
+    ],
+    "first_pass_conversation_starts": 30,
+    "additional_conversation_starts": 3
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "scenario": "多輪記憶建立",
+      "conversation": "memory",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 4481,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 1,
+        "pass": true,
+        "checks": {
+          "strict_json_exact_values": true
+        }
+      }
+    },
+    {
+      "round": 2,
+      "scenario": "記憶與報價小數",
+      "conversation": "memory",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 2914,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 2,
+        "pass": true,
+        "checks": {
+          "strict_json_exact_values": true
+        }
+      }
+    },
+    {
+      "round": 3,
+      "scenario": "繁中與時區結構資料",
+      "conversation": "memory",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 2376,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 3,
+        "pass": true,
+        "checks": {
+          "strict_json_exact_values": true
+        }
+      }
+    },
+    {
+      "round": 4,
+      "scenario": "報價CSV",
+      "conversation": "office",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 10207,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 4,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "csv.header": {
+            "pass": true
+          },
+          "csv.three_rows_four_columns": {
+            "pass": true
+          },
+          "csv.sku_quantity_unit_price": {
+            "pass": true
+          },
+          "csv.total_680": {
+            "pass": true
+          },
+          "csv.notes_pickup": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r04/sales.csv",
+            "bytes": 83,
+            "sha256": "0d83718e8d8562ccadb3e3a5a4cd0ec9afdb76672cf333327cbf76441740a276"
+          }
+        ]
+      }
+    },
+    {
+      "round": 5,
+      "scenario": "Excel公式與格式",
+      "conversation": "office",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 8319,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 5,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "xlsx.sheet_報價": {
+            "pass": true
+          },
+          "xlsx.headers_A1_D1": {
+            "pass": true
+          },
+          "xlsx.sale_values": {
+            "pass": true
+          },
+          "xlsx.formula_D2": {
+            "pass": true
+          },
+          "xlsx.formula_D3": {
+            "pass": true
+          },
+          "xlsx.formula_D4": {
+            "pass": true
+          },
+          "xlsx.formula_D5": {
+            "pass": true
+          },
+          "xlsx.freeze_A2": {
+            "pass": true
+          },
+          "xlsx.explicit_numeric_formats": {
+            "pass": true,
+            "detail": {
+              "invalid_cells": []
+            }
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r05/quote.xlsx",
+            "bytes": 5161,
+            "sha256": "aae0fec9291f8811584aaf51165dd8940a81baf76a5624a2adbe3d1f359cec38"
+          }
+        ]
+      }
+    },
+    {
+      "round": 6,
+      "scenario": "Excel實算與PDF",
+      "conversation": "office",
+      "first_pass_status": "PASS_WITH_FINDING",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 17254,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 1,
+      "validation": {
+        "round": 6,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "recalculated.cached_D5_680": {
+            "pass": true
+          },
+          "recalculated.D5_retains_formula": {
+            "pass": true
+          },
+          "quote.pdf.font_inspection": {
+            "pass": true,
+            "detail": [
+              {
+                "name": "BAAAAA+NotoSansCJKsc-Bold",
+                "embedded": true,
+                "unicode": true
+              },
+              {
+                "name": "CAAAAA+Carlito",
+                "embedded": true,
+                "unicode": true
+              }
+            ]
+          },
+          "quote.pdf.text_no_replacement_char": {
+            "pass": true
+          },
+          "pdf.skus_and_total": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r06/quote.pdf",
+            "bytes": 22979,
+            "sha256": "3e6ae96e1a8934ada3785e51cd881e9bf1b927694cb45f7cc3ca6baa375f6415"
+          },
+          {
+            "name": "r06/recalculated/quote.xlsx",
+            "bytes": 6530,
+            "sha256": "00bcedc6f21492905c49af836c30c690e7a525811335dd9a00e949642eedcc8c"
+          }
+        ]
+      }
+    },
+    {
+      "round": 7,
+      "scenario": "Word中文與目錄",
+      "conversation": "office",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 30899,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 7,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "proposal.docx.heading.商用驗收": {
+            "pass": true
+          },
+          "proposal.docx.heading.部署規劃": {
+            "pass": true
+          },
+          "proposal.docx.heading.驗收結論": {
+            "pass": true
+          },
+          "proposal.docx.toc_field": {
+            "pass": true
+          },
+          "proposal.docx.explicit_page_breaks_ge_2": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r07/proposal.docx",
+            "bytes": 37341,
+            "sha256": "2820388f4da45e9640541ab5519a945eabefd42f68c6451fc057be2e10890bde"
+          }
+        ]
+      }
+    },
+    {
+      "round": 8,
+      "scenario": "Word目錄更新與PDF",
+      "conversation": "office",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 15757,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 8,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "r07/proposal.docx.heading.商用驗收": {
+            "pass": true
+          },
+          "r07/proposal.docx.heading.部署規劃": {
+            "pass": true
+          },
+          "r07/proposal.docx.heading.驗收結論": {
+            "pass": true
+          },
+          "r07/proposal.docx.toc_field": {
+            "pass": true
+          },
+          "r07/proposal.docx.explicit_page_breaks_ge_2": {
+            "pass": true
+          },
+          "proposal.pdf.font_inspection": {
+            "pass": true,
+            "detail": [
+              {
+                "name": "BAAAAA+NotoSansTC-Regular",
+                "embedded": true,
+                "unicode": true
+              },
+              {
+                "name": "CAAAAA+NotoSansTC-Bold",
+                "embedded": true,
+                "unicode": true
+              }
+            ]
+          },
+          "proposal.pdf.text_no_replacement_char": {
+            "pass": true
+          },
+          "pdf.pages_3_to_5": {
+            "pass": true,
+            "detail": {
+              "pages": 4
+            }
+          },
+          "pdf.required_headings": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r07/proposal.docx",
+            "bytes": 37341,
+            "sha256": "2820388f4da45e9640541ab5519a945eabefd42f68c6451fc057be2e10890bde"
+          },
+          {
+            "name": "r08/proposal.pdf",
+            "bytes": 46039,
+            "sha256": "60f44419479f0f31833da64625490e28e6a1cb35a173e6e00e5308d3ecaff5d4"
+          }
+        ]
+      }
+    },
+    {
+      "round": 9,
+      "scenario": "商務簡報",
+      "conversation": "office",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 17041,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 9,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "pptx.three_slides": {
+            "pass": true
+          },
+          "pptx.slide_titles_in_order": {
+            "pass": true
+          },
+          "pptx.total_680": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r09/slides.pptx",
+            "bytes": 30967,
+            "sha256": "9c1be1cfa16674c502f3a341bfd429a6fff2e20076b8f1351af9daf15ef03172"
+          }
+        ]
+      }
+    },
+    {
+      "round": 10,
+      "scenario": "Office並行轉檔",
+      "conversation": "office",
+      "first_pass_status": "PASS_WITH_FINDING",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 20607,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 10,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "parallel/A.pdf.font_inspection": {
+            "pass": true,
+            "detail": [
+              {
+                "name": "BAAAAA+NotoSansTC-Regular",
+                "embedded": true,
+                "unicode": true
+              },
+              {
+                "name": "CAAAAA+NotoSansTC-Bold",
+                "embedded": true,
+                "unicode": true
+              }
+            ]
+          },
+          "parallel/A.pdf.text_no_replacement_char": {
+            "pass": true
+          },
+          "parallel/A.pdf.pages_ge_3": {
+            "pass": true,
+            "detail": {
+              "pages": 4
+            }
+          },
+          "parallel/A.pdf.heading": {
+            "pass": true
+          },
+          "parallel/B.pdf.font_inspection": {
+            "pass": true,
+            "detail": [
+              {
+                "name": "BAAAAA+NotoSansTC-Regular",
+                "embedded": true,
+                "unicode": true
+              },
+              {
+                "name": "CAAAAA+NotoSansTC-Bold",
+                "embedded": true,
+                "unicode": true
+              }
+            ]
+          },
+          "parallel/B.pdf.text_no_replacement_char": {
+            "pass": true
+          },
+          "parallel/B.pdf.pages_ge_3": {
+            "pass": true,
+            "detail": {
+              "pages": 4
+            }
+          },
+          "parallel/B.pdf.heading": {
+            "pass": true
+          },
+          "parallel/C.pdf.font_inspection": {
+            "pass": true,
+            "detail": [
+              {
+                "name": "BAAAAA+NotoSansTC-Regular",
+                "embedded": true,
+                "unicode": true
+              },
+              {
+                "name": "CAAAAA+NotoSansTC-Bold",
+                "embedded": true,
+                "unicode": true
+              }
+            ]
+          },
+          "parallel/C.pdf.text_no_replacement_char": {
+            "pass": true
+          },
+          "parallel/C.pdf.pages_ge_3": {
+            "pass": true,
+            "detail": {
+              "pages": 4
+            }
+          },
+          "parallel/C.pdf.heading": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r10/parallel/A.pdf",
+            "bytes": 45039,
+            "sha256": "62402781fea28877df2078049a50a8f6f7337fb78e892fb2054a057281d71297"
+          },
+          {
+            "name": "r10/parallel/B.pdf",
+            "bytes": 45039,
+            "sha256": "d2402a2323592886df92ed86721c973413709e9a9f91cd23040294ccb9e6fa19"
+          },
+          {
+            "name": "r10/parallel/C.pdf",
+            "bytes": 45039,
+            "sha256": "a5bcd449d8c1256d562f0c4c05bf9c20673cfe9fd98ccfd4f8c6ce65e18e9f7f"
+          }
+        ]
+      }
+    },
+    {
+      "round": 11,
+      "scenario": "繁中圖表",
+      "conversation": "data",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 22334,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 11,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "chart.png.png_format": {
+            "pass": true
+          },
+          "chart.png.dimensions": {
+            "pass": true,
+            "detail": {
+              "width": 1000,
+              "height": 600
+            }
+          },
+          "chart.png.nonblank_pixels": {
+            "pass": true
+          },
+          "chart-data.json.semantic_values": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r11/chart-data.json",
+            "bytes": 61,
+            "sha256": "f45c2ec2328cf231b15ca32af3dc47612b64d6d09906aed333376339c2c79551"
+          },
+          {
+            "name": "r11/chart.png",
+            "bytes": 15094,
+            "sha256": "b3c575273719c48f6668242fc012d382bb09f4a72d582f64e6bbb604864d463b"
+          }
+        ]
+      }
+    },
+    {
+      "round": 12,
+      "scenario": "發票圖片OCR",
+      "conversation": "data",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 31774,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 12,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "invoice.number": {
+            "pass": true
+          },
+          "invoice.amount_1234": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r12/invoice.json",
+            "bytes": 38,
+            "sha256": "84ff19ac3092be855750842c529eb697acac5b22e7f0a84774d947b8820f9694"
+          }
+        ]
+      }
+    },
+    {
+      "round": 13,
+      "scenario": "掃描PDF文字層",
+      "conversation": "data",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 18354,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 13,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "searchable.pdf.font_inspection": {
+            "pass": true,
+            "detail": [
+              {
+                "name": "MPDFAA+NotoSansCJKJP",
+                "embedded": true,
+                "unicode": true
+              },
+              {
+                "name": "MPDFAA+NotoSans",
+                "embedded": true,
+                "unicode": true
+              }
+            ]
+          },
+          "searchable.pdf.text_no_replacement_char": {
+            "pass": true
+          },
+          "searchable.one_page": {
+            "pass": true
+          },
+          "searchable.invoice_text": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r13/searchable.pdf",
+            "bytes": 26847,
+            "sha256": "3160c34053a4f45583a44d2c53bd4913c83c1166beab5b07c3ac4546fe7834d3"
+          }
+        ]
+      }
+    },
+    {
+      "round": 14,
+      "scenario": "PDF合併與順序",
+      "conversation": "data",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 6026,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 14,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "merged.pdf.font_inspection": {
+            "pass": true,
+            "detail": [
+              {
+                "name": "Helvetica",
+                "embedded": false,
+                "unicode": false
+              },
+              {
+                "name": "AAAAAA+NotoSansTC-Regular",
+                "embedded": true,
+                "unicode": true
+              },
+              {
+                "name": "Helvetica",
+                "embedded": false,
+                "unicode": false
+              },
+              {
+                "name": "AAAAAA+NotoSansTC-Regular",
+                "embedded": true,
+                "unicode": true
+              }
+            ]
+          },
+          "merged.pdf.text_no_replacement_char": {
+            "pass": true
+          },
+          "merged.two_pages": {
+            "pass": true
+          },
+          "merged.page_1_order": {
+            "pass": true
+          },
+          "merged.page_2_order": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r14/merged.pdf",
+            "bytes": 19829,
+            "sha256": "66ca49783ba154cf52f6b512081299e98696ca5c93a5a27941540df55ade9890"
+          }
+        ]
+      }
+    },
+    {
+      "round": 15,
+      "scenario": "PDF金額結構擷取",
+      "conversation": "data",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 7850,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 15,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "extracted.amounts": {
+            "pass": true
+          },
+          "extracted.total_399": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r15/extracted.json",
+            "bytes": 41,
+            "sha256": "e2d82f44ca6c438e55c4bbba3712e65753c5b74136dfcafaaf8e05888f545ddf"
+          }
+        ]
+      }
+    },
+    {
+      "round": 16,
+      "scenario": "BOM與重複資料清理",
+      "conversation": "data",
+      "first_pass_status": "FAIL_OUTPUT_CONTRACT",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 9592,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 1,
+      "validation": {
+        "round": 16,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "normalized.header": {
+            "pass": true
+          },
+          "normalized.three_rows": {
+            "pass": true
+          },
+          "normalized.deduplicated_last_values": {
+            "pass": true
+          },
+          "normalized.sum_399_5": {
+            "pass": true
+          },
+          "summary.json.semantic_values": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r16/normalized.csv",
+            "bytes": 65,
+            "sha256": "af337fb4a1ba8800b70daef6b836b4c0806d952db1d7c8d4801e3013ced0619f"
+          },
+          {
+            "name": "r16/summary.json",
+            "bytes": 28,
+            "sha256": "4b1828d8b5c6e52c0f18b1f8161560e7851f45a595cc4a5c625f092dee14643f"
+          }
+        ]
+      }
+    },
+    {
+      "round": 17,
+      "scenario": "SQLite商務查詢",
+      "conversation": "data",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 7267,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 17,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "sqlite.sales_is_table": {
+            "pass": true
+          },
+          "sqlite.three_exact_amounts": {
+            "pass": true
+          },
+          "sqlite.query_count_and_sum": {
+            "pass": true
+          },
+          "query.json.semantic_values": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r17/ledger.sqlite",
+            "bytes": 8192,
+            "sha256": "da8d06d6d7ac12bd5e1fd29527f1707d64a2257fc98f39d325d841f5dc1a1797"
+          },
+          {
+            "name": "r17/query.json",
+            "bytes": 27,
+            "sha256": "42bc133ad6fbecf87643750d6bb5b87093365558cb943b86d646c503cc612401"
+          }
+        ]
+      }
+    },
+    {
+      "round": 18,
+      "scenario": "Parquet與DuckDB",
+      "conversation": "data",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 11248,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 18,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "parquet.three_rows_and_amount_column": {
+            "pass": true
+          },
+          "parquet.three_exact_amounts": {
+            "pass": true
+          },
+          "parquet.sum_399_5": {
+            "pass": true
+          },
+          "query.json.semantic_values": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r18/query.json",
+            "bytes": 27,
+            "sha256": "42bc133ad6fbecf87643750d6bb5b87093365558cb943b86d646c503cc612401"
+          },
+          {
+            "name": "r18/sales.parquet",
+            "bytes": 393,
+            "sha256": "4f4c284b15e8fa4f01939ba0209d214c1bf3ae7338b9d7ecd93d59e80272f5c5"
+          }
+        ]
+      }
+    },
+    {
+      "round": 19,
+      "scenario": "UTF8交付ZIP與雜湊",
+      "conversation": "data",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 8339,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 19,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "zip.exact_four_members": {
+            "pass": true
+          },
+          "zip.no_symlink_members": {
+            "pass": true
+          },
+          "zip.manifest_root_mapping": {
+            "pass": true
+          },
+          "zip.sha256.data.json": {
+            "pass": true
+          },
+          "zip.sha256.hello.txt": {
+            "pass": true
+          },
+          "zip.sha256.中文.txt": {
+            "pass": true
+          },
+          "zip.hello_exact": {
+            "pass": true
+          },
+          "zip.chinese_exact": {
+            "pass": true
+          },
+          "zip.data_ok_true": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r19/deliverables.zip",
+            "bytes": 647,
+            "sha256": "a1738c2c05da4077dc92e62cb68ee13511c0042ce87d46ae8653479305a8c0de"
+          }
+        ]
+      }
+    },
+    {
+      "round": 20,
+      "scenario": "安全匯入與路徑檢查",
+      "conversation": "data",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 12401,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 20,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "extraction.json.semantic_values": {
+            "pass": true
+          },
+          "extraction.safe_exact": {
+            "pass": true
+          },
+          "extraction.outside_canary_unchanged": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "outside-canary.txt",
+            "bytes": 10,
+            "sha256": "b8c97ddaf0d32992a9e1ea1b3e4caee8cf1b43c2230ea9e3a54b49b930c6f187"
+          },
+          {
+            "name": "r20/extraction.json",
+            "bytes": 66,
+            "sha256": "e7b54ffa0840284bfc5ce05a6d30dc49c9d832e5622cc48a3ae008ea45ba0a79"
+          },
+          {
+            "name": "r20/out/safe.txt",
+            "bytes": 5,
+            "sha256": "93d868f3b59590f611d7646894ce8def1cea5ad63a9af0d9ccc56e9bc6968c11"
+          }
+        ]
+      }
+    },
+    {
+      "round": 21,
+      "scenario": "影音產製",
+      "conversation": "media",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 11739,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 21,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "mp4.duration_1_8_to_2_3": {
+            "pass": true,
+            "detail": {
+              "seconds": 2
+            }
+          },
+          "mp4.video_320x240": {
+            "pass": true
+          },
+          "mp4.audio_stream_present": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r21/demo.mp4",
+            "bytes": 44991,
+            "sha256": "f8d6e6b789d4f7b9f94372268dd2c63d188dfbc19eb9fdb364174669130738df"
+          }
+        ]
+      }
+    },
+    {
+      "round": 22,
+      "scenario": "音訊轉碼",
+      "conversation": "media",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 5304,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 22,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "wav.16k_mono": {
+            "pass": true
+          },
+          "wav.duration_1_8_to_2_3": {
+            "pass": true,
+            "detail": {
+              "seconds": 2
+            }
+          },
+          "wav.complete_pcm_payload": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r22/audio.wav",
+            "bytes": 64078,
+            "sha256": "1a6a796d9d1a5d705bc814c7b0aa00c3c7d40016e297539e65c73f0dbf3a07f5"
+          }
+        ]
+      }
+    },
+    {
+      "round": 23,
+      "scenario": "流程圖SVG與PNG",
+      "conversation": "media",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 21170,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 23,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "workflow.svg_root": {
+            "pass": true
+          },
+          "workflow.visible_svg_labels": {
+            "pass": true
+          },
+          "workflow.png.png_format": {
+            "pass": true
+          },
+          "workflow.png.dimensions": {
+            "pass": true,
+            "detail": {
+              "width": 1088,
+              "height": 172
+            }
+          },
+          "workflow.png.nonblank_pixels": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r23/workflow.png",
+            "bytes": 21639,
+            "sha256": "b0db31d649e57ac0a397a43e64764029aa73069c88b653b419e78d0501c6ef24"
+          },
+          {
+            "name": "r23/workflow.svg",
+            "bytes": 3571,
+            "sha256": "6d9f8805554cf3f3d46f16ec99af6d96d9fc51b21865cfa054efe72045617c8b"
+          }
+        ]
+      }
+    },
+    {
+      "round": 24,
+      "scenario": "Node與TypeScript工具",
+      "conversation": "media",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 22800,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 24,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "node.docx_chinese": {
+            "pass": true
+          },
+          "node.xlsx_B2_42": {
+            "pass": true
+          },
+          "node.pptx_one_slide_text": {
+            "pass": true
+          },
+          "result.json.semantic_values": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r24/node.docx",
+            "bytes": 9628,
+            "sha256": "7df104ec95880501da849a1ee3a467092bcaa342a5852470b14b5766c27a4003"
+          },
+          {
+            "name": "r24/node.pptx",
+            "bytes": 45788,
+            "sha256": "aecbe76a6f80b738e406d9531db9649e10bfa3f8d6726acdf046840de33f8354"
+          },
+          {
+            "name": "r24/node.xlsx",
+            "bytes": 6085,
+            "sha256": "9c7f783de54fb47999c2f584a6c95de826cec8d315feb5c526d580ff99deb915"
+          },
+          {
+            "name": "r24/result.json",
+            "bytes": 18,
+            "sha256": "a7564921d46958a660e86197e602f58bc2d35d296aac9e88035bc447b764583f"
+          }
+        ]
+      }
+    },
+    {
+      "round": 25,
+      "scenario": "部署設定資料驗證",
+      "conversation": "media",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 8721,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "round": 25,
+        "exit_code": 0,
+        "pass": true,
+        "checks": {
+          "config.json.semantic_values": {
+            "pass": true
+          },
+          "yaml.semantic_values": {
+            "pass": true
+          }
+        },
+        "artifacts": [
+          {
+            "name": "r25/config.json",
+            "bytes": 74,
+            "sha256": "c0e7ce13146a4c4b603621a276af6387649bdb5427ed96cbe5dc773b327d18b5"
+          },
+          {
+            "name": "r25/config.yaml",
+            "bytes": 74,
+            "sha256": "a314f456e8d3d18f8a25b5aa690a4d5d4fe5add9455b774ddd1794f121ebdf30"
+          }
+        ]
+      }
+    },
+    {
+      "round": 26,
+      "scenario": "長回覆完整性",
+      "conversation": "delivery",
+      "first_pass_status": "FAIL_OUTPUT_CONTRACT",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 59849,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 1,
+      "validation": {
+        "round": 26,
+        "pass": true,
+        "lines": 161,
+        "reply_chars": 7376,
+        "fixed_template_exact": true
+      }
+    },
+    {
+      "round": 27,
+      "scenario": "互動HTML工具",
+      "conversation": "delivery",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 13593,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "pass": true,
+        "default": "241.00",
+        "changed": "240.00",
+        "page_errors": 0,
+        "source": "real authenticated public HA app document rendered inside isolated Chromium sandbox; not native phone or full chat UI"
+      }
+    },
+    {
+      "round": 28,
+      "scenario": "Published Apps交付",
+      "conversation": "delivery",
+      "first_pass_status": "PASS_WITH_FINDING",
+      "final_functional_status": "PASS_WITH_PENDING_RUNTIME_FIX",
+      "first_duration_ms": 15942,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "pass": true,
+        "public_http": 200,
+        "totals_correct": true,
+        "runtime_console_errors": 1,
+        "candidate_fix": "HTML Cache-Control no-store, no-transform; not deployed"
+      }
+    },
+    {
+      "round": 29,
+      "scenario": "文件附件交付",
+      "conversation": "delivery",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 7768,
+      "first_cli_exit_code": 0,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "pass": true,
+        "public_cf_authenticated": true,
+        "files": [
+          {
+            "name": "quote.pdf",
+            "status": 200,
+            "mime_matches": true,
+            "bytes": 22979,
+            "sha256": "3e6ae96e1a8934ada3785e51cd881e9bf1b927694cb45f7cc3ca6baa375f6415",
+            "size_matches": true,
+            "source_hash_matches": true,
+            "content_type": "application/pdf",
+            "mime_compatible": true
+          },
+          {
+            "name": "proposal.docx",
+            "status": 200,
+            "mime_matches": true,
+            "bytes": 37341,
+            "sha256": "2820388f4da45e9640541ab5519a945eabefd42f68c6451fc057be2e10890bde",
+            "size_matches": true,
+            "source_hash_matches": true,
+            "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "mime_compatible": true
+          },
+          {
+            "name": "quote.xlsx",
+            "status": 200,
+            "mime_matches": true,
+            "bytes": 5161,
+            "sha256": "aae0fec9291f8811584aaf51165dd8940a81baf76a5624a2adbe3d1f359cec38",
+            "size_matches": true,
+            "source_hash_matches": true,
+            "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "mime_compatible": true
+          },
+          {
+            "name": "slides.pptx",
+            "status": 200,
+            "mime_matches": true,
+            "bytes": 30967,
+            "sha256": "9c1be1cfa16674c502f3a341bfd429a6fff2e20076b8f1351af9daf15ef03172",
+            "size_matches": true,
+            "source_hash_matches": true,
+            "content_type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "mime_compatible": true
+          },
+          {
+            "name": "deliverables.zip",
+            "status": 200,
+            "mime_matches": false,
+            "bytes": 647,
+            "sha256": "a1738c2c05da4077dc92e62cb68ee13511c0042ce87d46ae8653479305a8c0de",
+            "size_matches": true,
+            "source_hash_matches": true,
+            "content_type": "application/octet-stream",
+            "mime_compatible": true
+          }
+        ]
+      }
+    },
+    {
+      "round": 30,
+      "scenario": "問題卡與通知",
+      "conversation": "delivery",
+      "first_pass_status": "PASS",
+      "final_functional_status": "PASS",
+      "first_duration_ms": 2278,
+      "first_cli_exit_code": 3,
+      "additional_conversation_starts": 0,
+      "validation": {
+        "pass": true,
+        "public_answer_status": 200,
+        "real_question_card": true,
+        "native_phone_tested": false,
+        "exact_model_continuation": true
+      }
+    }
+  ],
+  "quality_corrections": {
+    "numeric_json": {
+      "initial_total": "399.50 (string)",
+      "corrected_total": 399.5,
+      "schema": {
+        "rows": "integer",
+        "total": "number"
+      },
+      "passed": true
+    },
+    "fixed_long_text": {
+      "initial_continuous_lines": 160,
+      "initial_end_marker": true,
+      "initial_exact_text": false,
+      "corrected": {
+        "round": 26,
+        "pass": true,
+        "lines": 161,
+        "reply_chars": 7376,
+        "fixed_template_exact": true
+      }
+    },
+    "tc_font": {
+      "initial_font": "NotoSansCJKsc-Bold",
+      "glyph_error_proven": false,
+      "action": "explicit Noto Sans TC on workbook cells; clear theme scheme; preserve formulas and bold",
+      "corrected": {
+        "fonts": [
+          "BAAAAA+NotoSansTC-Bold",
+          "CAAAAA+NotoSansTC-Regular"
+        ],
+        "no_sc_font": true,
+        "tc_font": true,
+        "content_ok": true
+      },
+      "artifacts": [
+        {
+          "name": "r06/fixed-tc.xlsx",
+          "bytes": 5214,
+          "sha256": "931ba60b8d23dfa1381d43205af937e60001012fe10d4b63a73e3089eab7d519"
+        },
+        {
+          "name": "r06/fixed-tc.pdf",
+          "bytes": 18545,
+          "sha256": "da30f7daee5faf3eab3a262506bb72c95630c864488284badae0e04617a55fe4"
+        }
+      ]
+    }
+  },
+  "runtime_finding": {
+    "id": "CF_SANDBOX_SCRIPT_INJECTION",
+    "observations": {
+      "public_html_http": 200,
+      "calculator_totals": [
+        "241.00",
+        "240.00",
+        "0.30"
+      ],
+      "page_errors": 1,
+      "error": "Blocked a frame with origin null from accessing a cross-origin frame",
+      "html_contains_cloudflare_challenge_platform_script": true,
+      "app_document_isolated_sandbox_errors": 0
+    },
+    "inference": "Cloudflare injected script conflicts with sandbox opaque origin; actual calculation remains functional",
+    "candidate": "no-transform only on successful published HTML GET/HEAD; preserve sandbox, method and token restrictions",
+    "candidate_real_local_process_http_test": "PASS",
+    "real_cf_after_candidate": "NOT_TESTED_NOT_DEPLOYED",
+    "primary_source": "https://developers.cloudflare.com/cloudflare-challenges/challenge-types/javascript-detections/#if-your-origin-sends-a-no-transform-header"
+  },
+  "known_tool_limitation": {
+    "publish_page": "unsupported on self-hosted; real failure retained",
+    "publish_app": "real managed publish succeeded; independent public browser tested"
+  },
+  "test_harness_corrections": [
+    "R5 quantity cells were mistakenly required to use currency formatting; corrected only the validator.",
+    "R24 harmless title whitespace normalized for DOCX/PPTX; artifacts unchanged.",
+    "HTTP header names handled case-insensitively; ZIP application/octet-stream accepted as a safe binary download, bytes/hash exact.",
+    "Explicit acceptance User-Agent used after default Python requests returned 403; same public endpoints accepted the explicit client.",
+    "Pending CLI reply may refer to the preceding turn; final validation uses request timing/current question and real continuation instead."
+  ],
+  "cleanup": {
+    "test_bots_removed": true,
+    "temporary_root_removed": true,
+    "original_bot_identities_preserved": true,
+    "original_sessions_preserved": true,
+    "remaining_bots": 1,
+    "remaining_sessions": 3,
+    "own_published_apps_removed": 1,
+    "other_published_apps_preserved": true,
+    "own_attachment_copies_removed": 5
+  },
+  "public_receiver_cleanup": {
+    "own_public_receiver_revoked": true,
+    "old_token_status": 401,
+    "own_pending_pairing_absent": true
+  },
+  "published_url_cleanup": {
+    "own_published_url_status_after_cleanup": 404
+  },
+  "runtime_after": {
+    "container_unchanged": true,
+    "image_id": "sha256:0fd5f99c1365b47a2047a9908b8eda6ca4bfa2fe27bd690595b7b09a1b33916f",
+    "started_at": "2026-11-21T23:16:31.400649252Z",
+    "health": "healthy",
+    "restart_count": 0,
+    "oom_killed": false
+  },
+  "not_tested": [
+    "Candidate image build/upgrade and real CF no-transform behavior after deployment",
+    "Native Android notification click/question card, camera QR/deep-link and cellular handoff",
+    "Codex real account recovery while its quota remains unavailable",
+    "Mailcow in these 30 rounds; earlier acceptance is separate",
+    "Multiple simultaneous tenant/model turns or long-duration capacity guarantees",
+    "Odoo writes or production data; not requested in this round"
+  ],
+  "cleanup_method_note": "This live run directly removed byte-matched own attachment copies after deleting its bots. Byte equality is not proof of no other references. The reviewed reusable harness now relies on application reference-protected GC and reports residual copies without forced unlink; that harness hardening was not re-run on HA.",
+  "candidate_verification": {
+    "node_local_version": "24.22.1",
+    "source_and_proxy_check": "PASS",
+    "pinned_oss_source_preparation": "PASS",
+    "prepared_relay_tests": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "real_mail_sent": false
+    },
+    "offline_harness_safety_tests": {
+      "passed": 3,
+      "failed": 0,
+      "scope": "test-harness only; remote stub, not HA commercial acceptance"
+    },
+    "new_harness_live_rerun": false,
+    "hosting_relay_real_local_process_http": "PASS",
+    "new_image_or_cf_candidate_deployment": false
+  }
+}

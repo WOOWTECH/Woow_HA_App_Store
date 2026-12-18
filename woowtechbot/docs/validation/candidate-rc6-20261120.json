@@ -1,0 +1,306 @@
+{
+  "candidate": "0.1.7-rc.6",
+  "upstream": "b832de78c43c8d76e92d6f50fb1a8d33be364480",
+  "image_id": "sha256:f38648a0ce880ae7273075f8f8f3549dd78c5aae266806e84fc75d732d4ab84f",
+  "execution_environment": "external Docker builder, isolated temporary data; no production changes",
+  "source_sha256": {
+    "addon/launcher.cjs": "2c45dc5ff06757d04c21ef5b0f6188828614c7968e2e58c68c9dd9c53ffd873f",
+    "addon/mail-settings.cjs": "de5482d1addc250e51aedd19cf0228686e9b365c14e62dddf5b974ee087cbf8f",
+    "addon/supervisor.cjs": "d13469628928146f8445681f59310ab23799a2d53d772a1eb0f16d8974612e76",
+    "patches/ha-signin-relay.patch": "9383e11bc2b46ef9a033630d72ce65688e5224ebc6c476f47548b84ab4beccdb",
+    "scripts/prepare-source.py": "082dcfe38334adf1e8fe7229ea52997025d063bb30d04ad2ab0ee76860b1e9e8",
+    "scripts/check-release-inputs.py": "ae7d3a1182a5e8e17ba3dfa5610f32cc5e74f8597e1aa3d6d801d34c445dd8f7",
+    "scripts/test-candidate-load.sh": "8244305f371076b5a379af8802feebb4110baf437967ba7d6e25d438be2f858e",
+    "scripts/test-candidate-upgrade.sh": "fa6efe83d7f3168fc48484858c9ae5b00b8d8125d4842eb7891d34e84d6824ce",
+    "scripts/test-candidate-signin.sh": "6c1175201f2729e6997cd351d5e7ef69365a206ee7a538ef3b528d89cf51424c",
+    "scripts/test-candidate-signin.mjs": "eeaf613bd4e827de009b4ead6f095eed788c0f0114f2e1b2a06d76da2f932f47",
+    "scripts/test-candidate-model.sh": "2ac06385b27a9bf33e6dca8b748a48b58b038d68553aa3cdc66bd56966ed2fbb",
+    "scripts/test-candidate-model.cjs": "0d20778ca63cf3819bab68775ae59046b4d65f1f316beca97d8a7a4ec6a6748b"
+  },
+  "upgrade": {
+    "ok": true,
+    "old_image_id": "sha256:4b81c61f4438ba527ab60d5e9a2c16c0e4c9d00768bb30e5b6e33ea0459dabf8",
+    "new_image_id": "sha256:f38648a0ce880ae7273075f8f8f3549dd78c5aae266806e84fc75d732d4ab84f",
+    "pre_upgrade_archive_sha256": "87cfc192883dc3450c70f0c967cb5b024290816a06398babb1b88a899fc2c0e1",
+    "coverage": {
+      "old_to_new_upgrade": true,
+      "existing_admin_preserved": true,
+      "pre_upgrade_rollback": true,
+      "records_files_sessions_preserved": true,
+      "real_model_auth": false,
+      "supervisor_upgrade": false,
+      "supervisor_backup": false,
+      "ha_host_reboot": false
+    }
+  },
+  "load": {
+    "scope": "external builder, full candidate; synthetic workload; no HA, external network or real model",
+    "result": "PASS",
+    "stage": "complete",
+    "image": {
+      "reference": "woowtechbot-candidate:0.1.7-rc.6",
+      "expectedId": "sha256:f38648a0ce880ae7273075f8f8f3549dd78c5aae266806e84fc75d732d4ab84f",
+      "actualId": "sha256:f38648a0ce880ae7273075f8f8f3549dd78c5aae266806e84fc75d732d4ab84f"
+    },
+    "sourceSha256": {
+      "shell": "8244305f371076b5a379af8802feebb4110baf437967ba7d6e25d438be2f858e",
+      "driver": "e8317d4a89fb0b984bae3fc5a19104e3b2b18b519862653bbf2f504970f45bf3"
+    },
+    "limits": {
+      "cpus": 4,
+      "memoryBytes": 8589934592,
+      "stopBeforeBytes": 7516192768,
+      "loadDriverTimeoutSeconds": 150,
+      "overallWallClockSeconds": 360,
+      "readinessTimeoutPerBootSeconds": 60
+    },
+    "containerMemoryPeakBytes": 437675622,
+    "containerMemorySamples": 18,
+    "oomKilled": false,
+    "driver": {
+      "result": "PASS",
+      "mode": "load",
+      "checks": {
+        "documentConversion": true,
+        "dataProcessing": true,
+        "ocr": true,
+        "httpHealth": true,
+        "sse": true
+      },
+      "artifacts": [
+        {
+          "name": "report.docx",
+          "sha256": "b1ed7f91e5b67ac55309124e0b5cdf2489e957b71b2a30c8c9f4627cd296b63b"
+        },
+        {
+          "name": "report.pdf",
+          "sha256": "e8113068a11565e7d736422dfb5cf995e848570ed5af382663d38a898faa9ef0"
+        },
+        {
+          "name": "orders.csv",
+          "sha256": "ae9d01007f41fb58db9d1aaf5f3d888649ae5ca317870d23ea1c9d82929e7396"
+        },
+        {
+          "name": "aggregate.json",
+          "sha256": "a294b1cdc48e8927bd21f20dc0141517db4a1c44ac0ca7dc1c6682ff1b24be4a"
+        },
+        {
+          "name": "invoice.png",
+          "sha256": "021c07f54e96027b25df5b77f342a917f39b6e9fbf1c36d61252f1f51f21f4d7"
+        },
+        {
+          "name": "ocr-result.txt",
+          "sha256": "9eb7d1b9c3e882bfba6abae86a4afc3038128ea2b1c9b25a11c029a1feb101aa"
+        }
+      ],
+      "workload": {
+        "concurrentPipelines": [
+          "docx-pdf-text",
+          "csv-pandas-duckdb",
+          "synthetic-image-tesseract"
+        ],
+        "sseStreams": 4,
+        "healthIntervalMs": 500,
+        "httpDurationSeconds": 35
+      },
+      "http": {
+        "healthRequests": 280,
+        "sseStreams": 4,
+        "sseConnected": true,
+        "p50LatencyMs": 2.24,
+        "p95LatencyMs": 4.07,
+        "maxLatencyMs": 22.48
+      },
+      "durationMs": 35263
+    },
+    "restartVerification": {
+      "result": "PASS",
+      "mode": "restart-verify",
+      "checks": {
+        "artifactsSurvivedStopStart": true,
+        "httpHealth": true
+      },
+      "artifacts": [
+        "report.docx",
+        "report.pdf",
+        "orders.csv",
+        "aggregate.json",
+        "invoice.png",
+        "ocr-result.txt"
+      ]
+    },
+    "secretsOrPayloadsRecorded": false,
+    "cleanup": {
+      "containerRemoved": true,
+      "temporaryDataRemoved": true
+    },
+    "startedAt": "2026-11-20T12:00:58Z",
+    "finishedAt": "2026-11-20T12:01:42.021233+00:00"
+  },
+  "signin": {
+    "summary": {
+      "ok": true,
+      "image_id": "sha256:f38648a0ce880ae7273075f8f8f3549dd78c5aae266806e84fc75d732d4ab84f",
+      "realApp": true,
+      "httpsTransport": true,
+      "mailSubstitute": true,
+      "mailcowDelivery": false,
+      "phaseCount": 4
+    },
+    "phases": [
+      {
+        "ok": true,
+        "phase": "trusted",
+        "checks": {
+          "allowlistBeforeRelay": true,
+          "busy": true,
+          "badkey": true,
+          "redirect": true,
+          "unavailable": true,
+          "redirectNeverFollowed": true,
+          "resendThrottle": true,
+          "adminEmailLogin": true,
+          "oneUseCode": true,
+          "tokenNotInConfigApi": true,
+          "httpsRequestContract": true
+        },
+        "mailSubstitute": true,
+        "realDelivery": false
+      },
+      {
+        "ok": true,
+        "phase": "restart",
+        "checks": {
+          "emailSessionPersists": true,
+          "pendingCodeInvalidatedByRestart": true
+        },
+        "mailSubstitute": true,
+        "realDelivery": false
+      },
+      {
+        "ok": true,
+        "phase": "untrusted",
+        "checks": {
+          "tlsFailureSendsNoCredential": true
+        },
+        "mailSubstitute": true,
+        "realDelivery": false
+      },
+      {
+        "ok": true,
+        "phase": "wrong-hostname",
+        "checks": {
+          "tlsFailureSendsNoCredential": true
+        },
+        "mailSubstitute": true,
+        "realDelivery": false
+      }
+    ]
+  },
+  "host_preflight": {
+    "live_version": "0.1.4",
+    "live_id": "sha256:98985910e2ccb4cdbb3eb8673cd5a5cccebfb54dc9452a8d5054d4ed9f5fc24c",
+    "builder_old_id": "sha256:4b81c61f4438ba527ab60d5e9a2c16c0e4c9d00768bb30e5b6e33ea0459dabf8",
+    "rootfs_layers_equal": true,
+    "runtime_manifest_hash_equal": true,
+    "runtime_manifest_sha256": "e756ee9d86757996bdd29c4806dbb317345499a71bd652df6a3f58b0b70eb0af",
+    "host": "woowtechshowha",
+    "haos": "18.1",
+    "disk_free_gb": 656.8,
+    "host_mutated": false,
+    "rollback_backup": "da2b5cf1",
+    "rollback_backup_exists": true
+  },
+  "verification": {
+    "settings_node": {
+      "passed": 9,
+      "failed": 0,
+      "skip": 0
+    },
+    "existing_node": {
+      "passed": 106,
+      "failed": 0,
+      "skip": 0
+    },
+    "frontend_runtime": {
+      "passed": 8,
+      "failed": 0,
+      "skip": 0
+    },
+    "release_python": {
+      "passed": 5,
+      "failed": 0
+    },
+    "source_patch_python": {
+      "passed": 10,
+      "failed": 0
+    },
+    "prepared_relay_http": {
+      "passed": 4,
+      "failed": 0,
+      "skip": 0
+    },
+    "upstream_relay_and_bot_env": {
+      "passed": 20,
+      "failed": 0,
+      "skip": 0
+    }
+  },
+  "pending": [
+    "full image HA/Supervisor install and upgrade",
+    "native phone app",
+    "real Claude/Codex account login recovery",
+    "Supervisor full restore and HA reboot",
+    "HA host combined load",
+    "dedicated HA relay credential and host registration, controlled recipient, Mailcow delivery",
+    "immutable registry and HA store release"
+  ],
+  "excluded": [
+    "Odoo bot identity isolation",
+    "MCP integration until user supplies configuration",
+    "PaaS marketplace publishing"
+  ],
+  "model": {
+    "ok": true,
+    "image_id": "sha256:f38648a0ce880ae7273075f8f8f3549dd78c5aae266806e84fc75d732d4ab84f",
+    "real_model_images_before_after_restart": true,
+    "model_requests_with_image": 2,
+    "claude_codex_account_login": false,
+    "ha_native_phone": false
+  },
+  "cleanup": {
+    "upgrade": {
+      "ok": true,
+      "stage": "cleanup",
+      "container_and_data_removed": true
+    },
+    "mail": {
+      "ok": true,
+      "stage": "complete",
+      "temporary_data_removed": true
+    },
+    "model": {
+      "ok": true,
+      "stage": "complete",
+      "temporary_data_removed": true
+    }
+  },
+  "load_cleanup": {
+    "containerRemoved": true,
+    "temporaryDataRemoved": true
+  },
+  "packaging": {
+    "validated_image_id": "sha256:f38648a0ce880ae7273075f8f8f3549dd78c5aae266806e84fc75d732d4ab84f",
+    "packaged_image_id": "sha256:8403d63d8604c3a5a02471ce97a4207e1c03654202002a0e199a2ab291ad92b0",
+    "only_followup_change": "COPY CHANGES.md /usr/share/doc/woowtechbot/CHANGES.md",
+    "runtime_manifest_sha256_before_after": "8a9199137fc4697247319b3e3af750859cbff1f68e527fbd628d9a6a31f2da26",
+    "changes_sha256": "6427ec76def1086c15234ff16e174e0759f244743067806e43460108a26721c2",
+    "version_gate_passed": true,
+    "runtime_files_identical": true,
+    "published": false
+  },
+  "review": {
+    "independent_readonly_review": "no confirmed blocking code defect found in mail settings, relay, source preparation or version checks",
+    "real_mail_still_unverified": true
+  }
+}

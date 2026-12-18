@@ -1,0 +1,416 @@
+{
+  "schema": 1,
+  "at_utc": "2026-11-26T01:27:40.609060+00:00",
+  "version": "0.1.7-rc.21",
+  "scope": "Version all web icon references and preserve HA Ingress paths; install on the original woowtech HA; rename the existing chief at the owner request",
+  "source": {
+    "image_commit": "125e5ea2648f08ca873a411a95a9c50a86f3c348",
+    "upstream_commit": "b832de78c43c8d76e92d6f50fb1a8d33be364480",
+    "paas_artwork_and_branding_patches_unchanged": true
+  },
+  "image": {
+    "ref": "ghcr.io/woowtech/amd64-woowtechbot:0.1.7-rc.21",
+    "oci_index": "sha256:10566b810cc454e4730a21e5450e80ff4bc5a465fb48b1d116dd3e1603dbb7f8",
+    "amd64_manifest": "sha256:0e96af7b5bf98972feac73ea0c4b122d3dbb3c714ce0cdb2145f56582080e231",
+    "config_digest": "sha256:7759a90dfdfb1be152bc1d4bcec6311f320fa65564d0cadf8fac38c2d5535896",
+    "installed_container_config_digest_match": true
+  },
+  "checks": {
+    "scripts_check": "PASS (source, proxy, branding, ingress paths, hash references and idempotence)",
+    "image_tools": "36 passed, 0 failed",
+    "runtime": {
+      "healthy": true,
+      "edition": "oss",
+      "unpaired": 403,
+      "forgedIngress": 403,
+      "oom": false
+    },
+    "candidate_browser": {
+      "scope": "Full candidate image; real Chromium and app; simulated Supervisor transport; synthetic data; no real HA/phone/provider",
+      "version": "0.1.7-rc.21",
+      "imageId": "sha256:10566b810cc454e4730a21e5450e80ff4bc5a465fb48b1d116dd3e1603dbb7f8",
+      "result": "PASS",
+      "pages": [
+        {
+          "id": "overview",
+          "label": "H\nha.test:8123\nRunning",
+          "heading": "ha.test:8123\n\nRunning · woowtechbot 0.1.169",
+          "bodyLength": 459,
+          "prefix": true,
+          "result": "PASS"
+        },
+        {
+          "id": "phone",
+          "label": "Phone & devices",
+          "heading": "Phone & devices\n\nH\nFor ha.test:8123",
+          "bodyLength": 208,
+          "prefix": true,
+          "result": "PASS"
+        },
+        {
+          "id": "ai",
+          "label": "AI",
+          "heading": "AI\n\nH\nFor ha.test:8123",
+          "bodyLength": 2136,
+          "prefix": true,
+          "result": "PASS"
+        },
+        {
+          "id": "bots",
+          "label": "You and your bots",
+          "heading": "You and your bots\n\nH\nFor ha.test:8123\n\nWhat bots on ha.test:8123 know about you, and settings for all of them.",
+          "bodyLength": 1396,
+          "prefix": true,
+          "result": "PASS"
+        },
+        {
+          "id": "desktops",
+          "label": "Desktops & browser",
+          "heading": "Desktops & browser\n\nH\nFor ha.test:8123\n\nWhere your bots open websites and use apps.",
+          "bodyLength": 840,
+          "prefix": true,
+          "result": "PASS"
+        },
+        {
+          "id": "vault",
+          "label": "Vault",
+          "heading": "Vault\n\nH\nFor ha.test:8123\n\nPasswords and logins your bots can use.",
+          "bodyLength": 321,
+          "prefix": true,
+          "result": "PASS"
+        },
+        {
+          "id": "usage",
+          "label": "Spending",
+          "heading": "Spending\n\nH\nFor ha.test:8123",
+          "bodyLength": 1240,
+          "prefix": true,
+          "result": "PASS"
+        },
+        {
+          "id": "transfer",
+          "label": "Import & export",
+          "heading": "Import & export\n\nH\nFor ha.test:8123",
+          "bodyLength": 536,
+          "prefix": true,
+          "result": "PASS"
+        },
+        {
+          "id": "data",
+          "label": "Data",
+          "heading": "Data\n\nH\nFor ha.test:8123",
+          "bodyLength": 699,
+          "prefix": true,
+          "result": "PASS"
+        },
+        {
+          "id": "people",
+          "label": "People",
+          "heading": "People\n\nH\nFor ha.test:8123",
+          "bodyLength": 691,
+          "prefix": true,
+          "result": "PASS"
+        },
+        {
+          "id": "account",
+          "label": "?\nYour account\nSigned in to ha.test:8123",
+          "heading": "Your account\n\n?\nYour sign-in on ha.test:8123",
+          "bodyLength": 96,
+          "prefix": true,
+          "result": "PASS"
+        },
+        {
+          "id": "app",
+          "label": "This browser\nSaved in this browser",
+          "heading": "This browser\n\nSaved in this browser\n\nHelp for this browser. Language and notifications are in General, looks in Appearance.",
+          "bodyLength": 218,
+          "prefix": true,
+          "result": "PASS"
+        },
+        {
+          "id": "general",
+          "label": "General",
+          "heading": "General\n\nSaved in this browser",
+          "bodyLength": 765,
+          "prefix": true,
+          "result": "PASS"
+        },
+        {
+          "id": "appearance",
+          "label": "Appearance",
+          "heading": "Appearance\n\nSaved in this browser",
+          "bodyLength": 1469,
+          "prefix": true,
+          "result": "PASS"
+        }
+      ],
+      "websockets": [
+        {
+          "kind": "relative-string",
+          "opened": true,
+          "frame": true,
+          "bytes": 2257
+        },
+        {
+          "kind": "absolute-url-object",
+          "opened": true,
+          "frame": true,
+          "bytes": 2257
+        }
+      ],
+      "blocked": [
+        "USB phone/scrcpy WebSocket needs an authorized physical connected phone; URL shapes above are both browser streams, not phone validation"
+      ],
+      "browser": "Chrome/158.0.8127.36",
+      "step": "complete",
+      "pairLink": {
+        "path": "/api/hassio_ingress/candidate-browser-1120/pair",
+        "result": "PASS"
+      },
+      "paired": true,
+      "appLink": {
+        "path": "/api/hassio_ingress/candidate-browser-1120/",
+        "result": "PASS"
+      },
+      "brandAssets": [
+        {
+          "name": "app-icon.svg",
+          "version": "d9f7d603282c",
+          "status": 200
+        },
+        {
+          "name": "apple-touch-icon.png",
+          "version": "217fe540639e",
+          "status": 200
+        },
+        {
+          "name": "manifest.webmanifest",
+          "version": "334e3f97b3a0",
+          "status": 200
+        },
+        {
+          "name": "app-icon-192.png",
+          "version": "18e066279648",
+          "status": 200
+        },
+        {
+          "name": "app-icon-512.png",
+          "version": "5f13e4046b10",
+          "status": 200
+        },
+        {
+          "name": "app-icon.svg",
+          "version": "d9f7d603282c",
+          "status": 200
+        }
+      ],
+      "mainPages": [
+        {
+          "id": "automations",
+          "heading": "Automations",
+          "result": "PASS",
+          "scope": "Page navigation and content rendering; no automation execution or app publication"
+        },
+        {
+          "id": "team-map",
+          "heading": "Team map",
+          "result": "PASS",
+          "scope": "Page navigation and content rendering; no automation execution or app publication"
+        },
+        {
+          "id": "published-apps",
+          "heading": "Published apps",
+          "result": "PASS",
+          "scope": "Page navigation and content rendering; no automation execution or app publication"
+        }
+      ],
+      "phoneScreen": {
+        "status": 404,
+        "available": false,
+        "reasonCode": null,
+        "deviceCount": 0
+      },
+      "runtimeExceptions": [],
+      "offPrefixResponses": []
+    },
+    "browser_preflight_note": "First invocation used config digest where Docker containerd reports OCI index as image ID, so the immutable-ID assertion stopped it before launch. Rerun with the recorded OCI index passed. Image and application code unchanged."
+  },
+  "rename_existing_chief": {
+    "at": "2026-11-26T01:13:29.541Z",
+    "id": "43e54ca3-4ac3-4ed9-888a-ac299aa2ec1c",
+    "before": "MausBot",
+    "after": "woowtechbot",
+    "changedFields": [
+      "name"
+    ],
+    "otherBotsUnchanged": true,
+    "sessionsUnchanged": true,
+    "appsUnchanged": true,
+    "rollbackRecord": "/data/.woowtechbot-rename-20261126-before.json"
+  },
+  "upgrade": {
+    "backup_before": {
+      "slug": "e9225294",
+      "name": "woowtechbot-before-rc21-125e5ea2",
+      "date": "2026-11-26T01:24:17.223753+00:00",
+      "size_bytes": 77608960
+    },
+    "public_probe": {
+      "probes": 88,
+      "target_interval_seconds": 2,
+      "status_changes": [
+        {
+          "at": "2026-11-26T01:24:13.440432+00:00",
+          "status": "200",
+          "curl_exit": 0,
+          "seconds": 0.463
+        },
+        {
+          "at": "2026-11-26T01:24:17.440643+00:00",
+          "status": "502",
+          "curl_exit": 0,
+          "seconds": 4.124
+        },
+        {
+          "at": "2026-11-26T01:24:35.914554+00:00",
+          "status": "200",
+          "curl_exit": 0,
+          "seconds": 0.137
+        },
+        {
+          "at": "2026-11-26T01:25:41.919383+00:00",
+          "status": "502",
+          "curl_exit": 0,
+          "seconds": 0.341
+        },
+        {
+          "at": "2026-11-26T01:25:45.919558+00:00",
+          "status": "200",
+          "curl_exit": 0,
+          "seconds": 0.458
+        }
+      ],
+      "last": {
+        "at": "2026-11-26T01:27:11.924920+00:00",
+        "status": "200",
+        "curl_exit": 0,
+        "seconds": 0.159
+      },
+      "consecutive_healthy_after_update_seconds": 86,
+      "scope": "includes cold backup and addon update, not a host reboot; downtime estimates sampled from probe transitions"
+    },
+    "unchanged": {
+      "bot_ids": true,
+      "session_ids": true,
+      "app_ids": true,
+      "file_hashes": true,
+      "addon_options": true,
+      "cf_addons": true,
+      "exact_image": true
+    },
+    "docker": {
+      "image_id": "sha256:7759a90dfdfb1be152bc1d4bcec6311f320fa65564d0cadf8fac38c2d5535896",
+      "running": true,
+      "health": "healthy",
+      "oom": false,
+      "restarts": 0
+    },
+    "counts": {
+      "bots": 2,
+      "sessions": 3,
+      "published_apps": 0
+    },
+    "live": {
+      "public_health": {
+        "app": "openmausbot"
+      },
+      "assets": [
+        {
+          "name": "app-icon.svg",
+          "sha256": "d9f7d603282c81a3a6645cbffdd4427ac1c5613d71fe1b994c6bb79689ab5f39",
+          "query_matches_bytes": true,
+          "status": 200
+        },
+        {
+          "name": "apple-touch-icon.png",
+          "sha256": "217fe540639eabae893ba14d284d913f2bd31b76a545d1d1612ef56ef3f8e1ac",
+          "query_matches_bytes": true,
+          "status": 200
+        },
+        {
+          "name": "manifest.webmanifest",
+          "sha256": "334e3f97b3a07ff01b7e13957866e39e52c5c35598e7301d328818026356a2eb",
+          "query_matches_bytes": true,
+          "status": 200
+        },
+        {
+          "name": "app-icon-192.png",
+          "sha256": "18e0662796488c75f37a1f9962886d422f001d0abe1271ddc23042eeca259ca1",
+          "query_matches_bytes": true,
+          "status": 200
+        },
+        {
+          "name": "app-icon-512.png",
+          "sha256": "5f13e4046b1014d25c5689da4a47cacba3bf7ef5223df08d237985315cb69c6e",
+          "query_matches_bytes": true,
+          "status": 200
+        }
+      ],
+      "runtime": {
+        "chief": {
+          "name": "woowtechbot",
+          "defaultBot": {},
+          "busy": false
+        },
+        "engines": [
+          {
+            "id": "claude",
+            "driver": "claudeAgent",
+            "state": "available",
+            "authenticated": true,
+            "modelCount": 10
+          },
+          {
+            "id": "codex",
+            "driver": "codex",
+            "state": "available",
+            "authenticated": true,
+            "modelCount": 20
+          },
+          {
+            "id": "chatgpt",
+            "driver": "codex",
+            "state": "available",
+            "authenticated": false,
+            "modelCount": 0
+          },
+          {
+            "id": "claudeApi",
+            "driver": "claudeAgent",
+            "state": "unavailable",
+            "modelCount": 10
+          },
+          {
+            "id": "hermes",
+            "driver": "hermesAgent",
+            "state": "unavailable",
+            "modelCount": 0
+          }
+        ],
+        "hermesDirectoriesAbsent": true,
+        "announcementsDisabled": true,
+        "mainBundle": "assets/index-DoekuKpI.js"
+      }
+    }
+  },
+  "not_retested": [
+    "Real model turns (only engine API availability/authentication checked this round)",
+    "Physical phone, native app icons, QR camera, FCM and mobile network switch",
+    "Real HA sidebar browser session (candidate uses simulated Supervisor; live public URL and Supervisor API checked)",
+    "Full host reboot or restore from this backup"
+  ],
+  "intentionally_preserved": [
+    "Official MausBot phone app and Cloud/Relay/account names, licence attribution and protocol identifiers",
+    "Existing customized bot names; only the original chief was renamed by explicit user instruction"
+  ]
+}

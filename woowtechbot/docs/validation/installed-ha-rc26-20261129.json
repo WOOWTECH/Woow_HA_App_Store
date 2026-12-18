@@ -1,0 +1,442 @@
+{
+  "at": "2026-11-29T08:42Z",
+  "version": "0.1.7-rc.26",
+  "request": "owner 2026-11-29: the browser favicon and everything like it become the bubble helmet",
+  "icons": {
+    "source": "Woow_podman_woowtechbot 22811f15 image/rootfs/opt/woowtechbot-podman/brand/ (make-icons.mjs), byte for byte",
+    "sha256": {
+      "app-icon.svg": "da902053b84000f0fb35fa80dfd94b431232c80bbcad1e8922b0edb9e6c09cae",
+      "app-icon-192.png": "155278417865a75afb228e600980aa9f06454e1ea32260c368e5ebf52f62e639",
+      "app-icon-512.png": "cfb61700608f9e8f0f6788062c38ada11f5dbbc066ffd04513ea69a542c3041d",
+      "apple-touch-icon.png": "0316ef5e3ec4d9b1d3ddf66b843834eee9a16795225aa4d72e59c532fb9d3a7f"
+    },
+    "sources": {
+      "woowtechbot-icon.svg": "same file as app-icon.svg",
+      "src/tile-square.svg": "f82f0919d2d93883a919c83deee14a10d7d3454de6123256faaa25856a087af4 (the same drawing, square)"
+    },
+    "store": {
+      "icon.png": "e922d381234280347c67699f384959b3c86596cefc3be24f7f4582a559fa7a55 (128 px)",
+      "logo.png": "0f381534e71b5592debbe04377a57babefefb26bc68bf199b47eb8e70f79730c (256 px)",
+      "rendered": "branding/render-store-icons.sh with the image Chrome on the HA host (build host chrome-headless-shell hung)"
+    },
+    "kept": {
+      "panel_icon": "mdi:robot-happy (Home Assistant sidebar takes only Material Design Icons names)",
+      "pairing portal": "no app icon; #6183FC is a brand colour"
+    }
+  },
+  "built": {
+    "appArtifact": {
+      "workflowRun": 46243159702,
+      "commit": "a286989",
+      "sha256": "8a7de0a58ba519d61681aab6c1eef1d5c781f4267d0bd98998ecba2f12e4cfbe"
+    },
+    "overlayBase": "127.0.0.1:55000/woowtechbot-full-verify-amd64:0.1.7-rc.25 (sha256:a47e0da8…)",
+    "imageId": "sha256:15726ba475b78537a8e3468324c82623b76ecc61a04ed1faacfea2688fa4c5f1",
+    "layers": 52,
+    "appTreesIdenticalToArtifact": [
+      "dist",
+      "dist-server",
+      "skills"
+    ],
+    "unchangedFromRc25": [
+      "dist-server",
+      "skills"
+    ],
+    "versionedRefs": {
+      "index.html": [
+        "app-icon.svg?v=da902053b840",
+        "apple-touch-icon.png?v=0316ef5e3ec4",
+        "manifest.webmanifest?v=044108b16c40"
+      ],
+      "manifest": [
+        "app-icon-192.png?v=155278417865",
+        "app-icon-512.png?v=cfb61700608f"
+      ],
+      "scripts": [
+        "About (App-*.js)",
+        "SettingsModal-*.js"
+      ]
+    }
+  },
+  "browserAcceptance": {
+    "scope": "Full candidate image; real Chromium and app; simulated Supervisor transport; synthetic data; no real HA/phone/provider",
+    "version": "0.1.7-rc.26",
+    "result": "PASS",
+    "pages": [
+      {
+        "id": "overview",
+        "label": "H\nha.test:8123\nRunning",
+        "heading": "ha.test:8123\n\nRunning · woowtechbot 0.1.169",
+        "bodyLength": 459,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "phone",
+        "label": "Phone & devices",
+        "heading": "Phone & devices\n\nH\nFor ha.test:8123",
+        "bodyLength": 208,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "ai",
+        "label": "AI",
+        "heading": "AI\n\nH\nFor ha.test:8123",
+        "bodyLength": 2136,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "bots",
+        "label": "You and your bots",
+        "heading": "You and your bots\n\nH\nFor ha.test:8123\n\nWhat bots on ha.test:8123 know about you, and settings for all of them.",
+        "bodyLength": 1396,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "desktops",
+        "label": "Desktops & browser",
+        "heading": "Desktops & browser\n\nH\nFor ha.test:8123\n\nWhere your bots open websites and use apps.",
+        "bodyLength": 840,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "vault",
+        "label": "Vault",
+        "heading": "Vault\n\nH\nFor ha.test:8123\n\nPasswords and logins your bots can use.",
+        "bodyLength": 381,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "usage",
+        "label": "Spending",
+        "heading": "Spending\n\nH\nFor ha.test:8123",
+        "bodyLength": 950,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "transfer",
+        "label": "Import & export",
+        "heading": "Import & export\n\nH\nFor ha.test:8123",
+        "bodyLength": 500,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "data",
+        "label": "Data",
+        "heading": "Data\n\nH\nFor ha.test:8123",
+        "bodyLength": 699,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "people",
+        "label": "People",
+        "heading": "People\n\nH\nFor ha.test:8123",
+        "bodyLength": 554,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "account",
+        "label": "?\nYour account\nSigned in to ha.test:8123",
+        "heading": "Your account\n\n?\nYour sign-in on ha.test:8123",
+        "bodyLength": 96,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "app",
+        "label": "This browser\nSaved in this browser",
+        "heading": "This browser\n\nSaved in this browser\n\nHelp for this browser. Language and notifications are in General, looks in Appearance.",
+        "bodyLength": 218,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "general",
+        "label": "General",
+        "heading": "General\n\nSaved in this browser",
+        "bodyLength": 765,
+        "prefix": true,
+        "result": "PASS"
+      },
+      {
+        "id": "appearance",
+        "label": "Appearance",
+        "heading": "Appearance\n\nSaved in this browser",
+        "bodyLength": 1469,
+        "prefix": true,
+        "result": "PASS"
+      }
+    ],
+    "websockets": [
+      {
+        "kind": "relative-string",
+        "opened": true,
+        "frame": true,
+        "bytes": 2257
+      },
+      {
+        "kind": "absolute-url-object",
+        "opened": true,
+        "frame": true,
+        "bytes": 2257
+      }
+    ],
+    "blocked": [
+      "USB phone/scrcpy WebSocket needs an authorized physical connected phone; URL shapes above are both browser streams, not phone validation"
+    ],
+    "browser": "Chrome/158.0.8127.36",
+    "step": "complete",
+    "pairLink": {
+      "path": "/api/hassio_ingress/candidate-browser-1120/pair",
+      "result": "PASS"
+    },
+    "paired": true,
+    "appLink": {
+      "path": "/api/hassio_ingress/candidate-browser-1120/",
+      "result": "PASS"
+    },
+    "brandAssets": [
+      {
+        "name": "app-icon.svg",
+        "version": "da902053b840",
+        "status": 200
+      },
+      {
+        "name": "apple-touch-icon.png",
+        "version": "0316ef5e3ec4",
+        "status": 200
+      },
+      {
+        "name": "manifest.webmanifest",
+        "version": "044108b16c40",
+        "status": 200
+      },
+      {
+        "name": "app-icon-192.png",
+        "version": "155278417865",
+        "status": 200
+      },
+      {
+        "name": "app-icon-512.png",
+        "version": "cfb61700608f",
+        "status": 200
+      },
+      {
+        "name": "app-icon.svg",
+        "version": "da902053b840",
+        "status": 200
+      }
+    ],
+    "mainPages": [
+      {
+        "id": "automations",
+        "heading": "Automations",
+        "result": "PASS",
+        "scope": "Page navigation and content rendering; no automation execution or app publication"
+      },
+      {
+        "id": "team-map",
+        "heading": "Team map",
+        "result": "PASS",
+        "scope": "Page navigation and content rendering; no automation execution or app publication"
+      },
+      {
+        "id": "published-apps",
+        "heading": "Published apps",
+        "result": "PASS",
+        "scope": "Page navigation and content rendering; no automation execution or app publication"
+      }
+    ],
+    "botListedBeforeReload": false,
+    "avatar": {
+      "bodies": 10,
+      "expressions": 10,
+      "festivalRows": 0,
+      "festivalNames": false,
+      "newBotCircle": true,
+      "clipped": true,
+      "blackWhite": true,
+      "expressionChanged": true,
+      "pearlWhite": true,
+      "bodyChanged": true,
+      "reopened": true,
+      "legacyFestivalCircle": true,
+      "result": "PASS"
+    },
+    "phoneScreen": {
+      "status": 404,
+      "available": false,
+      "reasonCode": null,
+      "deviceCount": 0
+    },
+    "runtimeExceptions": [],
+    "offPrefixResponses": []
+  },
+  "installed": {
+    "localRegistryDigest": "sha256:e806f0c95430f2cab309a033c58f311344fcbaad1b592b281296352e5137df43",
+    "backup": {
+      "slug": "f5f8609e",
+      "errors": []
+    },
+    "manifestBackup": "config.rc25-before-rc26.yaml.bak (version line only)",
+    "storeIconBackups": [
+      "icon.png.rc25.bak",
+      "logo.png.rc25.bak"
+    ],
+    "publicHealthNon200": [
+      "08:40:57 502",
+      "08:41:03 502",
+      "08:41:06 502",
+      "08:41:08 502",
+      "08:41:44 502"
+    ],
+    "after": {
+      "state": "started",
+      "health": "healthy",
+      "restarts": 0,
+      "oom": false,
+      "imageId": "sha256:15726ba475b78537a8e3468324c82623b76ecc61a04ed1faacfea2688fa4c5f1",
+      "botsSame": true,
+      "sessionsSame": true,
+      "publishedAppsSame": true,
+      "dataFileHashesSame": true,
+      "addonOptionsSame": {
+        "local_woowtechbot": true,
+        "a456737e_cloudflared": true,
+        "2ebc1c52_cloudflared": true,
+        "1b7b4ce7_cloudflared": true
+      },
+      "botAvatarFieldsUnchanged": true,
+      "push": {
+        "pushReady": true,
+        "sessionLive": true,
+        "registrationExact": true,
+        "outboxJobs": 0,
+        "relayBindingLive": true,
+        "eventsSent": 0
+      },
+      "public": {
+        "assetsIdenticalToImage": "251/251",
+        "favicon": "helmet (app-icon.svg?v=da902053b840)",
+        "appleTouchIcon": "helmet",
+        "manifestIcons": "helmet 192 and 512",
+        "unversionedUrlsServeHelmet": true
+      },
+      "supervisorStoreIcons": {
+        "icon": "e922d381… (new)",
+        "logo": "0f381534… (new)",
+        "infoIconLogo": true
+      }
+    },
+    "ghcr": {
+      "reference": "ghcr.io/woowtech/amd64-woowtechbot:0.1.7-rc.26",
+      "manifestDigest": "sha256:db5a71e1a3e175dca72c1c3df097ac566cdbfead5d11302e448da1962baed734",
+      "configDigest": "sha256:15726ba475b78537a8e3468324c82623b76ecc61a04ed1faacfea2688fa4c5f1",
+      "pushedFrom": "HA host with owner consent (2026-11-29); docker logout right after, no saved login left"
+    }
+  },
+  "testLimitCleanup": {
+    "request": "Podman line relayed the owner (2026-11-29): remove settings test runs left on bots; owner chose: clear the limits, keep the bots",
+    "checked": {
+      "bots": 3,
+      "openaiCompat": "empty",
+      "llm_gw_enabled": false,
+      "signInAdmins": 1,
+      "signInMembers": 0,
+      "newBotsDefaults": {},
+      "safetyFloor": "off",
+      "heldOrPausedBots": 0,
+      "toolGroups": "available groups computed from the instance (data, pages), not a test limit"
+    },
+    "before": [
+      {
+        "id": "e6763931",
+        "name": "android-qa-ha-20261126",
+        "toolScope": {
+          "allow": [
+            "native:*"
+          ]
+        },
+        "composio": false,
+        "helperModel": false,
+        "browser": false,
+        "computer": "off",
+        "mcpServers": [],
+        "approvalMode": "ask"
+      },
+      {
+        "id": "78b7b703",
+        "name": "HA R7 通知測試",
+        "toolScope": {
+          "allow": [
+            "native:*",
+            "mcp:ogb:*"
+          ]
+        },
+        "composio": false,
+        "helperModel": false,
+        "browser": false,
+        "computer": "off",
+        "mcpServers": [],
+        "approvalMode": "full"
+      },
+      {
+        "id": "43e54ca3",
+        "name": "woowtechbot",
+        "toolScope": null,
+        "composio": null,
+        "helperModel": null,
+        "browser": null,
+        "computer": null,
+        "mcpServers": null,
+        "approvalMode": "full"
+      }
+    ],
+    "after": [
+      {
+        "id": "e6763931",
+        "name": "android-qa-ha-20261126",
+        "toolScope": null,
+        "composio": true,
+        "helperModel": true,
+        "browser": true,
+        "computer": null,
+        "mcpServers": null,
+        "approvalMode": "ask"
+      },
+      {
+        "id": "78b7b703",
+        "name": "HA R7 通知測試",
+        "toolScope": null,
+        "composio": true,
+        "helperModel": true,
+        "browser": true,
+        "computer": null,
+        "mcpServers": null,
+        "approvalMode": "full"
+      },
+      {
+        "id": "43e54ca3",
+        "name": "woowtechbot",
+        "toolScope": null,
+        "composio": null,
+        "helperModel": null,
+        "browser": null,
+        "computer": null,
+        "mcpServers": null,
+        "approvalMode": "full"
+      }
+    ],
+    "changed": "two test bots only: toolScope null, composio true, helperModel true, browser true, computer null (Auto), mcpServers null (every enabled server); loopback PATCH with every bot idle",
+    "kept": "chief of staff untouched (already default); approval mode ask on android-qa; test bot models; names, colours"
+  }
+}

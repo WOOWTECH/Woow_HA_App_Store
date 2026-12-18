@@ -1,0 +1,417 @@
+{
+  "date": "2026-11-30",
+  "version": "0.1.7-rc.28",
+  "sourceFixPR": 37,
+  "baseManifest": "sha256:6d31d890f2a253687f3b32537174c2c6e87e408d11cdefad9da6368d94bffb1f",
+  "scopeLimits": [
+    "Native phone camera, CSV picker/preview/share and FCM lifecycle not tested",
+    "No production rollback performed",
+    "Customer store, public visibility and cross-ID migration not completed"
+  ],
+  "registry": {
+    "tag": "ghcr.io/woowtech/amd64-woowtechbot:0.1.7-rc.28",
+    "manifest": "sha256:07acf41da71759b6243f9bd356da72794f3d179330fdb0416efde1c50dcddb26",
+    "config": "sha256:447bffad2b5014ba0adab4dd9d37bcd1536b04efbfb07f45f5b43e086bf61b2d",
+    "layers": 59,
+    "version": "0.1.7-rc.28",
+    "arch": "amd64",
+    "manifest_and_config_verified": true
+  },
+  "candidatePairing": {
+    "scope": "Full candidate image; real Chromium and app; simulated Supervisor transport; synthetic data; no real HA/phone/provider",
+    "version": "0.1.7-rc.28",
+    "imageId": "sha256:447bffad2b5014ba0adab4dd9d37bcd1536b04efbfb07f45f5b43e086bf61b2d",
+    "result": "PASS",
+    "checks": {
+      "first_admin_configured": true,
+      "email_not_configured_no_fallback": true,
+      "bundled_fonts_loaded": true,
+      "mobile_320_360_no_overflow": true,
+      "regenerated_code_refused": true,
+      "real_browser_pair_form": true,
+      "seeded_email_loaded_by_real_app": true,
+      "cancel_used_does_not_logout": true,
+      "phone_legacy_open_app_preserved": true,
+      "phone_qr_local_render": true,
+      "cancel_phone_does_not_logout": true,
+      "member_refused_and_ui_cleared": true
+    },
+    "blocked": [
+      "HA transport and users are simulated; actual Core auth checked separately",
+      "native phone app; email delivery; complete HA installation"
+    ],
+    "browser": "Chrome/158.0.8127.36",
+    "runtimeExceptions": []
+  },
+  "qrDecoded": {
+    "qr_decoded_matches_public_pairing_link": true,
+    "native_phone_tested": false
+  },
+  "upgradeRollback": {
+    "ok": true,
+    "old_image_id": "sha256:9748a39624820e09522168ebaef66ec356210b265d16dd9374e94cdbaab4427d",
+    "new_image_id": "sha256:447bffad2b5014ba0adab4dd9d37bcd1536b04efbfb07f45f5b43e086bf61b2d",
+    "pre_upgrade_archive_sha256": "5fdcdb11711d305262e4584c22d705e892a671e807b69c00c4bd62ff5192ed8f",
+    "coverage": {
+      "old_to_new_upgrade": true,
+      "existing_admin_preserved": true,
+      "pre_upgrade_rollback": true,
+      "records_files_sessions_preserved": true,
+      "real_model_auth": false,
+      "supervisor_upgrade": false,
+      "supervisor_backup": false,
+      "ha_host_reboot": false
+    }
+  },
+  "upgradeCleanup": {
+    "ok": true,
+    "stage": "cleanup",
+    "container_and_data_removed": true
+  },
+  "installedPairing": {
+    "time_utc": "2026-11-30T06:48:54.803210+00:00",
+    "scope": "安裝版前端＋真 HA 後端；UUID 臨時 HA admin；Chromium",
+    "metadata": {
+      "expected_version": "0.1.7-rc.28"
+    },
+    "frontend_source": "real network response bytes; local addon/pairing-ui SHA256",
+    "native_phone_tested": false,
+    "bot_operations": 0,
+    "complete": true,
+    "active_checks_passed": true,
+    "installed_checks_passed": true,
+    "checks": {
+      "installed_version_observed": true,
+      "unique_new_admin_created": true,
+      "real_isolated_admin_login": true,
+      "required_script_stylesheet_hashes_match": true,
+      "all_observed_assets_match_local_source": true,
+      "no_existing_fixture_pending_or_app_session": true,
+      "scanner_compatible_public_pair_link": true,
+      "active_fields_match_real_backend": true,
+      "readonly_labels_copy_enabled": true,
+      "qr_and_invite_match_same_pairing": true,
+      "phone_address_real_clipboard_exact": true,
+      "phone_code_real_clipboard_exact": true,
+      "cancel_fields_cleared": true,
+      "cancel_backend_pending_absent": true,
+      "cancel_clears_all_fields_and_rejects_code": true,
+      "visible_normalized_code_redeemed_real_backend": true,
+      "real_used_poll_clears_all_fields_preserves_session": true
+    },
+    "cleanup": {
+      "own_pending_absent": true,
+      "own_app_session_revoked": true,
+      "clipboard_empty": true,
+      "fixture_ha_login_revoked": true,
+      "own_temporary_user_deleted": true,
+      "existing_user_ids_preserved": true,
+      "own_admin_login_revoked": true
+    },
+    "not_tested": [
+      "real TTL expiry clearing",
+      "native phone app",
+      "full image provenance beyond Supervisor version and frontend hashes"
+    ],
+    "mobile_viewports": [
+      {
+        "browser_width": 320,
+        "frame_width": 320,
+        "active_fields_visible": true,
+        "no_horizontal_overflow": true,
+        "fields_and_buttons_fit": true,
+        "buttons_min_44px": true
+      },
+      {
+        "browser_width": 360,
+        "frame_width": 360,
+        "active_fields_visible": true,
+        "no_horizontal_overflow": true,
+        "fields_and_buttons_fit": true,
+        "buttons_min_44px": true
+      },
+      {
+        "browser_width": 390,
+        "frame_width": 390,
+        "active_fields_visible": true,
+        "no_horizontal_overflow": true,
+        "fields_and_buttons_fit": true,
+        "buttons_min_44px": true
+      }
+    ],
+    "chromium_version": "158.0.8127.36",
+    "installed_version_evidence": {
+      "source": "HA authenticated WebSocket supervisor/api GET add-on info",
+      "http_status": null,
+      "websocket_success": true,
+      "slug_matches": true,
+      "supervisor_result_ok": true,
+      "version": "0.1.7-rc.28",
+      "state": "started",
+      "matches_expected_metadata": true
+    },
+    "installed_assets": [
+      {
+        "name": "app.js",
+        "local_sha256": "a5e9b565e28a2188b62dbb533093740334387cf12c1cc19d4819e0e51c1c52de",
+        "observed": true,
+        "responses": [
+          {
+            "status": 200,
+            "from_service_worker": false,
+            "bytes": 22559,
+            "sha256": "a5e9b565e28a2188b62dbb533093740334387cf12c1cc19d4819e0e51c1c52de",
+            "matches_local_source": true
+          }
+        ],
+        "matches_local_source": true
+      },
+      {
+        "name": "style.css",
+        "local_sha256": "3663fd0707431b2aa9502686032d6e7ad7178ea79f1df7ef6d2920f35a7cc219",
+        "observed": true,
+        "responses": [
+          {
+            "status": 200,
+            "from_service_worker": false,
+            "bytes": 10022,
+            "sha256": "3663fd0707431b2aa9502686032d6e7ad7178ea79f1df7ef6d2920f35a7cc219",
+            "matches_local_source": true
+          }
+        ],
+        "matches_local_source": true
+      },
+      {
+        "name": "index.html",
+        "local_sha256": "9bb677f68324dfe8d62dbe5ade0b0ac20bf9f8e4fa439fcc1aee5413aa3d1a03",
+        "observed": true,
+        "responses": [
+          {
+            "status": 200,
+            "from_service_worker": false,
+            "bytes": 11837,
+            "sha256": "9bb677f68324dfe8d62dbe5ade0b0ac20bf9f8e4fa439fcc1aee5413aa3d1a03",
+            "matches_local_source": true
+          }
+        ],
+        "matches_local_source": true
+      }
+    ],
+    "index_document_hash_available": true,
+    "received_ttl_seconds": 597,
+    "page_error_sources": [
+      {
+        "stage": "fixture_login",
+        "source": "ha_frontend"
+      }
+    ],
+    "real_backend_responses": [
+      {
+        "api": "portal_status",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "app_auth_session",
+        "method": "GET",
+        "status": 403
+      },
+      {
+        "api": "portal_pairing",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_status",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_status",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "DELETE",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "app_auth_pair",
+        "method": "POST",
+        "status": 401
+      },
+      {
+        "api": "portal_pairing",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "app_auth_pair",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "api": "app_auth_session",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "app_auth_session",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "portal_pairing",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "app_auth_session",
+        "method": "GET",
+        "status": 200
+      },
+      {
+        "api": "app_auth_logout",
+        "method": "POST",
+        "status": 200
+      },
+      {
+        "api": "app_auth_session",
+        "method": "GET",
+        "status": 403
+      }
+    ],
+    "own_pairing_ids_observed": 2
+  },
+  "backup": {
+    "result": "ok",
+    "data": {
+      "done": true,
+      "errors": [],
+      "reference": "c2d5c736"
+    }
+  },
+  "preservation": {
+    "bots_same": true,
+    "sessions_same": true,
+    "published_apps_same": true,
+    "config_and_data_format_same": true,
+    "options_same": true,
+    "installed_matches_registry": true,
+    "healthy": true,
+    "no_oom": true,
+    "zero_restarts": true
+  },
+  "installedCsv": {
+    "site": "ha",
+    "scope": "Live authenticated CSV upload/download; synthetic file; no message sent; not native Android picker/share",
+    "checks": {
+      "upload": true,
+      "retry_same_file": true,
+      "download": true,
+      "exact_utf8_bom_quotes_multiline": true,
+      "private_no_store": true,
+      "unauthenticated_denied": true,
+      "delete_own_unused": true,
+      "deleted_file_404": true
+    },
+    "complete": true,
+    "session_cleanup": true,
+    "pair_cleanup": true,
+    "time": "2026-11-30T06:51:27.365Z"
+  },
+  "installedAccessToken": {
+    "site": "ha",
+    "started": "2026-11-30T06:51:27.453Z",
+    "scope": "Live public HTTPS API; actual wall clock expiry; short-lived test tokens; not Android FCM token lifecycle",
+    "checks": {
+      "initial_token_accepted": true,
+      "logout_old_token_denied": true,
+      "admin_revocation_old_token_denied": true,
+      "cancelled_pair_denied": true,
+      "expired_pair_denied": true,
+      "expired_token_denied": true,
+      "expired_auth_no_store": true
+    },
+    "complete": true,
+    "wall_clock_wait_ms": 61464,
+    "cleanup": true,
+    "ended": "2026-11-30T06:52:48.205Z"
+  },
+  "baseProvenance": {
+    "base_rootfs_layers_preserved": true,
+    "added_layers": 2,
+    "runtime_config_unchanged": true
+  }
+}

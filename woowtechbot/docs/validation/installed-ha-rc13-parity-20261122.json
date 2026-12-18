@@ -1,0 +1,327 @@
+{
+  "schema": 1,
+  "version": "0.1.7-rc.13",
+  "scope": "installed woowtech HA add-on upgrade, real CF and authenticated HA sidebar auth; external candidate publication tests",
+  "source": {
+    "build_commit": "11315905346a8d392411b6118adea766f552c8bf",
+    "merge_commit": "a56e29b6d17d6074844ac2924e895882e7b7eaf7",
+    "pr": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/pull/13",
+    "release": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/releases/tag/v0.1.7-rc.13",
+    "main_ci": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/actions/runs/45012240953",
+    "main_ci_result": "success"
+  },
+  "image": {
+    "repo_digests": [
+      "woowtechbot-candidate@sha256:2e3a69f0ed5b769e41bda81930191b26ff15ca03316cbb0aa77b41b919c82535",
+      "ghcr.io/woowtech/amd64-woowtechbot@sha256:2e3a69f0ed5b769e41bda81930191b26ff15ca03316cbb0aa77b41b919c82535"
+    ],
+    "index_digest": "sha256:2e3a69f0ed5b769e41bda81930191b26ff15ca03316cbb0aa77b41b919c82535",
+    "platform_manifest": "sha256:3af371f42538bfcd527e46df20e2eb6e77ec45c2f4127652812af82d92599de6",
+    "builder_image_id": "sha256:2e3a69f0ed5b769e41bda81930191b26ff15ca03316cbb0aa77b41b919c82535",
+    "config_digest": "sha256:fac87f596cfcd981bbc462c7cc34d82af04c08c916e799b239396d57cb09aa48",
+    "docker_backend_note": "builder Docker 29 containerd image id is the OCI index digest; runtime config digest read from amd64 OCI manifest"
+  },
+  "backup": {
+    "slug": "75fe94ff",
+    "bytes": 73082880,
+    "done": true,
+    "errors": [],
+    "restore_this_version_tested": false
+  },
+  "installed": {
+    "version": "0.1.7-rc.13",
+    "config_digest": "sha256:fac87f596cfcd981bbc462c7cc34d82af04c08c916e799b239396d57cb09aa48",
+    "original_bot_ids_preserved": true,
+    "original_session_ids_preserved": true,
+    "app_config_and_data_format_unchanged": true,
+    "addon_options_unchanged": true,
+    "three_cf_options_and_states_unchanged": true,
+    "health_samples": {
+      "samples": 36,
+      "ha_200": 36,
+      "bot_200": 36,
+      "scope": "sampling began after submitting the Supervisor update; not a zero-downtime claim"
+    }
+  },
+  "auth_cache": {
+    "at": "2026-11-22T10:30:45.876420+00:00",
+    "scope": "real installed HA, CF and authenticated HA sidebar; no response substitution",
+    "expected_version": "0.1.7-rc.13",
+    "checks": {
+      "cf_real_anonymous_pair_cookie_session_no_store": true,
+      "ingress_real_anonymous_pair_cookie_session_no_store": true,
+      "real_ha_sidebar_opened": true
+    },
+    "complete": true,
+    "installed": {
+      "source": "HA authenticated WebSocket supervisor/api GET add-on info",
+      "http_status": null,
+      "websocket_success": true,
+      "slug_matches": true,
+      "supervisor_result_ok": true,
+      "version": "0.1.7-rc.13",
+      "state": "started"
+    },
+    "cf": {
+      "anonymous_session": {
+        "status": 403,
+        "no_store": true
+      },
+      "pair_bad_content_type": {
+        "status": 415,
+        "no_store": true
+      },
+      "pair": {
+        "status": 200,
+        "no_store": true
+      },
+      "cookie": {
+        "host_only": true,
+        "http_only": true,
+        "secure": true,
+        "same_site_lax": true
+      },
+      "session": {
+        "status": 200,
+        "no_store": true,
+        "cookie_authenticated": true
+      }
+    },
+    "ingress": {
+      "anonymous_session": {
+        "status": 403,
+        "no_store": true
+      },
+      "pair_bad_content_type": {
+        "status": 415,
+        "no_store": true
+      },
+      "pair": {
+        "status": 200,
+        "no_store": true
+      },
+      "cookie": {
+        "host_only": true,
+        "http_only": true,
+        "secure": true,
+        "same_site_lax": true
+      },
+      "session": {
+        "status": 200,
+        "no_store": true,
+        "cookie_authenticated": true
+      }
+    },
+    "cleanup": {
+      "cf_own_logout": {
+        "status": 200,
+        "no_store": true
+      },
+      "cf_revoked": {
+        "status": 403,
+        "no_store": true
+      },
+      "ingress_own_logout": {
+        "status": 200,
+        "no_store": true
+      },
+      "ingress_revoked": {
+        "status": 403,
+        "no_store": true
+      },
+      "own_ha_login_revoked": true
+    }
+  },
+  "auth_cleanup": {
+    "own_pending_remaining": false,
+    "original_sessions_preserved": true,
+    "remaining_session_count": 2,
+    "unused_own_pairings_removed": 0
+  },
+  "models": {
+    "scope": "post-upgrade liveness; no additional restart or restore transition claimed",
+    "cli": {
+      "claude": {
+        "selected": true,
+        "phase_passed": true,
+        "recovery_passed": false,
+        "real_model_completed": true,
+        "version_matches": true,
+        "credential_metadata_ok": true,
+        "auth": "subscription",
+        "nonce_match": true,
+        "tool_actions": false,
+        "reason": "passed"
+      },
+      "codex": {
+        "selected": true,
+        "phase_passed": true,
+        "recovery_passed": false,
+        "real_model_completed": true,
+        "version_matches": true,
+        "credential_metadata_ok": true,
+        "auth": "subscription",
+        "nonce_match": true,
+        "tool_actions": false,
+        "reason": "passed"
+      }
+    },
+    "application": {
+      "claude": {
+        "exit_code": 0,
+        "report": {
+          "scope": "real installed HA application with its configured subscription",
+          "phase": "before-restart",
+          "engine": "claude",
+          "model": "claude-haiku-5-5",
+          "exit_code": 0,
+          "live_reply_exact": true,
+          "tool_allow_list_requested": [
+            "native:*"
+          ],
+          "tool_event_history_checked": true,
+          "tool_events": 0,
+          "history_complete_checked": true,
+          "existing_bot_ids_preserved": true,
+          "test_bot_removed": true,
+          "error_class": "none"
+        }
+      },
+      "codex": {
+        "exit_code": 0,
+        "report": {
+          "scope": "real installed HA application with its configured subscription",
+          "phase": "before-restart",
+          "engine": "codex",
+          "model": "gpt-6-luna",
+          "exit_code": 0,
+          "live_reply_exact": true,
+          "tool_allow_list_requested": [
+            "native:*"
+          ],
+          "tool_event_history_checked": true,
+          "tool_events": 0,
+          "history_complete_checked": true,
+          "existing_bot_ids_preserved": true,
+          "test_bot_removed": true,
+          "error_class": "none"
+        }
+      }
+    }
+  },
+  "external_complete_image": {
+    "tools_pass": 36,
+    "tools_fail": 0,
+    "python_imports": 55,
+    "oss_edition": true,
+    "unchanged_tools_base_layers": 20,
+    "runtime_healthy": true,
+    "runtime_oom": false,
+    "publication_modes": [
+      {
+        "ok": true,
+        "image_id": "sha256:2e3a69f0ed5b769e41bda81930191b26ff15ca03316cbb0aa77b41b919c82535",
+        "publication_mode": "legacy",
+        "hosting": {
+          "actual_relay": true,
+          "public_edge": true,
+          "ha_ingress_edge": true,
+          "office_mime": true,
+          "restart_persistence": true,
+          "ephemeral_token": true,
+          "relay_api_private": true
+        }
+      },
+      {
+        "ok": true,
+        "image_id": "sha256:2e3a69f0ed5b769e41bda81930191b26ff15ca03316cbb0aa77b41b919c82535",
+        "publication_mode": "isolated",
+        "hosting": {
+          "actual_relay": true,
+          "public_edge": true,
+          "ha_ingress_edge": true,
+          "office_mime": true,
+          "restart_persistence": true,
+          "ephemeral_token": true,
+          "relay_api_private": true
+        }
+      }
+    ]
+  },
+  "distribution": {
+    "repo_private": true,
+    "anonymous_manifest_status": 401,
+    "anonymous_distribution_denied": true
+  },
+  "first_failures": [
+    {
+      "scope": "build context transfer",
+      "result": "non-root runtime EACCES because archive extraction inherited umask 077",
+      "resolution": "preserved Git archive modes and rebuilt, then repeated complete image verification",
+      "published_failed_image": false
+    },
+    {
+      "scope": "first GHCR push",
+      "result": "unauthorized",
+      "resolution": "used isolated authorized registry login, removed its temporary auth afterward"
+    },
+    {
+      "scope": "Claude application acceptance harness",
+      "result": "native_tool_selection_unsupported for toolScope.allow=[]",
+      "resolution": "aligned harness with pinned upstream native:* contract; no product restriction changed; no tool events allowed in accepted reply"
+    }
+  ],
+  "not_tested_or_pending": [
+    "native Android is connected to the older sandbox; HA connection selection and synthetic reply readback remain unverified; a bounded waiting_on_phone diagnostic was cancelled",
+    "rc13 full-host restart and disaster restore not repeated",
+    "public distribution remains a user product decision"
+  ],
+  "commercial_acceptance_complete": false,
+  "final_preservation": {
+    "original_bot_count": 1,
+    "original_session_count": 2,
+    "existing_sites_preserved": true,
+    "app_identity_and_configuration_checks": {
+      "bot_ids": true,
+      "session_ids": true,
+      "file_hashes": true
+    },
+    "own_recovery_temp_removed": true,
+    "verified_again_after_phone_fixture_cleanup": true
+  },
+  "android_preflight": {
+    "mcp_connected": true,
+    "negotiated_protocol": "2025-11-25",
+    "device_online": true,
+    "device_locked": false,
+    "device_ready": true,
+    "one_wake_command_succeeded": true,
+    "unlock_called_this_round": false,
+    "native_package_from_accessibility": "com.openmausbot.companion",
+    "native_connected_label_seen": true,
+    "selected_server_hostname": "paas-bot.example.com",
+    "ha_connection_verified": false,
+    "owned_fixture_reply_readback_verified": false,
+    "home_return_verified": false,
+    "saved_alternative_connections_seen": 2,
+    "alternative_hostnames_not_verified": true,
+    "bounded_connection_diagnostic_final_state": "cancelled",
+    "bounded_connection_diagnostic_previous_state": "waiting_on_phone",
+    "phone_ui_full_acceptance_complete": false
+  },
+  "android_fixture_cleanup": {
+    "own_bot_removed": true,
+    "own_tmp_removed": true,
+    "original_bots_preserved": true,
+    "original_sessions_preserved": true,
+    "bot_count": 1,
+    "session_count": 2
+  },
+  "published_origin_followup": {
+    "evidence": "installed-ha-rc13-published-origin-20261122.json",
+    "installed_enabled": true,
+    "real_cf_and_ha_ingress_browser_complete": true,
+    "real_addon_restart_preservation_complete": true,
+    "native_phone_retested": false
+  }
+}

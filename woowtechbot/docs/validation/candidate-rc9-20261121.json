@@ -1,0 +1,181 @@
+{
+  "verified_utc": "2026-11-21T10:23:13Z",
+  "candidate": "0.1.7-rc.9",
+  "upstream": {
+    "version": "0.1.169",
+    "commit": "b832de78c43c8d76e92d6f50fb1a8d33be364480",
+    "enterprise_included": false
+  },
+  "execution_environment": "external KubeVirt Docker builder; isolated synthetic data; no woowtech HA mutation",
+  "image": {
+    "id": "sha256:d3593d386beb3c23b7afa0a0a8a30d3322a330bc55d777db23d50a3cb705a72e",
+    "size_bytes": 2701754889,
+    "arch": "amd64",
+    "version_label": "0.1.7-rc.9",
+    "license_label": "Apache-2.0",
+    "edition": "oss",
+    "claude_code": "2.1.327",
+    "codex": "0.170.0"
+  },
+  "source_sha256": {
+    "addon/launcher.cjs": "184c1c4a478403254d17226ddeaa1c9f093b3017748e12dcc8df37e454ab49af",
+    "addon/supervisor.cjs": "d2cf79e41344a4df2f23a546bbedeffde652aaa744ed29cd27670c149ac37eb9",
+    "addon/hosting-relay.mjs": "7290a80a1a36a6e82e5708ca8c59dce2d4a2a68aa7e822466e0bc9408c483824",
+    "addon/hosting-settings.cjs": "8f8142035fea9c468aef15ef079f65aa9a45895f56c7c9ee911c9b8a532cab72",
+    "scripts/prepare-source.py": "0c240dac45388dad5b8b82e02a3cddc1618b5531024a08b04185d082b7dc7eaa",
+    "scripts/test-candidate-browser.sh": "9a0c9dfb321d3333e8f81cfe68f1c3f778bcf64e79e086bd0970a0114d021912",
+    "scripts/test-candidate-browser.mjs": "46744997ac77f85cb0821286550ef4528da108cc89bfc31207e98062ba9afbae",
+    "scripts/test-candidate-published-apps.sh": "9c1df7d1751583fc254ac8c6c077eabeaab314602df5ed8cb979e061f6c2bf81",
+    "scripts/test-candidate-published-apps.mjs": "1c6ca1613fcef3ebf509c8a9dfb06fc7814b91cf0f8663c14b69a3b35bc1677d",
+    "patches/0001-analytics-off.patch": "c2ff7ded627d1f33ee36238c8cef113a9c5ab8e0858b81af071a0a785ed114dc",
+    "patches/0002-update-check-managed.patch": "83c0e7be4aab7092dd5367006caaf5a69332170af3644e24afafb97ce16d0b88",
+    "patches/0003-devs-reports-off.patch": "3659f08dca64e0eb3d7d30c69af9ecafbe6aa2f0e052a56f4986e6ef287cd9a4",
+    "patches/0007-about-attribution.patch": "0aaa3f59e3bc2d5b7d5f5a4f64131f2b7f84e522bbfdf5931eae0ee1700e197a",
+    "patches/0008-mascot-neutral.patch": "a9eee52f141f07948296f5a67758035acbe8e6eee7d7f27400c3ed97386d67e6",
+    "patches/0009-output-limit.patch": "f7ff23b5e54e603ad6a5cd00948db29d99cb0ef6353bef628042dfcc6fd46791",
+    "patches/download-file-attachments.patch": "ba39d1cc7e13cde40d1480791ee8cbab8d00252f66743f5e4fe95902326786fa"
+  },
+  "local_gate": {
+    "release_input_python": { "passed": 5, "failed": 0 },
+    "mail_hosting_supervisor_node": { "passed": 19, "failed": 0, "skipped": 0 },
+    "existing_node": { "passed": 106, "failed": 0, "skipped": 0 },
+    "frontend_runtime": { "passed": 8, "failed": 0, "skipped": 0 },
+    "source_patch_python": { "passed": 10, "failed": 0 },
+    "upstream_affected_vitest": { "files_passed": 9, "files_failed": 0, "tests_passed": 189, "tests_failed": 0 }
+  },
+  "image_verification": {
+    "result": "PASS",
+    "tool_checks": { "passed": 36, "failed": 0 },
+    "python_imports": 55,
+    "healthy": true,
+    "unpaired_public_edge_status": 403,
+    "forged_ingress_status": 403,
+    "oom_killed": false
+  },
+  "published_apps": {
+    "result": "PASS",
+    "actual_loopback_relay": true,
+    "public_edge": true,
+    "ha_ingress_edge": true,
+    "office_mime": true,
+    "restart_persistence": true,
+    "ephemeral_token": true,
+    "relay_api_private": true,
+    "html_opaque_origin_sandbox": true,
+    "same_origin_session_access": false,
+    "read_methods_only": true,
+    "serialized_mutations": true,
+    "atomic_blob_replacement": true,
+    "unreferenced_blob_collection": true,
+    "parallel_mutation_cases": 4
+  },
+  "pairing": {
+    "result": "PASS",
+    "checks": 11,
+    "real_browser_pair_form": true,
+    "phone_qr_locally_rendered_and_decoded": true,
+    "member_refused": true,
+    "mobile_320_360_no_overflow": true,
+    "runtime_exceptions": 0,
+    "native_phone_app": false
+  },
+  "browser": {
+    "result": "PASS",
+    "browser": "Chrome/158.0.8127.36",
+    "settings_pages": 14,
+    "main_pages": 3,
+    "real_pairing_and_management_portal": true,
+    "ingress_prefix_preserved": true,
+    "escaped_requests": 0,
+    "runtime_exceptions": 0,
+    "browser_websocket_relative": { "frame": true, "bytes": 2257 },
+    "browser_websocket_absolute_url": { "frame": true, "bytes": 2257 },
+    "usb_phone_stream": false
+  },
+  "lifecycle": {
+    "result": "PASS",
+    "api_records": true,
+    "attachment_bytes": true,
+    "paired_session_fixture": true,
+    "published_app_file": true,
+    "same_data_restart": true,
+    "cold_archive_restore": true,
+    "cold_backup_sha256": "5f90645aeb473b52b7059c4d072825264ef970e58b48d3448f84bbe21de0c199"
+  },
+  "upgrade": {
+    "result": "PASS",
+    "old_image_id": "sha256:e288bc1b7b8030d528e3378c99c1fda21e578b305e416cff3be9744037ade3f9",
+    "new_image_id": "sha256:d3593d386beb3c23b7afa0a0a8a30d3322a330bc55d777db23d50a3cb705a72e",
+    "pre_upgrade_archive_sha256": "205556526fce4914bf2cc2abef60d6026a712c7502092aea7f14d8b6b76299af",
+    "old_to_new_upgrade": true,
+    "existing_admin_preserved": true,
+    "records_files_sessions_preserved": true,
+    "pre_upgrade_rollback": true,
+    "oom_killed": false
+  },
+  "load": {
+    "result": "PASS",
+    "cpus": 4,
+    "memory_limit_bytes": 8589934592,
+    "container_memory_peak_bytes": 464309452,
+    "oom_killed": false,
+    "concurrent_pipelines": ["docx-pdf-text", "csv-pandas-duckdb", "synthetic-image-tesseract"],
+    "sse_streams": 4,
+    "health_requests": 280,
+    "p50_latency_ms": 2.48,
+    "p95_latency_ms": 4.11,
+    "max_latency_ms": 31.39,
+    "artifacts_survived_stop_start": true,
+    "cleanup": { "container_removed": true, "temporary_data_removed": true }
+  },
+  "signin": {
+    "result": "PASS",
+    "real_app": true,
+    "https_transport": true,
+    "three_independent_credential_headers": true,
+    "redirect_html_false_success_rejected": true,
+    "one_use_code": true,
+    "session_persists_restart": true,
+    "pending_code_invalidated_restart": true,
+    "untrusted_tls_sends_no_credential": true,
+    "mail_substitute": true,
+    "mailcow_delivery": false
+  },
+  "evidence_sha256": {
+    "verify-image.log": "c1d880643a42b374663f0f2e8c63c479a2f6aaa6e3f290fc642fe99bdeb1606e",
+    "hosting-relay/output.log": "d9bce70c33e86290b26fed9a26e8223656eeae2036311aa0700ba01427119c45",
+    "published-apps/result.json": "737eb11292b55debf90d04f76741481a5b75f0ef96a1054ce6bb9d611402fcd8",
+    "lifecycle/result.json": "4d2320a28ec993a2e5ab66b0b6962349cec8fc08608684c68b6b9bafe6444f82",
+    "lifecycle/cleanup.json": "6f3d79eeb321220c7e3936934e6408a5d0a9752e7bb59390ccd82430393d7b63",
+    "pairing/pairing.json": "45862154f2f92692dfefd353d8bc4754e9503fc2ad1a84ccbc632c0bf1e12cb7",
+    "pairing/qr-decode.json": "8d5a951e61fc6ae0d1326774914fbe005822d193a706ba9ec33d4c9f2569172d",
+    "browser/browser.json": "eedb49fbf99cc16609694388daf8a2b783634d8f28c63c4f9dc2fc0bfd5251af",
+    "upgrade/result.json": "fb0284e44c9b863a44c40b616eda7af1f7235bbfd858b8cfe9e3faf9d75a39a5",
+    "upgrade/cleanup.json": "8653fbc08a75f897037fc6e99c360b5a0637966424b7e48722395496cbea3294",
+    "load/result.json": "5d4fb1123407916346732964dd97959eeaca40346da7c5f180df16b551722dd5",
+    "signin/result.json": "eff61768ddaa681b309d511c7533530bfe07aba8133c028c031ed78c33617890",
+    "signin/phases.jsonl": "eb03cdc77ad0378404e540662b0f5584ac4426b2ae1639b8727d0f60b798f9f2",
+    "signin/cleanup.json": "55d74633425d5c7d00a65b21b57bbfff87f18d163a7f2dd0012738a2629be1aa",
+    "upstream/vitest.log": "19308db231e3e6921c30bcba14585ee7218bf93b316acd5d39dd62bb7dae9242"
+  },
+  "cleanup": {
+    "test_containers": 0,
+    "temporary_test_data_removed": true,
+    "rc8_rollback_archive_retained": true,
+    "woowtech_ha_mutated": false
+  },
+  "pending_real_acceptance": [
+    "publish the immutable rc.9 image and install or upgrade it on the real woowtech HA",
+    "repeat the HA sidebar and independent Cloudflare hostname acceptance on rc.9",
+    "native phone app pairing and reconnect",
+    "real Claude Code and Codex account login recovery and a real model turn on rc.9",
+    "Supervisor backup/restore and HA host reboot on rc.9",
+    "Mailcow delivery and OTP login to the controlled recipient",
+    "GHCR and Home Assistant add-on store release"
+  ],
+  "excluded": [
+    "Odoo bot identity isolation",
+    "MCP integration until the user supplies configuration",
+    "PaaS marketplace publishing"
+  ]
+}

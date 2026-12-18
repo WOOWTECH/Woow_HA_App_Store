@@ -1,0 +1,19 @@
+{
+  "bytes": 12781168,
+  "sha256": "d7ce46900c9d034c0c8349f4013cb67637b03f6dfa80745e4affd79136f6a646",
+  "base": "sha256:992f8ff07e1eb48460388bc123cd9daf2248e31cb32fb01a3c1f6c54e0317adb",
+  "sharedSource": "3814fc50f746f3087a39b1233d3572b81375dc6e",
+  "haSource": "1664ce6c47a779951efcb74f566830be3e6aee99",
+  "indexSHA256": "d2de11f1f887b23de575d36fa2ee8582e53892edfc9207557e5efa7fe1b48d15",
+  "rendererSHA256": "7ca6624c7b853c38ea946481ad599e8a5f58257f3ab6ccd05935205154fef2fc",
+  "image": "sha256:e4e8399d821d0b23343a19cd3e75e6b941231b69d1aa50cfd64de10383359fe4",
+  "baseSource": "c589621317b2e8e9347bc5d4c9d313bbdd572fb2",
+  "baseAppSource": "2c5fa8122ef77bcec54f205738c6482320a705a0",
+  "frontendAndSkills": "unchanged from complete HA candidate; patches 0001..0029 identical; 0030 server-only layout/rollback correction",
+  "compilationHost": "build-host",
+  "assembly": "offline COPY of compiled server onto HA candidate; no dependencies rebuilt on production",
+  "candidateGenerationTenFormats": true,
+  "liveModelAcceptance": "pending",
+  "productionDeployment": "pending",
+  "compatibilityFix": "Preserve an existing explicitly disabled managed MCP entry across startup; two local tests pass"
+}

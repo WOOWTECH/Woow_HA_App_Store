@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+[ "$#" -ge 1 ] && [ "$#" -le 2 ] || { echo 'usage: docx-update-toc IN [OUT]' >&2; exit 2; }
+in=$(realpath -e -- "$1")
+[ -f "$in" ] || { echo "not a file: $in" >&2; exit 2; }
+out=$(realpath -m -- "${2:-$1}")
+case "$out" in *.docx|*.odt|*.doc|*.pdf) ;; *) echo 'output must end in .docx, .odt, .doc or .pdf' >&2; exit 2;; esac
+lo=$(find /opt/omb-libreoffice/opt -path '*/program/soffice' -type f | head -1)
+lo=${lo%/soffice}
+[ -x "$lo/python" ] || { echo 'LibreOffice Python not found' >&2; exit 1; }
+p=$(mktemp -d /tmp/lo-toc.XXXXXX)
+pipe="ombtoc$(basename "$p" | tr -cd '[:alnum:]')"
+pid=
+cleanup() { if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || :; wait "$pid" 2>/dev/null || :; fi; rm -rf "$p"; }
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+"$lo/soffice" "-env:UserInstallation=file://$p/profile" --headless --invisible --nologo --norestore --nodefault --nolockcheck "--accept=pipe,name=$pipe;urp;StarOffice.ComponentContext" >/dev/null 2>&1 &
+pid=$!
+"$lo/python" /opt/omb-bin/update-toc.py "$in" "$p/out.${out##*.}" "$pipe"
+# Copy to a temporary file in the destination directory before replacing the output.
+tmp=$(mktemp "$(dirname "$out")/.omb-toc.XXXXXX")
+trap 'rm -f "$tmp"; cleanup' EXIT
+cp "$p/out.${out##*.}" "$tmp"
+mv -f -- "$tmp" "$out"
+printf 'saved %s\n' "$out"

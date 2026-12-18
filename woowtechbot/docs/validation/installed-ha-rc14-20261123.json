@@ -1,0 +1,448 @@
+{
+  "schema": 1,
+  "at_utc": "2026-11-23T11:45:00Z",
+  "version": "0.1.7-rc.14",
+  "scope": "installed woowtech HA: rc.13->rc.14 upgrade, whole-host reboot, real-model document_read, and native Android follow-ups (question card, notification tap, lock return, pairing deep link)",
+  "source": {
+    "pr": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/pull/21",
+    "merge_commit": "44315f755c505a1bd7cd73977b6e542204c2351f",
+    "paas_patches": [
+      "0011-conversation-document-reader.patch",
+      "0012-document-read-displayed-name.patch",
+      "0013-document-read-text-formats.patch"
+    ],
+    "paas_source": "paas-odoo-ci main c57af2c (byte-identical patches)"
+  },
+  "image": {
+    "ref": "ghcr.io/woowtech/amd64-woowtechbot:0.1.7-rc.14",
+    "oci_index": "sha256:cebe1d555dadacd6f4877aae7c5fb651060f52af62be8b3b74874d3faa4c0e25",
+    "amd64_manifest": "sha256:03f5eaab55124808007542a45fe9b56f7b7cd6d4c94698c821cb0063d4f36af2",
+    "config_digest": "sha256:1e364ccf4e6d2513f146a2a371ab9d20ff27d50b13df303f96e0bd897afd13fd",
+    "installed_container_config_digest_match": true
+  },
+  "models": {
+    "test_bots": "codex gpt-6.2-sol",
+    "mock_used": false,
+    "claude_note": "every Claude Code model on this HA account runs on extra usage and those credits are exhausted, so Claude turns are refused; the user switched MausBot to Codex"
+  },
+  "upgrade": {
+    "backup": {
+      "slug": "55fd4308",
+      "name": "woowtechbot-before-rc14-3271401c",
+      "type": "partial",
+      "size_bytes": 76318720,
+      "addons": [
+        "local_woowtechbot"
+      ],
+      "created_utc": "2026-11-23T08:29:49.599226+00:00"
+    },
+    "public_probe": {
+      "probes": 180,
+      "interval_s": 2,
+      "start_taipei": "16:30:40",
+      "end_taipei": "16:36:38",
+      "status_changes": [
+        {
+          "from_taipei": "16:30:40",
+          "status": "200"
+        },
+        {
+          "from_taipei": "16:36:12",
+          "status": "502"
+        },
+        {
+          "from_taipei": "16:36:18",
+          "status": "200"
+        }
+      ]
+    },
+    "downtime_s_approx": 6,
+    "before": {
+      "at_utc": "2026-11-23T08:29:44Z",
+      "addon_version": "0.1.7-rc.13",
+      "state": "started",
+      "boot": "auto",
+      "auto_update": false,
+      "bot_count": 3,
+      "session_count": 3,
+      "published_app_count": 0,
+      "file_hashes": {
+        "config.json": "f99029ab5decc34ab1c067b4ab7d592b8cdb452c9cba5837b015831246696fdb",
+        "data-format.json": "0ca212658dcfc401c6b8f4650d2f850cb3e5de89d35642c2e9be3eadf103cc1d"
+      },
+      "addon_options_sha256": {
+        "local_woowtechbot": "e1185a275c066edb881e2765acea9202499606c731ef176c2ff43276295b37fd",
+        "a456737e_cloudflared": "64fe090f64381e1f32b97e30210bccf6763ff4c0f6b07f9804f40df8e854e904",
+        "2ebc1c52_cloudflared": "6bd299ff070f9688efaeeff32c9a9a0837b2397ae4aee4b21c0ffe356a13bf5b",
+        "1b7b4ce7_cloudflared": "ed9385ea19c8295780326f82318e0f3b397e0ed85c91bb3375b908649ca6eae3"
+      },
+      "addon_versions": {
+        "local_woowtechbot": "0.1.7-rc.13",
+        "a456737e_cloudflared": "1.1.3",
+        "2ebc1c52_cloudflared": "1.1.3",
+        "1b7b4ce7_cloudflared": "1.1.3"
+      },
+      "docker": {
+        "image_id": "sha256:fac87f596cfcd981bbc462c7cc34d82af04c08c916e799b239396d57cb09aa48",
+        "running": true,
+        "health": "healthy",
+        "oom": false,
+        "restarts": 0
+      }
+    },
+    "after": {
+      "at_utc": "2026-11-23T08:36:51Z",
+      "addon_version": "0.1.7-rc.14",
+      "state": "started",
+      "boot": "auto",
+      "auto_update": false,
+      "bot_count": 3,
+      "session_count": 3,
+      "published_app_count": 0,
+      "file_hashes": {
+        "config.json": "f99029ab5decc34ab1c067b4ab7d592b8cdb452c9cba5837b015831246696fdb",
+        "data-format.json": "0ca212658dcfc401c6b8f4650d2f850cb3e5de89d35642c2e9be3eadf103cc1d"
+      },
+      "addon_options_sha256": {
+        "local_woowtechbot": "e1185a275c066edb881e2765acea9202499606c731ef176c2ff43276295b37fd",
+        "a456737e_cloudflared": "64fe090f64381e1f32b97e30210bccf6763ff4c0f6b07f9804f40df8e854e904",
+        "2ebc1c52_cloudflared": "6bd299ff070f9688efaeeff32c9a9a0837b2397ae4aee4b21c0ffe356a13bf5b",
+        "1b7b4ce7_cloudflared": "ed9385ea19c8295780326f82318e0f3b397e0ed85c91bb3375b908649ca6eae3"
+      },
+      "addon_versions": {
+        "local_woowtechbot": "0.1.7-rc.14",
+        "a456737e_cloudflared": "1.1.3",
+        "2ebc1c52_cloudflared": "1.1.3",
+        "1b7b4ce7_cloudflared": "1.1.3"
+      },
+      "docker": {
+        "image_id": "sha256:1e364ccf4e6d2513f146a2a371ab9d20ff27d50b13df303f96e0bd897afd13fd",
+        "running": true,
+        "health": "healthy",
+        "oom": false,
+        "restarts": 0
+      }
+    },
+    "bot_ids_same": true,
+    "session_ids_same": true,
+    "app_ids_same": true,
+    "file_hashes_same": true,
+    "addon_options_same": true,
+    "passed": true
+  },
+  "host_reboot": {
+    "requested_utc": "2026-11-23T08:37:32Z",
+    "public_probe": {
+      "probes": 588,
+      "interval_s": 2,
+      "start_taipei": "16:37:29",
+      "end_taipei": "16:57:27",
+      "status_changes": [
+        {
+          "from_taipei": "16:37:29",
+          "status": "200"
+        },
+        {
+          "from_taipei": "16:37:35",
+          "status": "502"
+        },
+        {
+          "from_taipei": "16:38:13",
+          "status": "530"
+        },
+        {
+          "from_taipei": "16:39:29",
+          "status": "502"
+        },
+        {
+          "from_taipei": "16:41:18",
+          "status": "200"
+        }
+      ]
+    },
+    "outage_taipei": "16:37:35-16:41:18",
+    "outage_s": 223,
+    "after_reboot": {
+      "at_utc": "2026-11-23T08:42:16Z",
+      "addon_version": "0.1.7-rc.14",
+      "state": "started",
+      "boot": "auto",
+      "auto_update": false,
+      "bot_count": 3,
+      "session_count": 3,
+      "published_app_count": 0,
+      "file_hashes": {
+        "config.json": "f99029ab5decc34ab1c067b4ab7d592b8cdb452c9cba5837b015831246696fdb",
+        "data-format.json": "0ca212658dcfc401c6b8f4650d2f850cb3e5de89d35642c2e9be3eadf103cc1d"
+      },
+      "addon_options_sha256": {
+        "local_woowtechbot": "e1185a275c066edb881e2765acea9202499606c731ef176c2ff43276295b37fd",
+        "a456737e_cloudflared": "64fe090f64381e1f32b97e30210bccf6763ff4c0f6b07f9804f40df8e854e904",
+        "2ebc1c52_cloudflared": "6bd299ff070f9688efaeeff32c9a9a0837b2397ae4aee4b21c0ffe356a13bf5b",
+        "1b7b4ce7_cloudflared": "ed9385ea19c8295780326f82318e0f3b397e0ed85c91bb3375b908649ca6eae3"
+      },
+      "addon_versions": {
+        "local_woowtechbot": "0.1.7-rc.14",
+        "a456737e_cloudflared": "1.1.3",
+        "2ebc1c52_cloudflared": "1.1.3",
+        "1b7b4ce7_cloudflared": "1.1.3"
+      },
+      "docker": {
+        "image_id": "sha256:1e364ccf4e6d2513f146a2a371ab9d20ff27d50b13df303f96e0bd897afd13fd",
+        "running": true,
+        "health": "healthy",
+        "oom": false,
+        "restarts": 0
+      }
+    },
+    "bot_ids_same": true,
+    "session_ids_same": true,
+    "file_hashes_same": true,
+    "addon_options_same": true,
+    "passed": true
+  },
+  "document_read_live": {
+    "bot_tool_scope": [
+      "native:*",
+      "mcp:agents:document_read"
+    ],
+    "thread": "one bot, three attachment messages in one thread",
+    "upload": "POST /api/files",
+    "started_taipei": "16:51",
+    "results": [
+      {
+        "format": "pdf",
+        "marker": "R6LIVE-PDF-39a6eade",
+        "seconds": 36,
+        "turn_succeeded": true,
+        "document_read_ok": true,
+        "tools": [
+          {
+            "name": "notice: Codex answered after a slow start.",
+            "ok": true
+          },
+          {
+            "name": "document_read",
+            "ok": true
+          }
+        ],
+        "marker_in_reply": true,
+        "values_in_reply": true,
+        "reply": "Marker `R6LIVE-PDF-39a6eade`  \nQuantity **17**, price **29**, total **493**."
+      },
+      {
+        "format": "xlsx",
+        "marker": "R6LIVE-XLSX-1965bb08",
+        "seconds": 16,
+        "turn_succeeded": true,
+        "document_read_ok": true,
+        "tools": [
+          {
+            "name": "document_read",
+            "ok": true
+          }
+        ],
+        "marker_in_reply": true,
+        "values_in_reply": true,
+        "reply": "Marker `R6LIVE-XLSX-1965bb08`  \nQuantity **13**, price **19**, total **247**."
+      },
+      {
+        "format": "csv",
+        "marker": "R6LIVE-CSV-cc51fd2e",
+        "seconds": 12,
+        "turn_succeeded": true,
+        "document_read_ok": true,
+        "tools": [
+          {
+            "name": "document_read",
+            "ok": true
+          }
+        ],
+        "marker_in_reply": true,
+        "values_in_reply": true,
+        "reply": "Marker `R6LIVE-CSV-cc51fd2e`  \nQuantity **23**, price **31**, total **713**."
+      }
+    ],
+    "earlier_attempts": [
+      {
+        "at_taipei": "16:42",
+        "error": "codex: native tool selection is not supported by this engine. Keep native:* in the selection or choose a supported engine."
+      },
+      {
+        "at_taipei": "16:46",
+        "error": "same"
+      }
+    ],
+    "incident_reports": {
+      "posted_to": "the user's MausBot conversation (automatic OpenMausBot incident report)",
+      "count": 2,
+      "mausbot_tools": [
+        "app_settings find",
+        "app_settings get"
+      ],
+      "settings_changed": false,
+      "deleted": false,
+      "retained_synthetic_pdfs": {
+        "count": 2,
+        "bytes_each": 625
+      }
+    },
+    "passed": true
+  },
+  "android_app": {
+    "package": "com.openmausbot.companion",
+    "installer": "Google Play",
+    "version": "2.0.0",
+    "device": "Pixel Tablet / Android 16",
+    "operator": "Mika MCP (virtual display) plus the user for shade/lock steps"
+  },
+  "question_card": {
+    "created_taipei": "18:55:58",
+    "question": "R6 選項測試二：請選一種水果",
+    "server_options": [
+      "蘋果",
+      "香蕉",
+      "葡萄"
+    ],
+    "app_options": [
+      "蘋果",
+      "香蕉",
+      "葡萄",
+      "其他"
+    ],
+    "tapped": "葡萄",
+    "submit_button": "提交答案",
+    "card_after_submit": "Q/A record, options removed; bot status 工作中 -> 就緒",
+    "server_answered": "answer",
+    "server_answered_by": "session Pixel Tablet",
+    "bot_reply": "R6-ANSWER2: 葡萄",
+    "bot_reply_taipei": "18:57:04",
+    "turn_succeeded": true,
+    "earlier_rc13_card": "answered from the tablet at 16:08:55 while the Mika task was paused; who tapped is unknown, so it is not counted",
+    "passed": true
+  },
+  "notification_tap": {
+    "operator": "user",
+    "bot_reply_taipei": "19:31:00",
+    "marker": "R6-TAP2-80E5C5",
+    "app_state_before": "background",
+    "opened_conversation": "the replying test bot",
+    "marker_visible": true,
+    "server_unread_after": false,
+    "passed": true,
+    "notification_arrival_rc13": {
+      "at_taipei": "16:03",
+      "channel": "bot_messages"
+    }
+  },
+  "lock_return": {
+    "operator": "user",
+    "method": "power button lock, 5 s, unlock",
+    "same_conversation": true,
+    "passed": true
+  },
+  "pairing_deep_link": {
+    "minted": {
+      "via": "container loopback POST /api/auth/pairing",
+      "scopes": [
+        "client"
+      ],
+      "invite_ttl_s": 600,
+      "token_ttl_s": 60,
+      "link_fields": [
+        "address",
+        "token",
+        "name"
+      ],
+      "address": "https://bot.example.com",
+      "name": "local-woowtechbot"
+    },
+    "opened_by": "Mika ACTION_VIEW to the running app (tool allowed one send; cold start not tested)",
+    "confirmation_screen_shown": false,
+    "redeemed": true,
+    "redeemed_session": {
+      "label": "Pixel Tablet",
+      "scopes": [
+        "client"
+      ],
+      "created_taipei": "19:00:53",
+      "expires_taipei": "19:01:53"
+    },
+    "after_expiry": "此裝置已取消配對／此連線已在你的電腦上移除。請重新配對，才能繼續在此查看聊天。 (buttons 重新配對, 使用另一部電腦)",
+    "recovery": "使用另一部電腦 switched back to the original saved connection; the original session was seen again at 19:02:13",
+    "duplicate_connection_created": true,
+    "duplicate_removed": {
+      "method": "long-press the non-active duplicate > 移除",
+      "dialog": "要從這支手機移除 local-woowtechbot 嗎？／在這支手機上忘記它及其已儲存的聊天。"
+    },
+    "expected_from_public_1_5_0_docs": "a scan fills a confirmation screen; nothing is sent until the user confirms",
+    "server_side_parity": "HA and PaaS mint the link with the same OpenMausBot code",
+    "result": "link works; installed app skips confirmation and adds a same-name duplicate"
+  },
+  "cleanup": {
+    "ha": {
+      "test_bots_removed": true,
+      "material_root_removed": true,
+      "tracked_attachment_paths": 5,
+      "retained_attachment_copies": 2,
+      "retained_reason": "referenced by the two incident reports in the user's MausBot conversation",
+      "open_pairings": 0,
+      "final": {
+        "at_utc": "2026-11-23T11:41:11Z",
+        "addon_version": "0.1.7-rc.14",
+        "state": "started",
+        "boot": "auto",
+        "auto_update": false,
+        "bot_count": 1,
+        "session_count": 3,
+        "published_app_count": 0,
+        "file_hashes": {
+          "config.json": "f99029ab5decc34ab1c067b4ab7d592b8cdb452c9cba5837b015831246696fdb",
+          "data-format.json": "0ca212658dcfc401c6b8f4650d2f850cb3e5de89d35642c2e9be3eadf103cc1d"
+        },
+        "addon_options_sha256": {
+          "local_woowtechbot": "e1185a275c066edb881e2765acea9202499606c731ef176c2ff43276295b37fd",
+          "a456737e_cloudflared": "64fe090f64381e1f32b97e30210bccf6763ff4c0f6b07f9804f40df8e854e904",
+          "2ebc1c52_cloudflared": "6bd299ff070f9688efaeeff32c9a9a0837b2397ae4aee4b21c0ffe356a13bf5b",
+          "1b7b4ce7_cloudflared": "ed9385ea19c8295780326f82318e0f3b397e0ed85c91bb3375b908649ca6eae3"
+        },
+        "addon_versions": {
+          "local_woowtechbot": "0.1.7-rc.14",
+          "a456737e_cloudflared": "1.1.3",
+          "2ebc1c52_cloudflared": "1.1.3",
+          "1b7b4ce7_cloudflared": "1.1.3"
+        },
+        "docker": {
+          "image_id": "sha256:1e364ccf4e6d2513f146a2a371ab9d20ff27d50b13df303f96e0bd897afd13fd",
+          "running": true,
+          "health": "healthy",
+          "oom": false,
+          "restarts": 0
+        }
+      },
+      "session_ids_same_as_before_upgrade": true,
+      "file_hashes_same_as_before_upgrade": true,
+      "addon_options_same_as_before_upgrade": true
+    },
+    "tablet": {
+      "duplicate_connection_removed": true,
+      "active_connection": "woowtechbot (paas-bot.example.com), connected",
+      "saved_connections": [
+        "local-woowtechbot (saved)",
+        "woowtechbot (connected)"
+      ]
+    }
+  },
+  "known_limits": [
+    "agents-bridge.test.ts ranking assertion fails the same way on the PaaS source; document_read is named in the prompt",
+    "Google Play 2.0.0 rejects .csv from the picker; upstream fix milind-soni/OpenMausBot#7084 pending",
+    "Mika works on a virtual display without notification shade or lock screen",
+    "Codex bots need native:* in toolScope"
+  ],
+  "not_done": [
+    "QR camera scan",
+    "FCM remote push",
+    "mobile network switch",
+    "public distribution decision"
+  ]
+}

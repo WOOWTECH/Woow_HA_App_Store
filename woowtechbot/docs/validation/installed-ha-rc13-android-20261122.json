@@ -1,0 +1,237 @@
+{
+  "schema": 1,
+  "at_utc": "2026-11-22T12:50:13Z",
+  "version": "0.1.7-rc.13",
+  "scope": "real Android via user-authorized Mika MCP, installed original HA, actual subscription model, and public CF publishing; no mocked server responses",
+  "result": "PASS_SCOPED_ANDROID_HA_AND_CHROME",
+  "complete_commercial_acceptance": false,
+  "source": {
+    "implementation_merge": "a56e29b6d17d6074844ac2924e895882e7b7eaf7",
+    "evidence_baseline": "b2f321411703e4a04f2b5e5b39b44b93bff7d3e6",
+    "image_changed": false,
+    "config_digest": "sha256:fac87f596cfcd981bbc462c7cc34d82af04c08c916e799b239396d57cb09aa48"
+  },
+  "mcp": {
+    "server": "mika",
+    "reported_title": "woowtech agent",
+    "reported_version": "0.1.37-woow.11",
+    "protocol": "2025-11-25",
+    "tool_count": 10,
+    "initialized": true,
+    "credentials_published": false,
+    "device_initially_unlocked_and_ready": true,
+    "unlock_called": false
+  },
+  "device": {
+    "native_package": "com.openmausbot.companion",
+    "web_package": "com.android.chrome",
+    "previous_same_day_identification": {
+      "hardware": "Pixel Tablet",
+      "android": "16",
+      "app_version": "2.0.0"
+    },
+    "hardware_os_and_app_version_rechecked_this_round": false
+  },
+  "evidence_method": {
+    "phone": "Mika structured task answers from real Android UI; no direct screenshot tool exposed",
+    "ha": "independent real HA API histories, notification IDs/read flags, and before/after inventories",
+    "unknown_readback_seeds_excluded_from_phone_goals": true,
+    "raw_seeds_and_transcripts_retained_privately": true
+  },
+  "native": {
+    "ha_hostname": "bot.example.com",
+    "existing_connection_selected": true,
+    "new_pairing_created": false,
+    "readback": {
+      "at_utc": "2026-11-22T12:25:11Z",
+      "task_status": "done",
+      "package": "com.openmausbot.companion",
+      "hostname": "bot.example.com",
+      "synthetic_bot_label_match": true,
+      "last_bot_text_matches_hidden_server_nonce": true,
+      "expected_nonce_was_not_in_phone_goal": true,
+      "native_readback_complete": true
+    },
+    "background_timing": {
+      "observed_foreground": "com.android.settings",
+      "at_utc": "2026-11-22T12:27:04Z",
+      "seconds_since_background_task_result": 79.31,
+      "continuous_background_process_not_observed": true
+    },
+    "background_model": {
+      "started_at_ms": 1795350426334,
+      "finished_at_ms": 1795350429355,
+      "exit_code": 0,
+      "last_bot_nonce_match": true,
+      "tool_event_count": 0
+    },
+    "background_return": {
+      "at_utc": "2026-11-22T12:29:22Z",
+      "task_status": "done",
+      "package": "com.openmausbot.companion",
+      "hostname": "bot.example.com",
+      "new_background_reply_matches_hidden_nonce": true,
+      "old_reply_was_not_mistaken_for_new": true,
+      "manual_reselect": false,
+      "repaired": false,
+      "reconnected_manually": false,
+      "complete": true
+    },
+    "native_ui_send": {
+      "user_message_count": 1,
+      "bot_exact_reply_count": 1,
+      "tool_events": 0,
+      "history_has_more": false,
+      "reply_latency_ms": 1385,
+      "passed": true
+    },
+    "ha_notification": {
+      "same_id_unread_to_read_count": 1,
+      "parent_called_mark_read_api": false,
+      "android_system_notification_or_fcm_proven": false
+    }
+  },
+  "android_chrome": {
+    "hostname": "apps.example.com",
+    "real_model": "claude-haiku-5-5",
+    "publication": {
+      "model_exit": 0,
+      "errorcount": 0,
+      "publish_tool_count": 1,
+      "definition_search_count": 1,
+      "unexpected_tool_count": 0
+    },
+    "module_json_and_calculation": {
+      "at_utc": "2026-11-22T12:36:50Z",
+      "status": "done",
+      "package": "com.android.chrome",
+      "page_title": "Android 網頁驗收 R2",
+      "module_proof_matches_unknown_seed": true,
+      "json_proof_matches_unknown_seed": true,
+      "qty": "2",
+      "price": "120.5",
+      "total": "241.00",
+      "error": "",
+      "complete": true
+    },
+    "draft_and_decimal": {
+      "at_utc": "2026-11-22T12:40:34Z",
+      "status": "done",
+      "package": "com.android.chrome",
+      "decimal_total": "0.30",
+      "save_status": "草稿已儲存",
+      "reload_method": "點選 Chrome 的「重新載入網頁」按鈕",
+      "draft_after_reload_matches": true,
+      "load_count_after_reload": "2",
+      "error": "",
+      "complete": true
+    },
+    "new_tab_reopen": {
+      "at_utc": "2026-11-22T12:44:07Z",
+      "status": "done",
+      "package": "com.android.chrome",
+      "new_tab_opened": true,
+      "draft_matches": true,
+      "load_count": "3",
+      "module_loaded": true,
+      "json_loaded": true,
+      "error": "",
+      "complete": true
+    },
+    "native_embedded_renderer_proven": false
+  },
+  "cleanup": {
+    "phone": {
+      "status": "done",
+      "draft_was_our_marker": true,
+      "draft_cleared_and_saved": true,
+      "own_test_tabs_closed": 2,
+      "other_tabs_preserved": true,
+      "connections_added": 0,
+      "connections_deleted": 0,
+      "encountered_warning": "選擇第一個同名連線時，畫面曾顯示「此裝置已取消配對」；未重新配對，之後選擇另一個同名連線並確認已連線至指定主機。",
+      "first_restore_report_had_warning": true,
+      "final_read_only_verification": {
+        "at_utc": "2026-11-22T12:49:28Z",
+        "status": "done",
+        "package": "com.openmausbot.companion",
+        "current_hostname": "paas-bot.example.com",
+        "connected": true,
+        "saved_connection_count": null,
+        "connection_panel_closed": true,
+        "error": "",
+        "complete": true
+      }
+    },
+    "published_fixture": {
+      "fixture_app_removed": true,
+      "fixture_bot_removed": true,
+      "fixture_root_removed": true,
+      "original_bots_preserved": true,
+      "original_sessions_preserved": true,
+      "original_apps_preserved": true,
+      "bot_count": 2,
+      "session_count": 2,
+      "app_count": 0,
+      "checked_at_ms": 1795351710092,
+      "passed": true
+    },
+    "native_fixture": {
+      "fixture_bot_removed": true,
+      "fixture_root_removed": true,
+      "original_bots_and_sessions_preserved": true
+    },
+    "task_terminal_counts": {
+      "done": 10,
+      "cancelled": 1
+    },
+    "unrelated_tasks_cancelled": false,
+    "before_at_utc": "2026-11-22T12:11:59Z",
+    "after_at_utc": "2026-11-22T12:49:07Z",
+    "original_resources_equal": {
+      "bot_ids": true,
+      "session_ids": true,
+      "app_ids": true,
+      "file_hashes": true,
+      "addon_options_versions_and_states": true,
+      "image_config_digest": true
+    },
+    "final_counts": {
+      "bots": 1,
+      "sessions": 2,
+      "published_apps": 0
+    },
+    "healthy": true,
+    "oom": false,
+    "restart_count": 0,
+    "no_ha_restart_or_configuration_change_this_round": true,
+    "task_terminal_counts_scope": "mika-r2 registry; earlier pilot completed separately"
+  },
+  "observed_limitations": [
+    {
+      "path": "Android Home background method",
+      "status": "UNSUPPORTED_HAND_TO_USER_TASK_CANCELLED",
+      "alternative": "Settings launchApp path verified independently"
+    },
+    {
+      "path": "original connection restoration",
+      "status": "REVOKED_DUPLICATE_SAVED_CONNECTION_WARNING",
+      "resolution": "selected another existing connection; final read-only host and Connected verified; no repair or deletion"
+    }
+  ],
+  "not_tested_this_round": [
+    "Android Home/Power",
+    "Android notification tap and question option",
+    "camera QR/deep-link",
+    "FCM remote push",
+    "Wi-Fi/cellular switching",
+    "lock/unlock auto-return to the original conversation",
+    "continuous background process survival",
+    "rc.13 full host restart or disaster restore",
+    "public store/GHCR distribution"
+  ],
+  "distribution": {
+    "private": true,
+    "experimental_prerelease": true
+  }
+}

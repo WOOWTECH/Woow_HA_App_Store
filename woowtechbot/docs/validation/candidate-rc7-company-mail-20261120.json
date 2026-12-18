@@ -1,0 +1,86 @@
+{
+  "ok": true,
+  "image_id": "sha256:62e09672e3699ca71835b7723f513d99eb78a99a742de4dbdd5ce6e902f4e2ec",
+  "version": "0.1.7-rc.7",
+  "realOdoo": true,
+  "realSmtpStarttls": true,
+  "mailcowDelivery": false,
+  "phaseCount": 5,
+  "attempts": {
+    "sent": 1,
+    "failed": 1,
+    "pending": 0
+  },
+  "backend_commit": "998344e1c48bdded04eda5b94fbce63f1936cd05",
+  "backend_base": "21f5f86a29dfab06b3ea22ff5fd726170514e327",
+  "upstream_commit": "b832de78c43c8d76e92d6f50fb1a8d33be364480",
+  "image_files_match_source": {
+    "addon/mail-settings.cjs": "740a8621e6396debc0b5b46e41c548c049cf1d5d814b962f0efba9436bd704b2",
+    "addon/launcher.cjs": "2c45dc5ff06757d04c21ef5b0f6188828614c7968e2e58c68c9dd9c53ffd873f",
+    "addon/supervisor.cjs": "d13469628928146f8445681f59310ab23799a2d53d772a1eb0f16d8974612e76",
+    "CHANGES.md": "50bb86cf5a41d0d573bcd36a52c00242761c5857f167f98714894f6be502169b"
+  },
+  "ha_mail_settings_tests": 11,
+  "backend_orm_http_tests": 61,
+  "backend_orm_http_failed": 0,
+  "backend_pure_tests": 70,
+  "ha_host_installation_tested": false,
+  "published_to_registry": false,
+  "company_backend_deployed": false,
+  "smtp_credentials": "synthetic fixture only; no production SMTP credential accessed",
+  "smtp_sink_network": "loopback; no forwarding; one accepted synthetic recipient",
+  "phases": [
+    {
+      "ok": true,
+      "phase": "start",
+      "checks": {
+        "unlistedRefused": true,
+        "httpsToRealOdooAccepted": true
+      },
+      "realOdoo": true,
+      "smtpStarttlsSink": true,
+      "mailcowDelivery": false
+    },
+    {
+      "ok": true,
+      "phase": "verify",
+      "checks": {
+        "fixedSenderAndHost": true,
+        "deliveredCodeLogsInOnce": true
+      },
+      "realOdoo": true,
+      "smtpStarttlsSink": true,
+      "mailcowDelivery": false
+    },
+    {
+      "ok": true,
+      "phase": "smtp-refused",
+      "checks": {
+        "smtpRefusalPropagates": true
+      },
+      "realOdoo": true,
+      "smtpStarttlsSink": true,
+      "mailcowDelivery": false
+    },
+    {
+      "ok": true,
+      "phase": "restart",
+      "checks": {
+        "emailSessionPersists": true
+      },
+      "realOdoo": true,
+      "smtpStarttlsSink": true,
+      "mailcowDelivery": false
+    },
+    {
+      "ok": true,
+      "phase": "revoked",
+      "checks": {
+        "backendRevocationPropagates": true
+      },
+      "realOdoo": true,
+      "smtpStarttlsSink": true,
+      "mailcowDelivery": false
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "version": "0.1.7-rc.22",
+  "scope": "original installed HA, two existing Codex bots and original main threads",
+  "at": "2026-11-26T09:31:28.873Z",
+  "results": [
+    {
+      "botId": "43e54ca3-4ac3-4ed9-888a-ac299aa2ec1c",
+      "botName": "woowtechbot",
+      "model": "gpt-6-sol",
+      "existingMainThread": true,
+      "exitCode": 0,
+      "state": "completed",
+      "status": "settled",
+      "nonceMatch": true,
+      "terminalReplies": 1,
+      "toolEvents": 0,
+      "errorCode": null,
+      "busyAfter": false
+    },
+    {
+      "botId": "78b7b703-b5b2-4dc3-86e1-50aac9a346cf",
+      "botName": "HA R7 通知測試",
+      "model": "gpt-6.2-sol",
+      "existingMainThread": true,
+      "exitCode": 0,
+      "state": "completed",
+      "status": "settled",
+      "nonceMatch": true,
+      "terminalReplies": 1,
+      "toolEvents": 0,
+      "errorCode": null,
+      "busyAfter": false
+    }
+  ],
+  "profileFieldsPreserved": true,
+  "passed": true
+}

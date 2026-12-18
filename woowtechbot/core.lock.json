@@ -1,0 +1,51 @@
+{
+  "upstream_version": "0.1.207",
+  "upstream_commit": "9bb446bd024cec72cb7fc635a034b8de3aa86ae6",
+  "port_base_commit": "6c3a1e2f8266aaac7ec0361abd7f2266df915f06",
+  "port_commit": "83e0125bf1a1d9a4ec693f1cb0a368f784474637",
+  "port_tree": "f07e0063a713dba7db1cc4f3de0b0307f9ea6690",
+  "port_listing_sha256": "127837e93e818ed52a1530e1c128b65ac21d7140f1938180e56bf3f336e305e3",
+  "patches": {
+    "0006-brand-code.patch": "74b29eb7c0d300b341d8cf780a7b4d9af6540f809e0089eb3b2ca72e1822bdbc",
+    "0007-about-attribution.patch": "c75655a5a3ea1e632543c79de6e7b985b467a0d04f49a4582039d4e0ed67e4e0",
+    "0020-zh-tw-translations.patch": "bb3ab298e22db98d4568b17ff77bda1cf5554cc663a1c8bf6064ae3c11dc98e3",
+    "0021-207-integration.patch": "41c5c846652deca5eb97dea32d87412f0f6c8ac0ab4fce6adfcf95267f0b88bc",
+    "0032-rich-file-generation-and-previews.patch": "0d3a2579620ef1fdc24dcf8ec748e00cf4b6dc2e9f5f6484bab59a986ffde006",
+    "0037-workspace-cli-temp.patch": "91a7fb6b388c1162204ca43fb8cd6dece2bd9d6282ac4def8ad59bf03c9317cc",
+    "0038-message-download-sandbox.patch": "0ca3f8330ea33f0152f567c5364fee33d5b2f5ab020474585fa3b6b7f24dfa8e"
+  },
+  "branding": {
+    "assets/app-icon-192.png": "d9fbee8920207bb7785c687f420206e6d16f07d71cf8f0c583c336a2f51eb7a3",
+    "assets/app-icon-512.png": "b72b2084d7653dff9b74d643fcbe6653cee2d986f7fe2c93abb01ee507da8e0e",
+    "assets/app-icon.svg": "4a991ddc765b7965f9a8ce2b5fd4ccaaf72af25e431a9fa1a20e0437d66d0d60",
+    "assets/apple-touch-icon.png": "20bc2578d17d24a762ac8e02999a4d53da4f3da8dc291a1a2605232927ca0a3b",
+    "assets/src/render-icons.sh": "dba6021d80126bdf33ee8fb19bb8ed810f0cbe0beeed9eb893cf6b7e7b296a58",
+    "assets/src/tile-square.svg": "968ea0f71d020cc3c97928349018f3d2f268d3981d3d96813a84745428f85e2a",
+    "assets/woowtechbot-icon.svg": "4a991ddc765b7965f9a8ce2b5fd4ccaaf72af25e431a9fa1a20e0437d66d0d60",
+    "rebrand/literals.mjs": "2b77e4c12e8ca01724916de5cd10a09ecb1911b7c235347e9286b96744051de3",
+    "rebrand/rebrand.mjs": "19a71c5a6625a61e833910b2ff80c8365b1d0cf88a6b9ce99cdf2de0d720fef4",
+    "rebrand/rules.mjs": "bb459191a5d873c4e3d983d476ec4e0e8b4fa774ff5a176a783974915a52d75b",
+    "rebrand.sh": "c4659f447414827005f8e1d166976ab09ae65e93e46fa472e5ed127b94f60ebf",
+    "scan-brand.mjs": "dc905b4a004243327b5be8c04162bf8905b9fd9f75389488965c2449bcd06f1d"
+  },
+  "notices": {
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "NOTICE": "149a3f10c492b84993c71c1a95bc20581b63a055318726a98a5c1e4266b005cf"
+  },
+  "engines": "@anthropic-ai/claude-code@2.1.337 @openai/codex@0.172.0",
+  "runtime": {
+    "antigravity/release.json": "2c7a0fd135d44e24017a0f6837330576fe2ea98c0a2f489cdcaa226c54a19a21"
+  },
+  "upstream_repository": "https://github.com/milind-soni/OpenMausBot.git",
+  "node_base": "node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54",
+  "native_amd64": {
+    "antigravity": {
+      "bytes": 355177448,
+      "sha256": "810cd92324540c2299b72c291ff4fb10c2f688aa7cfbd4291be5ec030aec41a0"
+    },
+    "release.json": {
+      "bytes": 364,
+      "sha256": "e24b13323a97f9c2973275afbfa3dc17401d48f2e74209f52d72f1f63bd6e9d8"
+    }
+  }
+}

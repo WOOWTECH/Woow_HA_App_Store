@@ -1,0 +1,10 @@
+# Assembly of the full HA-patched application; preserve its installed launcher/auth/data contract.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+ARG SOURCE_REVISION
+USER root
+RUN rm -rf /app/dist-server /app/dist
+COPY --chown=maus:maus dist-server /app/dist-server
+COPY --chown=maus:maus dist /app/dist
+COPY CHANGES.md /app/CHANGES.md
+LABEL io.hass.version="0.1.7-rc.31" org.opencontainers.image.version="0.1.7-rc.31" io.woowtech.rich-files.source="${SOURCE_REVISION}"

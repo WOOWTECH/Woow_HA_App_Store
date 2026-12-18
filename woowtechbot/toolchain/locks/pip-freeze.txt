@@ -1,0 +1,146 @@
+agate==1.14.2
+agate-dbf==0.2.4
+agate-excel==0.4.2
+agate-sql==0.7.3
+annotated-types==0.8.0
+anyio==4.16.0
+attrs==26.1.0
+babel==2.18.0
+beautifulsoup4==4.15.0
+black==26.10.1
+brotli==1.2.1
+cairocffi==1.7.1
+CairoSVG==2.9.1
+certifi==2026.10.23
+cffi==2.1.1
+chardet==7.7.0
+charset-normalizer==3.5.2
+click==8.5.0
+cloudpickle @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_cloudpickle_1765303462/work
+cobble==0.1.4
+contourpy @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_contourpy_h9be0db6_1794831517/work
+cryptography==50.0.2
+cssselect2==0.10.1
+csvkit==2.2.0
+cycler @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_cycler_1764466758/work
+dbfread==2.0.7
+defusedxml==0.7.1
+docxtpl==0.20.2
+duckdb==1.5.6
+et_xmlfile==2.0.0
+Faker==40.44.0
+flatbuffers==25.12.19
+fonttools @ file:///home/conda/feedstock_root/build_artifacts/fonttools_1793164472133/work
+formulaic @ file:///home/conda/feedstock_root/build_artifacts/formulaic_1780453742147/work
+fpdf2==2.9.0
+h11==0.16.0
+html5lib==1.1
+httpcore==1.0.9
+httpx==0.28.1
+idna==3.20
+img2pdf==0.6.3
+interface_meta @ file:///home/conda/feedstock_root/build_artifacts/interface_meta_1734284382083/work
+isodate==0.7.2
+jieba==0.42.1
+Jinja2==3.1.6
+joblib @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_joblib_1788177170/work
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+kiwisolver @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_kiwisolver_h9be0db6_1794810197/work
+leather==0.4.1
+lxml @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_lxml_h12aa15f_1794836054/work
+magika==1.0.3
+mammoth==1.13.0
+Markdown==3.11.2
+markdown-it-py==4.2.0
+markdownify==1.2.3
+markitdown==0.1.9
+MarkupSafe==3.0.4
+matplotlib==3.11.2
+mdurl==0.1.2
+munkres==1.1.4
+mypy_extensions==1.2.0
+narwhals @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_narwhals_h5ded981_1794958208/work
+networkx==3.7
+numpy @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_numpy_he827f4e_1794816433/work/dist/numpy-2.5.5-cp312-cp312-linux_x86_64.whl#sha256=7c54d8ad1ea4be121b84a41477d7fe4d432572e06565c17ee8ad491171eb61a0
+ocrmypdf==17.13.0
+olefile==0.47
+onnxruntime==1.31.1
+opencc-python-reimplemented==0.1.7
+opencv-python-headless==4.14.0.94
+openpyxl==3.1.5
+packaging @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_packaging_1785888127/work
+pandas @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_pandas_h91ec553_1793811635/work
+parsedatetime==2.6
+pathspec==1.1.1
+patsy @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_patsy_1788106018/work
+pdf2image==1.17.0
+pdfminer.six==20260107
+pdfplumber==0.11.10
+pikepdf==10.17.0
+pillow @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_pillow_h38079b3_1794884445/work
+platformdirs==4.14.5
+plotly==7.1.0
+pluggy==1.7.0
+polars==1.44.2
+polars-runtime-32==1.44.2
+protobuf==7.36.2
+psutil==7.2.2
+pyarrow @ file:///home/conda/feedstock_root/build_artifacts/apache-arrow_1793867855239/work/python
+pycparser==3.12
+pydantic==2.14.2
+pydantic_core==2.50.2
+pydyf==0.13.0
+Pygments==2.21.0
+pymupdf==2.1
+pymupdf4llm==2.1
+pymupdf_layout==2.1
+pyparsing @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_pyparsing_1790063282/work
+pypdf==6.21.4
+pypdfium2==5.14.0
+pyphen==0.18.1
+pytesseract==0.3.13
+python-barcode==0.16.1
+python-dateutil @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_python-dateutil_h5ded981_1793535232/work
+python-docx==1.2.0
+python-dotenv==1.2.4
+python-pptx==1.0.2
+python-slugify==9.1.3
+pytimeparse==1.1.10
+pytokens==0.4.1
+PyYAML==6.0.3
+qrcode==8.2
+referencing==0.37.0
+reportlab==5.1.0
+requests==2.34.2
+rich==15.0.0
+rpds-py==2026.9.1
+ruff==0.17.3
+scikit-learn @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_scikit-learn_1790072954/work/dist/scikit_learn-1.9.1-cp312-cp312-linux_x86_64.whl#sha256=dbb573cd8e4936b82af641a64a2fc3f1136c059e98c32f437ee045b346ef8e11
+scipy @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_scipy-split_1794833009/work/dist/scipy-1.18.1-cp312-cp312-linux_x86_64.whl#sha256=41a885e9155f186b915953bcc1d17892bff5780784c176557a6228f796ccb44b
+seaborn==0.13.2
+setuptools==84.2.1
+six==1.17.0
+soupsieve==4.0.1
+SQLAlchemy==2.1.8
+statsmodels @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_statsmodels_1790033599/work
+tabulate==0.10.0
+text-unidecode==1.3
+threadpoolctl @ file:///home/conda/feedstock_root/build_artifacts/threadpoolctl_1794306916735/work
+tinycss2==1.5.1
+tinyhtml5==2.1.0
+tqdm==4.70.1
+typing-inspection==0.4.5
+typing_extensions @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_typing_extensions_1783002732/work
+tzdata @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_python-tzdata_h5ded981_1793205938/work
+uharfbuzz==0.57.0
+unicodedata2 @ file:///home/conda/feedstock_root/build_artifacts/unicodedata2_1794862108819/work
+urllib3==2.8.0
+weasyprint==70.0
+webencodings==0.6.1
+wheel==0.48.0
+wrapt @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_wrapt_h1b36aeb_1793358802/work
+xlrd==2.0.2
+xlsxwriter==3.3.1
+xmltodict==1.0.4
+zopfli==0.4.3

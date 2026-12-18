@@ -1,0 +1,5 @@
+FROM ghcr.io/woowtech/amd64-woowtechbot@sha256:07acf41da71759b6243f9bd356da72794f3d179330fdb0416efde1c50dcddb26
+RUN rm -rf /app/dist
+COPY --chown=maus:maus dist/ /app/dist/
+COPY CHANGES.md /usr/share/doc/woowtechbot/CHANGES.md
+LABEL io.hass.version="0.1.7-rc.29" org.opencontainers.image.version="0.1.7-rc.29"

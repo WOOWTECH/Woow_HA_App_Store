@@ -1,0 +1,106 @@
+{
+  "at": "2026-11-28T23:20Z",
+  "installation": "original woowtech HA, local add-on local_woowtechbot",
+  "from": "0.1.7-rc.24",
+  "to": "0.1.7-rc.25",
+  "image": {
+    "id": "sha256:a47e0da86ed2ded26c102c025419fb32cbbaea0460151476d65f5a797f2b5010",
+    "localRegistry": "127.0.0.1:55000/woowtechbot-full-verify-amd64:0.1.7-rc.25",
+    "digest": "sha256:ef65d0d63952692b3a422c14ab5562f2271c0a279919102a2fe363b41b6e152e",
+    "ghcr": {
+      "reference": "ghcr.io/woowtech/amd64-woowtechbot:0.1.7-rc.25",
+      "manifestDigest": "sha256:4f94cf2e68875c434e4861f638c904bd825c8bf01255fce9134a61e41fed6131",
+      "configDigest": "sha256:a47e0da86ed2ded26c102c025419fb32cbbaea0460151476d65f5a797f2b5010",
+      "pushedFrom": "HA host after owner consent; docker logout right after, no saved login left"
+    }
+  },
+  "backup": {
+    "slug": "e15107e5",
+    "name": "woowtechbot-before-rc25-20261129",
+    "type": "partial, this add-on only, cold",
+    "errors": []
+  },
+  "manifest": {
+    "backupFile": "config.rc24-before-rc25.yaml.bak",
+    "changed": "version line only"
+  },
+  "publicHealthNon200": [
+    "23:18:04 502",
+    "23:18:10 502",
+    "23:18:12 502",
+    "23:18:15 502",
+    "23:18:21 502",
+    "23:19:05 502",
+    "23:19:07 502"
+  ],
+  "after": {
+    "state": "started",
+    "health": "healthy",
+    "restarts": 0,
+    "oom": false,
+    "botsSame": true,
+    "botCount": 3,
+    "sessionsSame": true,
+    "sessionCount": 4,
+    "publishedAppsSame": true,
+    "dataFileHashesSame": true,
+    "addonOptionsSame": {
+      "local_woowtechbot": true,
+      "a456737e_cloudflared": true,
+      "2ebc1c52_cloudflared": true,
+      "1b7b4ce7_cloudflared": true
+    },
+    "botAvatarFieldsUnchanged": true,
+    "botAvatars": [
+      {
+        "name": "android-qa-ha-20261126",
+        "color": "purple",
+        "mascotBody": "cursor",
+        "mascotExpression": null,
+        "mascotFaceColor": null,
+        "avatarUrl": null
+      },
+      {
+        "name": "HA R7 通知測試",
+        "color": "blue",
+        "mascotBody": "cursor",
+        "mascotExpression": null,
+        "mascotFaceColor": null,
+        "avatarUrl": null
+      },
+      {
+        "name": "woowtechbot",
+        "color": "chrome",
+        "mascotBody": null,
+        "mascotExpression": null,
+        "mascotFaceColor": null,
+        "avatarUrl": null
+      }
+    ],
+    "drawnAs": {
+      "woowtechbot": "pearl white #E6E8EC circle (no saved outline), dark #111111 features, silver #A8ADB4 edge",
+      "android-qa-ha-20261126": "purple rounded square, white features",
+      "HA R7 通知測試": "blue rounded square, white features"
+    },
+    "push": {
+      "pushReady": true,
+      "sessionLive": true,
+      "registrationExact": true,
+      "pushEnabled": true,
+      "outboxJobs": 0,
+      "relayHealthHttp": 200,
+      "relayBindingLive": true,
+      "exactIdentity": true,
+      "eventsSent": 0
+    },
+    "publicAssets": {
+      "crawled": 251,
+      "identicalToImage": 251
+    }
+  },
+  "notRun": [
+    "real Chromium on the original installation (signing in a throwaway browser session was refused by the auto-mode classifier)",
+    "native phone apps",
+    "model turns"
+  ]
+}

@@ -1,0 +1,383 @@
+{
+  "schemaVersion": 1,
+  "recordedAtUtc": "2026-11-26T21:49:59.876377+00:00",
+  "scope": "HA rc23, corrected Android source0a78edb2 normal3822; real phone operated only by Android parent",
+  "origin": "https://bot.example.com",
+  "identity": {
+    "environmentId": "de83c09e-aa48-4301-8f04-a8bf02c90c81",
+    "sessionId": "2119d0ec-d79d-45b1-a5b7-eb338a4f3483",
+    "serviceId": "6a0f26fa-c49f-4350-983b-1f52592b72a8",
+    "registrationId": "1957f5aa-c83f-4fa9-996d-c7dd41318f80",
+    "revision": 1,
+    "botId": "e6763931-993b-4e56-80d9-e87705f2d929",
+    "threadId": "5c288d5b-ade1-40ca-ab16-9f7a2477762b"
+  },
+  "runtime": {
+    "atUtc": "2026-11-26T21:36:37.331024+00:00",
+    "addon": {
+      "result": "ok",
+      "data": {
+        "version": "0.1.7-rc.23",
+        "state": "started"
+      }
+    },
+    "container": {
+      "imageId": "sha256:cb83a8e7784ee4a1d04407e904a33d75a3bcd9d64f1a043cb97451795543fa31",
+      "running": true,
+      "health": "healthy",
+      "restarts": 0
+    },
+    "public": [
+      {
+        "path": "/api/health",
+        "status": 200,
+        "redirect": false,
+        "json": true
+      },
+      {
+        "path": "/api/auth/session",
+        "status": 403,
+        "redirect": false,
+        "json": true
+      }
+    ]
+  },
+  "appVersion": "0.1.169",
+  "androidPushEnabled": true,
+  "phone": {
+    "versionName": "0.1.37-woow.22",
+    "versionCode": 3822,
+    "source": "0a78edb2",
+    "variant": "normal",
+    "diagnostics": false,
+    "apkSha256": "177b980a36b4d6099873149d0f684c421c926bf5b39587e4845462e71008ae05",
+    "provenance": "Android parent report; HA did not operate ADB",
+    "sameSignatureUpgradeAndOriginalProfilesPreservedReported": true
+  },
+  "tests": {
+    "naturalBackground": {
+      "status": "PASS",
+      "sendId": "fa731315-8781-4655-b18d-5966d5b70a2f",
+      "marker": "android-qa-ha-0a78-fa731315",
+      "singleNormalMessageApiPost": true,
+      "api": {
+        "startedAtUtc": "2026-11-26T21:22:04.227Z",
+        "receivedAtUtc": "2026-11-26T21:22:04.369Z",
+        "httpStatus": 202,
+        "ok": true,
+        "threadId": "5c288d5b-ade1-40ca-ab16-9f7a2477762b",
+        "receiptMessageId": "5264e7dd-fecf-43fd-bf0e-8f79285586b5",
+        "receiptSendId": "fa731315-8781-4655-b18d-5966d5b70a2f",
+        "errorPresent": false
+      },
+      "providerTerminal": {
+        "checkedAtUtc": "2026-11-26T21:22:28.552Z",
+        "userMessageId": "5264e7dd-fecf-43fd-bf0e-8f79285586b5",
+        "terminalMessageId": "f0553efd-3a68-4547-a3d0-61f6d0891af6",
+        "turnCompletedAtUtc": "2026-11-26T21:22:08.742000+00:00",
+        "turnSucceeded": true,
+        "answerExactlyMarker": true,
+        "digestSucceeded": true
+      },
+      "nativeFinishedRelay": {
+        "eventId": "e6ca1bdd-9ab0-40f9-b26b-123bb1494b77",
+        "checkedAtUtc": "2026-11-26T21:22:28.296Z",
+        "state": "sent",
+        "reasonFinishedFingerprintMatches": true,
+        "bindingMatches": true,
+        "registrationLive": true,
+        "revision": 1,
+        "expiresAt": 1795728728765,
+        "expiresAtUtc": "2026-11-26T21:32:08.765000+00:00",
+        "appOutboxJobs": 0,
+        "exactAckInferredFromNativeDrain": true
+      },
+      "phoneEvidenceFromAndroid": {
+        "reportedAtUtc": "2026-11-26T21:22:22.112153Z",
+        "build": "normal3822/source0a78edb2/hash177b980a...ae05",
+        "exactServiceBotSeedEventTag": true,
+        "channel": "woowtechbot_results",
+        "visibility": "SECRET",
+        "visibleFinishedNotice": true,
+        "actualBodyTapAfterGroupExpand": true,
+        "targetActivity": "BotServiceActivity",
+        "haQaBotAndComposerVisible": true,
+        "assistantMarkerExactlyVisible": true,
+        "screenshot": "corrected-ha-natural-tap (reported retained by Android)",
+        "phoneOperatedByHA": false,
+        "classification": "ordinary Home background; not cold",
+        "threadSelectionEvidenceLimit": "single seed without picker; tag plus marker and server metadata"
+      },
+      "haPostTapReadOnly": {
+        "checkedAtUtc": "2026-11-26T21:24:14.688Z",
+        "botThreadIdMatchesSeed": true,
+        "seedTaskPresent": true,
+        "seedThreadApiOk": true,
+        "clientListedLiveAndClientScope": true,
+        "appRegisteredRevision": 1,
+        "appServiceAndSessionMatch": true,
+        "outboxJobs": 0,
+        "sameSendIdPresent": true,
+        "terminalSucceeded": true,
+        "terminalTextExactlyMarker": true
+      },
+      "paasIndependentReadOnly": {
+        "checkedAtUtc": "2026-11-26T21:25:19.306Z",
+        "eventId": "e6ca1bdd-9ab0-40f9-b26b-123bb1494b77",
+        "relayStateSent": true,
+        "exactFinishedDataAndExpiryFingerprintMatches": true,
+        "expiresAt": 1795728728765,
+        "bindingLiveRevision": 1,
+        "pendingEvents": 0,
+        "source": "PaaS independent read-only report"
+      },
+      "manualNotificationInjection": false,
+      "retries": 0,
+      "limitations": [
+        "not cold",
+        "single seed without picker; no independent phone internal selected-thread-ID evidence"
+      ]
+    },
+    "coldAttention": {
+      "status": "PASS",
+      "kind": "manual attention fixture; no model request",
+      "eventId": "fec0157f-3a73-4f4d-a9d7-8938798c856c",
+      "sendAndAck": {
+        "sentAtUtc": "2026-11-26T21:39:24.704Z",
+        "ackAtUtc": "2026-11-26T21:39:25.541Z",
+        "httpStatus": 200,
+        "exactAck": true,
+        "eventId": "fec0157f-3a73-4f4d-a9d7-8938798c856c",
+        "expiresAt": 1795729763583
+      },
+      "phoneEvidenceFromAndroid": {
+        "baselineAtUtc": "2026-11-26T21:38:43.160769Z",
+        "pidAbsent": true,
+        "stopped": false,
+        "continuousPidWatch": true,
+        "lastAbsentAtUtc": "2026-11-26T21:39:24.880848Z",
+        "amsFirebaseReceiverStartAtUtc": "2026-11-26T21:39:24.940Z",
+        "newPid": 11718,
+        "firstPidObservedAtUtc": "2026-11-26T21:39:25.604113Z",
+        "exactTagAtUtc": "2026-11-26T21:39:38.285599Z",
+        "exactServiceBotSeedEventTag": true,
+        "channel": "woowtechbot_attention",
+        "visibility": "SECRET",
+        "visibleAttentionNotice": true,
+        "actualBodyTap": true,
+        "bodyTapAtUtcApproximate": "2026-11-26T21:40Z",
+        "targetActivity": "BotServiceActivity",
+        "haQaBotAndComposerVisible": true,
+        "manualLaunchBeforeReceipt": false,
+        "phoneOperatedByHA": false
+      },
+      "haPostTapReadOnly": {
+        "checkedAtUtc": "2026-11-26T21:40:53.263Z",
+        "botThreadMatches": true,
+        "seedTaskPresent": true,
+        "seedApiOk": true,
+        "sessionLive": true,
+        "clientScope": true,
+        "registered": true,
+        "registrationExact": true,
+        "outboxJobs": 0
+      },
+      "paasIndependentReadOnly": {
+        "checkedAtUtc": "2026-11-26T21:41:36.811Z",
+        "relayState": "sent",
+        "attentionDataAndExpiryFingerprintMatches": true,
+        "bindingLive": true,
+        "revision": 1,
+        "pendingEvents": 0,
+        "senderEnabled": true,
+        "source": "PaaS independent read-only report"
+      },
+      "retries": 0,
+      "limitations": [
+        "no-process/stopped=false; not force-stop, offline or natural model completion",
+        "single seed: tag, screen and server metadata; no independent internal selected-thread-ID evidence"
+      ]
+    },
+    "offlineNaturalFinished": {
+      "status": "PASS",
+      "sendId": "434ee058-906c-4f5f-9fa4-369194e4eac0",
+      "marker": "android-qa-ha-0a78-434ee058",
+      "singleNormalMessageApiPost": true,
+      "initialOfflineReadyAtUtc": "2026-11-26T21:40:54.451018+00:00",
+      "freshOfflineObservationAtUtc": "2026-11-26T21:43:38.089907+00:00",
+      "api": {
+        "startedAtUtc": "2026-11-26T21:44:04.596Z",
+        "acceptedAtUtc": "2026-11-26T21:44:04.627Z",
+        "httpStatus": 202,
+        "accepted": true,
+        "sendId": "434ee058-906c-4f5f-9fa4-369194e4eac0",
+        "threadId": "5c288d5b-ade1-40ca-ab16-9f7a2477762b",
+        "messageId": "3bcac7c1-980b-4277-a818-224d68b1905e",
+        "receiptSendId": "434ee058-906c-4f5f-9fa4-369194e4eac0"
+      },
+      "providerAndEvent": {
+        "eventId": "66cd3a47-3b10-423d-bc85-27b2141d422f",
+        "providerSucceededAtUtc": "2026-11-26T21:44:08.548000+00:00",
+        "answerExactlyMarker": true,
+        "relayObservedSentAtUtc": "2026-11-26T21:44:14.490Z",
+        "expiresAt": 1795730048557,
+        "expiresAtUtc": "2026-11-26T21:54:08.557000+00:00",
+        "ackEvidence": "App outboxJobs=0 plus relay sent and exact binding; HTTP ACK timestamp not separately captured",
+        "manualNotificationInjected": false
+      },
+      "phoneEvidenceFromAndroid": {
+        "source": "0a78edb2",
+        "versionCode": 3822,
+        "diagnostics": false,
+        "offlineObservedAtUtc": "2026-11-26T21:45:05.412176Z",
+        "offlineDefaultNetwork": "none",
+        "eventActiveWhileOffline": false,
+        "wifiRestoredAtUtc": "2026-11-26T21:45:06.498489Z",
+        "restoredWifi": 1,
+        "mobileData": 0,
+        "exactTagAtUtc": "2026-11-26T21:45:25.316611Z",
+        "exactServiceBotSeedEventTag": true,
+        "channel": "woowtechbot_results",
+        "visibility": "SECRET",
+        "networkConfirmedAtUtc": "2026-11-26T21:45:41.443173Z",
+        "defaultNetworkAfterRestore": 114,
+        "visibleFinishedNotice": true,
+        "actualBodyTapAfterGroupExpand": true,
+        "targetActivity": "BotServiceActivity",
+        "haQaBotAndComposerVisible": true,
+        "assistantMarkerExactlyVisible": true,
+        "markerScreenAtUtcApproximate": "2026-11-26T21:46Z",
+        "phoneOperatedByHA": false
+      },
+      "haPostTapReadOnly": {
+        "checkedAtUtc": "2026-11-26T21:47:03.059Z",
+        "botThreadMatches": true,
+        "seedTaskPresent": true,
+        "seedApiOk": true,
+        "sessionLive": true,
+        "clientScope": true,
+        "registered": true,
+        "registrationExact": true,
+        "outboxJobs": 0
+      },
+      "haRelayReadOnly": {
+        "checkedAtUtc": "2026-11-26T21:47:04.203Z",
+        "eventId": "66cd3a47-3b10-423d-bc85-27b2141d422f",
+        "state": "sent",
+        "expiresAt": 1795730048557,
+        "bindingMatches": true,
+        "reasons": {
+          "attention": false,
+          "finished": true
+        },
+        "bindingLive": true,
+        "pendingEvents": 0
+      },
+      "paasIndependentReadOnly": {
+        "checkedAtUtc": "2026-11-26T21:45:24.509Z",
+        "eventId": "66cd3a47-3b10-423d-bc85-27b2141d422f",
+        "relayState": "sent",
+        "expectedReason": "finished",
+        "exactSixDataFieldsAndExpiryFingerprintMatches": true,
+        "expiresAt": 1795730048557,
+        "bindingLive": true,
+        "exactIdentity": true,
+        "revision": 1,
+        "pendingEvents": 0,
+        "retainedEvents": 2,
+        "senderEnabled": true,
+        "source": "PaaS direct independent read-only report"
+      },
+      "manualNotificationInjection": false,
+      "retries": 0,
+      "limitations": [
+        "ordinary process offline/reconnect; not cold, force-stop or cellular",
+        "single seed: tag, visible marker and server metadata; no independent internal selected-thread-ID evidence"
+      ]
+    }
+  },
+  "historicalEvidenceNotReattributedToCorrectedSource": [
+    {
+      "phoneVersionCode": 3820,
+      "variant": "normal",
+      "eventIds": [
+        "f7ff2583-b8f1-4d08-ae15-4dc56e172ee8",
+        "810540c3-0559-4aa9-84bf-29a97050d29f",
+        "25a3d373-9484-4da6-a22b-6fb3f61efae9"
+      ],
+      "passed": [
+        "background attention",
+        "cold attention",
+        "natural completion"
+      ]
+    },
+    {
+      "phoneVersionCode": 3821,
+      "variant": "normal",
+      "eventIds": [
+        "c6cb2499-f881-4f02-a371-8a1bf99cfea3",
+        "d25bf5cf-6f2b-4c12-90e9-e75c9915bd48"
+      ],
+      "passed": [
+        "background attention",
+        "offline WiFi recovery natural completion"
+      ]
+    },
+    {
+      "phoneVersionCode": 3822,
+      "source": "9e0382d2",
+      "variant": "normal",
+      "eventIds": [
+        "24d54265-9b7f-463c-9f35-079de7c3eef3"
+      ],
+      "passed": [
+        "background natural completion"
+      ]
+    }
+  ],
+  "remaining": {
+    "physicalQrDecodeAndCancelWithoutRedemption": {
+      "status": "NOT_TESTED",
+      "scannerUiOpenedOn3820": true,
+      "screenCameraAlignmentEstablished": false,
+      "compatibleHttpsQrRendererPrepared": true,
+      "liveCodeGeneratedThisRound": false
+    },
+    "cellularSwitch": {
+      "status": "PREREQUISITE_NOT_MET",
+      "simStateReported": "ABSENT,LOADED",
+      "networkTypeReported": "Unknown,Unknown",
+      "workingMobileDataEstablished": false,
+      "doesNotMeanNoSimOrNoCellularHardware": true,
+      "restoredWifi": 1,
+      "restoredMobileData": 0
+    },
+    "realDeviceTokenRotationAndLogout": {
+      "status": "NOT_TESTED",
+      "syntheticClientLogoutCascadePassedSeparately": true,
+      "preserveOriginalBindings": true
+    },
+    "haLiveLlmGateway": {
+      "status": "NOT_CONFIGURED",
+      "enabled": false,
+      "upstreamConfigured": false,
+      "existingCodexSubscriptionInferencePassed": true
+    }
+  },
+  "preparedMaterials": {
+    "readyValidationCasesPassed": 12,
+    "embeddedJavaScriptSyntaxChecksPassed": 4,
+    "localQrChecksPassed": 4,
+    "exclusiveAttemptRecord": true,
+    "automaticSendRetry": false,
+    "localChecksAreNotPhoneAcceptance": true
+  },
+  "finalState": {
+    "originalProfilesSessionsAndBindingsPreserved": true,
+    "outboxJobs": 0,
+    "furtherModelMessages": "HOLD",
+    "furtherFixtures": "HOLD",
+    "reusePreviousReady": false,
+    "androidReleaseHeadNotModified": "1ddf8750"
+  }
+}

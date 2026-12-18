@@ -1,0 +1,43 @@
+{
+  "candidate_version": "0.1.7-rc.13",
+  "scope": "source regression and isolated real Chromium; not installed HA acceptance",
+  "installed_ha_tested": false,
+  "source_regression": {
+    "tests": 288,
+    "pass": 288,
+    "fail": 0,
+    "skipped": 0
+  },
+  "prepared_signin_transport": {
+    "tests": 8,
+    "pass": 8,
+    "fail": 0,
+    "mail_delivery_tested": false
+  },
+  "chromium": {
+    "scope": "isolated Chromium / real hosting relay and edges; synthetic app and HA upstreams",
+    "installed_ha_tested": false,
+    "checks": {
+      "modules_json_classic_calculator_and_storage": true,
+      "published_origin_cannot_read_management_cookie_or_storage": true,
+      "draft_survives_reload": true,
+      "draft_available_in_new_page": true,
+      "both_management_edges_no_store_across_statuses": true,
+      "published_and_opaque_origins_denied_by_both_management_edges": true,
+      "legacy_links_redirect_with_path_and_query_preserved": true,
+      "sidebar_navigation_keeps_working_on_separate_origin": true,
+      "published_iframe_cannot_read_ha_parent_storage": true,
+      "public_third_party_embedding_kept_with_parent_isolation": true,
+      "denied_requests_never_reach_app_upstream": true,
+      "draft_survives_browser_process_restart": true
+    },
+    "complete": true,
+    "page_errors": []
+  },
+  "pending": [
+    "external complete-image verification",
+    "installed HA upgrade and CF/Ingress acceptance",
+    "separate published hostname requires an available route allowance",
+    "native Android acceptance"
+  ]
+}

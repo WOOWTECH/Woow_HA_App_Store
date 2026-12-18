@@ -1,0 +1,82 @@
+# woowtechbot 使用說明
+
+woowtechbot 基於 OpenMausBot 開源專案，把 AI 團隊、Claude Code／Codex／OpenAI 相容模型、瀏覽器與文件工具包成一個 Home Assistant 外掛。資料都存在這台 Home Assistant 上。
+
+## 第一次使用
+
+1. 在「設定」分頁填 **Home Assistant 網址**（`ingress_origin`）：你目前開啟 Home Assistant 的完整來源網址，不含路徑與結尾斜線，例如 `https://ha.example.com`。沒填外掛不會啟動。
+2. 啟動外掛，從側邊欄開啟 woowtechbot。第一次會進入管理員配對頁：外掛先用你目前的 Home Assistant 登入向 HA Core 確認是管理員，再產生一次性的瀏覽器配對碼，也可以顯示手機 QR。
+3. 進入 woowtechbot 後，在畫面上用你自己的 Claude 或 ChatGPT 帳號登入。登入在官方網站完成，外掛看不到密碼。
+4. 要讓手機 App 連線，填 **手機可連線的服務網址**（`public_url`）：這台外掛的區網、VPN 或 HTTPS 獨立入口，例如經 Cloudflare Tunnel 轉到 8080/tcp 的網址。不能用 Home Assistant 側邊欄（Ingress）的臨時網址。
+
+## 設定
+
+每個欄位的說明也顯示在「設定」分頁。打開「顯示未使用的選填設定」才看得到沒有預設值的選填欄位。
+
+### 基本
+
+- **Home Assistant 網址**（`ingress_origin`，必填）：見上方第 1 步。
+- **手機可連線的服務網址**（`public_url`）：見上方第 4 步。使用 HTTPS 時會啟用「發布網站」（bot 發表的靜態頁面）。
+- **首位管理員 email**（`first_admin_email`，選填）：只在還沒有管理員時建立第一位管理員，之後請在 woowtechbot 裡管理成員。填信箱不會自動寄信。
+
+### 伺服器（與 PaaS、Podman 版相同的設定）
+
+- **伺服器名稱**（`server_name`，選填）：手機 App 與登入頁顯示的名稱，最多 64 字；同時用 PaaS、Podman 或多台 Home Assistant 時，用它分辨是哪一台。留空時是 `woowtechbot`。
+- **同時任務數**（`turns_max_running`，選填，1–64）：同時執行的對話回合上限。留空時由 OpenMausBot 依主機記憶體自動決定（auto）；PaaS 預設 5、Podman 預設 3。記憶體較小的主機可以調低。
+- **時區**（`timezone`，選填）：伺服器的時區（IANA 名稱），影響排程與時間顯示，例如 `Asia/Taipei`、`Asia/Tokyo`、`Asia/Shanghai`、`Asia/Hong_Kong`、`America/New_York`、`America/Los_Angeles`、`Europe/London`、`UTC`。留空時跟隨 Home Assistant 的系統時區；格式不對時會忽略並寫入日誌。
+
+這三項改了之後要重新啟動外掛才生效。不合法的值不會讓外掛停止，只會略過並在日誌寫一行 `settings:` 開頭的警告。
+
+### 模型
+
+- 模型帳號與金鑰都在 woowtechbot 的應用設定裡設定，不填在外掛選項。
+- **OpenAI 相容模型輸出上限**（`llm_gw_max_tokens`，預設 32000）：直接連模型與選用閘道都會使用，避免長回覆在 4096 tokens 被截斷。
+- **啟用模型輸出上限閘道**（`llm_gw_enabled`）與 **模型服務網址**（`llm_gw_upstream`）：只有模型服務需要請求正規化時才用。啟用後在應用的模型設定改用 `http://127.0.0.1:8092/v1`。
+
+### 登入信（選填）
+
+`signin_relay_url`、`signin_relay_token` 可以接公司的登入信代寄服務；代寄網址另受 Cloudflare Access 保護時，再成對填 `signin_access_client_id`、`signin_access_client_secret`。沒有設定寄信時仍可用配對碼登入，外掛不會改用上游的帳號服務寄信。
+
+### 發布網站（選填）
+
+**發布網站的獨立網址**（`published_url`）：與 woowtechbot、Home Assistant 不同主機名稱的 HTTPS 網址，轉送到外掛的 8081/tcp。發布的網站只能讀取，不提供登入或管理 API。
+
+### Android 推播（選填）
+
+`android_push_enabled`、`android_push_relay_url`、`android_push_credential`：Android 直裝版的離線推播，預設關閉，需要這個安裝專屬的中繼與權杖。一般連線中的通知不需要它。
+
+### Odoo MCP（選填）
+
+`apporo_odoo_mcp_url`、`woow_prod_odoo_mcp_url`：只接受專用的 HTTPS `/private_…/mcp` 網址。外掛在本機建立唯讀閘道，bot 拿不到原始網址，寫入與未列入允許清單的方法會在送出前被拒絕。
+
+## 連接埠
+
+| 連接埠 | 預設對外埠 | 用途 |
+| --- | --- | --- |
+| 8080/tcp | 18799 | 手機 App／瀏覽器的 HTTP 入口，請在可信區網或 VPN 使用，或經 Cloudflare Tunnel 等 HTTPS 入口轉送 |
+| 8081/tcp | 關閉 | 發布網站的唯讀入口，搭配 `published_url` 使用 |
+
+Home Assistant 側邊欄經 Ingress 連到外掛，不需要開對外埠。
+
+## 資料與備份
+
+`/data` 保存應用資料、對話與模型登入狀態。Supervisor 使用冷備份（備份時外掛會先停止），備份的內容就是整個 `/data` 加上外掛選項；外掛沒有掛載其他資料夾。備份內含登入憑證與外掛選項裡的秘密，請妥善保護。還原時 Supervisor 會把外掛連同備份當時的版本與資料一起放回；請使用對應的版本，不要用舊映像直接開新資料。
+
+### 更新到以 OpenMausBot 0.1.207 為基礎的版本：沒有退回的路
+
+這個版本第一次啟動時，會把 `/data/.openmausbot` 轉成新的資料格式，外掛日誌會在啟動前先印出說明（英文與繁體中文各一行，只在資料來自舊版時印）。以 OpenMausBot 0.1.169 為基礎的舊版外掛讀不了新格式，會直接拒絕啟動，所以更新之後，只重新安裝舊版是退不回去的：唯一的退路是更新前做的備份。
+
+更新前請先建立完整備份：更新時選擇「更新前先備份」，或到「設定 → 系統 → 備份」手動建立。需要退回時還原那份備份，外掛會回到舊版和舊資料；更新之後新增的對話與檔案不會在還原後保留。
+
+## 系統需求
+
+- amd64（x86-64）：建議 4 GB 記憶體以上，磁碟約 10 GB 可用。
+- aarch64（Raspberry Pi 4／5 等）：建議 8 GB 記憶體的 Pi，磁碟約 10 GB 可用；4 GB 能跑，但同機其他外掛一多會吃緊。
+
+Home Assistant 會依主機 CPU 自動下載對應的映像，不必自己挑。
+
+## 授權
+
+程式碼使用 Apache-2.0，保留上游 OpenMausBot（https://github.com/milind-soni/OpenMausBot）的 LICENSE 與 NOTICE；本專案不代表上游背書。
+
+不是開源軟體的部分不在這個授權範圍內：Claude 引擎使用 Anthropic 的 Claude Code 與 Claude Agent SDK，依 Anthropic 的條款使用。Grok Build 引擎需要 Cursor 的專有 SDK（`@cursor/sdk`），映像不收錄，所以介面裡的 Grok Build 會顯示無法使用。

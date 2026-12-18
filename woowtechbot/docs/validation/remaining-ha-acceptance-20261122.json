@@ -1,0 +1,462 @@
+{
+  "schema": "woowtechbot.remaining-ha-acceptance.v1",
+  "date": "2026-11-22",
+  "timezone": "Asia/Taipei",
+  "commercial_acceptance_complete": false,
+  "release": {
+    "version": "0.1.7-rc.11",
+    "addon_slug": "local_woowtechbot",
+    "image_source_commit": "c604c787a8d1e4f105c58c206844eaee769757d6",
+    "acceptance_base_commit": "a0119dc818159a54113f24c3e1a31f7f3b31289a",
+    "upstream_commit": "b832de78c43c8d76e92d6f50fb1a8d33be364480",
+    "oci_index_digest": "sha256:d841baa5e422848b8821eb3c89e37101ddb6d18206b2f54db49a60fed924de4a",
+    "image_config_digest": "sha256:0fd5f99c1365b47a2047a9908b8eda6ca4bfa2fe27bd690595b7b09a1b33916f",
+    "runtime_changed_in_this_pr": false,
+    "built_on_ha": false
+  },
+  "real_subscription": {
+    "claude": {
+      "cli_version": "2.1.327",
+      "auth_method": "claude.ai",
+      "phases": [
+        {
+          "phase": "before-restart",
+          "at": "2026-11-21T23:12:22.808Z",
+          "runtime": "e1202e49d6dac0376a168c016418988b36e22f3a0053e674ee3c4260bbf4001f",
+          "baseline_valid": false,
+          "runtime_changed": false,
+          "complete": false,
+          "claude": {
+            "selected": true,
+            "phase_passed": true,
+            "recovery_passed": false,
+            "real_model_completed": true,
+            "version_matches": true,
+            "credential_metadata_ok": true,
+            "auth": "subscription",
+            "nonce_match": true,
+            "tool_actions": false,
+            "reason": "passed"
+          },
+          "codex": {
+            "selected": false,
+            "phase_passed": false,
+            "recovery_passed": false,
+            "real_model_completed": false,
+            "version_matches": false,
+            "credential_metadata_ok": false,
+            "auth": "not-checked",
+            "nonce_match": false,
+            "tool_actions": false,
+            "reason": "not-selected"
+          },
+          "supervisor_action_verified_by_script": false
+        },
+        {
+          "phase": "after-restart",
+          "at": "2026-11-21T23:14:05.033Z",
+          "runtime": "40cb8bf620b7187af2319925f876ae87cc3d381b7eeb0c88a60bdfa7367d4672",
+          "baseline_valid": true,
+          "runtime_changed": true,
+          "complete": false,
+          "claude": {
+            "selected": true,
+            "phase_passed": true,
+            "recovery_passed": true,
+            "real_model_completed": true,
+            "version_matches": true,
+            "credential_metadata_ok": true,
+            "auth": "subscription",
+            "nonce_match": true,
+            "tool_actions": false,
+            "reason": "passed"
+          },
+          "codex": {
+            "selected": false,
+            "phase_passed": false,
+            "recovery_passed": false,
+            "real_model_completed": false,
+            "version_matches": false,
+            "credential_metadata_ok": false,
+            "auth": "not-checked",
+            "nonce_match": false,
+            "tool_actions": false,
+            "reason": "not-selected"
+          },
+          "supervisor_action_verified_by_script": false
+        },
+        {
+          "phase": "before-restore",
+          "at": "2026-11-21T23:15:20.704Z",
+          "runtime": "40cb8bf620b7187af2319925f876ae87cc3d381b7eeb0c88a60bdfa7367d4672",
+          "baseline_valid": false,
+          "runtime_changed": false,
+          "complete": false,
+          "claude": {
+            "selected": true,
+            "phase_passed": true,
+            "recovery_passed": false,
+            "real_model_completed": true,
+            "version_matches": true,
+            "credential_metadata_ok": true,
+            "auth": "subscription",
+            "nonce_match": true,
+            "tool_actions": false,
+            "reason": "passed"
+          },
+          "codex": {
+            "selected": false,
+            "phase_passed": false,
+            "recovery_passed": false,
+            "real_model_completed": false,
+            "version_matches": false,
+            "credential_metadata_ok": false,
+            "auth": "not-checked",
+            "nonce_match": false,
+            "tool_actions": false,
+            "reason": "not-selected"
+          },
+          "supervisor_action_verified_by_script": false
+        },
+        {
+          "phase": "after-restore",
+          "at": "2026-11-21T23:17:31.136Z",
+          "runtime": "ef8cdb3e13754ea907cadbdde0ffbc9eef3dae1136dbbb8b8aa887fa9d92046f",
+          "baseline_valid": true,
+          "runtime_changed": true,
+          "complete": false,
+          "claude": {
+            "selected": true,
+            "phase_passed": true,
+            "recovery_passed": true,
+            "real_model_completed": true,
+            "version_matches": true,
+            "credential_metadata_ok": true,
+            "auth": "subscription",
+            "nonce_match": true,
+            "tool_actions": false,
+            "reason": "passed"
+          },
+          "codex": {
+            "selected": false,
+            "phase_passed": false,
+            "recovery_passed": false,
+            "real_model_completed": false,
+            "version_matches": false,
+            "credential_metadata_ok": false,
+            "auth": "not-checked",
+            "nonce_match": false,
+            "tool_actions": false,
+            "reason": "not-selected"
+          },
+          "supervisor_action_verified_by_script": false
+        }
+      ],
+      "application_phases": [
+        {
+          "scope": "real installed HA application with its existing Claude subscription",
+          "phase": "after-restart",
+          "engine": "claude",
+          "model": "claude-haiku-5-5",
+          "exit_code": 0,
+          "live_reply_exact": true,
+          "tools_allowed": 0,
+          "existing_bots_preserved": true,
+          "test_bot_removed": true,
+          "error_class": "none"
+        },
+        {
+          "scope": "real installed HA application with its existing Claude subscription",
+          "phase": "after-restore",
+          "engine": "claude",
+          "model": "claude-haiku-5-5",
+          "exit_code": 0,
+          "live_reply_exact": true,
+          "tools_allowed": 0,
+          "existing_bots_preserved": true,
+          "test_bot_removed": true,
+          "error_class": "none"
+        }
+      ],
+      "application_before_restart": {
+        "result": "passed",
+        "evidence_location": "interactive execution output; no separate report retained"
+      },
+      "restart_recovery": "passed",
+      "cold_restore_recovery": "passed",
+      "cross_host_auth_copy": false,
+      "deliberate_logout_or_credentials_deletion": false,
+      "application_after_review": {
+        "scope": "real installed HA application with its existing Claude subscription",
+        "phase": "after-restore",
+        "engine": "claude",
+        "model": "claude-haiku-5-5",
+        "exit_code": 0,
+        "live_reply_exact": true,
+        "tool_allow_list_requested": [],
+        "tool_event_history_checked": false,
+        "existing_bot_ids_preserved": true,
+        "test_bot_removed": true,
+        "error_class": "none"
+      },
+      "application_initial_report_semantics": {
+        "tools_allowed": "requested configuration only; no independent tool-event inspection",
+        "existing_bots_preserved": "bot IDs only; not all profile fields"
+      }
+    },
+    "codex": {
+      "cli_version": "0.170.0",
+      "login_status_exit": 0,
+      "auth_method": "ChatGPT",
+      "real_model_exit": 1,
+      "provider_error": "usage_limit_reached",
+      "invalid_auth_detected": false,
+      "model_completed": false,
+      "recovery_acceptance": "not_completed",
+      "next_condition": "account owner selects an available authorized account or existing quota recovers"
+    }
+  },
+  "supervisor": {
+    "restart": {
+      "executed": true,
+      "state_after": "started",
+      "runtime_fingerprint_changed": true,
+      "job_id_retained": false
+    },
+    "cold_backup": {
+      "slug": "9baeecbc",
+      "name": "woowtechbot-real-claude-auth-restore-20261122",
+      "reported_size_mb": 68.12,
+      "create_job": "7ae0ba9a163744649f326365c4319b1e",
+      "addons": [
+        "local_woowtechbot"
+      ],
+      "homeassistant_included": false,
+      "folders": [],
+      "preserved": true
+    },
+    "cold_restore": {
+      "command": "ha backups restore 9baeecbc --app local_woowtechbot --homeassistant=false --no-progress --raw-json",
+      "job": "beac3145ec6b424c981be12609fdc212",
+      "result": "ok",
+      "runtime_fingerprint_changed": true,
+      "real_claude_cli_after": "passed",
+      "real_claude_application_after": "passed"
+    }
+  },
+  "phone_protocol": {
+    "schema": "woowtechbot.phone-reconnect.v1",
+    "result": "PASS_PROTOCOL_ONLY",
+    "evidenceClass": "protocol/server-side",
+    "upstreamCommit": "b832de78c43c8d76e92d6f50fb1a8d33be364480",
+    "nativeMobileAcceptance": "NOT_TESTED",
+    "checks": {
+      "public_health": {
+        "result": "PASS"
+      },
+      "anonymous_session_denied": {
+        "result": "PASS"
+      },
+      "anonymous_stream_denied": {
+        "result": "PASS"
+      },
+      "phone_pair_contract": {
+        "result": "PASS"
+      },
+      "session_identity": {
+        "result": "PASS",
+        "metrics": {
+          "expectedHaEnvironmentMatched": true,
+          "tlsCertificateVerified": true,
+          "nativeBearer": true
+        }
+      },
+      "connected_idle": {
+        "result": "PASS",
+        "metrics": {
+          "observedMs": 65005,
+          "handshakeMs": 386,
+          "pings": 4,
+          "sequencedEvents": 0,
+          "maxPingGapMs": 15001,
+          "localDisconnect": true
+        }
+      },
+      "disconnected_idle": {
+        "result": "PASS",
+        "metrics": {
+          "observedMs": 45020,
+          "clientSocketDestroyed": true,
+          "requestsDuringInterval": 0
+        }
+      },
+      "session_retained": {
+        "result": "PASS",
+        "metrics": {
+          "sameSessionId": true,
+          "sameCredential": true,
+          "sameScopes": true,
+          "expectedHaEnvironmentMatched": true
+        }
+      },
+      "header_resume": {
+        "result": "PASS",
+        "metrics": {
+          "observedMs": 14992,
+          "handshakeMs": 483,
+          "pings": 1,
+          "sequencedEvents": 0,
+          "maxPingGapMs": 14992,
+          "localDisconnect": true,
+          "resumed": true,
+          "headerPreferredOverConflictingQuery": true
+        }
+      },
+      "query_resume": {
+        "result": "PASS",
+        "metrics": {
+          "observedMs": 14998,
+          "handshakeMs": 398,
+          "pings": 1,
+          "sequencedEvents": 0,
+          "maxPingGapMs": 14998,
+          "localDisconnect": true,
+          "resumed": true
+        }
+      },
+      "foreign_cursor_snapshot_required": {
+        "result": "PASS",
+        "metrics": {
+          "observedMs": 14996,
+          "handshakeMs": 458,
+          "pings": 1,
+          "sequencedEvents": 0,
+          "maxPingGapMs": 14997,
+          "localDisconnect": true,
+          "resumed": false,
+          "clientSnapshotHydrationTested": false
+        }
+      }
+    },
+    "cleanup": {
+      "status": "CONFIRMED_REVOKED",
+      "required": true,
+      "recoveryRetained": false,
+      "logoutAcknowledged": true,
+      "bearerRejected": true,
+      "streamRejected": true
+    },
+    "unproven": [
+      "native_app_pairing",
+      "physical_phone_idle_and_wake",
+      "os_background_network_recovery",
+      "native_secure_storage",
+      "controlled_missed_event_replay",
+      "client_snapshot_hydration"
+    ],
+    "mode": "live",
+    "target": "https://bot.example.com",
+    "requested": {
+      "connectedIdleMs": 65000,
+      "disconnectedIdleMs": 45000,
+      "livenessMs": 40000
+    }
+  },
+  "native_phone": {
+    "result": "not_tested",
+    "local_adb_devices": 0,
+    "connected_device_tool_devices": 0,
+    "device_tool_evidence": "ev_918901348f6e963a9355f45cf00567b44b161a08a18dbc0c9e9dbb31a53ef1af",
+    "needed": [
+      "authorized physical phone and operator",
+      "native app pairing",
+      "screen lock and wake",
+      "Wi-Fi/mobile-network change",
+      "conversation recovery"
+    ]
+  },
+  "distribution": {
+    "repository": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on",
+    "owner_kind": "User",
+    "repository_visibility": "private",
+    "ghcr_package": "amd64-woowtechbot",
+    "ghcr_visibility": "private",
+    "package_versions": 9,
+    "rc11_version_id": 1610591509,
+    "rc11_digest_matches_installed_evidence": true,
+    "visibility_changed": false,
+    "local_store_draft": {
+      "generated": true,
+      "file_count": 10,
+      "new_remote_repository_created": false,
+      "uses_existing_full_image": true
+    },
+    "anonymous_full_pull": "not_run",
+    "supervisor_store_install_upgrade_restore": "not_run",
+    "source_rebuild_materials": "not supplied in repository; does not invalidate prebuilt image installation",
+    "next_condition": "user selects private delivery or approves a specific public repository/package scope"
+  },
+  "harness_incidents": [
+    {
+      "error": "TypeError while cleaning temporary bot after synchronous child-process call",
+      "impact": "temporary test bot remained; original bots unchanged",
+      "correction": "async execFile, nonpersistent local HTTP connections, DELETE accepts empty/non-JSON body",
+      "cleanup": "own temporary bots removed after checking exact generated name; final count zero",
+      "final_live_reruns": "passed"
+    }
+  ],
+  "final_state": {
+    "bot_count": 1,
+    "busy_count": 0,
+    "test_bots_remaining": 0,
+    "bot_identity_sha256": "39b8932060d6f33fa723af04aab8f1e02929af1fcb85bcadda1263b8c6b628fc",
+    "managed_mcp_count": 2,
+    "version": "0.1.7-rc.11",
+    "state": "started",
+    "health": "healthy",
+    "boot": "auto",
+    "ingress": true,
+    "oom_killed": false,
+    "container_restart_count": 0,
+    "temporary_test_sessions": "revoked",
+    "temporary_live_test_scripts": "removed"
+  },
+  "credential_access": {
+    "data_directory_mode": "700",
+    "engine_directories_mode": "700",
+    "credential_file_mode_observed": "644",
+    "woow_mcp_can_read_claude_credentials": false,
+    "woow_mcp_can_read_codex_credentials": false,
+    "credential_contents_exported": false
+  },
+  "uncompleted": [
+    "physical native App acceptance",
+    "Codex real model and restart/restore acceptance while quota exhausted",
+    "distribution decision and subsequent clean store installation/upgrade/restore"
+  ],
+  "harness_review": {
+    "lost_create_response_cleanup": "unique generated name lookup, original-ID exclusion and identity recheck before deletion",
+    "ambiguous_names": "fail without deleting",
+    "fault_scenarios_passed": 8,
+    "live_application_recheck": "passed"
+  },
+  "local_checks": {
+    "upstream_fixture": "isolated clean detached worktree at pinned upstream commit",
+    "source_check_exit": 0,
+    "node_existing_and_new_parser_checks": 184,
+    "additional_cleanup_fault_checks": 8,
+    "python_unittests": 15,
+    "distribution_parser_fixtures": 18,
+    "failed": 0,
+    "skipped": 0,
+    "source_check_log_sha256": "9a9c55a7e79a8029d9fb9ee9bb55b4631219b3e0beb7b6ca91f8192be89ab28b",
+    "scope": "source/fixture tests; separate from live acceptance"
+  },
+  "acceptance_script_sha256": {
+    "scripts/test-engine-auth-recovery.mjs": "65091fd9cbb426181e473cd7099315f62718b71d08946a991c03d46ce6634d64",
+    "scripts/test-phone-reconnect-live.mjs": "0ca631f375161200c49d0292ceadb49eec638ee87a1b22ba2b731917cf79590a",
+    "scripts/test-installed-engine-application.cjs": "5638635755a1e4a7b7ada50b85d69d046661baf239dcefcc0787eebd3b077bf1",
+    "scripts/check-distribution.py": "9ef837af6b846ddedd7fa5232ee2904cbe91159182d49a43f09dad728a8ba44b",
+    "scripts/prepare-store-distribution.py": "811601054d6ac0c56fd875c8ce316130622332fbdfefca81eac63f4f880e5891"
+  }
+}

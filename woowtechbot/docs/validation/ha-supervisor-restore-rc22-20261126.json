@@ -1,0 +1,32 @@
+{
+  "at": "2026-11-26T09:53:49Z",
+  "scope": "original installed HA rc.22; Supervisor add-on partial cold backup/restore",
+  "version": "0.1.7-rc.22",
+  "backupSlug": "6d223b02",
+  "backupSizeMiB": 74.31,
+  "backupJob": {
+    "jobId": "7cb50b52219e42259baa3ba5c1c9d6d4",
+    "done": true,
+    "errors": 0
+  },
+  "restoreJob": {
+    "jobId": "32251a6903e04eff8d4cdbb12a5a1620",
+    "done": true,
+    "errors": 0
+  },
+  "originalBotCount": 2,
+  "originalSessionCount": 3,
+  "snapshotScope": "selected bot profile fields and the first API message page of each original main thread (24 messages for one bot; 50 with hasMore=true for the other); not a byte-for-byte comparison of complete chat history",
+  "checks": {
+    "botIds": true,
+    "profilesSha256": true,
+    "sessionIds": true,
+    "chat": true,
+    "configSha256": true,
+    "dataFormatSha256": true,
+    "markerRestored": true,
+    "versionPreserved": true,
+    "addonStarted": true
+  },
+  "passed": true
+}

@@ -1,0 +1,197 @@
+{
+  "time_utc": "2026-11-21T12:54:19Z",
+  "scope": "woowtech HA original installation upgraded to rc.9; real HA ingress, independent Cloudflare hostname, company Mailcow relay, Supervisor partial restore, host reboot and bounded workload",
+  "release": {
+    "version": "0.1.7-rc.9",
+    "github_release": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/releases/tag/v0.1.7-rc.9",
+    "github_merge_commit": "67105037a2281f278e1224e5f0e99b164c652121",
+    "source_commit": "971aa2c9b22ee268a1adcea33cb298adda8a1a91",
+    "ci_run": "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on/actions/runs/44896518856",
+    "ghcr_reference": "ghcr.io/woowtech/amd64-woowtechbot:0.1.7-rc.9",
+    "oci_index_digest": "sha256:d3593d386beb3c23b7afa0a0a8a30d3322a330bc55d777db23d50a3cb705a72e",
+    "image_config_digest": "sha256:79e815ba8b0f7048b22f311976987678e0262da0eaf9c9dca089bc531bdd9c3f",
+    "ha_local_registry_manifest_digest": "sha256:3911f83820717177458c393946d0e5b2b3fcab9fa7358834df3bdc2b8c4b4650",
+    "ha_image_size_bytes": 6902497039,
+    "repository_visibility": "private",
+    "package_visibility": "private"
+  },
+  "installed_state": {
+    "slug": "local_woowtechbot",
+    "version": "0.1.7-rc.9",
+    "state": "started",
+    "boot": "auto",
+    "ingress_panel": true,
+    "update_available": false,
+    "container_health": "healthy",
+    "oom_killed": false,
+    "restart_count": 0,
+    "public_url": "https://bot.example.com",
+    "public_health_status": 200,
+    "public_health_body": {
+      "app": "openmausbot"
+    },
+    "admin_count": 1,
+    "member_count": 0,
+    "mail_relay_options_present": true,
+    "bot_count": 1,
+    "bot_identity_set_sha256": "39b8932060d6f33fa723af04aab8f1e02929af1fcb85bcadda1263b8c6b628fc",
+    "data_format_sha256": "0ca212658dcfc401c6b8f4650d2f850cb3e5de89d35642c2e9be3eadf103cc1d"
+  },
+  "real_browser": {
+    "ha_login_and_admin_contract": true,
+    "ha_sidebar_ingress": true,
+    "independent_public_hostname": true,
+    "phone_qr_and_deep_link_contract": true,
+    "pending_pairing_cancelled": true,
+    "published_apps_before_addon_restart": true,
+    "published_apps_after_addon_restart": true,
+    "published_app_test_content_deleted": true,
+    "test_app_session_revoked": true,
+    "test_ha_refresh_sessions_revoked": true,
+    "post_host_reboot_ha_login": true,
+    "real_non_admin_login": true,
+    "non_admin_sidebar_hidden": true,
+    "non_admin_denied_before_ingress": true,
+    "temporary_non_admin_session_revoked": true,
+    "temporary_non_admin_user_deleted": true,
+    "evidence": {
+      "ha-admin-rc9-20261121.json": "bab3e659b9850b4499d508c2286a92b4b432228fd9b55de9cea0cca64106d93a",
+      "ha-admin-rc9-post-host-reboot-20261121.json": "489bed3b9baef12bc1a36686173400bf7e7737abaab4cd898c2c26d4f4393e4f",
+      "ha-pairing-rc9-20261121.json": "fef777c890bae24e87254f5b1c2882d1f33ed82c4d931fa7717242fb50a2721b",
+      "ha-non-admin-rc9-20261121.json": "459be669bf4e17ac56f2ef69d564542c0f82f5640cd22f4c067c44b96874e7d9",
+      "ha-published-apps-rc9-pre-restart-20261121.json": "0eede771502a4d118f714bab70ba77ae0c2389a5a6f51a6cf6211b7bf888ba63",
+      "ha-published-apps-rc9-post-restart-20261121.json": "5ed520fa4e148241f48ae643221cc67dfabc0ea3ef95fdd4cc3858be92b87c95"
+    }
+  },
+  "company_mail": {
+    "backend": "woow_prod 18.0.2.0.25",
+    "authentication": "dedicated HA client token",
+    "client_active": true,
+    "client_test_mode": true,
+    "controlled_recipient_count": 1,
+    "cloudflare_access_service_token_required": false,
+    "start_request_status": 200,
+    "start_request_body": {
+      "ok": true
+    },
+    "backend_attempt_outcome": "sent",
+    "mailcow_smtp_accepted": true,
+    "inbox_receipt_confirmed": false,
+    "one_time_code_login_confirmed": false,
+    "notes": "sent proves HA -> public Odoo relay -> Odoo -> Mailcow SMTP acceptance; it does not prove final mailbox delivery"
+  },
+  "supervisor_partial_restore": {
+    "backup_slug": "86c770ab",
+    "backup_name": "woowtechbot-rc9-restore-acceptance-20261121",
+    "backup_size_bytes": 70737920,
+    "backup_addons": [
+      {
+        "slug": "local_woowtechbot",
+        "version": "0.1.7-rc.9"
+      }
+    ],
+    "homeassistant_included": false,
+    "folders": [],
+    "restore_job_id": "118ba27c69424f4bb351c26a4beda7c6",
+    "marker_before_sha256": "3d87fc8c05cf82247b68c3218ca9db8f59bedf789059cb955c429f5844fc6d97",
+    "marker_mutated_sha256": "eeb89a88eaa27905c865f38a8bb3e3a707c3d2cc89bbac31b11b77e70ddbf59f",
+    "marker_after_restore_sha256": "3d87fc8c05cf82247b68c3218ca9db8f59bedf789059cb955c429f5844fc6d97",
+    "marker_restored_exactly": true,
+    "data_format_unchanged": true,
+    "bot_identity_set_unchanged": true,
+    "admin_and_relay_options_retained": true,
+    "public_health_after_restore": 200,
+    "test_marker_removed": true,
+    "backup_retained": true
+  },
+  "ha_host_reboot": {
+    "command_accepted": true,
+    "kernel_uptime_after_return_seconds": 57.25,
+    "supervisor_version_after_return": "2026.11.0",
+    "woowtechbot_auto_started": true,
+    "woowtechbot_started_by_seconds": 186.6,
+    "previously_running_addons": 33,
+    "previously_running_addons_recovered": 33,
+    "manual_start_needed": false,
+    "data_format_unchanged": true,
+    "bot_identity_set_unchanged": true,
+    "relay_options_retained": true,
+    "public_health": 200,
+    "post_reboot_real_ha_login": true,
+    "oom_killed": false,
+    "restart_count": 0,
+    "recent_fatal_or_oom_logs": []
+  },
+  "bounded_live_load": {
+    "result": "PASS",
+    "scope": "real woowtech HA rc.9; synthetic workload; no external model and not a maximum-capacity claim",
+    "checks": {
+      "document_conversion": true,
+      "data_processing": true,
+      "traditional_chinese_ocr": true,
+      "http_health": true,
+      "sse": true
+    },
+    "concurrent_pipelines": [
+      "docx-pdf-text",
+      "csv-pandas-duckdb",
+      "synthetic-image-tesseract"
+    ],
+    "sse_streams": 4,
+    "application_health_requests": 275,
+    "application_p50_latency_ms": 7.93,
+    "application_p95_latency_ms": 43.64,
+    "application_max_latency_ms": 60.89,
+    "duration_ms": 35635,
+    "container_memory_peak_bytes": 771437363,
+    "minimum_host_available_memory_bytes": 6925164544,
+    "ha_core_all_200": true,
+    "public_url_all_200": true,
+    "maximum_ha_core_latency_ms": 170.76,
+    "maximum_public_health_latency_ms": 473.73,
+    "oom_killed": false,
+    "own_session_revoked": true,
+    "temporary_files_removed": true,
+    "container_health_after_load": "healthy",
+    "harness_sha256": {
+      "scripts/test-installed-ha-load.sh": "1e9fe84745b9e829b1f3325b3e01346574338be7574d1bea24f06cb88ecf9c77",
+      "scripts/test-candidate-load.mjs": "e8317d4a89fb0b984bae3fc5a19104e3b2b18b519862653bbf2f504970f45bf3"
+    }
+  },
+  "source_regression": {
+    "result": "PASS",
+    "pinned_unmodified_upstream_commit": "b832de78c43c8d76e92d6f50fb1a8d33be364480",
+    "isolated_temporary_worktree": true,
+    "release_input_tests": 5,
+    "mail_hosting_supervisor_tests": 19,
+    "main_node_tests": 106,
+    "frontend_runtime_tests": 8,
+    "python_patch_tests": 10,
+    "failed": 0,
+    "skipped": 0,
+    "syntax_and_static_checks": "PASS",
+    "temporary_worktree_removed": true,
+    "unrelated_dirty_upstream_clone_untouched": true
+  },
+  "cleanup": {
+    "restore_marker_removed": true,
+    "published_app_test_content_removed": true,
+    "pending_pairing_codes_removed_or_consumed": true,
+    "test_app_sessions_revoked": true,
+    "test_ha_refresh_sessions_revoked": true,
+    "temporary_non_admin_session_revoked": true,
+    "temporary_non_admin_user_deleted": true,
+    "live_load_files_removed": true,
+    "live_load_session_revoked": true,
+    "user_bot_count_unchanged": true
+  },
+  "not_covered": [
+    "native OpenMausBot phone app scan, idle reconnect and operation on a physical phone",
+    "final inbox receipt and one-time-code login; user must confirm receipt or provide the code during its validity window",
+    "real Claude Code and Codex subscription login recovery on rc.9; no live credential files were available",
+    "maximum-capacity or long-duration load testing",
+    "public GitHub repository and public GHCR distribution; both are currently private and require an explicit visibility decision",
+    "MCP integration, which the user deferred until MCP information is provided"
+  ],
+  "passed": true
+}
