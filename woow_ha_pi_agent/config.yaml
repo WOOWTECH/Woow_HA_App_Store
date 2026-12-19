@@ -1,5 +1,5 @@
 name: Woow HA Pi Agent
-version: "0.15.40"
+version: "0.15.41"
 slug: woow_ha_pi_agent
 description: pi-web 0.12.0 + pi coding agent SDK, with a browser terminal, AI providers configured inside the pi-web UI, and a video pipeline (ffmpeg / Playwright / edge-tts / rclone)
 url: https://github.com/WOOWTECH/Woow_ha_pi_agent_add_on
@@ -22,9 +22,20 @@ map:
     read_only: false
 backup: cold
 backup_exclude:
+  # Supervisor tests each pattern with PurePath.match against the full path
+  # (/data/apps/data/<slug>/...): matching starts from the right, "**" stands
+  # for exactly one path segment, and a matching directory is skipped whole.
+  # tests/backup-exclude-contract.test.py checks the paths below.
   - "**/sessions/*.jsonl.tmp"
+  # Only node_modules one directory below home/ (pi-cwd-* worktrees). Do not
+  # widen it: home/.pi/agent/npm/node_modules holds installed Pi packages.
   - "**/home/**/node_modules/**"
-  - "**/home/**/.cache/**"
+  # home/.cache (uv, npm and CLI caches). The old "**/home/**/.cache/**" never
+  # matched it: a 2026-12-19 backup still carried 411 MiB of home/.cache.
+  - "**/home/.cache"
+  # uv download cache of the Omnigent plugin (UV_CACHE_DIR, about 540 MiB).
+  # omnigent-plugin/uv (its installed tools) stays in the backup.
+  - "**/omnigent-plugin/uv-cache"
   # Video pipeline (v0.11.0): rebuildable caches. rclone.conf is NOT excluded —
   # losing the Google Drive OAuth token in a snapshot restore would silently
   # break every push_drive.sh run, so it stays inside the backup.

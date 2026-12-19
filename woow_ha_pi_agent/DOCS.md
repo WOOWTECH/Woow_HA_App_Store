@@ -130,7 +130,7 @@ rclone --config=/data/pi-agent/rclone/rclone.conf config
 # a browser tab opens; sign in; paste the returned token back.
 ```
 
-The `rclone.conf` file is **inside** the HA snapshot backup (unlike the venv and Chromium cache which are excluded), so restoring a snapshot restores your Drive token.
+The `rclone.conf` file is **inside** the HA snapshot backup (unlike the venv, the Chromium cache and the download caches in `home/.cache` and `omnigent-plugin/uv-cache`, which are excluded), so restoring a snapshot restores your Drive token.
 
 ### Project layout
 

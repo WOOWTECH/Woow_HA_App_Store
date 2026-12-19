@@ -1,5 +1,5 @@
 name: Woow Hermes Agent
-version: 0.1.15
+version: 0.1.16
 slug: woow-hermes
 description: Hermes Agent (NousResearch) with the dashboard in the HA sidebar and on the LAN, plus the OpenAI-compatible API and webhooks for Cloudflare Tunnel
 url: https://github.com/WOOWTECH/Woow_ha_hermes_add_on
@@ -33,10 +33,23 @@ map:
     read_only: false
 backup: cold
 backup_exclude:
+  # Supervisor tests each pattern against the full path, from the right; "**"
+  # stands for exactly one path segment, and a matching directory is skipped
+  # whole. test/test-config-contract.py replays this on sample paths.
   - "**/logs"
   - "**/lazy-packages"
   - "**/.cache"
   - "**/.npm"
+  # uv's download cache (about 0.9 GiB after long use). The first start seeds it
+  # again from the image.
+  - "**/cache/uv"
+  # The dependency environments of an install generation (about 1.7 GiB) and the
+  # state file that points at them. Without both, the start uses the environment
+  # built into the image ("dependency environment: base") and prints an
+  # "install out of sync" notice; with only the state file left, the first start
+  # logs "dependency refresh failed" before it falls back.
+  - "**/installs/*/environments"
+  - "**/installs/*/facts.json"
 ports:
   8642/tcp: 8642
   9119/tcp: 9119

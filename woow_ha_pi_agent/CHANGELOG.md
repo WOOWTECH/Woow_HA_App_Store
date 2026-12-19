@@ -1,3 +1,19 @@
+## 0.15.41
+
+- 備份：`home/.cache`（uv、npm 與各 CLI 的快取）和 Omnigent 外掛的 uv 下載快取（`omnigent-plugin/uv-cache`）不再放進 Home Assistant 備份。舊規則 `**/home/**/.cache/**` 其實擋不到 `home/.cache`：Supervisor 用完整路徑從右邊比對，`**` 只算一層。2026-12-19 的一份真實備份（檔案 2,944,716,800 bytes）裡還帶著這兩個資料夾，解壓後分別是 411 MiB 和 539 MiB；照新規則，備份檔約 2.43 GB（少約 0.5 GB）。
+- 沒有排除的：`omnigent-plugin/uv`（已安裝的工具）、`home/.pi/agent/npm/node_modules`（已安裝的 Pi 套件）、對話紀錄與登入檔（`home/.claude`、`home/.codex` 等），都照舊在備份裡。
+- 行為改變：舊規則會排除「`home` 底下一層資料夾裡的 `.cache`」的內容（例如某個工作目錄裡的 `.cache`），新規則不排。這種資料夾會進備份，備份可能變大，不會少資料。
+- `home/.cache` 是整個 add-on 的快取目錄。您自己裝的工具如果把登入權杖或下載的模型放在那裡，還原後要重新登入或下載。
+- 還原後，快取會在用到時重新下載，第一次使用會慢一些。「還原到另一台機器後第一次啟動」這一版還沒有實機驗證。
+- 測試：新增 `tests/backup-exclude-contract.test.py`，照 Supervisor 的比對方式逐一檢查樣本路徑（換回舊規則有 5 個樣本路徑和 1 個守門檢查不過），並加進 CI。在真的 Supervisor 2026.12.4 上用兩個不啟動的測試 add-on 驗過：同一份假資料，舊規則備份 36.7 MB，新規則 3.2 MB，少的只有這兩個資料夾。
+
+- Backups: `home/.cache` (uv, npm and CLI caches) and the Omnigent plugin's uv download cache (`omnigent-plugin/uv-cache`) no longer go into Home Assistant backups. The old rule `**/home/**/.cache/**` never matched `home/.cache`: Supervisor matches the full path from the right, and `**` stands for exactly one segment. A real backup from 2026-12-19 (a 2,944,716,800-byte file) still carried both folders, 411 MiB and 539 MiB unpacked; with the new rules the backup file is about 2.43 GB (about 0.5 GB smaller).
+- Still in the backup: `omnigent-plugin/uv` (installed tools), `home/.pi/agent/npm/node_modules` (installed Pi packages), sessions and sign-in files (`home/.claude`, `home/.codex` and the like).
+- Changed behaviour: the old rule left out the contents of a `.cache` folder one level below `home` (for example inside a working directory); the new rules do not. Such a folder is now backed up, so a backup can grow, and nothing is lost.
+- `home/.cache` is the cache folder of the whole add-on. If a tool you installed yourself keeps a sign-in token or downloaded models there, sign in or download again after a restore.
+- After a restore the caches are downloaded again when they are needed, so the first use is slower. The first start after a restore on another machine has not been verified on a real machine for this version.
+- Tests: new `tests/backup-exclude-contract.test.py` replays Supervisor's matching on sample paths (with the old rules, 5 sample paths and 1 guard check fail) and runs in CI. Checked on a real Supervisor 2026.12.4 with two never-started test add-ons: the same fake data gave a 36.7 MB backup with the old rules and 3.2 MB with the new ones, and only these two folders were missing.
+
 ## 0.15.40
 
 - 設定頁外觀：Omnigent、Agent Connect、AI 帳號三個分頁改用 Pi Web 設定本身的樣式（字級、欄位、按鈕、說明文字、間距），並跟著 Pi Web 的主題（淺色、深色、霧青、薔薇、松夜）變化；之前這三頁一直是瀏覽器預設的白底樣式。狀態列固定在頁面上方；AI 帳號以圓點和「使用中」標出目前的帳號；「移除」、「停止服務」、「取消此主機連線」改成紅色；狀態改用中文（例如「需要登入」、「Claude Code：可用」）；用詞與 Pi Web 一致（外掛、模型）。功能、欄位和按鈕都沒有變。

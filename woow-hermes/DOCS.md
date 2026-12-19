@@ -94,8 +94,21 @@ on the LAN port the limit can be sidestepped. A long random password cannot be g
 ## Data
 
 Hermes' home (`/opt/data`) is the add-on's config folder, `/addon_configs/<slug>/`. It is in the
-add-on backup, except `logs`, `lazy-packages`, `.cache` and `.npm`. Backups are cold: Hermes stops
-while the backup runs.
+add-on backup, except what the add-on gets back by itself: `logs`, `lazy-packages`, `.cache`, `.npm`,
+uv's download cache (`cache/uv`), and the dependency environments of an install generation with the
+state file that points at them (`installs/*/environments`, `installs/*/facts.json`). Backups are
+cold: Hermes stops while the backup runs.
+
+After a restore, the first start seeds the uv cache again from the image and uses the dependency
+environment built into the image. The log then shows `install out of sync (venv: out of sync with
+uv.lock)` at every start; it is a notice and does not stop Hermes. The files of your sessions,
+skills, plugins, settings and keys come back from the backup. Python packages that were added after
+the installation (optional provider extras, plugin dependencies) are not in the backup: they are
+installed again when they are needed, which needs network access.
+
+A restored add-on starts with the options stored in the backup, including the dashboard password,
+the Gateway API key and the webhook secret. After restoring a backup on another machine, change
+them in the Configuration tab.
 
 ## Memory
 

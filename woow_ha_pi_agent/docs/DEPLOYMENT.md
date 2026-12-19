@@ -133,14 +133,14 @@ Everything under `/data/pi-agent/` (HA-supervised, per-addon, HA-snapshot backed
 | `sessions/*.jsonl` | pi coding agent | no |
 | `models.json` | pi-web run script (seed) + user (via UI or file edit) | no |
 | `auth.json` | pi coding agent `/login` OAuth | no |
-| `home/` (= `$HOME`) with `pi-cwd-*/` worktrees, `skills/` (via `PI_CODING_AGENT_DIR`) | pi coding agent | `home/**/node_modules/**` + `home/**/.cache/**` |
+| `home/` (= `$HOME`) with `pi-cwd-*/` worktrees, `skills/` (via `PI_CODING_AGENT_DIR`) | pi coding agent | `node_modules/` one level below `home/` (pi-cwd-* worktrees) + `home/.cache/` |
 | `venv/` | video-tools-init | **yes** — rebuildable |
 | `playwright-cache/` | video-tools-init | **yes** — rebuildable |
 | `projects/<name>/{clips,segments}/` | user pipeline runs | **yes** — rebuildable |
 | `projects/<name>/final.mp4` | user pipeline runs | no |
 | `rclone/rclone.conf` | user (manual `rclone config`) | **no** — losing this breaks every Drive push |
 
-`config.yaml` `backup_exclude` list is the source of truth. Note the `.tmp` session exclusion: `**/sessions/*.jsonl.tmp` — in-flight session writes.
+`config.yaml` `backup_exclude` list is the source of truth. Note the `.tmp` session exclusion: `**/sessions/*.jsonl.tmp` — in-flight session writes. The Omnigent plugin's uv download cache (`omnigent-plugin/uv-cache/`) is excluded too; its installed tools (`omnigent-plugin/uv/`) stay. Supervisor matches each pattern against the full path from the right with `**` standing for one segment; `tests/backup-exclude-contract.test.py` checks the list.
 
 ## 9. CI publish
 

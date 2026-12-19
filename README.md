@@ -39,11 +39,11 @@ ha store add https://github.com/WOOWTECH/Woow_HA_App_Store
 | `woow-immich` | Woow Immich | 2.5.7 | 本機建置 | 自架相簿（Google Photos 替代） |
 | `woow_lan_gateway` | Woow LAN Gateway | 0.1.7 | 本機建置（amd64） | 工廠註冊 LAN 的 fail-closed 公網 IPv4 閘道 |
 | `woow-n8n` | Woow n8n | 2.43.7 | 預建映像 | AI/自動化 workflow |
-| `woow-hermes` | Woow Hermes Agent | 0.1.15 | 預建映像（amd64） | Hermes Agent（NousResearch）：HA 側邊欄 dashboard + 聊天終端機，OpenAI 相容 API 與 Webhook 可經 Cloudflare Tunnel 對外 |
+| `woow-hermes` | Woow Hermes Agent | 0.1.16 | 預建映像（amd64） | Hermes Agent（NousResearch）：HA 側邊欄 dashboard + 聊天終端機，OpenAI 相容 API 與 Webhook 可經 Cloudflare Tunnel 對外 |
 | `woow-nextcloud-office` | Woow Nextcloud Office | 0.2.12 | 預建映像（amd64） | Nextcloud + 內建 PostgreSQL／Redis／Collabora Online |
 | `woow-nginxproxymanager` | Woow Nginx Proxy Manager | 2.12.4-v2 | 本機建置 | Nginx Proxy Manager 的 WOOWTECH 版（與社群版 slug 不同） |
 | `woow_ha_code_server` | Woow Code Server | 0.1.25 | 預建映像 | code-server + pi coding agent + Claude Code + ACP 側邊欄（取代原 `vscode` 鏡像） |
-| `woow_ha_pi_agent` | Woow HA Pi Agent | 0.15.40 | 預建映像 | pi-web + coding agent SDK + 影音管線 |
+| `woow_ha_pi_agent` | Woow HA Pi Agent | 0.15.41 | 預建映像 | pi-web + coding agent SDK + 影音管線 |
 | `woow_ha_opendesign` | Woow HA OpenDesign | 0.2.24 | 預建映像 | Ingress-only BYOK 設計工作台 + PDF／圖片／PPTX 匯出 |
 | `woow-omnigent` | Woow Omnigent | 0.1.31 | 預建映像 | Omnigent 編排伺服器 + 內建 Postgres（外部 runner 註冊制） |
 | `woowtechbot` | woowtechbot | 0.1.7 | 預建映像 | AI 團隊與完整文件工具，基於 OpenMausBot 開源專案 |

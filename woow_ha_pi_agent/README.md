@@ -102,7 +102,7 @@ Use the Models panel's **Test** button to verify each new provider — the addon
 - **s6-overlay supervisor.** `nginx` (front) + `pi-web` (upstream) + `video-tools` (longrun that runs the first-run install in the background, so a stop never waits for it).
 - **Models managed inside pi-web.** `/data/pi-agent/models.json` is owned by the pi-web UI — add / rename / rotate providers without restarting the addon.
 - **Persistent worktrees.** `HOME=/data/pi-agent/home` so `pi-cwd-*/` folders and installed skills ride addon updates (v0.10.0).
-- **Cold backup policy.** `backup_exclude` skips rebuildable caches (`playwright-cache/`, `venv/`, `**/clips/**`, `**/segments/**`) — snapshots stay small; `rclone.conf` stays inside so Drive tokens survive a restore.
+- **Cold backup policy.** `backup_exclude` skips rebuildable caches (`home/.cache/`, `omnigent-plugin/uv-cache/`, `playwright-cache/`, `venv/`, `**/clips/**`, `**/segments/**`) — snapshots stay small; `rclone.conf` stays inside so Drive tokens survive a restore.
 - **Self-repairing video tools.** `reset_video_tools` toggle wipes the Python venv + Playwright cache on next boot and auto-reverts to `false` via Supervisor API — no risk of getting stuck in a redownload loop (v0.13.0).
 
 ## Architecture

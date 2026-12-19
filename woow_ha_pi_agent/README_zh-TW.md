@@ -98,7 +98,7 @@
 - **s6-overlay supervisor。** `nginx`（前端）+ `pi-web`（後端）+ `video-tools`（longrun，在背景跑首次安裝，停止時不必等它）。
 - **Models 在 pi-web 內管理。** `/data/pi-agent/models.json` 由 pi-web UI 直接寫入，新增／改名／換金鑰都不用重啟附加元件。
 - **Worktree 永續化。** `HOME=/data/pi-agent/home`，`pi-cwd-*/` 與已安裝的 skill 都能撐過映像檔升級（v0.10.0）。
-- **冷備份策略。** `backup_exclude` 排除可重建的 cache（`playwright-cache/`、`venv/`、`**/clips/**`、`**/segments/**`），快照保持精簡；`rclone.conf` 留在快照內，還原後 Google Drive token 仍可用。
+- **冷備份策略。** `backup_exclude` 排除可重建的 cache（`home/.cache/`、`omnigent-plugin/uv-cache/`、`playwright-cache/`、`venv/`、`**/clips/**`、`**/segments/**`），快照保持精簡；`rclone.conf` 留在快照內，還原後 Google Drive token 仍可用。
 - **影片工具可自癒。** `reset_video_tools` 開關會在下次開機清掉 Python venv + Playwright cache，執行完自動透過 Supervisor API 撥回 `false` —— 不會卡在每次開機重下的迴圈（v0.13.0）。
 
 ## 架構

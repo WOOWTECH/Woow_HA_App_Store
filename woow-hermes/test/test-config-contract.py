@@ -24,6 +24,59 @@ assert {"type": "addon_config", "path": "/opt/data", "read_only": False} in conf
 # Supervisor's backup filter only prunes a directory when the directory itself matches.
 assert all(not p.endswith("/**") for p in config["backup_exclude"])
 
+
+def backed_up(relative):
+    """Replay Supervisor's filter (supervisor/apps/app.py, _is_excluded_by_filter) for one path
+    under the add-on's config folder: PurePath.match on the full path, checked for the item and
+    for every directory above it, because a matching directory is never entered."""
+    root = pathlib.PurePosixPath("/data/app_configs/1b7b4ce7_woow-hermes")
+    path = root / relative
+    for item in [path, *path.parents]:
+        if item == root:
+            break
+        if any(item.match(pattern) for pattern in config["backup_exclude"]):
+            return False
+    return True
+
+
+# What the add-on rebuilds by itself stays out of the backup ...
+for gone in (
+    "logs/agent.log",
+    "lazy-packages/ddgs/__init__.py",
+    ".cache/uv/archive-v0/a/b",
+    "home/.npm/_cacache/index",
+    "cache/uv/archive-v0/a/b",
+    "installs/351f81cc06284494/environments/55080c5a/venv/bin/python",
+    "installs/351f81cc06284494/environments/55080c5a/workspace/uv.lock",
+    "installs/351f81cc06284494/facts.json",
+):
+    assert not backed_up(gone), gone
+# ... and nothing else does: the rest of an install generation, the other caches, and the data.
+for kept in (
+    "installs/351f81cc06284494/bootstrap/default.json",
+    "installs/351f81cc06284494/.install.lock",
+    "cache/plugin-catalog.json",
+    "config.yaml",
+    "auth.json",
+    ".env",
+    "state.db",
+    "sessions/20261219_abc.jsonl",
+    "skills/.hub/index.json",
+    "plugins/homeassistant/plugin.yaml",
+    "plugin-data/hermes-achievements/state.json",
+    "bin/tirith",
+    "facts.json",
+    "environments/notes.txt",
+    ".local/share/uv/tools/tirith/bin/tirith",
+    "home/notes.txt",
+    "memories/2026-12.md",
+    "cron/jobs.json",
+    "models_dev_cache.json",
+    "SOUL.md",
+    "uv/notes.txt",
+):
+    assert backed_up(kept), kept
+
 for lang in ("en", "zh-Hant"):
     tr = yaml.safe_load((ADDON / f"translations/{lang}.yaml").read_text())
     assert set(tr["configuration"]) == set(config["schema"]), lang

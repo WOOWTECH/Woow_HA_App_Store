@@ -4,22 +4,22 @@
     "woow_ha_pi_agent": {
       "id": "woow_ha_pi_agent",
       "name": "Woow HA Pi Agent",
-      "version": "0.15.40",
+      "version": "0.15.41",
       "repository": "WOOWTECH/Woow_ha_pi_agent_add_on",
-      "source_sha": "dee6695691d9bf9a5eef627b07fe24eb7d2430fc",
+      "source_sha": "faa9575088836e223c6f88288b34477e2eca603a",
       "source_path": ".",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:3e7ff73979302358fee519e7b51ad454bb1ec8d53f12e0296080aa7d387292ea",
-      "archive_sha256": "sha256:1f2ac7b8dfe9d4fc04f65b364de66223fd0229e942f8f9bcfa04219759374ce9",
-      "context_fingerprint": "sha256:450d49e4564c69279fbc81e4931d1e703eb3f0de3cd8e4aba50ddb73296f36ed",
-      "material_fingerprint": "sha256:128af1f3e23441a18db39ae7a7eee888ca4441161316b780a2578dbcb3424dcf",
+      "config_sha256": "sha256:86d8a20224ff635e3f8d7afe5d7e63791df7e2f01760628736998d4f4fdfe2ce",
+      "archive_sha256": "sha256:ab7e3e0dcd678aec562a894279aa5b8d46e92c4b3ac6b382d40ead9b82142a54",
+      "context_fingerprint": "sha256:36523d24ba7a86cb4ada9669fe9b06f813de03d8771af5bb3cb8ed78b72c3e22",
+      "material_fingerprint": "sha256:049c70094fdb3eb5f68d2b47829b89213a7d70e618d3bbaec54d29dd3fe46dcc",
       "architectures": [
         "amd64",
         "aarch64"
       ],
       "config": {
         "name": "Woow HA Pi Agent",
-        "version": "0.15.40",
+        "version": "0.15.41",
         "slug": "woow_ha_pi_agent",
         "description": "pi-web 0.12.0 + pi coding agent SDK, with a browser terminal, AI providers configured inside the pi-web UI, and a video pipeline (ffmpeg / Playwright / edge-tts / rclone)",
         "url": "https://github.com/WOOWTECH/Woow_ha_pi_agent_add_on",
@@ -46,7 +46,8 @@
         "backup_exclude": [
           "**/sessions/*.jsonl.tmp",
           "**/home/**/node_modules/**",
-          "**/home/**/.cache/**",
+          "**/home/.cache",
+          "**/omnigent-plugin/uv-cache",
           "**/playwright-cache/**",
           "**/venv/**",
           "**/projects/**/clips/**",
@@ -81,21 +82,21 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-amd64:0.15.40",
-          "index_digest": "sha256:3b58aa633c2c1691755bb3a93aea342174c0e48d695e2c758eff343aa3a20c8b",
-          "digest": "sha256:3b58aa633c2c1691755bb3a93aea342174c0e48d695e2c758eff343aa3a20c8b",
-          "source_revision": "dee6695691d9bf9a5eef627b07fe24eb7d2430fc"
+          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-amd64:0.15.41",
+          "index_digest": "sha256:572a310afe06f87efda06695e50b4200a33fa2fdcd67750b3ba6d9a465e59fd0",
+          "digest": "sha256:572a310afe06f87efda06695e50b4200a33fa2fdcd67750b3ba6d9a465e59fd0",
+          "source_revision": "faa9575088836e223c6f88288b34477e2eca603a"
         },
         "aarch64": {
-          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-aarch64:0.15.40",
-          "index_digest": "sha256:8b887dfb07acfca7138f4280b0289d65414e6a374107694741937af76d3c2cbd",
-          "digest": "sha256:8b887dfb07acfca7138f4280b0289d65414e6a374107694741937af76d3c2cbd",
-          "source_revision": "dee6695691d9bf9a5eef627b07fe24eb7d2430fc"
+          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-aarch64:0.15.41",
+          "index_digest": "sha256:36772eb7b6dfd173ff007f2692438d37e9a938c7480eebf6fa0f004e0b62a0eb",
+          "digest": "sha256:36772eb7b6dfd173ff007f2692438d37e9a938c7480eebf6fa0f004e0b62a0eb",
+          "source_revision": "faa9575088836e223c6f88288b34477e2eca603a"
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "50029099110",
+      "publisher_run_id": "50505836607",
       "channel": "stable",
       "store_path": "woow_ha_pi_agent"
     },
@@ -1313,21 +1314,21 @@
     "woow-hermes": {
       "id": "woow-hermes",
       "name": "Woow Hermes Agent",
-      "version": "0.1.15",
+      "version": "0.1.16",
       "repository": "WOOWTECH/Woow_ha_hermes_add_on",
-      "source_sha": "81fef07fff0d4f90becf9decf916c623dcc0d8d0",
+      "source_sha": "4e0cfcc7b9f9cae411cffef16a6638fa8a0237a0",
       "source_path": "hermes",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:43614bb2ebe5e29db752177d5b8dd2678ae83bf028e8aeee9f2af8f87aa3d82e",
-      "archive_sha256": "sha256:97ca4e8ebc43e3b57c6ccf2985b914f14923267fea97c8dc2d5555efb84c45f9",
-      "context_fingerprint": "sha256:3144f99f318f8acb66615d1f3fbc5f78adc18d9e4e34fc16b73dcafe47dc2da6",
-      "material_fingerprint": "sha256:a93d3ea7593d80c4ab9a71be3238fc709463a8773b8bf66565a52d5109c1ca52",
+      "config_sha256": "sha256:d0d47aa559bf1b87d8eb6d8cf25bb1df2a8ca09ae9435d5d92c75619a724feba",
+      "archive_sha256": "sha256:0b1c9b11cf55522d349487fe528c431550cff784c70c5ea8621b84588c8106ed",
+      "context_fingerprint": "sha256:176f853dac400c25471604e53b8598622d7d3500537c73a8e4442bac6c990954",
+      "material_fingerprint": "sha256:86d74d6f3085fdd793d4a61a7a4a32a9cf7d108fc09ab4bc5a0fa804989ec35f",
       "architectures": [
         "amd64"
       ],
       "config": {
         "name": "Woow Hermes Agent",
-        "version": "0.1.15",
+        "version": "0.1.16",
         "slug": "woow-hermes",
         "description": "Hermes Agent (NousResearch) with the dashboard in the HA sidebar and on the LAN, plus the OpenAI-compatible API and webhooks for Cloudflare Tunnel",
         "url": "https://github.com/WOOWTECH/Woow_ha_hermes_add_on",
@@ -1364,7 +1365,10 @@
           "**/logs",
           "**/lazy-packages",
           "**/.cache",
-          "**/.npm"
+          "**/.npm",
+          "**/cache/uv",
+          "**/installs/*/environments",
+          "**/installs/*/facts.json"
         ],
         "ports": {
           "8642/tcp": 8642,
@@ -1401,15 +1405,15 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-hermes-amd64:0.1.15",
-          "index_digest": "sha256:755521c6e7090dad6d5c91a12d7602229950f733d987beb66c7bbf6fe8dab5b3",
-          "digest": "sha256:518a462975404ab3d0980131b71396a752f62b886d2fd5701a6351a9dfa1517e",
+          "reference": "ghcr.io/woowtech/woow-ha-hermes-amd64:0.1.16",
+          "index_digest": "sha256:3c7cbd2ecc64e16966c4514eadc0206a3c73af2237dba5ec0b213ab18b49a9fa",
+          "digest": "sha256:8e8a02f3fc646a2fc5cb5e40ffad4df365129cf14d0a1aba46a0d200af60f14a",
           "source_revision": null
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "45808861711",
+      "publisher_run_id": "50505785194",
       "channel": "stable",
       "store_path": "woow-hermes"
     },
@@ -3469,5 +3473,5 @@
       "store_path": "woowtechbot"
     }
   },
-  "catalog_id": "sha256:87bb5593a8e51d2c247816f8eb29bde1131db43ab447726bcd0dd8ef627f5e68"
+  "catalog_id": "sha256:140c27e3e38497dd3381dabc32035104854e6e59f73c608a926b8cc5645c2afc"
 }

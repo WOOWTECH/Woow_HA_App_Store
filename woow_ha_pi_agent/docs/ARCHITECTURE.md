@@ -141,7 +141,9 @@ All state lives under `/data/pi-agent/` (a `map: addon_config` mount, backed up 
 | `sessions/*.jsonl` | One file per conversation | no |
 | `models.json` | Provider + model registry | no |
 | `auth.json` | OAuth tokens for `/login`-configured providers | no |
-| `home/pi-cwd-*/` | pi coding-agent worktrees (`HOME=/data/pi-agent/home`) | `node_modules/` + `.cache/` yes |
+| `home/pi-cwd-*/` | pi coding-agent worktrees (`HOME=/data/pi-agent/home`) | `node_modules/` yes |
+| `home/.cache/` | uv, npm and CLI caches | **yes** — rebuildable |
+| `omnigent-plugin/uv-cache/` | uv download cache of the Omnigent plugin | **yes** — rebuildable (`omnigent-plugin/uv/` tools stay) |
 | `skills/<name>/` | Installed skills (`PI_CODING_AGENT_DIR` pinned) | no |
 | `venv/` | Python venv for video pipeline | **yes** — rebuildable |
 | `playwright-cache/` | Chromium binary | **yes** — rebuildable |
