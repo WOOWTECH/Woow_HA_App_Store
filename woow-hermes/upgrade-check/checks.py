@@ -9,7 +9,6 @@ import json
 import os
 from pathlib import Path
 import time
-import urllib.error
 import urllib.request
 import uuid
 
@@ -89,20 +88,11 @@ def run(phase):
         else:
             state = json.loads((state_dir / "state.json").read_text())
             jar.load(ignore_discard=True, ignore_expires=True)
-            # Upstream intentionally invalidates pre-0.23.6 Basic sessions:
-            # credential-bound signing and revocable session IDs replace the
-            # old stateless format. Check this boundary, then the SAME account
-            # with unchanged persisted credentials; never relax token checks.
-            rejected = False
-            try:
-                api("/api/auth/me")
-            except urllib.error.HTTPError as error:
-                if error.code != 401:
-                    raise
-                rejected = True
-            check("legacy dashboard session invalidated", rejected)
-            jar.clear()
-            check("dashboard account identity survives", login(state["options"]) == state["identity"])
+            # Stable 0.1.17 already uses the same core/auth format. Reuse its
+            # cookie without a new login so an identity/session reset fails.
+            me = api("/api/auth/me")
+            check("existing dashboard session survives", bool(me))
+            check("dashboard account identity survives", {k: me.get(k) for k in ("user_id", "provider")} == state["identity"])
             detail = api("/api/sessions/" + state["sid"] + "?profile=default")
             check("session metadata survives", state["marker"] in json.dumps(detail))
             messages = api("/api/sessions/" + state["sid"] + "/messages?profile=default")

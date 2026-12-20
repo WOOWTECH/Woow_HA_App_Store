@@ -116,6 +116,23 @@ Home Assistant cannot limit an add-on's memory. Hermes with a browser session ca
 the log warns when less than 4 GiB is available at start.
 
 
+## Upgrading to add-on 0.1.18 / Hermes 0.23.6
+
+This follow-up ships the four exact Agent Connect rc.4 host files from
+`1636226611225372090017deb583e4c3c9607bc8`. It restores native `--run-module`
+forwarding and selects the native PM environment before importing Dashboard
+dependencies. Core 0.23.6 and its base image pin stay the same. The 0.1.17 to
+0.1.18 upgrade checks reuse the saved Dashboard cookie without another login,
+and verify account identity, history, persisted files, secrets and options.
+
+Optional Agent Connect plugin updates are separate. Use the published rc.4
+commit above and runtime `0.11.2-r4-6ed7631fdc1b`; prepare the reviewed candidate
+under the service UID/profile before stopping the old daemon. Preparation must
+exit 0 and return boolean `installed: true`. Keep the existing checkout and
+r3/r2 rollback data. Never force reinstall to update this plugin. The detailed
+in-place procedure is in the Agent Connect section below. Take a cold add-on
+backup before updating; live Supervisor/device/model acceptance remains separate.
+
 ## Upgrading to add-on 0.1.17 / Hermes 0.23.6
 
 Use Home Assistant's normal add-on **Update** action after the Stable Release
@@ -247,9 +264,9 @@ or phone receipt. Device Access scopes stay ungranted unless separately chosen.
 
 1. 更新附加元件並確認啟動正常。若從 HA 側欄使用 Paseo，在此附加元件的「設定」填入 **Paseo 的 Home Assistant 網址**（`paseo_ingress_url`），例如 `https://ha.example.com` 或 `http://homeassistant.local:8123`。這必須是瀏覽器實際開啟 HA 的來源，不含 `/lovelace`、`/api/hassio_ingress/…`、帳密、query 或 fragment。保存後重啟此附加元件一次。
 2. 保留 **儀表板公開網址**（`public_url`）供 LAN 及 MCP OAuth 使用。兩個入口不同時，不要用 HA 網址取代它。僅使用 LAN Dashboard 時可以留空 `paseo_ingress_url`。
-3. 進入 Hermes → **Plugins**，在 Git URL or owner/repo 填入 `WOOWTECH/hermes-paseo-plugin`，核對來源及權限提示後安裝並啟用。要可重現地**新安裝**目前公開的 `0.1.5-rc.3`，可在附加元件容器內以 Hermes 服務帳號執行 `hermes plugins install WOOWTECH/hermes-paseo-plugin --ref 7b9c88d032672f688c88df222e384ce3bc1af2f2 --enable`（完整 SHA，不用 tag）。Hermes 0.22.5 再執行一次此命令不會更新，而會回報 `already_installed`。來源為公開 GitHub，不需要 GitHub token。此版本固定使用 Paseo runtime `0.11.2-r3-523d451cc096`；不要升到與 Hermes 不相容的 `0.17.4`。
-4. 更新既有插件時，先執行 `/paseo stop`，並由具有附加元件容器 shell 權限的管理者以 Hermes 服務帳號進入 `/opt/data/plugins/hermes-paseo`，確認 `git status --porcelain --untracked-files=no` 沒有輸出，再執行 `git fetch origin 7b9c88d032672f688c88df222e384ce3bc1af2f2`、`git merge --ff-only FETCH_HEAD`，最後核對 `git rev-parse HEAD` 是同一完整 SHA。接著從 Agent Connect 執行 **重載 Dashboard → 確認重載**，必要時重新啟用／啟動。不要用 `plugins install --force` 替換 checkout。
-5. 點 **Agent Connect**。啟用後主機會自動啟動 Paseo，首次需下載 runtime，通常約一分鐘，網路慢時更久；請等頁面顯示已啟動再繼續。此附加元件的 Hermes 0.22.5 會在第一次使用時自動載入插件後端，通常**不需要重載 Dashboard**。只有頁面持續顯示「外掛 API 尚未載入」時，才在此頁點 **重載 Dashboard → 確認重載**；等頁面恢復，不需進入 PaaS 或重新啟動整台 HA。
+3. 進入 Hermes → **Plugins**，在 Git URL or owner/repo 填入 `WOOWTECH/hermes-paseo-plugin`，核對來源及權限提示後安裝並啟用。要可重現地**新安裝**目前公開的 `0.1.5-rc.4`，可在附加元件容器內以 Hermes 服務帳號執行 `hermes plugins install WOOWTECH/hermes-paseo-plugin --ref 1636226611225372090017deb583e4c3c9607bc8 --enable`（完整 SHA，不用 tag）。既有插件請依下一步保留原 checkout 更新，不要重複安裝或強制替換。來源為公開 GitHub，不需要 GitHub token。此版本固定使用 Paseo runtime `0.11.2-r4-6ed7631fdc1b`；不要升到與 Hermes 不相容的 `0.17.4`。
+4. 更新既有插件時，先由具有附加元件容器 shell 權限的管理者，以同一 Hermes 服務 UID／profile 在原 `/opt/data/plugins/hermes-paseo` 確認 `git status --porcelain --untracked-files=no` 為空，並 `git fetch origin 1636226611225372090017deb583e4c3c9607bc8`。先確認空間足夠容納新 runtime、安裝 cache 及保留的 r3/r2，再將該 SHA 展開到獨立候選來源目錄（例如 `git worktree add --detach <候選路徑> 1636226611225372090017deb583e4c3c9607bc8`）。保持原 `HERMES_HOME`／profile，以 `{}` 作 stdin 執行候選目錄的 `node bin/control.mjs prepare`，預算 480 秒。**退出碼必須為 0，且 JSON 的 `installed` 必須是布林值 `true`，才可執行原插件的 `/paseo stop`。**準備失敗就保留舊 daemon 繼續服務，不修改其身分、設定或回滾資料。成功停止後，在原 checkout 執行 `git merge --ff-only 1636226611225372090017deb583e4c3c9607bc8` 並核對完整 SHA，再從 Agent Connect 執行 **重載 Dashboard → 確認重載**及啟動。保留原 `.git/config`、安裝標記與 plugin-data；不要用 `plugins install --force` 替換 checkout。準備成功不等於新 daemon 健康，仍須另驗啟動、原身分及實際對話。
+5. 點 **Agent Connect**。啟用後主機會自動啟動 Paseo，首次需下載 runtime，通常約一分鐘，網路慢時更久；請等頁面顯示已啟動再繼續。Hermes 0.23.6 會在第一次使用時自動載入插件後端，通常**不需要重載 Dashboard**。只有頁面持續顯示「外掛 API 尚未載入」時，才在此頁點 **重載 Dashboard → 確認重載**；等頁面恢復，不需進入 PaaS 或重新啟動整台 HA。
 6. 待 runtime 下載及啟動完成，產生配對連結，再點 **開啟 Agent Connect**。Paseo 官方介面在新分頁開啟；配對連結具有存取能力，請勿公開貼出。
 7. 在官方 Paseo 按 **Connect** 完成配對。全新裝置若顯示 **No projects yet**，先按 **Add project → New directory**，父目錄填 `/opt/data`，按 **Use this parent**，再填自己的專案目錄名稱並按 Enter；也可用 **Search for directory** 選已有目錄。目錄位於 Hermes 主機，不是目前瀏覽器的電腦。
 8. 按 **New workspace** 並選定 project，接著選擇 Hermes、已登入且有額度的模型和 Default 模式，輸入訊息再按 **Create**。配對 Online、模型清單可見、實際收到模型回覆是不同檢查；模型帳號仍由 Hermes 管理。

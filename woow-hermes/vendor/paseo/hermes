@@ -10,12 +10,24 @@ SITE="$REPO/.venv/lib/$PYVER/site-packages"
 export PYTHONPATH="$REPO:$SITE"
 export HERMES_SITE="$SITE"
 export PYTHONPYCACHEPREFIX="${PYTHONPYCACHEPREFIX:-${XDG_CACHE_HOME:-$HOME/.cache}/hermes-pycache}"
+# Hermes 0.23.6 uses this native launcher switch for supervised modules.
+if [ "${1-}" = --run-module ]; then
+    case "${2-}" in
+        ""|[!A-Za-z_]*|*[!A-Za-z0-9_.]*) echo 'hermes: --run-module needs a module' >&2; exit 2 ;;
+    esac
+    module=$2
+    shift 2
+    exec "$PYTHON" -P -c "import os,sys,site,runpy; site.addsitedir(os.environ['HERMES_SITE']); runpy.run_module('$module', run_name='__main__', alter_sys=True)" "$@"
+fi
 exec "$PYTHON" -P -c 'import os,site,sys
 sys.argv[0]="hermes"
 site.addsitedir(os.environ["HERMES_SITE"])
 sys.path.insert(0,"/opt/hermes-paseo-dashboard-control")
 from resource_limits import configure_cpu_environment
 configure_cpu_environment()
+# Activate the native PM environment before importing Dashboard dependencies.
+# main.py does this too, but the adapter needs web_server before calling main.
+import hermes_bootstrap
 if sys.argv[1:2]==["dashboard"]:
     if os.geteuid()==0:
         raise SystemExit("Start Dashboard as the Hermes service account.")

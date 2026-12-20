@@ -17,7 +17,7 @@ BUNDLED_HERMES_BOOTSTRAP = (
 
 
 # Exact reviewed Paseo wrapper; do not accept arbitrary python -c programs.
-PASEO_HERMES_BOOTSTRAP = 'import os,site,sys\nsys.argv[0]="hermes"\nsite.addsitedir(os.environ["HERMES_SITE"])\nsys.path.insert(0,"/opt/hermes-paseo-dashboard-control")\nfrom resource_limits import configure_cpu_environment\nconfigure_cpu_environment()\nif sys.argv[1:2]==["dashboard"]:\n    if os.geteuid()==0:\n        raise SystemExit("Start Dashboard as the Hermes service account.")\n    from hermes_cli import web_server\n    from dashboard_control import install\n    install(web_server)\nfrom hermes_cli.main import main\nsys.exit(main())\n'
+PASEO_HERMES_BOOTSTRAP = 'import os,site,sys\nsys.argv[0]="hermes"\nsite.addsitedir(os.environ["HERMES_SITE"])\nsys.path.insert(0,"/opt/hermes-paseo-dashboard-control")\nfrom resource_limits import configure_cpu_environment\nconfigure_cpu_environment()\n# Activate the native PM environment before importing Dashboard dependencies.\n# main.py does this too, but the adapter needs web_server before calling main.\nimport hermes_bootstrap\nif sys.argv[1:2]==["dashboard"]:\n    if os.geteuid()==0:\n        raise SystemExit("Start Dashboard as the Hermes service account.")\n    from hermes_cli import web_server\n    from dashboard_control import install\n    install(web_server)\nfrom hermes_cli.main import main\nsys.exit(main())\n'
 
 def hermes_arguments(args):
     if (len(args) >= 4 and args[:3] == ['/opt/hermes/.venv/bin/python', '-P', '-c']

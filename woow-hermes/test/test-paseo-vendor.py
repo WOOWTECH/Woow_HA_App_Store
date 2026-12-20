@@ -10,9 +10,15 @@ root=Path(__file__).resolve().parents[1]
 vendor=root/'vendor/paseo'
 pin=json.loads((vendor/'PROVENANCE.json').read_text())
 assert pin['repository']=='https://github.com/WOOWTECH/hermes-paseo-plugin'
-assert pin['commit']=='7b9c88d032672f688c88df222e384ce3bc1af2f2'
-assert pin['version']=='0.1.5-rc.3'
+assert pin['commit']=='1636226611225372090017deb583e4c3c9607bc8'
+assert pin['version']=='0.1.5-rc.4'
 assert set(pin['sha256'])=={'dashboard_control.py','profile_lifecycle.py','resource_limits.py','hermes'}
+assert pin['sha256']=={
+ 'hermes':'5f21791f51db6a44233e4817cf7cfe733b7851e08dcc6c99dddcfc59918e8bf1',
+ 'dashboard_control.py':'542cb4cd394b6c1b068723dd68cb16cdb98a77f4e7147aab3632ae8f6968d01e',
+ 'profile_lifecycle.py':'3768bc96572512eb8040231641fe16d39611dd9e8b16153c79d31584c0ab1b55',
+ 'resource_limits.py':'2195c5b2c5a88f6ddc81c24fe606b6a1911b1d7a2be6f48cc7eb86350f37512d',
+}
 for name,digest in pin['sha256'].items():
  data=(vendor/name).read_bytes()
  assert hashlib.sha256(data).hexdigest()==digest,name+' differs from reviewed source'

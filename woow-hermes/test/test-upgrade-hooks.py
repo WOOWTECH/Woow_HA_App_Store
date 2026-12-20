@@ -26,6 +26,7 @@ class UpgradeHooks(unittest.TestCase):
         self.sessions = {}
         self.cookie_valid = True
         self.candidate = False
+        self.reject_saved_cookie = False
         self.identity = {"user_id": "synthetic-user", "provider": "basic"}
         self.logins = 0
         owner = self
@@ -44,7 +45,7 @@ class UpgradeHooks(unittest.TestCase):
                 self.wfile.write(json.dumps(body).encode())
 
             def authenticated(self):
-                value = "synthetic-cookie-current" if owner.candidate else "synthetic-cookie"
+                value = "synthetic-cookie-current" if owner.candidate and owner.reject_saved_cookie else "synthetic-cookie"
                 return owner.cookie_valid and self.headers.get("Cookie") == "woow_session=" + value
 
             def do_GET(self):
@@ -102,21 +103,22 @@ class UpgradeHooks(unittest.TestCase):
         self.assertNotIn("synthetic-cookie", json.dumps(report))
         return result.returncode, report
 
-    def test_upgrade_reauthenticates_the_same_identity_after_cookie_invalidation(self):
+    def test_upgrade_reuses_the_saved_session_and_same_identity(self):
         self.assertEqual(self.hook("seed")[0], 0)
         code, report = self.hook("verify")
         self.assertEqual(code, 0)
-        self.assertIn({"name": "legacy dashboard session invalidated", "result": "pass"}, report["checks"])
+        self.assertIn({"name": "existing dashboard session survives", "result": "pass"}, report["checks"])
         self.assertIn({"name": "dashboard account identity survives", "result": "pass"}, report["checks"])
-        self.assertEqual(self.logins, 2)
+        self.assertEqual(self.logins, 1)
         self.assertTrue(self.sessions)
 
-    def test_failed_reauthentication_blocks_verification(self):
+    def test_rejected_cookie_blocks_without_reauthentication(self):
         self.assertEqual(self.hook("seed")[0], 0)
-        self.cookie_valid = False
+        self.reject_saved_cookie = True
         code, report = self.hook("verify")
         self.assertEqual(code, 1)
         self.assertEqual(report["checks"][-1]["detail"], "HTTPError")
+        self.assertEqual(self.logins, 1)
 
     def test_changed_account_identity_blocks_verification(self):
         self.assertEqual(self.hook("seed")[0], 0)

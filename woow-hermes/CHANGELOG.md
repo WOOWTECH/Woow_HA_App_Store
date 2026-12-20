@@ -1,3 +1,10 @@
+## 0.1.18
+
+- Adopt the exact four canonical Agent Connect host files from published `v0.1.5-rc.4`, commit `1636226611225372090017deb583e4c3c9607bc8`. The launcher now preserves native `--run-module` forwarding and activates `hermes_bootstrap` before importing Dashboard dependencies. The other three host files are byte-identical to the previous adapter. Hermes core remains 0.23.6 at the existing pinned image digest.
+- Exercise the actual installed launcher aliases in the immutable published 0.1.17 image as a negative control and the candidate as a positive control, with real Python module execution and Dashboard import-order traces. Keep normal s6/UID/token, approval, ownership and storage gates; add the same positive launcher check to native image publication.
+- Verify 0.1.17 to 0.1.18 retains the existing Dashboard cookie and account without re-login, along with history, options, secrets and persistent files. The earlier 0.1.16 to 0.1.17 cookie invalidation was specific to that core upgrade.
+- Recommend Agent Connect rc.4 at its full commit SHA and runtime `0.11.2-r4-6ed7631fdc1b`. For existing plugins, prepare the reviewed candidate runtime successfully before stopping the old daemon, then update the original checkout in place without force. Keep r3/r2 rollback data. The add-on does not install or update optional plugins, grant pairing access or add a listener.
+
 ## 0.1.17
 
 - Upgrade Hermes core from 0.22.5 to stable **0.23.6**, commit `a6d60eda2aa6d0bf59189a79647ca8e35600a141`, pinned to upstream index digest `sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b`. The amd64 image manifest is `sha256:1baa7699ef3578af3292b740558f413459adb486b546192367da782877e7d547`. Build-time checks verify the image's install stamp and runtime version against that commit.
