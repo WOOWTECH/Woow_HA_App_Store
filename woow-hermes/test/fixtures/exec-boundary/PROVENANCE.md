@@ -1,8 +1,8 @@
 # HA exec-boundary regression sources
 
-Current fixture source: official Hermes Agent **v0.22.5**, commit
-`bf0203a794a07aac3ff764972ab9087baa4e4f4e`, `docker/<filename>`.
-The `hermes-exec-shim.sh` bytes are unchanged from the prior reviewed baseline.
+Current fixture source: official Hermes Agent **v0.23.6**, commit
+`a6d60eda2aa6d0bf59189a79647ca8e35600a141`, `docker/<filename>`.
+Both files are byte-identical to the v0.22.5 reviewed baseline.
 `main-wrapper.sh` removes virtualenv activation and correctly forwards leading
 Hermes options (such as `-p team gateway run`); both token-clearing boundaries
 remain before any exec and after `with-contenv` re-entry.

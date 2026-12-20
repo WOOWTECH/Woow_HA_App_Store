@@ -6,7 +6,7 @@
 #
 # The ARG is deliberately not called BUILD_FROM: the Supervisor overrides
 # BUILD_FROM with its own base image when it builds a local add-on.
-ARG HERMES_BASE=docker.io/nousresearch/hermes-agent:v0.22.5@sha256:9c5561579f3ffdf333401797094ac3a743738d6c25d40f4331c7bf77b694238d
+ARG HERMES_BASE=docker.io/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
 FROM ${HERMES_BASE}
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -38,19 +38,16 @@ RUN curl -fsSL --retry 5 -o /usr/local/bin/officecli \
  && chmod 0755 /usr/local/bin/officecli \
  && DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=true officecli --version
 
-# v0.22.5 carries RFC 9207 issuer through the native dashboard OAuth flow.
+# v0.23.6 carries RFC 9207 issuer through the native dashboard OAuth flow.
 # Keep the upstream SDK issuer validation; do not reapply the old permissive override.
 
-# Use the upstream package manager's hash-checked browser CLI pin. Its sealed
-# payload installs extra tools in HERMES_HOME; keep this build-only store outside
-# /opt/data, which Home Assistant replaces with the addon_config bind mount.
-RUN export HERMES_HOME=/opt/woow/browser-home \
- && python3 -c 'from pm import ensure; ensure("agent-browser", explicit=True)' \
- && ln -sf "$(python3 -c 'from pm import installed_package; print(installed_package("agent-browser").binary)')" /usr/local/bin/agent-browser \
- && chmod 0755 /opt/woow/browser-home \
- && chmod -R a+rX /opt/woow/browser-home/tools \
- && /command/s6-setuidgid hermes /usr/local/bin/agent-browser --version \
- && test "$(readlink -f /usr/local/bin/agent-browser | cut -d/ -f2-3)" = opt/woow
+# v0.23.6 replaced agent-browser with native browser_exec and bundled Chromium.
+# Use the hash-checked browser already shipped by the digest-pinned image; the
+# baked path survives Home Assistant replacing /opt/data with addon_config.
+RUN BROWSER="$(/opt/hermes/.venv/bin/python -c 'from hermes_cli.browser_runtime import chromium_executable; p = chromium_executable(allow_override=False); assert p; print(p)')" \
+ && test -x "$BROWSER" \
+ && test "$(readlink -f "$BROWSER" | cut -d/ -f2-3)" != opt/data \
+ && /command/s6-setuidgid hermes "$BROWSER" --version
 
 # Own patches to upstream code. They exit 1 when an anchor is missing.
 COPY patches/ /tmp/woow-own-patches/
@@ -93,7 +90,8 @@ RUN chmod 0755 /etc/cont-init.d/00-woow-options /etc/cont-init.d/020-woow-provis
 # The non-secret settings the podman unit set, minus the ones upstream no longer
 # reads (HERMES_DASHBOARD_INSECURE, HERMES_DASHBOARD_TUI) and the UID-1000 remap
 # (no migrated data, so the image's own UID 10000 and HERMES_TUI_DIR are kept).
-ENV HERMES_DASHBOARD=1 \
+ENV HERMES_GATEWAY_BOOTSTRAP_STATE=running \
+    HERMES_DASHBOARD=1 \
     HERMES_DASHBOARD_HOST=0.0.0.0 \
     HERMES_DASHBOARD_PORT=9119 \
     API_SERVER_ENABLED=true \
@@ -117,7 +115,7 @@ RUN set -e; \
     grep -q 'iss: Optional\[str\] = None' /opt/hermes/hermes_cli/web_routers/mcp.py; \
     nginx -V 2>&1 | grep -q -- '--with-http_sub_module'; \
     test -f /usr/lib/nginx/modules/ngx_http_js_module.so; \
-    command -v agent-browser; \
+    test -s /etc/hermes/chromium-executable-path; \
     /opt/hermes/.venv/bin/python -c 'import aiohttp' && /opt/hermes/.venv/bin/python -c 'import ast; ast.parse(open("/opt/woow/ws_relay.py").read())'; \
     nginx -t -c /etc/nginx/nginx.conf; \
     command -v tmux jq officecli; \

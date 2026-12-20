@@ -82,10 +82,10 @@ dashboard (`approvals.cron_mode`, `approvals.unattended_mode`). Anyone who can u
 the API key, or a webhook route that triggers the agent can still run the commands that need no
 approval.
 
-Upstream Hermes auto-approves those risky commands in unattended runs, because its gateway runs in
-ask mode; the add-on patches that so the deny settings apply. The add-on removes the Supervisor token from
-the agent's environment. Home Assistant backups of this add-on contain its secrets and
-conversation history.
+Hermes 0.23.6 applies its native unattended approval settings even when the gateway runs in
+ask mode. The candidate and release-image checks verify denial for cron, API and webhook runs;
+the former add-on approval override is no longer applied. The add-on removes the Supervisor token
+from the agent's environment. Home Assistant backups contain its secrets and conversation history.
 
 Keep the generated dashboard password, or use an equally long random one. Hermes limits wrong
 login attempts per client address, but it takes that address from a header the client can set, so
@@ -115,6 +115,52 @@ them in the Configuration tab.
 Home Assistant cannot limit an add-on's memory. Hermes with a browser session can use 3-6 GiB;
 the log warns when less than 4 GiB is available at start.
 
+
+## Upgrading to add-on 0.1.17 / Hermes 0.23.6
+
+Use Home Assistant's normal add-on **Update** action after the Stable Release
+reaches the Store. Take a cold add-on backup first and keep the previous image
+version with it. Hermes upgrades its storage schema on startup; to roll back,
+restore the pre-upgrade backup together with add-on 0.1.16. Do not start the old
+image against data already opened by the new version.
+
+Hermes 0.23.6 intentionally invalidates older Dashboard login cookies while
+adding credential-bound sessions and persistent logout revocation. Sign in
+again with the existing username/password in both HA Ingress and the LAN
+Dashboard; this does not reset the account, data or plugin pairing.
+
+After startup, check Dashboard sign-in through both HA Ingress and the LAN
+port, then inspect `/api/health`: it must report `ok: true`, `version: 0.23.6`
+and commit `a6d60eda2aa6d0bf59189a79647ca8e35600a141`. Verify saved model/MCP
+settings and an existing conversation before creating a new conversation.
+Hermes 0.23.6 moves session storage behind its persistence interface; the
+add-on's scoped prompt-cleanup patch follows that implementation and is
+checked against the actual candidate image.
+
+Upstream replaced the `agent-browser` CLI and former `browser_*` tools with
+`browser_exec`. Update custom skills or scripts that called those old commands
+to use the native browser tool. The pinned upstream image already bundles
+Chromium; the add-on verifies that it runs as the service account and that its
+path stays outside the mounted data directory.
+
+Keep existing Paseo/Omnigent checkouts, credentials and pairing data under
+`/opt/data`. Follow the in-place plugin update instructions below if a plugin
+update is needed; do not force reinstall to address a core upgrade. The
+reviewed host adapter stays at `7b9c88d032672f688c88df222e384ce3bc1af2f2`.
+On the rollout owner's selected HA instance, verify Agent Connect recovers its
+existing identity, advertises the expected notification capability, accepts
+device registration, and can send a notification. Record server acceptance
+separately from a notification actually received on an authorized phone.
+Mobile permission or phone testing still pending is not completed acceptance.
+
+The native PR checks build an unpublished candidate and compare it to the
+latest Stable Release using the Store mock Supervisor. Upgrade hooks verify
+synthetic history, old-cookie rejection and same-account reauthentication,
+bootstrap secrets, options and
+persistent file fixtures. These checks do not establish live HA Ingress,
+external account pairing or mobile delivery. The rollout owner selects the HA
+test instance and handles live acceptance, merge, publication and Store sync.
+Generated Store files must come from the normal release/sync flow.
 
 ## Upgrading to add-on 0.1.10 / Hermes 0.22.5
 
@@ -147,6 +193,51 @@ OAuth issuer validation now follows upstream. A server that advertises one
 issuer but returns another must correct its OAuth metadata or callback, then
 be reconnected. The old permissive issuer override is not reapplied.
 
+
+## Official Hermes Mobile notifications (0.23.6 acceptance)
+
+The [official Mobile guide](https://hermesagent.com/docs/user-guide/mobile)
+and [current official catalog](https://github.com/NousResearch/hermes-agent/blob/main/plugin-catalog/hermes-mobile-app-connector.yaml)
+describe `hermes-mobile-app-connector` as a default plugin for Hermes 0.23.6+.
+The audited catalog entry selects official plugin `2.0.4` at
+`104633dfa7e0f3a8e9fe20462ddc7dd3f16c0060`. Default installation depends on
+the fetched catalog, lazy-install policy, network access and prior disable or
+removal. The frozen core 0.23.6 source catalog itself lacks this entry; do not
+infer installation from the core version alone. Check installed/enabled state.
+The add-on adds no install override, account, device grant or automatic pairing.
+
+This is separate from Paseo/Agent Connect and Smart's `woowtechPush` protocol.
+The connector provides authenticated pairing routes under
+`/api/plugins/hermes-mobile-app-connector/` and a send-only `push` platform for
+routine/cron and webhook `deliver: push`. Its previews remain encrypted end to
+end, with a content-free fallback if preview encryption is unavailable.
+See the [pinned connector contract](https://github.com/NousResearch/hermes-official-plugins/blob/104633dfa7e0f3a8e9fe20462ddc7dd3f16c0060/hermes-mobile-app-connector/openapi.yaml).
+
+| Existing add-on entrance | Connector route assessment |
+| --- | --- |
+| Dashboard `9119` | Native authenticated plugin routes can mount here when installed/enabled. |
+| HA Ingress `9120` | nginx forwards `/api/` to that Dashboard; HA's own session/ACL is also required. A phone cannot use an Ingress URL as an unauthenticated tunnel. |
+| Gateway API `8642` / webhook `8644` | These are separate APIs, not replacements for the Mobile connector's Dashboard connection. |
+
+Upstream's separate **Webapp** defaults to port `9120`, but is off unless
+configured. That port already belongs to HA Ingress in this add-on. Do not
+apply the generic Mobile guide's `webapp --port 9120` command inside this
+container. Full Mobile/Webapp sign-in and native connection acceptance remains
+pending the rollout owner's selected HA instance and app confirmation. This
+upgrade does not enable Webapp, add a listener, expose an unauthenticated route,
+register a public URL or establish a Nous identity. Any approved remote access
+must retain authentication and HTTPS.
+
+For live acceptance, record the installed connector commit, check authenticated
+`GET .../setup` and `GET .../pair` through the intended Dashboard/Ingress path,
+and retain existing per-profile `plugin-data` in the cold backup. Keep pairing,
+preview keys and device tokens private. The phone owner must explicitly perform
+notification pairing and grant OS notification permission. Then separately
+record a task-owned routine/webhook `deliver: push`, server/relay acceptance,
+and the notification actually displayed on the authorized phone. Verify
+existing identity after restart/upgrade without re-pairing. A server capability
+flag, accepted relay request or generic alert does not prove preview decryption
+or phone receipt. Device Access scopes stay ungranted unless separately chosen.
 
 <a id="paseo-remote-plugin-ha-ingress"></a>
 

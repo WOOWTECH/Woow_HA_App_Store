@@ -4,6 +4,29 @@
 
 儀表板與聊天終端機放進 HA 側邊欄，功能與區網 port 完全一致；OpenAI 相容 API 與 Webhook 開在區網 port，可由同一台 HA 上的 Cloudflared add-on 建立 HTTPS 對外網址。
 
+## 升級至 0.1.17（Hermes 0.23.6）
+
+更新前先做 Home Assistant 附加元件冷備份，保留 0.1.16 映像版本。
+新核心啟動時會更新儲存格式；回復時要一起還原升級前備份及舊版映像，
+不要讓舊版直接開啟已升級的資料。更新後核對側欄及 LAN 登入、既有對話、
+模型與 MCP 設定；`/api/health` 應回報 `ok: true`、`version: 0.23.6` 及
+commit `a6d60eda2aa6d0bf59189a79647ca8e35600a141`。
+
+0.23.6 強化登入工作階段與登出撤銷，舊 Dashboard cookie 會失效；側欄與 LAN
+都須以原有帳號密碼重新登入，資料與插件配對身分仍保留。
+
+保留原有插件 checkout 與配對身分，不要強制重裝。Agent Connect 的舊裝置
+恢復、通知能力、裝置註冊及手機實收需在負責人指定的 HA 實機分別驗收。
+原生 CI 的候選映像與升級資料檢查不代表手機已收到通知。完整步驟及測試
+範圍見 [DOCS](DOCS.md#upgrading-to-add-on-0117--hermes-0236)。
+
+官方 Hermes Mobile 使用 `hermes-mobile-app-connector`，與 Paseo/Smart 推播協定不同。
+現行官方目錄對 0.23.6+ 標為預設，但是否安裝仍取決於實際下載的目錄、lazy-install
+政策及先前停用／移除狀態。附加元件的 `9120` 已供 HA Ingress 使用，不能直接套用
+上游 Webapp 的 `9120` 啟動命令。此次不新增登入身分、裝置權限、配對或監聽埠；
+官方手機的路由、`deliver: push`、既有配對保存與手機實收驗收見
+[DOCS](DOCS.md#official-hermes-mobile-notifications-0236-acceptance)。
+
 ## 安裝
 
 在 **設定 → 附加元件 → 附加元件商店 → 右上角 ⋮ → 儲存庫** 加入：
@@ -169,7 +192,7 @@ MCP 伺服器的 OAuth 登入完成後，瀏覽器會被導回 **儀表板公開
 
 - **網頁搜尋**：DuckDuckGo（`ddgs`），不需金鑰。
 - **網頁擷取**：Parallel，不需金鑰。
-- **瀏覽器工具**：用映像內附的 Chromium（agent-browser 已預先安裝）。
+- **瀏覽器工具**：使用上游原生 `browser_exec` 與映像內附的 Chromium；自訂技能若呼叫舊 `agent-browser` 或 `browser_*` 工具，請改用 `browser_exec`。
 
 這些預設值只在設定為空時寫入。在儀表板 **Config** 改用其他供應商後，重啟也不會被改回來。
 
@@ -179,13 +202,13 @@ MCP 伺服器的 OAuth 登入完成後，瀏覽器會被導回 **儀表板公開
 
 - **指令審核**：維持 Hermes 預設。
   - 聊天中：低風險指令直接執行；高風險指令（刪檔、安裝套件、`sudo`、下載後直接執行等）由 smart 審核判斷，必要時在聊天中跳出允許／拒絕。
-  - 沒有人能審核的執行（排程、OpenAI API、Webhook）：危險指令一律**拒絕**。上游 Hermes 會在這三種情境自動核准，add-on 已修補（`patches/approval-unattended.py`），CI 每次發佈都會在映像內驗證。
+  - 沒有人能審核的執行（排程、OpenAI API、Webhook）：危險指令一律**拒絕**。Hermes 0.23.6 原生處理這三種情境，add-on 不再套用舊的 approval override；CI 會在候選及發佈映像內驗證拒絕行為。
   - 可在儀表板 **Config** 的 `approvals.cron_mode`、`approvals.unattended_mode` 調整。
 - **Supervisor token**：add-on 啟動後就從 agent 的環境中移除，agent 無法操作 HA Supervisor。
 - **Webhook**：需正確的 HMAC 簽章（V2 含時間戳記，防重送）；上游預設 webhook 執行時不給 terminal 工具。
 - **API**：需 Bearer 金鑰。CORS 允許所有來源（`API_SERVER_CORS_ORIGINS=*`），公開 API 時請妥善保管金鑰。
 - **密碼**：請保留自動產生的長隨機密碼。Hermes 的登入次數限制以用戶端可偽造的標頭判斷來源，區網上可被繞過。
-- **登出**：只清除瀏覽器的 cookie，舊 token 在伺服器端仍有效，直到過期（上游行為）。
+- **登出**：0.23.6 原生撤銷該次登入及其續期 token；更換帳號或密碼也會使既有登入失效。
 - **備份**：add-on 的 HA 備份包含所有金鑰、模型登入與對話紀錄，請當作機密保管。
 
 ---
@@ -208,9 +231,9 @@ MCP 伺服器的 OAuth 登入完成後，瀏覽器會被導回 **儀表板公開
 | 項目 | 上游 Hermes / podman 版 | 本 add-on |
 |---|---|---|
 | 入口 | 區網 port | 另加 HA 側邊欄（Ingress 轉接層） |
-| 無人審核時的危險指令 | 排程、API、Webhook 會被 smart 審核自動核准 | 一律拒絕 |
+| 無人審核時的危險指令 | 0.23.6 原生依無人審核設定處理 | CI 驗證排程、API、Webhook 一律拒絕 |
 | 網頁擷取 | 裝了 ddgs 後擷取會失敗 | 擷取改用 Parallel |
-| 瀏覽器工具 | 預設要連一個執行中的 Chrome，容器內無法使用 | 改用內附 Chromium，agent-browser 預先安裝 |
+| 瀏覽器工具 | 0.23.6 原生 browser_exec 與內附 Chromium | 沿用上游並驗證服務帳號可執行，不再安裝 agent-browser |
 | Swagger（`/docs`） | 在子路徑下網址錯誤 | 在側邊欄顯示正確的前綴 |
 | Webhooks 頁 | 只設環境變數時顯示未啟用 | 自動寫入 `platforms.webhook` |
 | 密鑰 | podman secrets | 首次啟動自動產生並寫回 add-on 設定 |
@@ -224,13 +247,13 @@ MCP 伺服器的 OAuth 登入完成後，瀏覽器會被導回 **儀表板公開
 
 | 元件 | 版本 |
 |---|---|
-| Hermes Agent（`nousresearch/hermes-agent`，以 digest 固定） | v0.22.5（stable，2026-10-23 發布） |
+| Hermes Agent（`nousresearch/hermes-agent`，以 digest 固定） | v0.23.6（stable，2026-12-02 發布） |
 | ddgs（DuckDuckGo 搜尋） | 9.16.0 |
-| agent-browser | 0.26.0 |
+| browser_exec / Chromium | 上游 0.23.6 內附及固定 |
 | OfficeCLI | v1.0.135 |
 | superpowers skills（`obra/superpowers`） | `b36e0829` |
 | nginx + njs、tmux、jq | Debian 13 套件 |
-| MCP OAuth `iss` 修補 | 取自 Woow_podman_hermes |
+| MCP OAuth state / issuer 驗證 | 上游原生處理，建置時驗證 |
 
 ---
 

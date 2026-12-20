@@ -13,7 +13,14 @@ mkdir -p "$SECRETS"
 chmod 0700 /data "$SECRETS"
 
 opt() { jq -r --arg k "$1" '.[$k] // empty' "$OPTIONS"; }
-setenv() { printf '%s' "$2" >"$ENVDIR/$1"; }
+setenv() {
+    printf '%s' "$2" >"$ENVDIR/$1"
+    # v0.23.6 profile gateways run with-contenv as hermes, after the
+    # privilege drop. Keep managed values private from other users while
+    # allowing that service account to read its own runtime environment.
+    chgrp hermes "$ENVDIR/$1"
+    chmod 0640 "$ENVDIR/$1"
+}
 gen() { head -c "$1" /dev/urandom | base64 -w0 | tr -d '/+='; }
 
 generated=()

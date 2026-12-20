@@ -1,4 +1,4 @@
-"""Run inside the add-on image: the upstream v0.22.5 unattended approval gate.
+"""Run inside the add-on image: the upstream v0.23.6 unattended approval gate.
 
 The gateway sets HERMES_EXEC_ASK=1 for its whole process. The native _presence
 helper must still route cron, API calls without an approval reader, and
@@ -19,7 +19,7 @@ for var in ("HERMES_GATEWAY_SESSION", "HERMES_INTERACTIVE", "HERMES_CRON_SESSION
     os.environ.pop(var, None)
 os.environ["HERMES_EXEC_ASK"] = "1"  # what start_gateway() does
 
-import tools.approval as approval  # noqa: E402
+import approval.gate as approval  # noqa: E402
 from gateway.session_context import _VAR_MAP  # noqa: E402
 
 smart_calls = []

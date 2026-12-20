@@ -7,7 +7,7 @@ import subprocess
 import urllib.request
 
 
-# Exact bootstrap from v0.22.5 /opt/hermes/libexec/hermes. /proc/cmdline
+# Exact bootstrap retained by v0.23.6 /opt/hermes/libexec/hermes. /proc/cmdline
 # retains the -c bootstrap even though Python changes its own sys.argv[0].
 BUNDLED_HERMES_BOOTSTRAP = (
     "import os, site, sys; sys.argv[0]='hermes'; "
@@ -34,7 +34,8 @@ def secret_nonempty(path):
 
 
 def service_pid(role):
-    result = subprocess.run(['/command/s6-svstat', '-p', '/run/service/' + role],
+    scandir = '/run/hermes-service/' if role.startswith('gateway-') else '/run/service/'
+    result = subprocess.run(['/command/s6-svstat', '-p', scandir + role],
                             capture_output=True, text=True)
     return int(result.stdout.strip()) if result.returncode == 0 and result.stdout.strip().isdigit() else 0
 

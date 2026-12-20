@@ -131,7 +131,7 @@ assert Image.open(ADDON / "logo.png").size == (400, 400)
 # Swagger's server comes from the ingress path (P4k).
 assert "location = /openapi.json" in nginx and "$openapi_head" in nginx
 
-# v0.22.5 supplies native unattended approval and prefix-aware OAuth/login.
+# v0.23.6 supplies native unattended approval and prefix-aware OAuth/login.
 assert (ADDON / "patches/upstream-contract.py").exists()
 assert "upstream-contract.py" in dockerfile
 assert "approval-unattended.py" not in dockerfile

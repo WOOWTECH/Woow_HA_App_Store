@@ -61,6 +61,13 @@ class BootGate(unittest.TestCase):
                 with self.assertRaises(ValueError): smoke.context_metadata('fixture')
             self.assertEqual(output.getvalue(), '')
 
+    def test_gateway_pid_uses_the_unprivileged_nested_scandir(self):
+        with patch.object(probe.subprocess, 'run', return_value=SimpleNamespace(returncode=0, stdout='42\n')) as run:
+            self.assertEqual(probe.service_pid('gateway-default'), 42)
+            self.assertEqual(run.call_args.args[0][-1], '/run/hermes-service/gateway-default')
+            self.assertEqual(probe.service_pid('dashboard'), 42)
+            self.assertEqual(run.call_args.args[0][-1], '/run/service/dashboard')
+
     def test_empty_secret_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / 'secret'
