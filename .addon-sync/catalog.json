@@ -737,22 +737,22 @@
     "woow_ha_code_server": {
       "id": "woow_ha_code_server",
       "name": "Woow Code Server",
-      "version": "0.1.25",
+      "version": "0.1.26",
       "repository": "WOOWTECH/Woow_ha_code_server_add_on",
-      "source_sha": "a7b5269e7a3ea030383917055faf56189e0d6366",
+      "source_sha": "3a497ce8b1c5786a5812b374743b5e9f9171d8b5",
       "source_path": ".",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:7f7852d22557480932089c35a4fe92884296b9fc8c09382695e9b5f6ce9280bb",
-      "archive_sha256": "sha256:bf308c8fb4ff0037b4d1fd6e62cee876e565226f66721717ac2f36a28d68efb4",
-      "context_fingerprint": "sha256:439ac4e3097c3a094ea7fb30dbbeb2f9ce3fb6ff2b71abbaf1b8e9a30880282f",
-      "material_fingerprint": "sha256:6d65c6b14ccc1de843877fef209b1ad1242aa202423aac1b7246c74d62673c0e",
+      "config_sha256": "sha256:6391b500f739799ac10786816bc767f77787920727cdcb188335fddf1611fa3a",
+      "archive_sha256": "sha256:e1b8f842a3bfdaa787e816788fb9babd1a90ed15186b742624e8fce4c90b12e6",
+      "context_fingerprint": "sha256:e9b62b6ec8ef1167ae747a1c3aedc477cbfe5d7d729823d49bc8e72d264bc695",
+      "material_fingerprint": "sha256:0fa488dffe15074b5941c8ac1433194aa86b42618330c9496e2ef6c922fd7e2b",
       "architectures": [
         "amd64",
         "aarch64"
       ],
       "config": {
         "name": "Woow Code Server",
-        "version": "0.1.25",
+        "version": "0.1.26",
         "slug": "woow_ha_code_server",
         "description": "code-server 4.139.1 with Pi (1.7.0), Claude Code (2.1.331), and Codex (0.172.0) as terminal and ACP sidebar agents — WOOWTECH build layered on the Home Assistant Community vscode add-on",
         "url": "https://github.com/WOOWTECH/Woow_ha_code_server_add_on",
@@ -869,21 +869,21 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-code-server-amd64:0.1.25",
-          "index_digest": "sha256:221f0eda746b29a8055e583d57e859cbe30c51153032725dc2176de1bf5b7d32",
-          "digest": "sha256:221f0eda746b29a8055e583d57e859cbe30c51153032725dc2176de1bf5b7d32",
-          "source_revision": "a7b5269e7a3ea030383917055faf56189e0d6366"
+          "reference": "ghcr.io/woowtech/woow-ha-code-server-amd64:0.1.26",
+          "index_digest": "sha256:1fbc4c8670b48d2b52d1ce4efb143cdf38d29998e634b9f178c5bb96bc80f53f",
+          "digest": "sha256:1fbc4c8670b48d2b52d1ce4efb143cdf38d29998e634b9f178c5bb96bc80f53f",
+          "source_revision": "3a497ce8b1c5786a5812b374743b5e9f9171d8b5"
         },
         "aarch64": {
-          "reference": "ghcr.io/woowtech/woow-ha-code-server-aarch64:0.1.25",
-          "index_digest": "sha256:49ad781550d3886fc9583ae74c6e1c7470872fe30e62c0ae24242af02d34e062",
-          "digest": "sha256:49ad781550d3886fc9583ae74c6e1c7470872fe30e62c0ae24242af02d34e062",
-          "source_revision": "a7b5269e7a3ea030383917055faf56189e0d6366"
+          "reference": "ghcr.io/woowtech/woow-ha-code-server-aarch64:0.1.26",
+          "index_digest": "sha256:4e019d9fac463b822df2caac6ab8312f7f74ad53f582aad3832c146a97635cc2",
+          "digest": "sha256:4e019d9fac463b822df2caac6ab8312f7f74ad53f582aad3832c146a97635cc2",
+          "source_revision": "3a497ce8b1c5786a5812b374743b5e9f9171d8b5"
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "49502216540",
+      "publisher_run_id": "50864374355",
       "channel": "stable",
       "store_path": "woow_ha_code_server"
     },
@@ -3473,5 +3473,5 @@
       "store_path": "woowtechbot"
     }
   },
-  "catalog_id": "sha256:18671ef89301a309473f4d9ff1f2e5342b23fba381de0a0baf1e7a9adce4d4df"
+  "catalog_id": "sha256:ad7d55092a729e9890ad40709dfe96c2244a085774ba3ede115692b1822d0fd4"
 }

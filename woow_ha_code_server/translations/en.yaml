@@ -2,9 +2,12 @@ configuration:
   log_level:
     name: Log level
     description: >-
-      Controls verbosity for bashio (init-woow startup) and code-server's own
-      log output. Use `debug` when troubleshooting the pi state seeding or
-      settings.json merge; `warning` to silence chatty info messages.
+      How much the startup scripts and code-server log. The startup scripts
+      never log more than `info`; `warning` silences chatty info messages.
+      `debug` and `trace` are for troubleshooting code-server; read such a log
+      before you share it. Until 0.1.25 these two levels wrote passwords, keys,
+      the Supervisor token and terminal content to the logs; if you used them,
+      see "Log level and secrets" in the Documentation.
   config_path:
     name: Workspace directory
     description: >-
@@ -24,8 +27,10 @@ configuration:
   timezone:
     name: Timezone
     description: >-
-      IANA timezone (e.g. `Asia/Taipei`, `America/New_York`). Empty = base
-      image default. Affects add-on log timestamps.
+      IANA timezone (e.g. `Asia/Taipei`, `America/New_York`) for the IDE, its
+      terminals and the programs started there. Empty = the Home Assistant
+      system time zone. An unknown name is ignored with a warning in the log.
+      A `TZ` entry in `env_vars` takes priority.
   pi_default_provider:
     name: pi default provider
     description: >-

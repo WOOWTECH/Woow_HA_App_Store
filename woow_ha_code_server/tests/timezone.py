@@ -1,0 +1,95 @@
+"""Run init-woow's own timezone and env_vars steps in a synthetic filesystem."""
+from pathlib import Path
+import os
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+INIT = ROOT / 'rootfs/etc/s6-overlay/scripts/init-woow'
+S6 = ROOT / 'rootfs/etc/s6-overlay/s6-rc.d'
+
+STUB = r"""
+set -e
+bashio::log.info() { printf 'INFO %s\n' "$*"; }
+bashio::log.warning() { printf 'WARN %s\n' "$*"; }
+bashio::config.has_value() {
+    case "$1" in
+        timezone) [[ -n "${opt_timezone}" ]] ;;
+        env_vars) [[ -n "${opt_env_tz+x}" ]] ;;
+    esac
+}
+bashio::config() {
+    case "$1" in
+        timezone) printf '%s' "${opt_timezone}" ;;
+        'env_vars | length') echo 1 ;;
+        'env_vars[0].name') echo TZ ;;
+        'env_vars[0].value') printf '%s' "${opt_env_tz}" ;;
+    esac
+}
+"""
+
+
+def steps(work):
+    text = INIT.read_text()
+    text = text[text.index("if bashio::config.has_value 'timezone'"):text.index('# Git defaults live')]
+    for real in ('/usr/share/zoneinfo', '/etc/localtime', '/etc/timezone', '/run/s6/'):
+        assert real in text, real
+        text = text.replace(real, f'{work}{real}')
+    return text
+
+
+def start(timezone, env_tz=None):
+    """One start: the Supervisor's TZ is Europe/Paris; returns what the start leaves behind."""
+    with tempfile.TemporaryDirectory() as directory:
+        work = Path(directory)
+        zones = work / 'usr/share/zoneinfo'
+        for zone in ('Asia/Tokyo', 'Europe/Paris', 'America/Argentina/Buenos_Aires', 'Etc/GMT+8', 'UTC'):
+            (zones / zone).parent.mkdir(parents=True, exist_ok=True)
+            (zones / zone).write_bytes(b'TZif2\0\0\0' + zone.encode())
+        (zones / 'zone.tab').write_text('# not a zone\n')
+        (zones / 'localtime').symlink_to(work / 'etc/localtime')
+        (zones / 'posixrules').symlink_to('Europe/Paris')
+        (work / 'secret').write_bytes(b'TZif2 outside the zone directory')
+        (work / 'etc').mkdir()
+        container = work / 'run/s6/container_environment'
+        container.mkdir(parents=True)
+        (container / 'TZ').write_text('Europe/Paris')
+        (work / 'etc/timezone').write_text('Europe/Paris\n')
+        (work / 'etc/localtime').symlink_to(zones / 'Europe/Paris')
+        env = {'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8', 'TZ': 'Europe/Paris', 'opt_timezone': timezone}
+        if env_tz is not None:
+            env['opt_env_tz'] = env_tz
+        run = subprocess.run(['bash', '-c', STUB + steps(work) + '\necho "SELF $TZ"'],
+                             env=env, text=True, capture_output=True)
+        assert run.returncode == 0, run.stderr
+        return {
+            'TZ': (container / 'TZ').read_text(),
+            'timezone': (work / 'etc/timezone').read_text().strip(),
+            'localtime': os.path.relpath(os.readlink(work / 'etc/localtime'), zones),
+            'self': run.stdout.split('SELF ')[1].strip(),
+            'warned': 'WARN' in run.stdout,
+        }
+
+
+def everywhere(zone, warned=False):
+    return {'TZ': zone, 'timezone': zone, 'localtime': zone, 'self': zone, 'warned': warned}
+
+
+# Empty: Home Assistant's own zone stays in place everywhere.
+assert start('') == everywhere('Europe/Paris')
+# A valid zone reaches the environment later services read, not only the files.
+for zone in ('Asia/Tokyo', 'America/Argentina/Buenos_Aires', 'Etc/GMT+8', 'UTC'):
+    assert start(zone) == everywhere(zone), zone
+# Anything else warns and changes nothing.
+for bad in ('Mars/Olympus', 'Asia', 'zone.tab', '../../../secret', '/etc/localtime', 'Asia/../../../../secret',
+            'Asia/Tokyo ', 'Asia/Tokyo\nx', 'asia/tokyo', 'localtime', 'posixrules'):
+    assert start(bad) == everywhere('Europe/Paris', warned=True), bad
+# The user's own TZ in env_vars wins, with and without the option.
+assert start('Asia/Tokyo', 'America/Argentina/Buenos_Aires')['TZ'] == 'America/Argentina/Buenos_Aires'
+assert start('', 'Asia/Tokyo')['TZ'] == 'Asia/Tokyo'
+
+# Order: after the base image's own timezone step, before everything that must see TZ.
+assert (S6 / 'init-woow/dependencies.d/base').is_file()
+for service in ('init-code-server', 'init-user', 'woow-connectors'):
+    assert (S6 / service / 'dependencies.d/init-woow').is_file(), service
+print('timezone OK: valid, empty, invalid, env_vars override, start order')

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.26
+
+- **Action needed if you have ever set `log_level` to `trace` or `debug`:** change the passwords and keys that were set at the time. These are the direct access password, the Anthropic API key, any secret in `env_vars`, and the passwords of the MySQL (MariaDB) and MQTT (Mosquitto) services if you use them. Also change any secret you typed or displayed in the add-on's terminal while `trace` was set (0.1.21 to 0.1.25), or typed in a command while `debug` was set. Up to 0.1.25 these were written to the add-on log, to `/data/vscode/logs`, or to both.
+- **Updating does not remove the old lines.** Set `log_level` back to `info`, restart the add-on, open the IDE once, and delete the older folders in `/data/vscode/logs`. Old add-on log lines can also remain in the Home Assistant host's log. See "Log level and secrets" in the Documentation.
+- The add-on's startup scripts no longer write options or Supervisor responses to the log at any `log_level`. They now log `info` at most.
+- code-server no longer writes the values of environment variables to the log at `debug` and `trace`, only their names. Before, each new terminal logged the Anthropic API key, the `env_vars` values and the add-on's Supervisor token. Its terminal process now logs `info` at most, so what you type and see in a terminal stays out of the logs.
+- All `log_level` values stay available, and code-server still gets the level you choose. `debug` and `trace` remain detailed, and at `trace` the IDE still logs its OAuth sign-in requests, for example to an MCP server. Read such a log before you share it.
+- The `timezone` option now works: code-server, its terminals, Pi, Claude Code, Codex and the connectors use the time zone you set. Before, they always used the Home Assistant system time zone. If you filled in this option earlier, times in the IDE change to that zone after the update.
+- An empty `timezone` still follows the Home Assistant system time zone. An invalid name only logs a warning. A `TZ` entry in `env_vars` takes priority.
+
+### 繁體中文
+
+- **曾把「日誌等級」設成 `trace` 或 `debug` 的人請處理：** 更換當時填過的密碼和金鑰，包括直連密碼、Anthropic API key、`env_vars` 裡的機密值；有使用 MySQL（MariaDB）或 MQTT（Mosquitto）服務的，也請更換它們的密碼。如果設成 `trace` 時（0.1.21 到 0.1.25）曾在外掛的終端機輸入或顯示過機密，或設成 `debug` 時在指令裡打過機密，也請一併更換。0.1.25 以前，這些內容會寫進外掛日誌、`/data/vscode/logs`，或兩邊都有。
+- **更新不會清掉舊內容。** 請把「日誌等級」改回 `info`、重新啟動外掛、打開一次 IDE，再刪除 `/data/vscode/logs` 裡較舊的資料夾。外掛日誌的舊內容也可能還留在 Home Assistant 主機的日誌裡。詳見說明文件的「Log level and secrets」。
+- 不論「日誌等級」設成什麼，外掛的開機腳本都不再把選項或 Supervisor 的回應寫進日誌，最多只記到 `info`。
+- code-server 在 `debug` 和 `trace` 不再把環境變數的值寫進日誌，只記名稱。以前每次開終端機，都會記下 Anthropic API key、`env_vars` 的值和外掛的 Supervisor token。負責終端機的程序現在最多只記到 `info`，你在終端機輸入和看到的內容不會進日誌。
+- 所有等級選項都保留，code-server 仍會套用你選的等級。`debug` 和 `trace` 的內容仍然很詳細；設成 `trace` 時，IDE 仍會記下 OAuth 登入的請求內容，例如登入 MCP 伺服器時。這種日誌外傳前請先看過。
+- 「時區」選項現在有效：code-server、終端機、Pi、Claude Code、Codex 和連接器都會使用你設定的時區。以前一律使用 Home Assistant 的系統時區。如果你先前填過這個選項，更新後 IDE 裡的時間會變成該時區。
+- 「時區」留空時，仍跟 Home Assistant 系統時區相同。名稱無效時只留下警告。`env_vars` 裡的 `TZ` 優先。
+
 ## 0.1.25
 
 - Set an optional Git author name and email for the terminal and Pi in Configuration.

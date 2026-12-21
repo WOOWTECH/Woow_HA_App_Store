@@ -50,6 +50,27 @@ RUN set -euo pipefail; \
     [ "$(grep -c -- '--log' "$run")" = 1 ]; \
     bash -n "$run"
 
+# bashio prints secrets at trace and debug: bashio::jq traces its arguments,
+# and bashio::config passes it the add-on's whole options (direct_password,
+# anthropic_api_key, env_vars); bashio::api.supervisor logs full Supervisor
+# responses at debug, which for the mysql and mqtt services include their
+# passwords. bashio::log.log is the one function every level goes through, so
+# stop it there: no script prints above INFO, whatever log_level or an env_vars
+# LOG_LEVEL entry says. log_level keeps all its values and code-server still
+# gets its own level (--log, above); code-server's own lines are patched below,
+# after Node. Fail the build if upstream changes the line, and check the result
+# with a made-up value.
+RUN set -euo pipefail; \
+    lib=/usr/lib/bashio; \
+    old='    if [[ "${level}" -gt "${__BASHIO_LOG_LEVEL}" ]]; then'; \
+    new='    if [[ "${level}" -gt "${__BASHIO_LOG_LEVEL}" || "${level}" -gt "${__BASHIO_LOG_LEVEL_INFO}" ]]; then'; \
+    [ "$(grep -Fxc "$old" "$lib/log.sh")" = 1 ]; \
+    OLD="$old" NEW="$new" python3 -c 'import os,sys; p=sys.argv[1]; s=open(p).read(); o=os.environ["OLD"]+"\n"; assert s.count(o)==1; open(p,"w").write(s.replace(o, os.environ["NEW"]+"\n"))' "$lib/log.sh"; \
+    [ "$(grep -Fxc "$new" "$lib/log.sh")" = 1 ]; \
+    out="$(LOG_LEVEL=8 bash -c 'source "$1/bashio.sh"; bashio::log.level trace; bashio::jq "{\"k\":\"canary-value\"}" .k >/dev/null; bashio::log.debug canary-value; bashio::log.info shown' _ "$lib" 2>&1)"; \
+    grep -Fq shown <<<"$out"; \
+    if grep -Fq canary-value <<<"$out"; then echo "bashio still prints trace or debug lines" >&2; exit 1; fi
+
 # Upstream init-mysql and init-mosquitto probe the optional mysql / mqtt
 # services with `bashio::services.available`, i.e. GET /services/<name>. When
 # no provider is running, Supervisor answers "Service not enabled" and bashio
@@ -183,7 +204,8 @@ ARG CODEX_ACP_VERSION=2.12.1
 # path-utils.js" count; pi 1.x has a single path-utils.js and one bundle chunk
 # (checked on 1.7.0 for contract 1.4: both hunks still apply).
 #
-# patches/ is byte-identical with Woow_podman_code_server_package, and since
+# patches/ is byte-identical with Woow_podman_code_server_package (except
+# patch-code-server-log-secrets.mjs, which only this add-on has), and since
 # contract 1.4 so is the search root: both install pi into /opt/woow-pi.
 #
 # f1-verify.mjs ships alongside it, and tests/smoke-pi-integration.sh runs it
@@ -219,6 +241,17 @@ RUN set -euo pipefail; \
 # on all three deployments.
 ENV NPM_CONFIG_PREFIX=/opt/npm-global
 RUN mkdir -p /opt/npm-global/bin /opt/npm-global/lib
+
+# --- Keep secrets out of code-server's own debug and trace log --------------
+# At debug and trace code-server logs whole environments (at start and for
+# every new terminal) and what is typed and printed in terminals; the
+# environment holds the Anthropic API key, the env_vars values and the
+# Supervisor token. The patch logs variable names only and keeps the terminal
+# process at info. log_level still sets code-server's level. It fails the build
+# on another code-server version or when a line does not match exactly once;
+# the grep fails it when the script does nothing.
+RUN node /opt/patches/patch-code-server-log-secrets.mjs /usr/local/lib/code-server \
+  | grep -Fx 'code-server logs environment variable names only; no terminal content'
 
 # --- ACP Client extension, into the BUILTIN dir -----------------------------
 # Upstream's init-code-server purges /data/vscode/extensions/<id>* for every
