@@ -1,0 +1,509 @@
+#!/usr/bin/python3 -IBS
+"""Reset the agent state once per confirmation code (option reset_code, since 0.1.27).
+
+  woow-reset-by-code start <option value> <config_path>
+  woow-reset-by-code purge [code]
+
+init-woow runs `start` before pi-seed and before any service that uses /data.
+Everything lives in /data/.woow-maintenance, created by the first NEW:
+  reset-code   the one current code and when it was issued (not in backups)
+  receipts     one line per step, never trimmed; the first three fields are the
+               PaaS chart's: resetPiState <code>.<epoch s> <status> <UTC time>
+  last-reset   a report for people
+  trash/<code> what a reset moved away, until it is deleted (not in backups)
+
+A reset writes `started`, then renames each item into the trash, then writes
+`done` or `failed`. Only the trash is ever deleted, so a start that was cut off
+at any point cannot remove data written later. A receipt that still says
+`started` becomes `interrupted` and is not repeated: the IDE may have run since.
+
+What is removed is the PaaS chart's list (0.1.16): everything directly under
+/data/pi-agent except KEEP, and home/.pi; on HA also /data/claude, the Claude
+directory of add-on 0.1.6. /data/claude goes first and nothing else moves when
+it cannot, because migrate-claude-state copies it into an empty new store.
+
+Every expected problem is one log line and exit 0: the add-on must start. No
+Supervisor call, no option change. Links are renamed or unlinked, not followed.
+"""
+import errno
+import fcntl
+import json
+import os
+import re
+import secrets
+import shutil
+import stat
+import subprocess
+import sys
+import time
+
+PI = os.environ.get('PI_AGENT_DATA_DIR') or '/data/pi-agent'
+DATA = os.path.dirname(PI)
+LEGACY = os.environ.get('CLAUDE_LEGACY_DIR') or os.path.join(DATA, 'claude')
+MAINT = os.environ.get('WOOW_MAINTENANCE_DIR') or os.path.join(DATA, '.woow-maintenance')
+CODE_FILE, RECEIPTS, REPORT, TRASH = (
+    os.path.join(MAINT, name) for name in ('reset-code', 'receipts', 'last-reset', 'trash'))
+
+MAX_AGE = 86400   # a code is valid for 24 h ...
+MAX_SKEW = 3600   # ... and up to 1 h ahead of this clock
+MAX_RECEIPTS = 256 * 1024
+PURGE_WAIT = 20   # seconds; the container's HEALTHCHECK is waiting for the IDE
+ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+CODE = re.compile(f'RESET-[{ALPHABET}]{{4}}-[{ALPHABET}]{{4}}')
+
+KEEP = {'home', 'ide-user', 'extensions', 'omnigent', '.woow-maintenance', 'lost+found'}
+LOGINS = ('auth.json', 'claude', 'codex', 'connectors', 'mcp.json', 'models.json', 'shared')
+# Written by this add-on, Pi, Claude Code or Codex themselves; anything else is pointed out before a reset.
+KNOWN = {*LOGINS, 'settings.json', 'models-store.json', 'sessions', 'skills', 'npm-global', '.woow-pi-store',
+         'bin', 'git', 'npm', 'mcp-cache.json', 'trust.json', 'mcp.json.before-shared-agents'}
+# woow-agent-sync (agent-sync.mjs) keeps a file it rewrites as <name>.before-shared-agents and moves a folder it
+# replaces with a link to <name>.before-shared-agents-<milliseconds since 1970>.
+SYNC_BACKUP = re.compile(r'(.+)\.before-shared-agents(?:-[0-9]+)?')
+# {code: its last receipt} of a reset started by this process; main() says what is known when a step fails.
+STEP = {}
+KEPT = (f'the workspace, /data/vscode (IDE settings and extensions), /data/.ssh, /data/git, and in {PI}: '
+        'home/ (except home/.pi), extensions/, ide-user/, omnigent/')
+
+
+class Refuse(Exception):
+    """Something is not as this program leaves it; change nothing."""
+
+
+def log(message):
+    print(f'reset_code: {message}', file=sys.stderr, flush=True)
+
+
+def why(error):
+    return errno.errorcode.get(error.errno, str(error)) if isinstance(error, OSError) else str(error)
+
+
+def shown(name):
+    return ''.join(c if c.isprintable() else f'\\x{ord(c):02x}' for c in name)
+
+
+def listed(names, limit=40):
+    names = [shown(n) for n in names]
+    more = f' and {len(names) - limit} more' if len(names) > limit else ''
+    return (', '.join(names[:limit]) or 'nothing') + more
+
+
+def known(name):
+    backup = SYNC_BACKUP.fullmatch(name)
+    return name in KNOWN or bool(backup and backup[1] in KNOWN)
+
+
+def kind(path):
+    """The stat of path itself (never of a link's target), or None when it does not exist."""
+    try:
+        return os.lstat(path)
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+
+
+def is_dir(path):
+    st = kind(path)
+    return st is not None and stat.S_ISDIR(st.st_mode)
+
+
+def sync_dir(path):
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def flush(path):
+    try:
+        sync_dir(path)
+    except OSError as e:
+        log(f'could not flush {path} to disk ({why(e)})')
+
+
+def read(path, limit):
+    """The text of a regular file, or None when it does not exist."""
+    try:
+        # NONBLOCK: opening a FIFO must not hang the start.
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        with os.fdopen(fd, 'rb') as f:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode):
+                raise Refuse(f'{path} is not a regular file')
+            if st.st_size > limit:
+                raise Refuse(f'{path} is larger than {limit} bytes')
+            return f.read().decode('utf-8', 'surrogateescape')
+    except FileNotFoundError:
+        return None
+    except OSError as e:
+        raise Refuse(f'{path} cannot be read ({why(e)})') from e
+
+
+def write(path, text):
+    """Replace path in one step, on disk when this returns."""
+    tmp = path + '.tmp'
+    try:
+        os.unlink(tmp)
+    except FileNotFoundError:
+        pass
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC, 0o600)
+    with os.fdopen(fd, 'wb') as f:
+        f.write(text.encode('utf-8', 'surrogateescape'))
+        f.flush()
+        os.fsync(fd)
+    os.replace(tmp, path)
+    sync_dir(os.path.dirname(path))
+
+
+def make_dir(path):
+    try:
+        os.mkdir(path, 0o700)
+    except FileExistsError:
+        if not is_dir(path):
+            raise Refuse(f'{path} is not a real directory') from None
+
+
+def utc():
+    return time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+
+
+def receipts():
+    return read(RECEIPTS, MAX_RECEIPTS) or ''
+
+
+def statuses():
+    """{(code, issued): (last status, its time)} from the receipts."""
+    found = {}
+    for line in receipts().splitlines():
+        fields = line.split()
+        if len(fields) == 4 and fields[0] == 'resetPiState':
+            code, _, issued = fields[1].partition('.')
+            found[code, issued] = fields[2], fields[3]
+    return found
+
+
+def add_receipt(code, issued, status):
+    text = receipts()
+    if text and not text.endswith('\n'):
+        text += '\n'
+    write(RECEIPTS, f'{text}resetPiState {code}.{issued} {status} {utc()}\n')
+
+
+class Code:
+    """The current code. `problem` says why it can no longer be used, '' when it can."""
+
+    def __init__(self, text, issued):
+        self.text, self.issued = text, issued
+        age = int(time.time()) - issued
+        self.until = time.strftime('%Y-%m-%d %H:%M %Z', time.localtime(issued + MAX_AGE))
+        if age > MAX_AGE:
+            self.problem = f'expired at {self.until}'
+        elif age < -MAX_SKEW:
+            self.problem = 'was issued more than 1 h in the future (did the clock change?)'
+        elif text in receipts():
+            self.problem = 'was already used'
+        else:
+            self.problem = ''
+
+
+def current_code():
+    match = re.fullmatch(rf'({CODE.pattern}) ([1-9][0-9]{{9}})\n', read(CODE_FILE, 1024) or '')
+    return Code(match[1], int(match[2])) if match else None
+
+
+def items():
+    """What a reset removes now: [(path, place in the trash)], /data/claude first, then the logins."""
+    found = []
+    legacy = kind(LEGACY)
+    # The base image creates an empty /data/claude at every start; that is not state.
+    if legacy and not (stat.S_ISDIR(legacy.st_mode) and not os.listdir(LEGACY)):
+        found.append((LEGACY, 'data/claude'))
+    if kind(PI) is None:
+        return found
+    if not is_dir(PI):
+        raise Refuse(f'{PI} is not a real directory')
+    for name in sorted(os.listdir(PI), key=lambda n: (n not in LOGINS, n)):
+        path = os.path.join(PI, name)
+        # .velero belongs to the backup tool, as on the PaaS; a link with that name does not.
+        if name not in KEEP and not (name == '.velero' and is_dir(path)):
+            found.append((path, 'pi-agent/' + name))
+    home = os.path.join(PI, 'home')
+    if is_dir(home):
+        if kind(os.path.join(home, '.pi')):
+            found.append((os.path.join(home, '.pi'), 'pi-agent-home/.pi'))
+    elif kind(home):
+        log(f'{home} is not a real directory; home/.pi is left alone')
+    return found
+
+
+def visited(path):
+    """Every path the kernel passes on the way to path, links resolved one by one."""
+    current, parts, links = '/', os.path.join(os.getcwd(), path).split('/'), 0
+    while parts:
+        part = parts.pop(0)
+        if part in ('', '.'):
+            continue
+        following = os.path.dirname(current) if part == '..' else os.path.join(current, part)
+        yield following
+        st = kind(following)
+        if st and stat.S_ISLNK(st.st_mode):
+            links += 1
+            if links > 40:
+                return
+            target = os.readlink(following)
+            parts = target.split('/') + parts
+            if target.startswith('/'):
+                current = '/'
+        else:
+            current = following
+
+
+def reset_plan(config_path):
+    """items(), unless the reset would take the workspace away."""
+    plan = items()
+    if config_path:
+        removed = {os.path.join(os.path.realpath(os.path.dirname(p)), os.path.basename(p)) for p, _ in plan}
+        if (os.path.realpath(config_path) == os.path.realpath(PI)
+                or any(p in removed for p in visited(config_path))):
+            raise Refuse(f'the workspace (config_path {shown(config_path)}) is inside the data that a reset removes; '
+                         'choose another workspace first')
+    return plan
+
+
+def warn_worktrees():
+    path = os.path.join(PI, 'connectors/paseo/daemon/worktrees')
+    try:
+        if os.listdir(path):
+            log(f'WARNING: {path} holds Git worktrees that Agent Connect made. The reset deletes them too. '
+                'Commit and push, or copy away, what you still need there.')
+    except OSError:
+        pass
+
+
+def offer(config_path):
+    plan = reset_plan(config_path)
+    code = current_code()
+    if code is None or code.problem:
+        if not is_dir(MAINT):
+            make_dir(MAINT)
+            sync_dir(DATA)
+        text = 'RESET-' + '-'.join(''.join(secrets.choice(ALPHABET) for _ in range(4)) for _ in range(2))
+        code = Code(text, int(time.time()))
+        write(CODE_FILE, f'{code.text} {code.issued}\n')
+    log(f'confirmation code: {code.text} (valid until {code.until}). Nothing has been deleted.')
+    log('to reset, put this code in the option reset_code in place of NEW, save, and restart the add-on. Once it is '
+        'saved, ANY restart runs the reset, also one after a backup or an update. Changed your mind? Clear the option.')
+    log(f'the reset would delete: {listed(p for p, _ in plan)}. It keeps {KEPT}.')
+    extra = [p for p, place in plan if place.startswith('pi-agent/') and not known(os.path.basename(p))]
+    if extra:
+        log(f'WARNING: not created by this add-on itself, and deleted too: {listed(extra)}')
+    warn_worktrees()
+
+
+def reset(code, config_path):
+    trash = os.path.join(TRASH, code.text)
+    try:
+        plan = reset_plan(config_path)
+        for path in (TRASH, trash, *(os.path.join(trash, d) for d in ('data', 'pi-agent', 'pi-agent-home'))):
+            make_dir(path)
+        if is_dir(PI) and os.lstat(PI).st_dev != os.lstat(trash).st_dev:
+            raise Refuse(f'{PI} and {TRASH} are not on the same file system')
+        write(os.path.join(trash, 'plan'), json.dumps(plan))
+        sync_dir(TRASH)
+        sync_dir(MAINT)
+        add_receipt(code.text, code.issued, 'started')
+    except (OSError, Refuse) as e:
+        log(f'the reset with code {code.text} was not run: {why(e)}. Nothing was deleted. While the option holds this '
+            f'code, a restart before {code.until} tries again; clear the option if you do not want that.')
+        return
+    # From here on the code is used, whatever happens.
+    STEP[code.text] = 'started'
+    log(f'reset with code {code.text} started')
+    try:
+        os.unlink(CODE_FILE)
+    except OSError as e:
+        log(f'could not remove {CODE_FILE} ({why(e)}); the receipt already keeps the code from being used again')
+    flush(MAINT)
+    moved, left = [], []
+    for path, place in plan:
+        if left and left[0][0] == LEGACY:
+            left.append((path, 'not tried'))
+            continue
+        try:
+            os.rename(path, os.path.join(trash, place))
+        except OSError as e:
+            left.append((path, why(e)))
+            continue
+        moved.append(path)
+        if path == LEGACY:
+            flush(DATA)
+    for path in (PI, os.path.join(PI, 'home'), *(os.path.join(trash, d) for d in ('data', 'pi-agent', 'pi-agent-home'))):
+        if is_dir(path):
+            flush(path)
+    finish(code.text, code.issued, 'failed' if left else 'done', moved, left)
+
+
+def finish(code, issued, status, moved, left):
+    """Record and log the result. moved is None when it is not known what was moved."""
+    if moved is None:
+        removed = remaining = 'not known (the list of this reset is missing)'
+    else:
+        removed = '\n  '.join(map(shown, moved)) or 'nothing'
+        remaining = '\n  '.join(f'{shown(p)} ({reason})' for p, reason in left) or 'nothing'
+    try:
+        write(REPORT, f'''Reset of the agent state with the option reset_code
+code: {code}
+recorded: {utc()}
+result: {status}
+removed:
+  {removed}
+not removed:
+  {remaining}
+kept: {KEPT}
+The removed data is moved to {TRASH}/{code} and deleted from there. While that folder
+exists the deletion is not finished; every start of the add-on goes on with it.
+''')
+    except OSError as e:
+        log(f'could not write {REPORT} ({why(e)})')
+    for last in (False, True):
+        try:
+            add_receipt(code, issued, status)
+            if code in STEP:
+                STEP[code] = status
+            break
+        except (OSError, Refuse) as e:
+            if last:
+                log(f'could not record the result "{status}" in {RECEIPTS} ({why(e)}); the next start records the '
+                    'reset as interrupted. It is not repeated.')
+            else:
+                delete_trash(code)  # a full disk is the likely reason, and this frees space
+    if status == 'done':
+        log(f'reset done with code {code}. Removed: {listed(moved)}. Kept: {KEPT}.')
+        log('sign in again to Pi, Claude Code, Codex and the connectors, and clear the option reset_code.')
+        return
+    if status == 'interrupted':
+        log(f'WARNING: the reset with code {code} was cut off before it finished. It is not repeated, so data written '
+            'since then is safe.')
+    else:
+        log(f'WARNING: the reset with code {code} failed: not everything could be removed. It is not repeated.')
+    if moved is None:
+        log('it is not known what was removed. To reset again, set reset_code to NEW and restart.')
+    else:
+        log(f'removed: {listed(moved)}. NOT removed: {listed(f"{p} ({reason})" for p, reason in left)}.')
+        log('to remove the rest too, set reset_code to NEW and restart.' if left else
+            'everything had been removed already; no new reset is needed.')
+
+
+def settle():
+    """Close every reset that was cut off. Compares its stored list with the trash, never with today's /data."""
+    for (code, issued), (status, _) in statuses().items():
+        if status != 'started' or not CODE.fullmatch(code):
+            continue
+        trash = os.path.join(TRASH, code)
+        try:
+            plan = json.loads(read(os.path.join(trash, 'plan'), 64 * 1024 * 1024) or '')
+            moved = [p for p, place in plan if kind(os.path.join(trash, place))]
+            left = [(p, 'not reached') for p, place in plan if not kind(os.path.join(trash, place))]
+        except (OSError, ValueError, TypeError, Refuse):
+            moved = left = None
+        finish(code, issued, 'interrupted', moved, left)
+
+
+def delete_trash(*code):
+    """Delete the trash in a process of its own, so that a large one does not hold up the start."""
+    if not kind(TRASH):
+        return
+    try:
+        process = subprocess.Popen([os.path.abspath(__file__), 'purge', *code], start_new_session=True,
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as e:  # e.g. ENOMEM: not a reason to report anything else as failed
+        log(f'removed data is still in {TRASH}; its deletion could not be started ({why(e)}) and is tried again at '
+            'the next start')
+        return
+    try:
+        process.wait(PURGE_WAIT)
+    except subprocess.TimeoutExpired:
+        pass
+    if kind(TRASH):
+        log(f'removed data is still in {TRASH}; its deletion goes on in the background or is tried again at the next start')
+
+
+def purge(code=None):
+    """Empty the trash. A reset still marked `started` keeps its folder (settle() needs it) unless it is named."""
+    fd = os.open(TRASH, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)  # one at a time; released when this process ends
+    open_resets = {c for (c, _), (status, _) in statuses().items() if status == 'started'} - {code}
+    with os.scandir(TRASH) as entries:
+        entries = [e for e in entries if e.name not in open_resets]
+    for entry in entries:
+        try:
+            if entry.is_dir(follow_symlinks=False):
+                # The list goes first: without it a half-deleted folder is not mistaken for a half-done reset.
+                if kind(os.path.join(entry.path, 'plan')):
+                    os.unlink(os.path.join(entry.path, 'plan'))
+                shutil.rmtree(entry.path, ignore_errors=True)
+            else:
+                os.unlink(entry.path)
+        except OSError:
+            pass  # the next start tries again
+    os.rmdir(TRASH)
+
+
+def start(value, config_path):
+    # bashio prints null for an option without a value.
+    word = '' if value == 'null' else value.strip().strip('"\'').strip().upper()
+    maintenance = kind(MAINT)
+    if maintenance and not stat.S_ISDIR(maintenance.st_mode):
+        raise Refuse(f'{MAINT} is not a real directory')
+    if maintenance:
+        settle()
+    if word == 'NEW':
+        offer(config_path)
+    elif word:
+        code = current_code() if maintenance else None
+        used = [(status, when) for (c, _), (status, when) in statuses().items() if c == word]
+        if used:
+            log(f'code {word} was already used ({used[-1][0]}, {used[-1][1]}); nothing was reset now. Clear the option '
+                f'reset_code. The result is in {REPORT}.')
+        elif not CODE.fullmatch(word):
+            log('the option reset_code holds neither NEW nor a code; nothing was reset. Set it to NEW to get a code, '
+                'or clear it.')
+        elif code is None or code.text != word:
+            log(f'code {word} is not the current code; nothing was reset. Set reset_code to NEW to get one, or clear it.')
+        elif code.problem:
+            log(f'code {word} {code.problem}; nothing was reset. Set reset_code to NEW to get a new one, or clear it.')
+        else:
+            reset(code, config_path)
+        if code and code.text != word and not code.problem:
+            log(f'the current code is {code.text} (valid until {code.until})')
+    if maintenance:
+        delete_trash()
+
+
+def main(args):
+    if args[:1] == ['start'] and len(args) == 3:
+        try:
+            start(*args[1:])
+        except (OSError, Refuse) as e:
+            if not STEP:
+                log(f'not available: {why(e)}. Nothing was reset by this step, and the add-on starts as usual.')
+            for code, status in STEP.items():
+                if status == 'started':
+                    log(f'WARNING: the reset with code {code} started and then stopped ({why(e)}). What it removed is '
+                        f'not known yet: the next start of the add-on settles it and records the result in {RECEIPTS}. '
+                        'It is not repeated, and the add-on starts as usual.')
+                else:
+                    log(f'a step after the reset with code {code} failed ({why(e)}); the reset is recorded as {status} '
+                        f'in {RECEIPTS}. The add-on starts as usual.')
+    elif args[:1] == ['purge'] and len(args) <= 2:
+        try:
+            purge(*args[1:])
+        except (OSError, Refuse):
+            return 1
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

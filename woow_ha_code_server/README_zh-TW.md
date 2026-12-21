@@ -33,7 +33,7 @@
 
 ## pi 接線的原理 —— 30 秒版
 
-新增一個 s6-rc oneshot「`init-woow`」，在上游自己的 `init-code-server` **之前**執行（這是本 add-on 加的一條依賴邊，完全不改動任何上游檔案）。它從跟 podman package、k3s chart 相同的骨架初始化 `/data/pi-agent`，用冪等的 `jq` merge 把 ACP + workspace-trust 的必要 key 併入 `settings.json`，並把 `PI_*` 環境變數發布給之後啟動的每一個服務——包括 code-server 自己的 extension host 和每一個內建終端機（這點是直接對著跑起來的行程的 `/proc/<pid>/environ` 驗證過的，不是憑空宣稱）。
+新增一個 s6-rc oneshot「`init-woow`」，在上游自己的 `init-code-server` **之前**執行（這是本 add-on 加的一條依賴邊，完全不改動任何上游檔案）。它從跟 podman package、k3s chart 相同的骨架初始化 `/data/pi-agent`，用冪等的 `jq` merge 把 ACP + workspace-trust 的必要 key 併入 `settings.json`，並把 `PI_*` 環境變數發布給之後啟動的每一個服務——包括 code-server 自己的 extension host 和每一個內建終端機（這點是直接對著跑起來的行程的 `/proc/<pid>/environ` 驗證過的，不是憑空宣稱）。0.1.27 起可用 `reset_code` 選項重置代理程式狀態：外掛在日誌印出一次性確認碼，填回選項並重新啟動後只重置一次（見 DOCS.md「Resetting the agent state」）。
 
 ```
 init-woow（新）  →  init-code-server（上游）  →  code-server（上游、longrun）

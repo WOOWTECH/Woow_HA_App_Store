@@ -4,7 +4,8 @@ Every system path the fragment touches is replaced by a path under a fresh
 temporary directory; the build fails loudly if a replacement no longer
 matches or an absolute system path is left over. Fake executables stand in
 for pi-seed, migrate-claude-state, woow-agent-sync and the connector seed;
-the real reset helper runs unless a test passes another one. Fakes may fire
+the real reset helper and the real woow-reset-by-code run unless a test passes
+another one. Fakes may fire
 a test hook that plays a writer the add-on does not control (it is not a
 real concurrent process). Never use a real service, Supervisor or /data.
 """
@@ -20,6 +21,7 @@ UNAVAILABLE = 'ERROR init-woow: reset option unavailable; start stopped'
 
 REPLACEMENTS = (
     ('/usr/local/bin/woow-reset-pi-state', '"$TEST_HELPER"'),
+    ('/usr/local/bin/woow-reset-by-code', '"$TEST_RESET_BY_CODE"'),
     ('/usr/local/bin/pi-seed', '"$FAKE_BIN/pi-seed"'),
     ('/usr/local/bin/migrate-claude-state', '"$FAKE_BIN/migrate-claude-state"'),
     ('/usr/local/bin/woow-agent-sync', '"$FAKE_BIN/woow-agent-sync"'),
@@ -50,6 +52,9 @@ bashio::config() {
         acknowledge_reset_receipt)
             [ ! -e "$FAKE_CONFIG_FAIL" ] && [ ! -e "$FAKE_ACK_FAIL" ] || return 1
             if [ -e "$FAKE_ACK" ]; then cat "$FAKE_ACK"; else echo null; fi ;;
+        reset_code)
+            [ ! -e "$FAKE_CODE_FAIL" ] || return 1
+            if [ -e "$FAKE_CODE" ]; then cat "$FAKE_CODE"; else echo null; fi ;;
         config_path) printf '%s' "$FAKE_CONFIG_PATH" ;;
         *) printf '%s' "${2:-}" ;;
     esac
@@ -103,7 +108,7 @@ def fragment(source_root):
 class Harness:
     """One synthetic container start directory; call run() once per start."""
 
-    def __init__(self, source_root, base, helper=None):
+    def __init__(self, source_root, base, helper=None, reset_by_code=None):
         self.source_root = Path(source_root)
         self.base = Path(base)
         self.bin = self.base / 'bin'
@@ -116,6 +121,8 @@ class Harness:
         self.receipt = self.receipt_parent / '.woow-reset-pi-state'
         # acknowledge_reset_receipt: the content of this file, when it exists.
         self.ack = self.base / 'acknowledge-reset-receipt'
+        # reset_code: the content of this file, when it exists.
+        self.code = self.base / 'reset-code-option'
         self.seeded = self.data / 'synthetic-seeded'
         for d in (self.bin, self.calls, self.fake_root / 'home', self.fake_root / 'envdir',
                   self.base / 'tmp', self.base / 'workspace', self.receipt_parent):
@@ -133,6 +140,9 @@ class Harness:
         self.script.write_text(fragment(self.source_root))
         self.helper = Path(helper) if helper else self.source_root / 'rootfs/usr/local/bin/woow-reset-pi-state'
 
+        self.reset_by_code = (Path(reset_by_code) if reset_by_code
+                              else self.source_root / 'rootfs/usr/local/bin/woow-reset-by-code')
+
     def env(self, **extra):
         env = {
             'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8', 'HOME': str(self.fake_root / 'home'),
@@ -143,6 +153,8 @@ class Harness:
             'FAKE_SWITCH': str(self.base / 'option-true'),
             'FAKE_CONFIG_FAIL': str(self.base / 'option-unavailable'),
             'FAKE_ACK': str(self.ack), 'FAKE_ACK_FAIL': str(self.base / 'acknowledgement-unavailable'),
+            'TEST_RESET_BY_CODE': str(self.reset_by_code), 'FAKE_CODE': str(self.code),
+            'FAKE_CODE_FAIL': str(self.base / 'reset-code-unavailable'),
             'ACP_SETTINGS': str(self.source_root / 'rootfs/opt/acp-settings.json'),
             'WOOW_RESET_RECEIPT': str(self.receipt), 'SUPERVISOR_TOKEN': 'SYNTHETIC_ONLY',
         }

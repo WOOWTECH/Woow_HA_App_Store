@@ -47,6 +47,9 @@ S6 = 'rootfs/etc/s6-overlay/s6-rc.d'
 REVIEWED_RECURSIVE_DELETES = {
     ('rootfs/usr/local/bin/migrate-claude-state', 'trap \'rm -rf "$staging"\' EXIT'):
         'removes only its own mktemp staging directory beside the canonical Claude dir',
+    ('rootfs/usr/local/bin/woow-reset-by-code', 'shutil.rmtree(entry.path, ignore_errors=True)'):
+        'removes only real directories directly inside /data/.woow-maintenance/trash; the trash is opened with '
+        'O_NOFOLLOW and rmtree unlinks links instead of following them',
 }
 RECURSIVE_DELETE = re.compile(r'\brm\s+(?:-[A-Za-z]*[rR]|--recursive)|\brmSync\(|\bfs\.rm\(|rimraf|shutil\.rmtree|rmdirSync\([^)]*recursive')
 

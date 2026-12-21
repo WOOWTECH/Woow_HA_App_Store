@@ -8,6 +8,8 @@
 
 0.1.21（#38）的一次性 reset 行為及其 `tests/reset-pi-state.sh` 功能驗收自 0.1.22 起不再適用；這支檔案改為執行 no-effect 測試，CI 步驟名稱同步更新，不能以此宣稱舊功能通過。
 
+0.1.27 用一次性確認碼重新提供重置（選項 `reset_code`、程式 `woow-reset-by-code`），舊開關維持停用。它的測試在 `tests/reset-by-code.py`，沿用本目錄的 `init_fragment.py` 執行 init-woow 的原文；`model.py` 仍不接產品。
+
 ## 0.1.23：確認收據（`acknowledge_reset_receipt`）
 
 0.1.23 新增字串選項 `acknowledge_reset_receipt`（預設空白），讓帶著 0.1.21 收據、每次啟動都停下的安裝可以再啟動。只有 init-woow 的**第一次**檢查會把選項值交給 helper；第二、三次檢查拿到空值，只做偵測。全部成立才放行：`reset_pi_state` 是 false；選項不是空的；收據在 0.1.22 的父目錄身分檢查下以 `O_NOFOLLOW` 打開後是一般檔案、不超過 64 位元組，去掉一個結尾換行後符合 `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$`，而且和選項值逐字相同。放行只做一件事：用同一個父目錄 fd，`os.link(..., follow_symlinks=False)` 建 `<收據>.acknowledged-<編號>`（已存在就停下），核對新名字與打開的檔案是同一個 `(st_dev, st_ino)`、舊名字也還是它，再 `os.unlink` 舊名字，最後重跑 0.1.22 的「兩次 ENOENT」檢查才繼續；init-woow 記一行 INFO。不用 `os.rename`，不刪資料、不寫選項、不呼叫 Supervisor。編號不符、空檔、符號連結、目錄、過大、格式不符、控制字元、查詢或 I/O 錯誤（包括 link／unlink 時的 EIO）、新名字已存在，一律停下。停止訊息只在通過格式檢查後才印出編號，從不印收據原始位元組。沒有收據但選項有值：照常啟動，記一則 WARNING 請使用者清空。

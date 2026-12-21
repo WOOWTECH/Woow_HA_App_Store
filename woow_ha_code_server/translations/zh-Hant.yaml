@@ -63,10 +63,14 @@ configuration:
       選填。留空時請在 add-on 的終端機執行 `claude` 登入（Claude 訂閱）。
       填寫後會以 ANTHROPIC_API_KEY 提供給終端機的 `claude`、聊天側欄的
       Claude Code 代理，以及 Claude Code 擴充。
+  reset_code:
+    name: 重置確認碼
+    description: >-
+      刪除 Pi、Claude Code、Codex 的登入、對話、技能與 MCP 設定，一個碼只會重置一次。平常請留空。（1）填 `NEW`，儲存後重新啟動：這一步不會刪除任何資料，只會在「日誌」分頁以 `reset_code:` 開頭的訊息顯示確認碼，24 小時內有效。（2）把 `NEW` 換成確認碼並儲存。從這時起，任何一次重新啟動都會執行重置，包括備份或更新造成的重新啟動，所以準備好了再填。（3）重新啟動，到「日誌」看結果。（4）清空這個欄位。內建的 Omnigent 與 Agent Connect 連接器的登入也會刪除；Agent Connect 自己建立的 Git worktree，連同裡面還沒提交的內容也會刪除。工作區、IDE 設定、擴充套件、SSH 金鑰與 Git 設定會保留。用過或過期的碼不會有任何作用。
   reset_pi_state:
     name: 重置 pi 狀態（停用）
     description: >-
-      0.1.22 起停用重置，請保持關閉：開啟時，或存在先前重置留下的收據時，外掛會在啟動時停下以待檢查；不會自動刪除任何資料。0.1.21 留下的收據可以用「確認重置收據」放行。
+      這個舊開關從 0.1.22 起停用，要重置請改用「重置確認碼」。請保持關閉：開啟時，或存在先前重置留下的收據時，外掛會在啟動時停下以待檢查，不會刪除任何資料。0.1.21 留下的收據可以用「確認重置收據」放行。
   acknowledge_reset_receipt:
     name: 確認重置收據
     description: >-
@@ -77,6 +81,6 @@ configuration:
       進階逃生口。每一筆會變成一個 KEY=VALUE，code-server 本身、它的
       extension host、以及每一個內建終端機都看得到。名稱必須符合
       `[A-Za-z_][A-Za-z0-9_]*`——不合法的名稱會被跳過並顯示警告，
-      不會讓開機失敗。
+      不會讓開機失敗。`LOG_LEVEL` 在這裡只接受數字，請改用「日誌等級」選項。
 network:
   1338/tcp: 直連存取（F2 備援）

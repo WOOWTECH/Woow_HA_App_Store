@@ -1,5 +1,5 @@
 name: Woow Code Server
-version: "0.1.26"
+version: "0.1.27"
 slug: woow_ha_code_server
 description: code-server 4.139.1 with Pi (1.7.0), Claude Code (2.1.331), and Codex (0.172.0) as terminal and ACP sidebar agents — WOOWTECH build layered on the Home Assistant Community vscode add-on
 url: https://github.com/WOOWTECH/Woow_ha_code_server_add_on
@@ -46,6 +46,10 @@ backup_exclude:
   - "**/pi-agent/models-store.json"
   - "**/pi-agent/home/**/node_modules/**"
   - "**/pi-agent/sessions/*.jsonl.tmp"
+  # A restored backup must not bring back a code that can still reset, nor data
+  # that a reset has removed. The receipts stay in the backup.
+  - "**/.woow-maintenance/reset-code*"
+  - "**/.woow-maintenance/trash"
 ports:
   1338/tcp: null
 ports_description:
@@ -65,6 +69,7 @@ options:
   git_user_email: ""
   direct_password: ""
   anthropic_api_key: ""
+  reset_code: ""
   reset_pi_state: false
   acknowledge_reset_receipt: ""
   env_vars: []
@@ -82,6 +87,7 @@ schema:
   git_user_email: 'match(^(?=.{0,254}$)(?:[A-Za-z0-9.!$%&''*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+)?$)?'
   direct_password: password?
   anthropic_api_key: password?
+  reset_code: str?
   reset_pi_state: bool
   acknowledge_reset_receipt: str?
   env_vars:

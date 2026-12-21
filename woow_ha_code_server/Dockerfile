@@ -247,7 +247,8 @@ RUN mkdir -p /opt/npm-global/bin /opt/npm-global/lib
 # every new terminal) and what is typed and printed in terminals; the
 # environment holds the Anthropic API key, the env_vars values and the
 # Supervisor token. The patch logs variable names only and keeps the terminal
-# process at info. log_level still sets code-server's level. It fails the build
+# process at info; an OAuth token request is logged with its field names only.
+# log_level still sets code-server's level. It fails the build
 # on another code-server version or when a line does not match exactly once;
 # the grep fails it when the script does nothing.
 RUN node /opt/patches/patch-code-server-log-secrets.mjs /usr/local/lib/code-server \
@@ -349,6 +350,7 @@ RUN chmod +x /usr/local/bin/pi-code /usr/local/bin/pi-seed \
              /etc/s6-overlay/s6-rc.d/woow-connectors/run \
              /usr/local/bin/migrate-claude-state \
              /usr/local/bin/woow-reset-pi-state \
+             /usr/local/bin/woow-reset-by-code \
              /usr/local/bin/woow-code-server-log-level \
              /etc/s6-overlay/scripts/init-woow \
              /etc/s6-overlay/s6-rc.d/nginx-direct/run \

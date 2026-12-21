@@ -1,4 +1,4 @@
-"""Run init-woow's own timezone and env_vars steps in a synthetic filesystem."""
+"""Run init-woow's own timezone and env_vars steps (TZ, LOG_LEVEL) in a synthetic filesystem."""
 from pathlib import Path
 import os
 import subprocess
@@ -22,7 +22,7 @@ bashio::config() {
     case "$1" in
         timezone) printf '%s' "${opt_timezone}" ;;
         'env_vars | length') echo 1 ;;
-        'env_vars[0].name') echo TZ ;;
+        'env_vars[0].name') echo "${opt_env_name:-TZ}" ;;
         'env_vars[0].value') printf '%s' "${opt_env_tz}" ;;
     esac
 }
@@ -71,6 +71,31 @@ def start(timezone, env_tz=None):
         }
 
 
+def env_log_level(value):
+    """What a LOG_LEVEL entry in env_vars leaves for the services started later, and whether the start warned."""
+    with tempfile.TemporaryDirectory() as directory:
+        container = Path(directory) / 'run/s6/container_environment'
+        container.mkdir(parents=True)
+        (container / 'LOG_LEVEL').write_text('5\n')  # written by the base image from log_level
+        env = {'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8', 'opt_timezone': '', 'opt_env_name': 'LOG_LEVEL', 'opt_env_tz': value}
+        run = subprocess.run(['bash', '-c', STUB + steps(directory)], env=env, text=True, capture_output=True)
+        assert run.returncode == 0, run.stderr
+        assert 'WARN' not in run.stdout or 'log_level option' in run.stdout
+        return (container / 'LOG_LEVEL').read_text(), 'WARN' in run.stdout
+
+
+def later_script_starts(level):
+    """Whether a bashio script logs and goes on with this LOG_LEVEL (bashio 0.19.0's own files and shell options)."""
+    script = '''set -o errexit -o nounset -o pipefail
+source "$1/const.sh"
+declare __BASHIO_LOG_LEVEL=${LOG_LEVEL:-${__BASHIO_DEFAULT_LOG_LEVEL}} __BASHIO_LOG_FORMAT=${__BASHIO_DEFAULT_LOG_FORMAT}
+declare __BASHIO_LOG_TIMESTAMP=${__BASHIO_DEFAULT_LOG_TIMESTAMP}
+source "$1/log.sh"; bashio::log.info hello'''
+    run = subprocess.run(['bash', '-c', script, '_', str(ROOT / 'tests/fixtures/bashio-0.19.0')],
+                         env={'PATH': '/usr/bin:/bin', 'LOG_LEVEL': level}, text=True, capture_output=True)
+    return run.returncode == 0 and not run.stderr
+
+
 def everywhere(zone, warned=False):
     return {'TZ': zone, 'timezone': zone, 'localtime': zone, 'self': zone, 'warned': warned}
 
@@ -88,8 +113,16 @@ for bad in ('Mars/Olympus', 'Asia', 'zone.tab', '../../../secret', '/etc/localti
 assert start('Asia/Tokyo', 'America/Argentina/Buenos_Aires')['TZ'] == 'America/Argentina/Buenos_Aires'
 assert start('', 'Asia/Tokyo')['TZ'] == 'Asia/Tokyo'
 
+# LOG_LEVEL in env_vars: bashio needs a number. Text ended the first script after init-woow, and with it the start.
+for text in ('trace', 'info', 'DEBUG', '08', '-1', '5.5', '1000', '5 ', 'a[$(id)]'):
+    assert env_log_level(text) == ('5\n', True), text
+for number in ('0', '5', '7', '999', ''):
+    assert env_log_level(number) == (number, False), number
+    assert later_script_starts(number), number
+assert not later_script_starts('trace') and not later_script_starts('info')
+
 # Order: after the base image's own timezone step, before everything that must see TZ.
 assert (S6 / 'init-woow/dependencies.d/base').is_file()
 for service in ('init-code-server', 'init-user', 'woow-connectors'):
     assert (S6 / service / 'dependencies.d/init-woow').is_file(), service
-print('timezone OK: valid, empty, invalid, env_vars override, start order')
+print('timezone OK: valid, empty, invalid, env_vars override, start order; LOG_LEVEL in env_vars: numbers only')

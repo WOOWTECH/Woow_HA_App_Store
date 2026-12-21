@@ -70,13 +70,28 @@ configuration:
       (a Claude subscription). When set, it is exported as ANTHROPIC_API_KEY
       for the terminal `claude`, the Claude Code chat-sidebar agent and the
       Claude Code extension.
+  reset_code:
+    name: Reset confirmation code
+    description: >-
+      Deletes the logins, sessions, skills and MCP settings of Pi, Claude Code
+      and Codex, once. Leave empty for normal use. (1) Enter `NEW`, save and
+      restart: this deletes nothing and prints a code, valid for 24 hours, in
+      the Log tab, in lines that start with `reset_code:`. (2) Enter that code
+      and save. From then on ANY restart runs the reset, also one after a
+      backup or an update, so do this only when you are ready. (3) Restart and
+      read the result in the Log tab. (4) Clear this field. The sign-ins of the
+      built-in Omnigent and Agent Connect connectors are deleted too, and so
+      are Git worktrees that Agent Connect made, with any uncommitted work in
+      them. The workspace, IDE settings, extensions, SSH keys and Git settings
+      stay. A code works once; a used or expired one does nothing.
   reset_pi_state:
     name: Reset pi state (unavailable)
     description: >-
-      Reset is disabled since 0.1.22. Leave this off: while it is on, or while
-      a receipt from an earlier reset exists, the add-on stops at startup for
-      review. Nothing is deleted automatically. A receipt left by 0.1.21 can be
-      released with "Acknowledge reset receipt".
+      This old switch is disabled since 0.1.22; use "Reset confirmation code"
+      instead. Leave this off: while it is on, or while a receipt from an
+      earlier reset exists, the add-on stops at startup for review and deletes
+      nothing. A receipt left by 0.1.21 can be released with "Acknowledge reset
+      receipt".
   acknowledge_reset_receipt:
     name: Acknowledge reset receipt
     description: >-
@@ -92,6 +107,7 @@ configuration:
       Advanced escape hatch. Each entry becomes a KEY=VALUE export visible
       to code-server, its extension host, and every integrated terminal.
       Names must match `[A-Za-z_][A-Za-z0-9_]*` — invalid names are skipped
-      with a warning rather than crashing startup.
+      with a warning rather than crashing startup. `LOG_LEVEL` only works as a
+      number here; use the "Log level" option instead.
 network:
   1338/tcp: Direct access (F2 fallback)

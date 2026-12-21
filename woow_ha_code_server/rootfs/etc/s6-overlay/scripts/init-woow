@@ -59,6 +59,12 @@ if bashio::config.has_value 'env_vars'; then
             bashio::log.warning "init-woow: env_vars[${i}]: skipping invalid name '${ev_name}' (must match [A-Za-z_][A-Za-z0-9_]*)"
             continue
         fi
+        # bashio reads LOG_LEVEL as its own numeric level: text such as "trace"
+        # ends every later bashio script, and with it the start.
+        if [[ "${ev_name}" == LOG_LEVEL && ! "${ev_value}" =~ ^(0|[1-9][0-9]{0,2})?$ ]]; then
+            bashio::log.warning "init-woow: env_vars[${i}]: LOG_LEVEL skipped, only a number works here; use the log_level option instead"
+            continue
+        fi
         printf '%s' "${ev_value}" > "/run/s6/container_environment/${ev_name}"
         bashio::log.info "init-woow: env_vars: exported ${ev_name}"
     done
@@ -179,6 +185,23 @@ if [ ! -f "${CONFIG_PATH}/.vscode/tasks.json" ]; then
 TASKSEOF
     bashio::log.info "init-woow: seeded ${CONFIG_PATH}/.vscode/tasks.json with the pi task (F1 fallback)"
 fi
+
+# --- 4b. reset_code (one reset per confirmation code, since 0.1.27) ----------
+# After the first reset check above, so a stop there leaves the code unused, and
+# before pi-seed and every service that uses /data. A problem in here must never
+# stop the start: the program reports expected ones itself and exits 0. When it
+# was killed or crashed it runs once more right away, so that a reset cut off
+# halfway is recorded before pi-seed writes new files.
+if ! RESET_CODE="$(bashio::config 'reset_code' '')"; then
+    RESET_CODE=''
+    bashio::log.warning "init-woow: the option reset_code could not be read; treated as empty"
+fi
+for RESET_TRY in 1 2; do
+    if PI_AGENT_DATA_DIR="${DATA}" timeout -k 5 60 /usr/local/bin/woow-reset-by-code start "${RESET_CODE:0:200}" "${CONFIG_PATH}"; then
+        break
+    fi
+    bashio::log.warning "init-woow: the reset_code step did not finish (try ${RESET_TRY} of 2)"
+done
 
 # --- 5. pi-seed --------------------------------------------------------------
 # Recheck after workspace preparation. A cooperative recheck is not a lock.

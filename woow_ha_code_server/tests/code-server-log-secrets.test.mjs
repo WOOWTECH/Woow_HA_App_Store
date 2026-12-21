@@ -22,6 +22,8 @@ function logged(code) {
     const service = new (new Function(`return class{constructor(l){this.logger=l}${code}}`)())(logger);
     service.trace('node-pty.IPty#write', SECRET);
     service.debug('CommandDetectionCapability#setCommandLine', SECRET);
+  } else if (code.includes('Token request body')) {
+    new Function('o', code).call({ _logger: logger }, new URLSearchParams({ MY_ENDPOINT: SECRET, client_secret: SECRET }));
   } else if (code.startsWith('startParams')) {
     logger.trace(new Function('p', `return \`${code}`)({ env }));
   } else {

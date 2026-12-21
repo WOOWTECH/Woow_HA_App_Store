@@ -7,7 +7,8 @@ import { pathToFileURL } from 'node:url';
 // add-on the environment holds the Anthropic API key, the env_vars values and
 // the Supervisor token. Keep the messages but log variable names only; the
 // terminal process, whose trace and debug lines are terminal content, stops
-// writing those two levels. Strings are from code-server 4.139.1 (the same
+// writing those two levels. An OAuth token request, which carries the client
+// secret, is logged with its field names only. Strings are from code-server 4.139.1 (the same
 // files on amd64 and arm64). A new version has to be reviewed for new lines.
 export const VERSION = '4.139.1';
 const shellEnvironment = (log, env, raw, result) => [
@@ -26,7 +27,11 @@ export const EDITS = {
   'vs/platform/terminal/node/ptyHostMain.js': [
     ['trace(e,...t){this.logger.trace(e,...t)}debug(e,...t){this.logger.debug(e,...t)}', 'trace(){}debug(){}'],
   ],
-  'vs/workbench/api/node/extensionHostProcess.js': shellEnvironment('i', 's', 'w', 'F'),
+  'vs/workbench/api/node/extensionHostProcess.js': [
+    ...shellEnvironment('i', 's', 'w', 'F'),
+    // OAuth sign-in, e.g. to an MCP server: the code, its verifier and the client secret.
+    ['this._logger.trace(`Token request body: ${o.toString()}`)', 'this._logger.trace(`Token request body: ${[...o.keys()].join(" ")}`)'],
+  ],
   'vs/platform/agentHost/node/agentHostMain.js': shellEnvironment('r', 's', 'I', 'w'),
 };
 

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.27
+
+- **New option: Reset confirmation code (`reset_code`).** The agent state can be reset again: the logins, sessions, skills and MCP settings of Pi, Claude Code and Codex, and the sign-ins of the built-in connectors. (1) Enter `NEW`, save and restart; nothing is deleted. (2) Copy the code from the lines starting with `reset_code:` in the Log tab. (3) Enter it in place of `NEW` and save. (4) Restart. (5) Clear the field and sign in again.
+- **Once the code is saved, any restart runs the reset**, also one after a backup or an update. Save it only when you are ready.
+- A code works once and for 24 hours. A used, expired or wrong code left in the option deletes nothing and does not stop the add-on.
+- The workspace, IDE settings, extensions, SSH keys and Git settings stay. **Git worktrees that Agent Connect made are deleted, with any uncommitted work in them.** The log warns you before the reset when there are any. The Documentation, section "Resetting the agent state", lists what is deleted and kept.
+- A reset that is cut off, for example by a power failure, is not repeated, so newer data is safe. The log and `/data/.woow-maintenance/last-reset` say what was removed and what was not.
+- The old switch `reset_pi_state` stays disabled, and `acknowledge_reset_receipt` works as before. Nothing changes until you use the new option.
+- A `LOG_LEVEL` entry with a text such as `trace` in `env_vars` no longer keeps the add-on from starting. It is skipped with a warning; numbers still work. Use the `log_level` option instead.
+- At `log_level` `trace` the IDE no longer writes the client secret and code of an OAuth sign-in, for example to an MCP server, to its log. If you signed in that way at `trace` before, renew that sign-in and its client secret, and delete the old folders in `/data/vscode/logs`.
+
+### 繁體中文
+
+- **新選項「重置確認碼」（`reset_code`）。** 可以再次重置代理程式的狀態：Pi、Claude Code、Codex 的登入、對話、技能與 MCP 設定，以及內建連接器的登入。（1）填 `NEW`，儲存後重新啟動，這一步不會刪除任何資料。（2）到「日誌」分頁，從 `reset_code:` 開頭的訊息複製確認碼。（3）用確認碼取代 `NEW` 並儲存。（4）重新啟動。（5）清空欄位，重新登入。
+- **確認碼一儲存，任何一次重新啟動都會執行重置**，包括備份或更新造成的重新啟動。準備好了再儲存。
+- 每個碼只能用一次，24 小時內有效。用過、過期或填錯的碼留在選項裡，不會刪除資料，也不會讓外掛停下。
+- 工作區、IDE 設定、擴充套件、SSH 金鑰與 Git 設定都會保留。**Agent Connect 自己建立的 Git worktree 會刪除，連同裡面還沒提交的內容。** 如果有這種 worktree，日誌會在重置前提醒。刪除與保留的完整清單在說明文件的「Resetting the agent state」。
+- 重置中途被打斷（例如停電）不會自動重做，之後產生的新資料不會被刪。日誌與 `/data/.woow-maintenance/last-reset` 會寫明哪些已移除、哪些沒有。
+- 舊開關 `reset_pi_state` 仍然停用，`acknowledge_reset_receipt` 的用法不變。沒有使用新選項時，一切照舊。
+- 在 `env_vars` 填文字的 `LOG_LEVEL`（例如 `trace`）不再讓外掛無法啟動：會略過並留下警告，填數字仍然有效。請改用「日誌等級」選項。
+- 「日誌等級」設成 `trace` 時，IDE 不再把 OAuth 登入（例如登入 MCP 伺服器）的 client secret 與授權碼寫進日誌。以前在 `trace` 下這樣登入過的人，請更新該登入與 client secret，並刪除 `/data/vscode/logs` 裡的舊資料夾。
+
 ## 0.1.26
 
 - **Action needed if you have ever set `log_level` to `trace` or `debug`:** change the passwords and keys that were set at the time. These are the direct access password, the Anthropic API key, any secret in `env_vars`, and the passwords of the MySQL (MariaDB) and MQTT (Mosquitto) services if you use them. Also change any secret you typed or displayed in the add-on's terminal while `trace` was set (0.1.21 to 0.1.25), or typed in a command while `debug` was set. Up to 0.1.25 these were written to the add-on log, to `/data/vscode/logs`, or to both.
