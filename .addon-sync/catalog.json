@@ -3022,21 +3022,21 @@
     "woow_mcp_hermes": {
       "id": "woow_mcp_hermes",
       "name": "Woow Hermes MCP Server",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "repository": "WOOWTECH/Woow_ha_mcp_addons",
-      "source_sha": "49bc4b772717387b314241a11470b59b7ec91d27",
+      "source_sha": "c4bd5dc28af4d3b4723c7e92ceb84422e8b5de86",
       "source_path": "addons/hermes",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:d12c2426262c8582aab0fb81639616cb13df9acc53f9a7795f538e559e03d8be",
-      "archive_sha256": "sha256:de2f3a8082b03c83369985cfe3043674aad83e0d36325df021e4c467e590e715",
-      "context_fingerprint": "sha256:8860677061e9bfb2ac0158a2601b17568b8fb5d061c734fa77c004b491372bb9",
-      "material_fingerprint": "sha256:27eb36a0c3723e1f41dbc6a9c05f9d04f558b0c0fae3fe01ef207e135db39dc3",
+      "config_sha256": "sha256:070629dbd1348da420f5d738288c7cd74f27a7958c6997b4e43b0bdd20a60f04",
+      "archive_sha256": "sha256:e3af3104a3abda98a413c2c51a69edaa474d464dc52117a7a0d3a466159dfb08",
+      "context_fingerprint": "sha256:917d88a5ee2de19ab21ce82deb72a8b00d012fe58ecd4262306a94ce43e0a9d7",
+      "material_fingerprint": "sha256:d7dca30327496bbde8e01f9444944c8572cabe8438adf38823bfce15d18c4351",
       "architectures": [
         "amd64"
       ],
       "config": {
         "name": "Woow Hermes MCP Server",
-        "version": "0.5.0",
+        "version": "0.5.1",
         "slug": "woow_mcp_hermes",
         "description": "HA admin-role management; full tool surface; every tool and write on by default (each can be turned off in the panel).",
         "url": "https://github.com/WOOWTECH/Woow_ha_mcp_addons",
@@ -3078,15 +3078,15 @@
       "source_build_supported": false,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/amd64-mcp-hermes:0.5.0",
-          "index_digest": "sha256:05942c3cf7a85558ff5819df048d789a7474baac4fe7088a399321fdc55c20f4",
-          "digest": "sha256:05942c3cf7a85558ff5819df048d789a7474baac4fe7088a399321fdc55c20f4",
-          "source_revision": "22705ce853af679fd235f32aa5bac2fe8a6fcd27"
+          "reference": "ghcr.io/woowtech/amd64-mcp-hermes:0.5.1",
+          "index_digest": "sha256:a7e944620c125534b154f5bed1a3996002cf4fadb43b291e615c79250e2a4cf2",
+          "digest": "sha256:a7e944620c125534b154f5bed1a3996002cf4fadb43b291e615c79250e2a4cf2",
+          "source_revision": "eacea6a064725229e4f271480acef7b3e5a86126"
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "45819186127",
+      "publisher_run_id": "50963869650",
       "channel": "stable",
       "store_path": "woow_mcp_hermes"
     },
@@ -3477,5 +3477,5 @@
       "store_path": "woowtechbot"
     }
   },
-  "catalog_id": "sha256:790e934bc6ab82122b2353ceee8c4fed6f4fcd66214878b28cba69827817ff17"
+  "catalog_id": "sha256:1a8eb092a1e982d50e9c45d1b108bab9016bfd80a86938978a653b240b1ac70c"
 }

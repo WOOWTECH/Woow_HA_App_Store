@@ -2,7 +2,7 @@
 
 ## 現況與範圍
 
-**0.5.0 是多帳號版（2026-11-25 準備，尚未發佈；發佈與上架以 Release 和商店版號為準）**：同一個 add-on 可以開預設帳號加最多 3 個額外帳號，見下方「多帳號」；發佈紀錄見[發佈紀錄](https://github.com/WOOWTECH/Woow_ha_mcp_addons/blob/claude-delivery/docs/operations/release-decision-hermes-0.5.0.md)。下面的歷史段落寫的是更早的版本。
+**0.5.1 修正 Hermes Dashboard v0.23.6 經 HTTPS 的 401**（見下方「Hermes Dashboard 版本與 `dashboard_url` 的 scheme」），**管理面板也開始接受 HA Core 2026.12.0–2026.12.3**（見下方「支援的 Core 版本」；發佈與上架以 Release 和商店版號為準）。**0.5.0 是多帳號版（2026-11-26 發佈）**：同一個 add-on 可以開預設帳號加最多 3 個額外帳號，見下方「多帳號」；發佈紀錄見[發佈紀錄](https://github.com/WOOWTECH/Woow_ha_mcp_addons/blob/claude-delivery/docs/operations/release-decision-hermes-0.5.0.md)。下面的歷史段落寫的是更早的版本。
 
 **0.2.1（experimental，2026-10-15 上架商店）**：映像 `ghcr.io/woowtech/amd64-mcp-hermes:0.2.1`（GitHub tag／release `v0.2.1`，以映像建置 commit `88a707f` 為準）。0.2.1 起是完整版：上游 11 個工具全部開放，全部工具與寫入預設開啟（管理面板可逐一停用或取消寫入），後端錯誤回原始訊息（add-on 持有的憑證換成 `[REDACTED]`），見下方說明與 [CHANGELOG](CHANGELOG.md)。上架歷程：0.1.10（2026-10-13）、0.1.11、0.1.14（2026-10-14）與 0.2.1 已上架商店；0.1.12、0.1.13、0.2.0 映像只推 GHCR、未上架。下一段是 0.1.9 時的建置與回歸紀錄（測試 HA 的回歸紀錄目前到 0.1.9）。
 
@@ -12,8 +12,8 @@
 system-admin 才放行；token 只給管理程序，child 不繼承。此 token 具**廣泛 Core 管理能力**，負責人已知情核准。
 不得注入 test verifier 或直接編輯 state 解鎖；`panel_admin` 不是角色授權。
 
-**支援的 Core 版本**：管理面板只在本版審查過的 HA Core 版本運作（0.1.6–0.1.8：2026.7.2–2026.9.4 與 2026.10.0；0.1.9 起再加 2026.10.1；0.4.2 起再加 2026.10.2–2026.10.4；0.4.14 起再加 2026.11.0–2026.11.2；0.4.15 起再加 2026.11.3）。
-0.4.15 起，已審查月份的後續修補版自動放行：版本字串要剛好是 `年.月.修補`（月份與修補號不補零，不接受前後空白、`v` 開頭、beta／rc／dev 或第四段），該年該月已有審過的版本，而且修補號大於該月審過的最大修補號（審過 2026.11.3 之後，2026.11.4 起放行；2026.7.0、2026.7.1 比審過的最早版本 2026.7.2 更早，不放行）；放行的版本沒有逐版審查，add-on 紀錄每個版本記一行，之後的 add-on 版本再補審。其他版本（新的月份、預覽版與其他格式）整個管理面板都回 403；0.4.1 以前看起來和「不是管理員」完全一樣（add-on 紀錄也沒有訊息），0.4.2 起管理面板改顯示「這個 HA Core 版本尚未審核：<版本>」，add-on 紀錄也記一行同樣的說明（不含權杖）；
+**支援的 Core 版本**：管理面板只在本版審查過的 HA Core 版本運作（0.1.6–0.1.8：2026.7.2–2026.9.4 與 2026.10.0；0.1.9 起再加 2026.10.1；0.4.2 起再加 2026.10.2–2026.10.4；0.4.14 起再加 2026.11.0–2026.11.2；0.4.15 起再加 2026.11.3；0.5.0 沒有再加：Core 2026.12.x 上 0.5.0 的管理面板拒絕每個請求，也就沒辦法在面板改 `dashboard_url`，MCP 工具不受影響；0.5.1 起再加 2026.12.0–2026.12.3（2026-12-22 審查，新月份；2026.12.4 起照下面的規則自動放行））。
+0.4.15 起，已審查月份的後續修補版自動放行：版本字串要剛好是 `年.月.修補`（月份與修補號不補零，不接受前後空白、`v` 開頭、beta／rc／dev 或第四段），該年該月已有審過的版本，而且修補號大於該月審過的最大修補號（審過 2026.11.3 之後，2026.11.4 起放行；0.5.1 審過 2026.12.3，2026.12.4 起放行；2026.7.0、2026.7.1 比審過的最早版本 2026.7.2 更早，不放行）；放行的版本沒有逐版審查，add-on 紀錄每個版本記一行，之後的 add-on 版本再補審。其他版本（新的月份、預覽版與其他格式）整個管理面板都回 403；0.4.1 以前看起來和「不是管理員」完全一樣（add-on 紀錄也沒有訊息），0.4.2 起管理面板改顯示「這個 HA Core 版本尚未審核：<版本>」，add-on 紀錄也記一行同樣的說明（不含權杖）；
 MCP 端點（Bearer token）不經這項檢查，不受影響。新月份的 Core 版本要等 add-on 發新版才支援（同月份的後續修補版不用等），升級 Core 前請先對照這份清單。0.4.3 起，舊版升級後自動全開的設定在未審核的 Core 上也無法用管理面板還原或調整：請先把 add-on 更新到審過這個 Core 的版本，再到管理面板「還原升級前的限制」；需要立刻限制 MCP 時先停止 add-on（進階的離線還原步驟見 [legacy migration](https://github.com/WOOWTECH/Woow_ha_mcp_addons/blob/claude-delivery/docs/operations/legacy-migration.md#when-the-panel-refuses-an-unreviewed-core)）。
 
 本產品 runtime：**vendored SDK MCP 2.3.0**（0.4.0 起；0.3.4 是 1.30.0，之前 1.28.1；與 PaaS 版 hermes_mcp_server（woow-mcp-server 471efdf）相同，只多出站與錯誤防護，以及 `hermes_mcp` add 拒絕 loopback 網址；工具失敗的錯誤文字與 1.x 相同）。**0.2.1 起完整版**（負責人 2026-10-15 決定）：上游 11 個工具全部開放，與原始 MCP server 及 PaaS 版功能一致；tools/list 用子程序自己的 inputSchema（經 provider-safe 正規化），tools/call 參數原樣轉給子程序驗證，輸出不再截斷或投影。server 本身的保護仍在：`hermes_mcp` 拒絕 stdio／command transport，`hermes_config` 拒絕危險設定鍵。逐名清單與分類見[工具表](https://github.com/WOOWTECH/Woow_ha_mcp_addons/blob/claude-delivery/docs/tool-surface.md)，轉送規則與保留的安全層見[工具範圍](https://github.com/WOOWTECH/Woow_ha_mcp_addons/blob/claude-delivery/docs/tool-expansion.md)。子程序新增但尚未分類的工具一律拒絕。
@@ -26,6 +26,8 @@ MCP 端點（Bearer token）不經這項檢查，不受影響。新月份的 Cor
 後端憑證／URL、token、policy、顯式 client endpoint 由 GUI/state 擁有；HA options
 目前為空，不放 credentials、不覆寫 state。typed 表單已經 test-only role 連真 Core 驗證，
 **不是正式 HA 管理可用宣稱**。需確認 gateway/dashboard 版本與實際 port；敏感成功 payload 仍需 backend least-privilege/output review。
+
+**Hermes Dashboard 版本與 `dashboard_url` 的 scheme**（0.5.1 起）：Hermes Agent Dashboard v0.22.5 與 v0.23.6 都可以用。v0.23.6 經 HTTPS 時只認依請求命名的 session cookie（網站根目錄是 `__Host-hermes_session_at`，代理的子路徑後面是 `__Secure-hermes_session_at`）；0.5.0 的子程式送回的是 `hermes_session_at`，所以登入成功之後 Dashboard 工具仍回 401（「credentials rejected」），0.5.1 改成照登入回應發的 cookie 原樣送回（woow-mcp-server #165）。`dashboard_url` 要填 Hermes 自己看到的 scheme：Hermes 經 HTTPS 提供（直接，或代理用 `X-Forwarded-Proto: https` 轉送）時填 `https://` 網址；填 `http://`、但 Hermes 透過代理的 `X-Forwarded-Proto: https` 認為是 HTTPS 時，Hermes 發的是 Secure cookie，在 http 上不會送回，Dashboard 讀取回 401：請改填 `https://` 網址（這種設定在 Hermes v0.22.5 配 0.5.0 時可以用，0.5.1 起不行）。直接用 `http://` 連 Hermes Agent add-on（同一台 HA 上常見的設定）新舊版都可以用；401 出在 Hermes v0.23.6 用 `https://` 網址的情況。已安裝的 add-on 不會自動更新，要自己在 HA 按「更新」。
 
 工具頁依實際 metadata 顯示每個工具的停用開關與寫入授權（寫入工具一個 grant，混合工具每個寫入 operation 一個）；保存取代全部
 `enabled_write_tools` 並 `writes_enabled:false`，disabled 優先；失配／過期契約停止保存。
