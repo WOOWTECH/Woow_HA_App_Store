@@ -44,7 +44,7 @@
   if (embedded) $('back').target = '_parent';
   window.addEventListener('keydown', event => { if (embedded && event.key === 'Escape') parent.document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
   let busy = false, savedTarget = 'paseo', draftDirty = false, state = null;
-  let busyAction = null, startAttempt = null, pollTimer = null, controller = null, generation = 0;
+  let busyAction = null, startAttempt = null, pollTimer = null, controller = null, generation = 0, lastSent = 0;
   const labels = { installing: '準備服務中', starting: '啟動中', running: '執行中', ready: '執行中',
     disabled: '已停止', stopped: '已停止', restart_required: '需要重新啟動', error: '服務發生錯誤', unavailable: '套件未啟用' };
   const providers = { claude: 'Claude Code', codex: 'Codex', pi: 'Pi' };
@@ -52,6 +52,60 @@
   const serviceReady = () => state?.running && state?.reachable && !state?.configurationPending
     && ['running', 'ready'].includes(state?.phase);
   const activeLabel = () => targets[state?.activeTarget]?.label || '尚未啟動';
+  // While a start is in progress the page asks every second: the next status request goes out 1 s after the previous
+  // one was sent, or POLL_GAP_MS after its answer when that took longer (the bridge answers in about 1-2 s on pi1).
+  // Otherwise it waits for the user. A start that is not confirmed within START_DEADLINE_MS is reported, never retried.
+  const START_POLL_MS = 1000, POLL_GAP_MS = 200, START_DEADLINE_MS = 120000;
+  // Why a start failed, from the plugin's own error code (bridge.mjs passes only plugin codes). An unlisted code is
+  // shown as it is, with a pointer to the plugin log.
+  const reasons = {
+    DAEMON_IDENTITY_UNSAFE: '背景服務的身分檔（.pi-paseo-owner.json）權限太寬，常見於舊版留下的檔案；外掛為了安全不接手這個服務。請更新 Agent Connect 外掛，或把該檔權限改成只有本人可讀寫（600）。',
+    DAEMON_IDENTITY_UNVERIFIABLE: '無法確認背景服務的身分，外掛為了安全不接手這個服務。請停止服務後再啟動一次。',
+    DAEMON_NOT_OWNED: '背景服務不是目前的使用者啟動的，外掛不會接手它。',
+    RUNTIME_NOT_OWNED: '服務的程式檔不屬於目前的使用者，外掛不會使用它。',
+    DAEMON_UNREACHABLE: '背景服務已啟動，但沒有回應。',
+    DAEMON_REQUEST_TIMEOUT: '背景服務回應逾時。',
+    DAEMON_STATE_CHANGED: '啟動途中，背景服務的狀態被其他操作改變了。',
+    DAEMON_TRANSITION_UNVERIFIED: '無法確認背景服務已完成切換。',
+    RESTART_REQUIRED: '服務需要重新啟動才能套用變更。',
+    CONFIGURATION_PENDING: '連線標的已變更，但尚未套用。',
+    CONFIG_CORRUPT: 'Paseo 設定檔已損壞，外掛不會覆寫它。',
+    CONFIG_INVALID: 'Paseo 設定檔內容無效，外掛不會覆寫它。',
+    CONFIG_INCOMPATIBLE: 'Paseo 設定檔的版本不相容，外掛不會覆寫它。',
+    NODE_VERSION_UNSUPPORTED: '這個映像的 Node.js 版本不受支援。',
+    PORT_UNAVAILABLE: '背景服務需要的連接埠已被占用。',
+    NPM_UNAVAILABLE: '找不到 npm，無法準備服務需要的程式。',
+    PROVIDER_INSTALL_FAILED: '無法安裝 AI 工具需要的程式。',
+    PROVIDER_AUTH_REQUIRED: 'AI 工具尚未登入，請到設定的「AI 帳號」登入。',
+    PROVIDER_RATE_LIMITED: 'AI 服務暫時限制請求次數，請稍後再試。',
+    PROVIDER_QUOTA_EXHAUSTED: 'AI 帳號的額度已用完。',
+    PROVIDER_BILLING_REQUIRED: 'AI 帳號需要先設定付款方式。',
+    PROVIDER_TIMEOUT: 'AI 工具回應逾時。',
+    PROVIDER_LAUNCH_FAILED: 'AI 工具無法啟動。',
+    PROVIDER_VERSION_MISMATCH: 'AI 工具的版本與服務不相容。',
+    STATE_CORRUPT: '外掛的狀態檔已損壞。',
+    LOCK_BUSY: '另有服務操作正在處理。', RUNTIME_BUSY: '另有服務操作正在處理。', STATE_BUSY: '另有服務操作正在處理。',
+    UNSAFE_SYMLINK: '服務資料夾裡有不安全的連結，外掛為了安全而停止。',
+    UNSAFE_LOCK: '服務的鎖定檔不安全，外掛為了安全而停止。',
+    RELEASES_UNSAFE: '服務版本資料夾的權限不安全，外掛為了安全而停止。',
+    COMMAND_TIMEOUT: '啟動步驟逾時。',
+    COMMAND_UNAVAILABLE: '缺少啟動服務需要的指令。',
+    COMMAND_FAILED: '啟動服務的指令執行失敗。',
+    PS_UNAVAILABLE: '系統沒有可用的 ps 指令，無法確認背景服務。',
+    PS_INCOMPATIBLE: '系統的 ps 指令格式不相容，無法確認背景服務。',
+    RUNTIME_FAILED: '外掛回報了一般錯誤。',
+  };
+  const codePattern = /^[A-Z][A-Z0-9_]{2,63}$/;
+  function failureText(code) {
+    if (typeof code !== 'string' || !codePattern.test(code)) return '';
+    const text = reasons[code] || (code.startsWith('PROVIDER_') ? 'AI 工具回報錯誤。'
+      : code.startsWith('OMNIGENT_GATEWAY_') ? 'Omnigent 閘道設定有問題。' : '');
+    return text ? `${text}（代碼 ${code}）` : `外掛回報錯誤（代碼 ${code}），請查看外掛紀錄。`;
+  }
+  const notStartedMessage = '服務沒有開始啟動：外掛沒有排程背景服務，狀態仍是「已停止」，不必再等待。常見原因是舊版留下的停止紀錄；請更新 Agent Connect 外掛，或查看外掛紀錄。';
+  // An error recorded before the bridge received this start belongs to an earlier attempt (same clock: the bridge's).
+  const staleError = data => Boolean(startAttempt?.scheduled && startAttempt.startedAt && data.errorAt
+    && Date.parse(data.errorAt) < Date.parse(startAttempt.startedAt));
   function pendingMessage() {
     return `目前仍執行 ${activeLabel()}；已儲存 ${targets[savedTarget].label}。請先按「停止服務」，確認停止後再按「啟動服務」，以套用標的。現有對話不會因重複按啟動而被中斷。`;
   }
@@ -86,7 +140,7 @@
   }
   function schedulePoll() {
     clearTimeout(pollTimer); pollTimer = null;
-    if (startAttempt) pollTimer = setTimeout(() => { void request(undefined, {}, true); }, 3000);
+    if (startAttempt) pollTimer = setTimeout(() => { void request(undefined, {}, true); }, Math.max(POLL_GAP_MS, lastSent + START_POLL_MS - Date.now()));
   }
   function renderStatus(action, data) {
     if (startAttempt && savedTarget !== startAttempt.target) {
@@ -96,14 +150,22 @@
       startAttempt = null; $('notice').textContent = pendingMessage();
     } else if (state.phase === 'restart_required') {
       startAttempt = null; $('notice').textContent = '服務需要重新啟動。請先按「停止服務」，確認停止後再按「啟動服務」。';
-    } else if (state.phase === 'error' && !data.startScheduled) {
-      startAttempt = null; $('notice').textContent = '服務啟動未完成。請重新整理狀態並查看外掛紀錄；尚未確認連線成功。';
+    } else if (action === 'start' && data.startScheduled !== true && ['disabled', 'stopped'].includes(state.phase)) {
+      // The plugin did not schedule its supervisor: nothing will start, so waiting out the deadline would only hide it.
+      startAttempt = null; $('notice').textContent = notStartedMessage;
+    } else if (state.phase === 'error' && !data.startScheduled && !staleError(data)) {
+      startAttempt = null;
+      const reason = failureText(data.errorCode);
+      $('notice').textContent = reason ? `服務啟動失敗：${reason}`
+        : '服務啟動未完成。請重新整理狀態並查看外掛紀錄；尚未確認連線成功。';
     } else if (serviceReady()) {
       startAttempt = null;
       $('notice').textContent = `服務已啟動 · ${activeLabel()} · 外掛 ${data.version || '未安裝'}`;
     } else if (startAttempt && Date.now() >= startAttempt.deadline) {
       startAttempt = null;
-      $('notice').textContent = '尚未確認啟動完成。服務可能仍在準備中，請重新整理狀態；本頁不會自動重試啟動或停止服務。';
+      const reason = staleError(data) ? '' : failureText(data.errorCode);
+      $('notice').textContent = '尚未確認啟動完成。服務可能仍在準備中，請重新整理狀態；本頁不會自動重試啟動或停止服務。'
+        + (reason ? ` 最近一次錯誤：${reason}` : '');
     } else if (startAttempt) {
       $('notice').textContent = `正在啟動 ${targets[startAttempt.target].label}，會自動更新狀態…`;
     } else {
@@ -122,9 +184,9 @@
     if (action === 'stop' || action === 'save') startAttempt = null;
     // Bind progress to the clicked target, before awaiting the bridge. Another
     // settings page can save a different target while lifecycle() is pending.
-    if (action === 'start') startAttempt = { target: savedTarget, deadline: Date.now() + 120000 };
+    if (action === 'start') startAttempt = { target: savedTarget, deadline: Date.now() + START_DEADLINE_MS };
     controller?.abort();
-    const current = ++generation, abort = new AbortController(); controller = abort;
+    const current = ++generation, abort = new AbortController(); controller = abort; lastSent = Date.now();
     const timeout = setTimeout(() => abort.abort(), action === 'stop' ? 120000 : 30000);
     busy = !background; busyAction = background ? null : action || 'refresh';
     if (!background) {
@@ -152,6 +214,7 @@
         savedTarget = target;
         if (!draftDirty) $('target').value = target;
         state = data;
+        if (action === 'start' && startAttempt) Object.assign(startAttempt, { scheduled: data.startScheduled === true, startedAt: typeof data.startedAt === 'string' ? data.startedAt : null });
         renderStatus(action, data);
         $('engines').replaceChildren(...(data.providers || []).map(row => { const card = document.createElement('article'); card.className = row.status === 'ready' ? 'plain is-ready' : 'plain';
           card.textContent = `${providers[row.provider] || row.provider}：${providerStates[row.status || 'unknown'] || row.status}${row.chatVerified ? '（已驗證對話）' : ''}`; return card; }));

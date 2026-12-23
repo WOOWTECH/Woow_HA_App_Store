@@ -138,7 +138,7 @@ function fakePlugin({ status = modernStatus, pair, saveConfig = true } = {}) {
   const plugin = { enabled: true, version: 'fixture', api };
   return { calls, plugin, api, bridge: createPaseoBridge(async () => plugin) };
 }
-const SNAPSHOT_KEYS = ['activeTarget', 'configurationPending', 'connectionTargets', 'enabled', 'installed', 'phase', 'providers', 'reachable', 'running', 'selectedTarget', 'settings', 'targetSelectionAvailable', 'version'];
+const SNAPSHOT_KEYS = ['activeTarget', 'configurationPending', 'connectionTargets', 'enabled', 'errorAt', 'errorCode', 'installed', 'phase', 'providers', 'reachable', 'running', 'selectedTarget', 'settings', 'targetSelectionAvailable', 'version'];
 test('status without webClient projects exactly the known fields: no web state, no agentCollaboration, no secrets', async () => {
   const f = fakePlugin();
   const status = await f.bridge.read();
@@ -178,6 +178,48 @@ test('start preserves a scheduled receipt and refuses pending or stale target re
   }
   await assert.rejects(f.bridge.act({ action: 'start', target: 'apporo' }), { code: 'CONFIGURATION_PENDING' });
   await assert.rejects(f.bridge.act({ action: 'start', target: 'custom' }), { code: 'INVALID_TARGET' });
+});
+
+test('the reason of a failed start reaches the page as a plugin code and its time only', async () => {
+  const read = async status => (await fakePlugin({ status: () => modernStatus(status) }).bridge.read());
+  const at = '2026-12-23T01:58:21.369Z';
+  // pi1 12-23: phase error with lastError DAEMON_IDENTITY_UNSAFE (agent-connect-1223/run2/state.log).
+  let status = await read({ phase: 'error', daemon: { running: true, reachable: false },
+    state: { installationId: 'never-project-this', lastError: { code: 'DAEMON_IDENTITY_UNSAFE', at, detail: 'never-project-this' } } });
+  assert.deepEqual([status.errorCode, status.errorAt], ['DAEMON_IDENTITY_UNSAFE', at]);
+  assert.ok(!JSON.stringify(status).includes('never-project-this'));
+  // Plugin families and listed codes pass; a Node or system code becomes the plugin's catch-all; anything else is dropped.
+  for (const [code, expected] of [['PROVIDER_AUTH_REQUIRED', 'PROVIDER_AUTH_REQUIRED'], ['RESTART_REQUIRED', 'RESTART_REQUIRED'],
+    ['NODE_VERSION_UNSUPPORTED', 'NODE_VERSION_UNSUPPORTED'], ['CONFIG_CORRUPT', 'CONFIG_CORRUPT'], ['RUNTIME_FAILED', 'RUNTIME_FAILED'],
+    ['ENOENT', 'RUNTIME_FAILED'], ['EACCES', 'RUNTIME_FAILED'], ['ERR_MODULE_NOT_FOUND', 'RUNTIME_FAILED'], ['SIGKILL', 'RUNTIME_FAILED'],
+    ['/data/pi-agent/private', null], ['lower_case', null], ['A'.repeat(65), null], [42, null], [undefined, null]]) {
+    status = await read({ phase: 'error', state: { lastError: { code, at } } });
+    assert.equal(status.errorCode, expected, String(code));
+    assert.equal(status.errorAt, expected ? at : null, String(code));
+  }
+  // A time that is not an ISO instant is dropped; the code still passes.
+  status = await read({ phase: 'error', state: { lastError: { code: 'DAEMON_UNREACHABLE', at: 'Tue <b>' } } });
+  assert.deepEqual([status.errorCode, status.errorAt], ['DAEMON_UNREACHABLE', null]);
+  // Without lastError, the status' diagnosticCode explains a phase error, and only a phase error.
+  status = await read({ phase: 'error', diagnosticCode: 'DAEMON_IDENTITY_UNVERIFIABLE', state: {} });
+  assert.deepEqual([status.errorCode, status.errorAt], ['DAEMON_IDENTITY_UNVERIFIABLE', null]);
+  status = await read({ phase: 'installing', diagnosticCode: 'DAEMON_UNREACHABLE', state: { lastError: null } });
+  assert.deepEqual([status.errorCode, status.errorAt], [null, null]);
+  status = await read({ state: undefined });
+  assert.deepEqual([status.errorCode, status.errorAt], [null, null], 'a status without state (older plugins) reads as no error');
+});
+
+test('a start answers with the bridge time it began and whether the plugin scheduled it (pi1 run 1: not scheduled)', async () => {
+  const f = fakePlugin({ status: () => modernStatus({ phase: 'disabled', daemon: { running: false, reachable: false } }) });
+  f.api.lifecycle = async () => ({ phase: 'disabled' });
+  const before = Date.now();
+  const result = await f.bridge.act({ action: 'start', target: 'paseo' });
+  assert.equal(result.startScheduled, false);
+  assert.equal(result.phase, 'disabled');
+  assert.match(result.startedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  assert.ok(Date.parse(result.startedAt) >= before && Date.parse(result.startedAt) <= Date.now());
+  f.api.lifecycle = async () => ({ phase: 'starting', scheduled: true });
+  assert.equal((await f.bridge.act({ action: 'start', target: 'paseo' })).startScheduled, true);
 });
 
 test('a second HA page cannot save or stop across an in-flight start; writes are not queued', async () => {

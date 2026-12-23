@@ -14,6 +14,15 @@
 // login is copied back first, because the CLIs rotate their tokens; an active login that is not
 // saved yet is saved, so a switch never loses it. Writes are atomic (temporary file + rename).
 // Errors carry a code only; no token, email or path is ever put in an error message.
+//
+// Options for a host whose active login files may be links (createAccountStore):
+//   linkPolicy 'follow' (default): a link is written through, as the CLIs do.
+//   linkPolicy 'contain' with containRoot: a link whose file lies outside containRoot is replaced by a
+//              regular file in its place; the file it named is never written, renamed or removed. A
+//              folder on the way that lies outside containRoot is refused (STORE_UNSAFE).
+//   claudeCredentials: where Claude Code keeps its tokens when that is not .credentials.json (the macOS
+//              login keychain): { read(file), write(file, value), remove(file), modified(file), stamp(file),
+//              discard(file) }, each given the .credentials.json path the CLI would use otherwise.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
@@ -92,6 +101,25 @@ function target(file) {
   throw fail('CREDENTIALS_INVALID');
 }
 
+/** 'contain': where a write may go. A path whose real file is inside root is written as 'follow' writes it;
+ * a link that leaves root is replaced by a regular file in its place (its own folder must be inside root). */
+function contained(file, root) {
+  // The real path of a folder, or of the nearest one that exists followed by the names still to be made.
+  const real = value => {
+    try { return fs.realpathSync(value); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    const parent = path.dirname(value);
+    if (parent === value) return null;
+    const base = real(parent);
+    return base === null ? null : path.join(base, path.basename(value));
+  };
+  const base = real(root);
+  const inside = value => value !== null && base !== null && (value === base || value.startsWith(base.endsWith(path.sep) ? base : base + path.sep));
+  const resolved = target(file);
+  if (inside(real(path.dirname(resolved)))) return resolved;
+  if (!inside(real(path.dirname(file)))) throw fail('STORE_UNSAFE');
+  return file;
+}
+
 function writeAtomic(file, content, mode = 0o600) {
   const temporary = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
   const fd = fs.openSync(temporary, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_NOFOLLOW, mode);
@@ -140,7 +168,11 @@ export function identify(provider, data) {
 }
 
 export function createAccountStore({ env = process.env, root = path.join(env.PI_CODING_AGENT_DIR || path.join(env.HOME || '/data/pi-agent/home', '.pi-agent'), 'ai-accounts'),
-  now = () => new Date(), stableMs = 2000 } = {}) {
+  now = () => new Date(), stableMs = 2000, linkPolicy = 'follow', containRoot = null, claudeCredentials = null } = {}) {
+  if (!['follow', 'contain'].includes(linkPolicy) || (linkPolicy === 'contain' && (typeof containRoot !== 'string' || !path.isAbsolute(containRoot)))) throw fail('INVALID_INPUT');
+  /** The file a write of an active login goes to (see linkPolicy above). */
+  const writable = file => linkPolicy === 'contain' ? contained(file, containRoot) : target(file);
+  const readCredentials = file => claudeCredentials ? claudeCredentials.read(file) : readJson(file);
   const uid = typeof process.getuid === 'function' ? process.getuid() : null;
   const provider = name => { if (!PROVIDERS.includes(name)) throw fail('INVALID_PROVIDER'); return name; };
   const checkDirectory = dir => {
@@ -222,13 +254,13 @@ export function createAccountStore({ env = process.env, root = path.join(env.PI_
       const slot = identity ? list(name).find(item => item.key === identity.key) || null : null;
       return { paths, auth, data, identity, slot, provisional: false, mismatch: false, stable: true, configName: null };
     }
-    const credentials = readJson(paths.credentials);
+    const credentials = readCredentials(paths.credentials);
     const config = readJson(paths.config, CONFIG_LIMIT);
     const tokens = credentials?.claudeAiOauth ? { claudeAiOauth: credentials.claudeAiOauth } : undefined;
     const named = config?.oauthAccount ? { oauthAccount: config.oauthAccount } : {};
     const byConfig = identify(name, { credentials: tokens, account: named });
     const base = { paths, credentials, config, configName: null, slot: null, provisional: false, mismatch: false,
-      stable: now().getTime() - Math.max(modified(paths.credentials), modified(paths.config)) >= stableMs };
+      stable: now().getTime() - Math.max((claudeCredentials?.modified ?? modified)(paths.credentials), modified(paths.config)) >= stableMs };
     if (!byConfig) return { ...base, data: { credentials: tokens, account: named }, identity: null };
     const configName = byConfig.key.startsWith('account:') ? byConfig.key : null;
     const accounts = list(name);
@@ -340,13 +372,14 @@ export function createAccountStore({ env = process.env, root = path.join(env.PI_
     if (name === 'claude') {
       const config = readJson(paths.config, CONFIG_LIMIT);
       if (config === null) throw fail('CONFIG_INVALID');
-      const credentialsFile = target(paths.credentials), configFile = target(paths.config);
-      const credentials = readJson(credentialsFile);
-      fs.mkdirSync(path.dirname(credentialsFile), { recursive: true, mode: 0o700 });
+      const credentialsFile = claudeCredentials ? paths.credentials : writable(paths.credentials), configFile = writable(paths.config);
+      const credentials = readCredentials(credentialsFile);
+      if (!claudeCredentials) fs.mkdirSync(path.dirname(credentialsFile), { recursive: true, mode: 0o700 });
       // A credentials file Claude Code cannot read either is kept aside (same folder, same mode), not dropped.
-      const aside = credentials === null ? `${credentialsFile}.unreadable-${now().getTime()}` : null;
+      const aside = credentials === null && !claudeCredentials ? `${credentialsFile}.unreadable-${now().getTime()}` : null;
       if (aside) fs.renameSync(credentialsFile, aside);
-      writeAtomic(credentialsFile, json({ ...(credentials || {}), claudeAiOauth: data.credentials.claudeAiOauth }));
+      const next = { ...(credentials || {}), claudeAiOauth: data.credentials.claudeAiOauth };
+      if (claudeCredentials) claudeCredentials.write(credentialsFile, next); else writeAtomic(credentialsFile, json(next));
       try {
         const next = { ...(config || {}) };
         if (data.account?.oauthAccount) next.oauthAccount = data.account.oauthAccount; else delete next.oauthAccount;
@@ -357,7 +390,8 @@ export function createAccountStore({ env = process.env, root = path.join(env.PI_
       } catch (error) {
         // The account name could not be written: put the previous tokens back, so the two files still agree.
         try {
-          if (aside) fs.renameSync(aside, credentialsFile);
+          if (claudeCredentials) { if (credentials) claudeCredentials.write(credentialsFile, credentials); else claudeCredentials.remove(credentialsFile); }
+          else if (aside) fs.renameSync(aside, credentialsFile);
           else if (credentials) writeAtomic(credentialsFile, json(credentials));
           else fs.rmSync(credentialsFile, { force: true });
         } catch {}
@@ -365,7 +399,7 @@ export function createAccountStore({ env = process.env, root = path.join(env.PI_
       }
       return;
     }
-    const file = target(paths.auth);
+    const file = writable(paths.auth);
     fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
     writeAtomic(file, json(data.auth));
   }
@@ -449,15 +483,18 @@ export function createAccountStore({ env = process.env, root = path.join(env.PI_
       if (!active.identity) return { id: null, changed: false };
       const id = save(name, active);
       if (name === 'claude') {
-        const credentialsFile = target(active.paths.credentials);
         const rest = { ...(active.credentials || {}) }; delete rest.claudeAiOauth;
-        if (Object.keys(rest).length) writeAtomic(credentialsFile, json(rest)); else fs.rmSync(credentialsFile, { force: true });
+        if (claudeCredentials) { if (Object.keys(rest).length) claudeCredentials.write(active.paths.credentials, rest); else claudeCredentials.remove(active.paths.credentials); }
+        else {
+          const credentialsFile = writable(active.paths.credentials);
+          if (Object.keys(rest).length) writeAtomic(credentialsFile, json(rest)); else fs.rmSync(credentialsFile, { force: true });
+        }
         if (active.config && 'oauthAccount' in active.config) {
-          const configFile = target(active.paths.config);
+          const configFile = writable(active.paths.config);
           const next = { ...active.config }; delete next.oauthAccount;
           writeAtomic(configFile, json(next), fs.statSync(configFile).mode & 0o777);
         }
-      } else fs.rmSync(target(active.paths.auth), { force: true });
+      } else fs.rmSync(writable(active.paths.auth), { force: true });
       if (readActive(name).identity) throw fail('SWITCH_FAILED');
       if (name === 'claude') recordSeen(null, null);
       return { id, changed: true };
@@ -467,6 +504,7 @@ export function createAccountStore({ env = process.env, root = path.join(env.PI_
       if (!exists(root) || !exists(path.join(root, 'claude'))) return false;
       const paths = activePaths('claude', env);
       const stamp = [paths.credentials, paths.config].map(file => {
+        if (claudeCredentials && file === paths.credentials) { try { return claudeCredentials.stamp(file); } catch { return '-'; } }
         try { const info = fs.statSync(file); return `${info.ino}:${info.size}:${info.mtimeMs}`; } catch { return '-'; }
       }).join('|');
       if (stamp === observed) return false;
@@ -476,10 +514,16 @@ export function createAccountStore({ env = process.env, root = path.join(env.PI_
     /** A finished login in its own folder: save it (a known account gets fresh tokens) and make it active. */
     importLogin(name, folder) {
       provider(name);
-      const data = name === 'claude'
-        ? (() => { const credentials = readJson(path.join(folder, '.credentials.json')); const config = readJson(path.join(folder, '.claude.json'), CONFIG_LIMIT);
-          return { credentials: credentials?.claudeAiOauth ? { claudeAiOauth: credentials.claudeAiOauth } : undefined, account: config?.oauthAccount ? { oauthAccount: config.oauthAccount } : {} }; })()
-        : { auth: readJson(path.join(folder, 'auth.json')) || undefined };
+      let data;
+      try {
+        data = name === 'claude'
+          ? (() => { const credentials = readCredentials(path.join(folder, '.credentials.json')); const config = readJson(path.join(folder, '.claude.json'), CONFIG_LIMIT);
+            return { credentials: credentials?.claudeAiOauth ? { claudeAiOauth: credentials.claudeAiOauth } : undefined, account: config?.oauthAccount ? { oauthAccount: config.oauthAccount } : {} }; })()
+          : { auth: readJson(path.join(folder, 'auth.json')) || undefined };
+      } finally {
+        // A login run's own keychain item goes with its folder, read or not.
+        if (name === 'claude') claudeCredentials?.discard?.(path.join(folder, '.credentials.json'));
+      }
       const identity = identify(name, data);
       if (!identity) throw fail('CREDENTIALS_MISSING');
       const id = upsert(name, identity, data);

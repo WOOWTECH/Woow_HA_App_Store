@@ -1,21 +1,21 @@
 {
   "_note": "The only place these bundled versions are written, beside the vendored archives and their record in candidate-packages/manifest.json. The Dockerfile (stage pins), the CI test job and the tests read this file; claude/ and codex/ package locks, omnigent/requirements.* and the manifest must pin the same versions (tests/versions.test.mjs). agentConnect is the @woowtech/pi-paseo archive: paseoVersion is the Paseo daemon it installs and runtimeRevision is derived from its runtime lockfile. Pi Web stays pinned with its settings patch. The paired Agent Connect / Omnigent GitHub Release archives, source revisions and adapter digests are pinned here and recorded in candidate-packages/manifest.json.",
   "omnigentPlugin": {
-    "version": "0.3.43",
-    "archive": "candidate-packages/woowtech-pi-omnigent-plugin-0.3.43.tgz",
-    "sha256": "a6a30b4f1180ab9f4efae91bda63a2d94cda0ee60e2714e8422addef3478e420",
-    "sourceCommit": "90a8fb6f21224bfef494fb4db9111016a9340c82",
-    "combinedPatchSha256": "8d55d6824307023eed5ead7fa89080650d3981fae1746378db9a400fab8a9632"
+    "version": "0.3.44",
+    "archive": "candidate-packages/woowtech-pi-omnigent-plugin-0.3.44.tgz",
+    "sha256": "bcad5ea3d032240f943c1b55266c3e0c110785efe61b1ac11757f5e442bb7091",
+    "sourceCommit": "22fd01dd5ba51f884ed5ed6b56374444231432ab",
+    "combinedPatchSha256": "5762db121641d8c686003d57c45a0b31264022d9357f1bcbcf35e0246e7356b6"
   },
   "agentConnect": {
-    "version": "0.1.28",
-    "archive": "candidate-packages/woowtech-pi-paseo-0.1.28.tgz",
-    "sha256": "da94791ed9dad247766b5e2821736726926e78a1e747c0b90df2dbfc207f59e0",
-    "sourceCommit": "5f93b865a63a64bbacbdd9a0401c96575d726111",
+    "version": "0.1.29",
+    "archive": "candidate-packages/woowtech-pi-paseo-0.1.29.tgz",
+    "sha256": "49ac82a60d8ef0bcd71acb1ca822bcec83e80ac7a34f13e37ae1f0582715adb7",
+    "sourceCommit": "d6952702252477412e26e3ab7f3ee6bd8d892b7f",
     "paseoVersion": "0.18.1",
-    "runtimeRevision": "0.18.1-r1-5c179b2ea977",
+    "runtimeRevision": "0.18.1-r1-650ff47586d4",
     "adapterSha256": "22d3a604d0c3ddc9305afe07f9f68524bec906fddb16636c08ac2783b4442a6c",
-    "archiveBuildCommit": "5f93b865a63a64bbacbdd9a0401c96575d726111"
+    "archiveBuildCommit": "d6952702252477412e26e3ab7f3ee6bd8d892b7f"
   },
   "omnigent": {
     "version": "0.16.0"

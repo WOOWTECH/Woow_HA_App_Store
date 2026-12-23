@@ -4,6 +4,38 @@ This change retains the official Pi Web 0.12.0 npm build and its SDK 1.1
 compatibility pins. It does **not** install the plugins' Pi Web 0.10 overlay.
 The native desktop tabs and mobile picker are MCP → Omnigent → Agent Connect.
 
+## Agent Connect 0.1.29 / Omnigent 0.3.44 (0.15.42)
+
+HA `0.15.42` pins the Agent Connect 0.1.29 GitHub Release archive (source
+`d6952702252477412e26e3ab7f3ee6bd8d892b7f`, SHA-256 `49ac82a60d8ef0bcd71acb1ca822bcec83e80ac7a34f13e37ae1f0582715adb7`) and the
+Omnigent 0.3.44 archive (source `22fd01dd5ba51f884ed5ed6b56374444231432ab`, SHA-256
+`bcad5ea3d032240f943c1b55266c3e0c110785efe61b1ac11757f5e442bb7091`, combined patch `5762db121641d8c686003d57c45a0b31264022d9357f1bcbcf35e0246e7356b6`).
+The Agent Connect adapter patch is unchanged (`22d3a604…`), so Omnigent 0.3.44
+also accepts 0.1.28 and either package can be rolled back alone. Paseo stays on
+the official 0.18.1 daemon; the runtime lock took hono 4.13.28, parse5 8.1.1 and
+cross-spawn 7.1.2, so the runtime is `0.18.1-r1-650ff47586d4`. Better Paseo is
+unchanged. Details: [pair note](AGENT_CONNECT_0.1.29_PAIR.md).
+
+What changes for the user:
+
+- A stop followed by a start no longer stays at 「啟動中」: an explicit start
+  records that the off left by Paseo 0.11.2 was handled.
+- A single owner-owned identity file left with group bits (for example 0660) is
+  corrected to 0600 (O_NOFOLLOW and same-inode checks); files owned by someone
+  else, hard links and other-writable files are still refused.
+- `status()` carries a safe `errorCode`, which the 0.15.42 settings page
+  explains in plain words.
+- Dictation is off by default: when `daemon/config.json` has no
+  `features.dictation.enabled`, the plugin writes `false`; a set value is kept.
+  Paseo 0.18.1 would otherwise download a ~630 MB speech model on first start.
+  Nothing in the image sets `PASEO_DICTATION_ENABLED` (it would override the
+  file); `tests/versions.test.mjs` checks both. A model downloaded under
+  0.15.29–0.15.41 (`daemon/models/local-speech`) is not removed.
+- Installing the update restarts the container, so the 0.1.28 daemon has ended
+  and the first start runs the new runtime from the image. If an older daemon
+  is still serving, the plugin reports `RESTART_REQUIRED` once; stop and start
+  in Settings to move to the new release.
+
 ## Agent Connect 0.1.28 / Omnigent 0.3.43 (0.15.29)
 
 HA `0.15.29` pins the Agent Connect 0.1.28 GitHub Release archive to its exact
@@ -30,6 +62,22 @@ change requires an explicit stop followed by start. It does not switch or
 interrupt a running conversation. Store version comparison and the
 mock-Supervisor upgrade check gate publication; no HA image is built locally,
 and no real HAOS upgrade or provider acceptance is claimed here.
+
+## Start progress and failure reasons (0.15.42)
+
+After 啟動服務 the Agent Connect page asks for the status every second (one
+request per second, or 200 ms after a slower answer) until the start is
+confirmed, fails, or 120 s pass; it never retries a start or stop by itself. A
+failure is explained from the plugin's error code, which the bridge passes as
+`errorCode`/`errorAt` (plugin codes only; Node and system codes become
+RUNTIME_FAILED; nothing else from the plugin's state leaves the bridge). An
+error recorded before this start no longer ends it. If the plugin answers the
+start without scheduling it (phase still `disabled`), the page says so at once
+instead of waiting 120 s. The same release bundles Agent Connect 0.1.29
+(see above), whose `status()` carries the error code. `app.js` and `bridge.mjs` are the same files as Podman 0.12.0-r15;
+`tests/paseo-settings-page.test.mjs` covers this on a fake clock and
+`tests/paseo-settings-browser.mjs` replays the pi1 timelines in Chromium (needs
+a preinstalled Playwright; not run in CI, as in Podman).
 
 ## Startup feedback (0.15.27)
 
@@ -173,7 +221,8 @@ and explicit disabling are retained. Package enable/disable/removal is observed
 without restarting Pi Web. A manual service pause survives container restart;
 shutdown stops the owned supervisor without persisting a user pause.
 
-The bundled runtime is `0.18.1-r1-5c179b2ea977`. If a daemon from a verified
+The bundled runtime is `0.18.1-r1-650ff47586d4` (0.15.29–0.15.41:
+`0.18.1-r1-5c179b2ea977`, which Agent Connect 0.1.29 still recognizes). If a daemon from a verified
 older release is still running, the plugin leaves it serving and reports
 `RESTART_REQUIRED`; status, pairing, reload and stop use that daemon's own
 release. Stop and start in Settings to switch versions. An add-on update

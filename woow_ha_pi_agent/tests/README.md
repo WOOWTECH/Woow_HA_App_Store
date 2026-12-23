@@ -67,6 +67,29 @@ PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs CHROMIUM_EXECUTABLE=/path/to/chr
   node tests/paseo-browser.mjs
 ```
 
+`tests/paseo-settings-page.test.mjs` runs the Agent Connect page script
+(`rootfs/usr/local/share/pi-paseo-ha/app.js`) on a fake clock against the start
+timelines measured on pi1 on 2026-12-23: one status request per second while a
+start runs, polling stops once it is confirmed, a plain reason from the plugin's
+error code, an immediate message when the plugin does not schedule the start,
+and an error from an earlier start does not end a new one (a mutant with the
+old 3 s poll must be slower). `tests/paseo-settings-browser.mjs` replays the
+same timelines in Chromium through the real settings server and bridge, and
+with `BASELINE_APP_JS` also against a released page. It is not run in CI.
+Both files are copies of Podman 0.12.0-r15's.
+
+```sh
+node --test tests/paseo-settings-page.test.mjs
+PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs CHROMIUM_EXECUTABLE=/path/to/chrome \
+  BASELINE_APP_JS=/path/to/released/app.js node tests/paseo-settings-browser.mjs
+```
+
+`tests/ai-accounts-contain.test.mjs` covers the `linkPolicy` option of the AI
+accounts store (`rootfs/usr/local/lib/pi-ai-accounts-ha/store.mjs`, the same file
+as Podman and Native). This add-on keeps the default `follow`: "the default
+policy is unchanged" passes on the 0.15.41 store as well, while five of the
+seven tests fail there.
+
 `tests/paseo-launch.test.mjs` runs `rootfs/usr/local/lib/pi-paseo-ha/launch.mjs`, the
 file the s6 `pi-web` service executes, from a copy of the rootfs layout with a
 stand-in for the Omnigent launcher: it must serve `/paseo/setup` on its private

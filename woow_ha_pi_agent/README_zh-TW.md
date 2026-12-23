@@ -46,8 +46,9 @@
 - **Watchdog。** Supervisor 探測 `/api/home`，卡死自動重啟。
 - **內建 Smart Tasks（0.15.26）。** Agent Connect 內建 Better Paseo 1.7.0，搭配官方 Paseo 0.17.4 daemon。Tasks 預設開啟；聊天增強與外掛自動更新檢查預設關閉，外掛自行更新入口停用。升級沿用原 Paseo 資料目錄，保留配對、主機身分、對話與 Tasks 設定和紀錄。
 - **AI 帳號分頁（0.15.38）。** 設定 → AI 帳號 可在網頁登入 Claude Code（官方登入頁，授權碼貼回來）與 Codex（一次性裝置碼），每個 CLI 可存多個帳號、一鍵切換。只管這台主機；細節見 DOCS。
+- **Agent Connect 啟動回饋（0.15.42）。** 按「啟動服務」後設定頁每秒查一次狀態；啟動失敗時依外掛的錯誤代碼白話說明原因；外掛沒有開始啟動時立刻告知。內建 Agent Connect 0.1.29（先停止再啟動不再卡住、語音聽寫預設關閉）與 Omnigent 0.3.44。
 
-> HA `0.15.29` 內建 Agent Connect `0.1.28`（GitHub Release 封存檔 SHA-256 `da94791ed9dad247766b5e2821736726926e78a1e747c0b90df2dbfc207f59e0`）與 Omnigent `0.3.43`（GitHub Release 封存檔 SHA-256 `a6a30b4f1180ab9f4efae91bda63a2d94cda0ee60e2714e8422addef3478e420`，combined patch `8d55d6824307023eed5ead7fa89080650d3981fae1746378db9a400fab8a9632` 不變），官方 Paseo daemon 0.18.1、runtime `0.18.1-r1-5c179b2ea977`，Better Paseo Tasks 由 woowtech-smart `15153f0c` 重新編譯。Omnigent 0.3.43 只接受 Agent Connect 0.1.28，兩者一起更新（[配對說明](docs/AGENT_CONNECT_0.1.28_PAIR.md)）。
+> HA `0.15.42` 內建 Agent Connect `0.1.29`（GitHub Release 封存檔 SHA-256 `49ac82a60d8ef0bcd71acb1ca822bcec83e80ac7a34f13e37ae1f0582715adb7`）與 Omnigent `0.3.44`（GitHub Release 封存檔 SHA-256 `bcad5ea3d032240f943c1b55266c3e0c110785efe61b1ac11757f5e442bb7091`，combined patch `5762db121641d8c686003d57c45a0b31264022d9357f1bcbcf35e0246e7356b6`），官方 Paseo daemon 0.18.1、runtime `0.18.1-r1-650ff47586d4`，Better Paseo Tasks 由 woowtech-smart `15153f0c` 重新編譯（不變）。Omnigent 0.3.44 接受 Agent Connect 0.1.29 與 0.1.28（[配對說明](docs/AGENT_CONNECT_0.1.29_PAIR.md)；0.15.29～0.15.41 見 [0.1.28 配對說明](docs/AGENT_CONNECT_0.1.28_PAIR.md)）。
 
 ## 快速上手
 
@@ -398,10 +399,12 @@ HA 0.15.26 內建 Agent Connect 0.1.25 與 Better Paseo 1.7.0，執行在官方 
 
 ## Agent Connect（Paseo）
 
-內建 Agent Connect 0.1.28（Paseo daemon 0.18.1）與 Omnigent 0.3.43，在設定中將 Agent Connect 放在 Omnigent 右側，並保留 Pi Web 0.12.0。兩者不建立或自動開啟設定對話，也沒有首頁或右上角快捷入口；只有使用者在 **Settings → Agent Connect** 按下配對按鈕時才開始配對。[HA Ingress、升級與驗證說明](docs/PASEO_HA.md)。
+內建 Agent Connect 0.1.29（Paseo daemon 0.18.1）與 Omnigent 0.3.44，在設定中將 Agent Connect 放在 Omnigent 右側，並保留 Pi Web 0.12.0。兩者不建立或自動開啟設定對話，也沒有首頁或右上角快捷入口；只有使用者在 **Settings → Agent Connect** 按下配對按鈕時才開始配對。[HA Ingress、升級與驗證說明](docs/PASEO_HA.md)。
 
 **Paseo 選項現在會在新分頁開啟官方網站 https://app.paseo.sh/**，與 Woowtech Smart、Apporo Smart 各自開啟自己的網站相同。Add-on 不再內建或提供 Paseo 網頁（`/paseo-web`）；設定頁對 Paseo 只接受 `https://app.paseo.sh/#offer=<base64url>` 這個固定格式的配對連結（兩個 Smart 選項則是各自官方網站的同格式連結），其他一律拒絕。
 
 從 0.15.24 或更早版本更新後，請重新啟動 Add-on（Supervisor 套用更新時會自行重啟）。先前透過舊的 `/paseo-web` 配對過的瀏覽器，需要在 app.paseo.sh 重新配對一次：開啟 **Settings → Agent Connect**，按配對按鈕再開啟連結。主機身分、供應商登入與對話保留；舊的 `/paseo-web` 分頁與書籤不再可用。Agent Connect 的「允許代理彼此協作」開關（0.1.22 起，預設關閉）不在此設定頁，本頁不會變更它。
 
-映像預先安裝 runtime `0.18.1-r1-5c179b2ea977`。HOME 裡只含舊版本的 runtime 不再遮住已就緒的映像版本，避免首次啟動又安裝約 0.7 GB；能供已註冊插件使用的持久 runtime 仍優先，明確指定的 `PI_PASEO_RUNTIME_DIR` 一律沿用。選擇過程不搬移或刪除舊 runtime 與 daemon 身分。Paseo 使用時會轉換部分語音設定與 agent 記錄，退回舊版有限制；重啟方式、新預設值與 Smart 相容性見[升級說明](docs/PASEO_HA.md#upgrade-and-lifecycle)。
+**語音聽寫預設關閉（0.15.42，Agent Connect 0.1.29）。** Paseo 0.18.1 本身預設開啟本機語音聽寫，開著時第一次啟動會下載約 630 MB 的語音模型。Agent Connect 寫 daemon 的 `config.json` 時，沒有設定值就寫入 `features.dictation.enabled: false`，您自己設過的值保留。要用聽寫，在 Paseo App 的主機設定打開，或把 `/data/pi-agent/pi-paseo/daemon/config.json` 的 `features.dictation.enabled` 改成 `true`。0.15.29～0.15.41 已下載的模型會留著（也會進備份），不用的話刪掉 `/data/pi-agent/pi-paseo/daemon/models/local-speech`。
+
+映像預先安裝 runtime `0.18.1-r1-650ff47586d4`。更新後若設定頁顯示需要重新啟動（`RESTART_REQUIRED`，表示還有舊版 daemon 在服務），按一次停止再按啟動即可。HOME 裡只含舊版本的 runtime 不再遮住已就緒的映像版本，避免首次啟動又安裝約 0.7 GB；能供已註冊插件使用的持久 runtime 仍優先，明確指定的 `PI_PASEO_RUNTIME_DIR` 一律沿用。選擇過程不搬移或刪除舊 runtime 與 daemon 身分。Paseo 使用時會轉換部分語音設定與 agent 記錄，退回舊版有限制；重啟方式、新預設值與 Smart 相容性見[升級說明](docs/PASEO_HA.md#upgrade-and-lifecycle)。

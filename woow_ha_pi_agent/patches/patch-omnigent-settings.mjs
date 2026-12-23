@@ -29,7 +29,7 @@ const tabs = '{id:"omnigent",label:"Omnigent"},{id:"paseo",label:"Agent Connect"
 const wideTab = item => 'style:' + item + '.id==="paseo"?{flex:"0 0 auto",width:"auto",minWidth:96,padding:"0 10px"}:void 0,';
 const specs = {
   client: {
-    sha256: 'ac18c04848bead1a116f08abbd88b705e42bc6680e1b44af6b070bb865eed560',
+    sha256: '69f2e92ee016995fdcc656595004d038f4752497b09fa52611285489439b804b',
     replacements: [
       ['"/icons/catppuccin"', iconBase],
       [sections, expanded],
@@ -40,29 +40,29 @@ const specs = {
     ],
   },
   server: {
-    sha256: '20af3728b46f5a2af6cc895dba58819f6f01a36a32489a64e42214e20b4b8a2a',
+    sha256: 'dcf22caa709bed7fdee4badfc833c8ed5665761faa802b6c1303d979805efe00',
     replacements: [
       ['"/icons/catppuccin"', iconBase],
       [sections, expanded],
       ['{id:"mcp",label:k("settings.mcp")}', '{id:"mcp",label:k("settings.mcp")},' + tabs],
       ['className:"settings-section-tab",disabled:d,', 'className:"settings-section-tab",' + wideTab('b') + 'disabled:d,'],
-      ['u("mcp",(0,r.jsx)(zH,{embedded:!0,cwd:a,trust:h,onTrustProject:i,onProjectTrustChanged:j,onClose:d},a??""))',
-        'u("mcp",(0,r.jsx)(zH,{embedded:!0,cwd:a,trust:h,onTrustProject:i,onProjectTrustChanged:j,onClose:d},a??"")),l==="omnigent"&&u("omnigent",' + frame + '),l==="paseo"&&u("paseo",' + paseoFrame + '),l==="aiaccounts"&&u("aiaccounts",' + aiFrame + ')'],
+      ['u("mcp",(0,r.jsx)(yy,{embedded:!0,cwd:a,trust:h,onTrustProject:i,onProjectTrustChanged:j,onClose:d},a??""))',
+        'u("mcp",(0,r.jsx)(yy,{embedded:!0,cwd:a,trust:h,onTrustProject:i,onProjectTrustChanged:j,onClose:d},a??"")),l==="omnigent"&&u("omnigent",' + frame + '),l==="paseo"&&u("paseo",' + paseoFrame + '),l==="aiaccounts"&&u("aiaccounts",' + aiFrame + ')'],
     ],
   },
 };
 // References include the pre-rendered HTML and RSC, not just the JS manifest.
 // Keep the hash width unchanged so length-prefixed flight content stays valid.
-const oldName = 'page-5309ff419b280c46.js';
+const oldName = 'page-b58764b9052b96e6.js';
 const references = [
-  ['index.html', 'af51784f4d2752c9088169eb337bbc8e3afac89dd30edeaf548f813318519ffd'],
-  ['_global-error/page_client-reference-manifest.js', '0df7ac2048acb2116d1f8bc8541eecfcafa2ac0acc98f38ffafdfacceb08ce76'],
-  ['_not-found/page_client-reference-manifest.js', 'd149504ff56c736d011c487426527694232b601afa2c4d6acaaa1d7876773acb'],
-  ['login/page_client-reference-manifest.js', 'e3a1676790674436a0a366032bf2527d871205c29a82c20f22f5b66f28d1b232'],
-  ['page_client-reference-manifest.js', '6143099aaa16ea3c5ff772f08da6170dac54f3b3c9fe2ae5b439d58be98a087a'],
-  ['index.segments/__PAGE__.segment.rsc', '6c53201a6a69dd49a1d35ffee2fec6fe5ec2c2c9299ad5e3aebf3c1a6e72c4b9'],
-  ['index.segments/_full.segment.rsc', '286087d203e99851eca115d11a91843e1dc1f540e387afb5f70f1e3ec25c532a'],
-  ['index.rsc', '286087d203e99851eca115d11a91843e1dc1f540e387afb5f70f1e3ec25c532a'],
+  ['index.html', 'd0d41efb3e02cc720d21564186b4aec585176b024d7c38c27464fdbce62a1fa2'],
+  ['_global-error/page_client-reference-manifest.js', 'e5696510be8e0dda7c547b91780281e22aa763a721c587de7fb35a8b105693a2'],
+  ['_not-found/page_client-reference-manifest.js', '48ed5fddb486977d94ca7f2c97e54fc39d00f40b384bc056120ea1c5645b640e'],
+  ['login/page_client-reference-manifest.js', 'd7511d312b35c401eeb071805c639ae179423a1cc1e1e7212e59ff8364fbbbd9'],
+  ['page_client-reference-manifest.js', '9c3fe947b1a58d00874805fe41e10d8e25272591d642d906ce3c54ce7efb9430'],
+  ['index.segments/__PAGE__.segment.rsc', '685743b5ca9aa93cbc3155ebd546dc479b6ab8dd343d49400a3f3e1670a4b5f6'],
+  ['index.segments/_full.segment.rsc', 'a073fa1e399c5b414f8eb4fb3e666a8d66b568947830f4fbfbfa9472f7b31dc0'],
+  ['index.rsc', 'a073fa1e399c5b414f8eb4fb3e666a8d66b568947830f4fbfbfa9472f7b31dc0'],
 ];
 // Read-only view for patches/print-compiled-settings-pins.mjs, which reports every
 // build-derived value above after a Pi Web, lockfile or build-root change.
