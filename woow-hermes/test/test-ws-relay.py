@@ -31,6 +31,7 @@ async def fake_hermes(request):
         "cookie": request.headers.get("Cookie"),
         "prefix": request.headers.get("X-Forwarded-Prefix"),
         "host": request.headers.get("Host"),
+        "proof": request.headers.getall("X-Forwarded-Woow-Ingress-Proof", []),
     })
     if request.path == "/api/pty":
         await ws.close(code=4409, message=b"superseded")
@@ -69,7 +70,9 @@ async def ha_ingress(request):
     ws_server = web.WebSocketResponse(autoclose=False, autoping=False, max_msg_size=0)
     await ws_server.prepare(request)
     url = f"http://127.0.0.1:{RELAY}{request.path_qs}"
-    headers = {"Cookie": "a=1", "X-Forwarded-Prefix": "/api/hassio_ingress/tok"}
+    # nginx's ingress server adds the Ingress proof (nginx.conf) before the relay.
+    headers = {"Cookie": "a=1", "X-Forwarded-Prefix": "/api/hassio_ingress/tok",
+               "X-Forwarded-Woow-Ingress-Proof": "0" * 64}
     async with aiohttp.ClientSession() as s:
         try:
             async with s.ws_connect(url, headers=headers, autoclose=False, autoping=False, max_msg_size=0) as ws_client:
@@ -119,6 +122,9 @@ async def main():
             assert first["query"] == {"ticket": "t"}, first
             assert first["cookie"] == "a=1" and first["prefix"] == "/api/hassio_ingress/tok", first
             assert first["host"] == f"127.0.0.1:{RELAY}", first
+            # The Ingress proof reaches Hermes exactly once, so the Paseo host
+            # adapter sees the same header on WebSockets as on REST.
+            assert first["proof"] == ["0" * 64], first
 
             await through_ha(http, "/api/exit", "c2")
             assert await lookup(http, "c2") == (200, {"code": 4410, "reason": "", "wasClean": True})

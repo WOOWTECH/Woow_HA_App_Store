@@ -2,4 +2,11 @@
 # shellcheck shell=sh
 # HA Ingress adapter for the dashboard (ingress_port 9120). Depends on base only,
 # so it is already listening while Hermes boots.
+# 00-woow-options writes the per-boot Ingress proof first; never serve the sidebar
+# without it (s6 starts this again).
+if [ ! -s /run/woow-ingress-proof/nginx/proof.conf ]; then
+    echo "[woow-nginx] ingress proof missing; retrying" >&2
+    sleep 1
+    exit 1
+fi
 exec nginx -c /etc/nginx/nginx.conf

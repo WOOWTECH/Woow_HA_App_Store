@@ -20,6 +20,9 @@ HOST = {
     "profile_lifecycle.py": "3768bc96572512eb8040231641fe16d39611dd9e8b16153c79d31584c0ab1b55",
     "resource_limits.py": "2195c5b2c5a88f6ddc81c24fe606b6a1911b1d7a2be6f48cc7eb86350f37512d",
 }
+# 0.1.19 ships published rc.5's dashboard_control.py, which carries the HA Ingress
+# proof check (vendor/paseo/PROVENANCE.json, no local patch); the published 0.1.17 has rc.4's.
+CANDIDATE_HOST = {**HOST, "dashboard_control.py": "10a3e345b62e8ebf046aeef337f1d24f636de8ac33886bd6cd1b21b1a65f6221"}
 PATHS = ("/opt/hermes/.venv/bin/hermes", "/opt/hermes/bin/hermes", "/usr/local/bin/hermes", "hermes")
 PHASE = "initial"
 
@@ -44,7 +47,7 @@ def main():
     PHASE = "installed-hashes"
     expected = LEGACY if args.expect_legacy else CURRENT
     assert hashlib.sha256(Path(PATHS[0]).read_bytes()).hexdigest() == expected
-    for name, digest in HOST.items():
+    for name, digest in (HOST if args.expect_legacy else CANDIDATE_HOST).items():
         assert hashlib.sha256((Path("/opt/hermes-paseo-dashboard-control") / name).read_bytes()).hexdigest() == digest
     checks = {"installed_canonical_hashes": True, "uid10000": True, "tokens_absent": True}
     # Use the interpreter the canonical adapter actually execs. The bundled

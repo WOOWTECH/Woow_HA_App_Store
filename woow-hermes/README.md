@@ -4,6 +4,22 @@
 
 儀表板與聊天終端機放進 HA 側邊欄，功能與區網 port 完全一致；OpenAI 相容 API 與 Webhook 開在區網 port，可由同一台 HA 上的 Cloudflared add-on 建立 HTTPS 對外網址。
 
+## 升級至 0.1.19（Hermes 0.23.6）
+
+修正「從 HA 側欄裝得起來、卻停不掉也移除不了」Agent Connect：`paseo_ingress_url`
+留空時，原生 Plugins 頁的 **Disable**／**Delete** 以前會回 `403 ORIGIN_DENIED`。
+現在 nginx 的 Ingress 入口（只有 Supervisor 連得到）會在每個請求附上每次啟動重新
+產生的證明 `X-Forwarded-Woow-Ingress-Proof`，主機介面核對證明、瀏覽器來源與 HA
+轉送的位址一致後才放行，仍須先登入 Hermes。配對、啟動、設定、重載不受影響，從側欄
+配對仍要填 `paseo_ingress_url`。Hermes 核心、映像基底、選項、port 都沒變，
+0.1.18 升至此版應保留既有登入、對話、設定及配對資料。
+
+內附的主機介面是已發布 Agent Connect `v0.1.5-rc.5`（commit
+`862c154e49e3f43efbfc339aca8b348eb0c3d09e`）的原檔。Agent Connect
+頁的「停止服務」按鈕屬於插件本身：沒填 `paseo_ingress_url` 的側欄（https 或純 http）要把插件更新到 rc.5（含同一個證明檢查）；
+在那之前請用原生 Disable（會先停掉 daemon），或填好 `paseo_ingress_url`。說明見
+[DOCS](DOCS.md#paseo-remote-plugin-ha-ingress)。
+
 ## 升級至 0.1.18（Hermes 0.23.6）
 
 此版更新為已發布 Agent Connect `v0.1.5-rc.4` 的四個原始主機介面檔案，完整來源
@@ -83,7 +99,7 @@ https://github.com/WOOWTECH/Woow_HA_App_Store
 - **Skills**：內建與自訂 skill，並可從 skill hub 安裝。
 - **OpenAI 相容 API**：`/v1/chat/completions`、`/v1/responses`，支援串流。
 - **Webhook**：外部服務（GitHub、GitLab 等）以 HMAC 簽章觸發 agent。
-- **Agent Connect（Paseo）遠端對話**（0.1.11 起）：在 Plugins 安裝 `WOOWTECH/hermes-paseo-plugin`（建議目前公開的 `v0.1.5-rc.4`），啟用後開啟三種部署目標的配對導引；通常不需要重載，必要時可直接在 Dashboard 重載。首次使用會下載固定的 Paseo runtime `0.11.2-r4-6ed7631fdc1b`，模型帳號仍在 Hermes 設定。完整步驟見 [DOCS](DOCS.md#paseo-remote-plugin-ha-ingress)。
+- **Agent Connect（Paseo）遠端對話**（0.1.11 起）：在 Plugins 安裝 `WOOWTECH/hermes-paseo-plugin`（建議目前公開的 `v0.1.5-rc.5`），啟用後開啟三種部署目標的配對導引；通常不需要重載，必要時可直接在 Dashboard 重載。首次使用會下載固定的 Paseo runtime `0.11.2-r4-6ed7631fdc1b`，模型帳號仍在 Hermes 設定。完整步驟見 [DOCS](DOCS.md#paseo-remote-plugin-ha-ingress)。
 
 本 add-on 直接以 Nous Research 官方 `nousresearch/hermes-agent:v0.23.6` 映像為基底；[Dockerfile](Dockerfile) 將來源固定至上游 index digest `sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b`。工具精簡與封裝流程承襲 [Woow_podman_hermes](https://github.com/WOOWTECH/Woow_podman_hermes) 的 `slim` 設計，再加入 Home Assistant add-on 與 HA Ingress 所需的轉接層。
 
@@ -141,7 +157,7 @@ HA 無法限制單一 add-on 的記憶體。啟動時可用記憶體不足 4 GB�
 | Gateway API 金鑰（`api_server_key`） | `8642` API 的 Bearer 金鑰，留空則自動產生 |
 | Webhook 密鑰（`webhook_secret`） | `8644` webhook 的 HMAC 密鑰，留空則自動產生 |
 | 儀表板公開網址（`public_url`） | MCP OAuth 登入完成後導回的網址。留空則為 `http://<HA IP>:9119`，只在區網有效。**不要填 HA 側邊欄網址** |
-| Paseo 的 HA 網址（`paseo_ingress_url`） | 從 HA 側邊欄使用 Paseo 時，填瀏覽器開啟 HA 的來源，例如 `https://ha.example.com`。只含協定、主機與選用 port，不含 Ingress 路徑；這是額外允許的來源，`public_url` 仍供區網與 OAuth 使用。更改 add-on 選項後需重啟一次。 |
+| Paseo 的 HA 網址（`paseo_ingress_url`） | 從 HA 側邊欄使用 Paseo 時，填瀏覽器開啟 HA 的來源，例如 `https://ha.example.com`。只含協定、主機與選用 port，不含 Ingress 路徑；這是額外允許的來源，`public_url` 仍供區網與 OAuth 使用。更改 add-on 選項後需重啟一次。建議在安裝 Agent Connect 插件**之前**設好；目前只能填一個入口，從側欄配對只能用這個入口。0.1.19 起不填也能從 HA 側欄用原生 Disable／Delete 停用、移除插件；仍在 0.1.18 時沒設就安裝會「裝得上、拆不掉」，純 http 入口（含區網 `9119`）無法從介面移除插件，處理方法見 [DOCS](DOCS.md#agent-connect-cannot-remove)。 |
 | MiniMax / OpenRouter API 金鑰、GitHub token | 只有在這裡修改時才寫入 Hermes，在儀表板 **Keys** 頁改的值不會在重啟時被覆蓋 |
 | 額外環境變數（`env_vars`） | 進階設定，傳給所有 Hermes 程序。`HERMES_HOME`、`PATH`、`SUPERVISOR_TOKEN` 等保留名稱會被略過 |
 
@@ -230,7 +246,7 @@ MCP 伺服器的 OAuth 登入完成後，瀏覽器會被導回 **儀表板公開
 
 | 路徑 | 內容 | 在 HA 備份中 |
 |---|---|---|
-| `/addon_configs/<slug>/`（容器內 `/opt/data`） | Hermes 的全部資料：config、sessions、skills、記憶、排程、kanban、MCP 設定、上傳的檔案 | 是，但排除可以自己補回的部分：`logs`、`lazy-packages`、`.cache`、`.npm`、uv 下載快取（`cache/uv`）、相依環境與指向它的狀態檔（`installs/*/environments`、`installs/*/facts.json`） |
+| `/addon_configs/<slug>/`（容器內 `/opt/data`） | Hermes 的全部資料：config、sessions、skills、記憶、排程、kanban、MCP 設定、上傳的檔案 | 是，但排除可以自己補回的部分：`logs`、`lazy-packages`、`.cache`、`.npm`、uv 下載快取（`cache/uv`）、相依環境與指向它的狀態檔（`installs/*/environments`、`installs/*/facts.json`）、Agent Connect 插件的執行環境（`plugin-data/hermes-paseo/runtime`，約 540 MB，下次啟動插件時會自動重新安裝，需要網路；配對與設定仍在備份裡） |
 | add-on 私有 `/data` | 選項與自動產生的密鑰 | 是 |
 | `/media` | HA 的 media 資料夾，agent 可讀寫 | 依 HA 備份設定 |
 

@@ -10,19 +10,30 @@ root=Path(__file__).resolve().parents[1]
 vendor=root/'vendor/paseo'
 pin=json.loads((vendor/'PROVENANCE.json').read_text())
 assert pin['repository']=='https://github.com/WOOWTECH/hermes-paseo-plugin'
-assert pin['commit']=='1636226611225372090017deb583e4c3c9607bc8'
-assert pin['version']=='0.1.5-rc.4'
+assert pin['commit']=='862c154e49e3f43efbfc339aca8b348eb0c3d09e'
+assert pin['version']=='0.1.5-rc.5'
+assert set(pin)=={'repository','commit','version','source_directory','sha256'},'no local patch'
 assert set(pin['sha256'])=={'dashboard_control.py','profile_lifecycle.py','resource_limits.py','hermes'}
 assert pin['sha256']=={
  'hermes':'5f21791f51db6a44233e4817cf7cfe733b7851e08dcc6c99dddcfc59918e8bf1',
- 'dashboard_control.py':'542cb4cd394b6c1b068723dd68cb16cdb98a77f4e7147aab3632ae8f6968d01e',
+ 'dashboard_control.py':'10a3e345b62e8ebf046aeef337f1d24f636de8ac33886bd6cd1b21b1a65f6221',
  'profile_lifecycle.py':'3768bc96572512eb8040231641fe16d39611dd9e8b16153c79d31584c0ab1b55',
  'resource_limits.py':'2195c5b2c5a88f6ddc81c24fe606b6a1911b1d7a2be6f48cc7eb86350f37512d',
 }
+# 0.1.19: published v0.1.5-rc.5 host files, byte-identical to tag 862c154e
+# (no local patch). dashboard_control.py carries the HA Ingress proof check upstream;
+# the other three are byte-identical to rc.4.
 for name,digest in pin['sha256'].items():
  data=(vendor/name).read_bytes()
  assert hashlib.sha256(data).hexdigest()==digest,name+' differs from reviewed source'
  if name.endswith('.py'):ast.parse(data)
+control=(vendor/'dashboard_control.py').read_text()
+for text in ("INGRESS_PROOF_HEADER = 'x-forwarded-woow-ingress-proof'",
+             "INGRESS_PROOF_FILE = 'HERMES_PASEO_INGRESS_PROOF_FILE'",
+             'hmac.compare_digest(supplied, secret)',
+             "return origin(proto + '://' + host) == actual",
+             'if close_direction and (ingress_proof_attests(request) or browser_attests_same_origin(request)):'):
+ assert text in control,text
 assert 'MIT License' in (vendor/'LICENSE').read_text()
 dockerfile=(root/'Dockerfile').read_text()
 assert 'COPY --chmod=0555 vendor/paseo/hermes /opt/hermes/.venv/bin/hermes' in dockerfile

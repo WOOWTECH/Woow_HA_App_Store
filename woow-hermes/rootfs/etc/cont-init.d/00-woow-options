@@ -70,7 +70,7 @@ if [[ -n $public_url ]]; then
     echo "  HERMES_DASHBOARD_PUBLIC_URL=${public_url%/}"
 fi
 
-reserved='^(HERMES_HOME|HERMES_DASHBOARD_HOST|HERMES_DASHBOARD_PORT|HERMES_PASEO_INGRESS_ORIGIN|PATH|HOME|SUPERVISOR_TOKEN|HASSIO_TOKEN)$'
+reserved='^(HERMES_HOME|HERMES_DASHBOARD_HOST|HERMES_DASHBOARD_PORT|HERMES_PASEO_INGRESS_ORIGIN|HERMES_PASEO_INGRESS_PROOF_FILE|PATH|HOME|SUPERVISOR_TOKEN|HASSIO_TOKEN)$'
 count=$(jq -r '.env_vars | length' "$OPTIONS")
 for ((i = 0; i < count; i++)); do
     key=$(jq -r ".env_vars[$i].key" "$OPTIONS")
@@ -95,6 +95,26 @@ if [[ -n $paseo_ingress_url ]]; then
 else
     rm -f "$ENVDIR/HERMES_PASEO_INGRESS_ORIGIN"
 fi
+
+# Ingress proof: a new 256-bit secret on every start. nginx's ingress server, which
+# only the Supervisor can reach, sends it with every request (nginx.conf); the Paseo
+# host adapter and plugin compare it to recognize a request that came through HA
+# Ingress and, on that basis alone, accept only stop, disable and remove. nginx reads
+# its copy as root; the copy for Hermes is readable by the hermes account only.
+# Never logged, never derived from a request, not an option.
+proof_dir=/run/woow-ingress-proof
+proof=$(od -An -tx1 -v -N32 /dev/urandom | tr -d ' \n')
+[[ $proof =~ ^[0-9a-f]{64}$ ]]
+rm -rf "$proof_dir"
+install -d -m 0711 -o root -g root "$proof_dir"
+install -d -m 0700 -o root -g root "$proof_dir/nginx"
+printf 'set $woow_ingress_proof "%s";\n' "$proof" >"$proof_dir/nginx/proof.conf"
+chmod 0600 "$proof_dir/nginx/proof.conf"
+printf '%s' "$proof" >"$proof_dir/proof"
+chown hermes:hermes "$proof_dir/proof"
+chmod 0600 "$proof_dir/proof"
+unset proof
+setenv HERMES_PASEO_INGRESS_PROOF_FILE "$proof_dir/proof"
 
 # Save generated secrets into the options, so they show in the Configuration tab
 # and survive a restore. A failure keeps the /data/secrets copy.

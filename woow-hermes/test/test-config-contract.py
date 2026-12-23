@@ -92,6 +92,42 @@ for block in re.findall(r"location[^{]*\{(.*?)\n        \}", nginx, re.S):
     if "proxy_pass" in block:
         assert "include /etc/nginx/woow/proxy-common.conf;" in block, block[:80]
 
+# Ingress proof (Agent Connect close direction): the Supervisor-only server sends a
+# per-boot secret on every proxied location, replacing a client-sent header of the
+# same name. The value defaults to empty (nginx then sends no proof), so a missing
+# file can never let a client-supplied value through.
+server = nginx.split("listen 9120 default_server;", 1)[1]
+assert server.count("server {") == 0, "one ingress server only"
+assert 'set $woow_ingress_proof "";\n        include /run/woow-ingress-proof/nginx/*.conf;' in server
+assert "proxy_set_header X-Forwarded-Woow-Ingress-Proof $woow_ingress_proof;" in common
+assert nginx.count("listen ") == 1, "9119 is Hermes itself; nginx has no LAN server"
+options_script = (ADDON / "rootfs/etc/cont-init.d/00-woow-options").read_text()
+for line in ("proof=$(od -An -tx1 -v -N32 /dev/urandom | tr -d ' \\n')",
+             "[[ $proof =~ ^[0-9a-f]{64}$ ]]",
+             'printf \'set $woow_ingress_proof "%s";\\n\' "$proof" >"$proof_dir/nginx/proof.conf"',
+             'chmod 0600 "$proof_dir/nginx/proof.conf"',
+             'chown hermes:hermes "$proof_dir/proof"',
+             'chmod 0600 "$proof_dir/proof"',
+             'setenv HERMES_PASEO_INGRESS_PROOF_FILE "$proof_dir/proof"'):
+    assert line in options_script, line
+assert "HERMES_PASEO_INGRESS_PROOF_FILE|" in options_script.split("reserved=", 1)[1].splitlines()[0]
+assert not any("echo" in l and "proof" in l and "$proof" in l for l in options_script.splitlines()), "never log the proof"
+nginx_run = (ADDON / "rootfs/etc/s6-overlay/s6-rc.d/woow-nginx/run").read_text()
+assert "[ ! -s /run/woow-ingress-proof/nginx/proof.conf ]" in nginx_run
+assert '"X-Forwarded-Woow-Ingress-Proof",' in (ADDON / "rootfs/opt/woow/ws_relay.py").read_text()
+# One header name everywhere (nginx, WebSocket relay, the vendored host adapter that the
+# plugin's /stop shares). It must start with x-forwarded-: Hermes core drops every
+# x-forwarded-* request header when it relays to another gateway (webapp_relay_proxy) or
+# to an agent's API server (peer), so the secret never leaves this host;
+# test-core-relay-drops-proof-image.py proves it with the image's own core.
+PROOF_HEADER = "x-forwarded-woow-ingress-proof"
+assert PROOF_HEADER.startswith("x-forwarded-")
+assert f"INGRESS_PROOF_HEADER = '{PROOF_HEADER}'" in (ADDON / "vendor/paseo/dashboard_control.py").read_text()
+for path in [*(ADDON / "rootfs").rglob("*"), *(ADDON / "vendor").rglob("*")]:
+    if path.is_file() and not path.is_symlink():
+        text = path.read_bytes().decode("utf-8", "replace").lower()
+        assert "x-woow-ingress-proof" not in text, f"round-1 header name left in {path}"
+
 # Every rewritten anchor is proven in the image at build time.
 for anchor in re.findall(r"sub_filter\s+(['\"])(.*?)\1\s", nginx):
     text = anchor[1]

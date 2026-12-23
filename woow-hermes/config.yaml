@@ -1,5 +1,5 @@
 name: Woow Hermes Agent
-version: 0.1.18
+version: 0.1.19
 slug: woow-hermes
 description: Hermes Agent (NousResearch) with the dashboard in the HA sidebar and on the LAN, plus the OpenAI-compatible API and webhooks for Cloudflare Tunnel
 url: https://github.com/WOOWTECH/Woow_ha_hermes_add_on
@@ -50,6 +50,13 @@ backup_exclude:
   # logs "dependency refresh failed" before it falls back.
   - "**/installs/*/environments"
   - "**/installs/*/facts.json"
+  # Agent Connect (hermes-paseo) installs its Paseo runtime here: about 540 MB of
+  # node_modules with links in node_modules/.bin, which the PaaS import refuses.
+  # It is there while the plugin is installed and stays after the plugin is
+  # deleted. The plugin installs it again on its next start; its state, pairing
+  # keys and settings next to it (plugin-data/hermes-paseo/...) stay in the
+  # backup. test/test-backup-exclude-contract.py replays this on a real backup.
+  - "**/plugin-data/hermes-paseo/runtime"
 ports:
   8642/tcp: 8642
   9119/tcp: 9119

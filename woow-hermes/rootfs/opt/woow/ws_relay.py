@@ -29,6 +29,9 @@ FORWARDED_HEADERS = (
     "X-Forwarded-Host",
     "X-Forwarded-Prefix",
     "X-Forwarded-Proto",
+    # Set by nginx's ingress server only (see nginx.conf); the relay listens on
+    # loopback, so nothing else reaches it.
+    "X-Forwarded-Woow-Ingress-Proof",
 )
 ABNORMAL = {"code": 1006, "reason": "", "wasClean": False}
 # Codes an endpoint may not send in a close frame.

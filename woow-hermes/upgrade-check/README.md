@@ -7,7 +7,7 @@ Both hooks use Python's standard library and leave no background processes.
 `seed` signs in with the mock add-on's generated password, imports one synthetic
 conversation through the native Dashboard API, confirms it is readable, saves
 the session cookie and account identity, and writes small skill, memory and inactive plugin-data
-fixtures. For Stable 0.1.17 to candidate 0.1.18, both versions use core 0.23.6.
+fixtures. For Stable 0.1.18 to candidate 0.1.19, both versions use core 0.23.6.
 `verify` reuses the saved cookie without signing in again, verifies the same
 account identity, and fails on a rejected cookie. It checks history and file contents,
 and compares the four bootstrap secrets and Supervisor options. Hook state and

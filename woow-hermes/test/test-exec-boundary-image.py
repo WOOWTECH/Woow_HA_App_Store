@@ -152,6 +152,22 @@ raise SystemExit(42)
             docker("exec", names[0], PYTHON, "-c", boot_check)
             print("PASS normal bootstrap, s6 worker identities, UID10000, token absence, gateway JSON health")
 
+            # Ingress proof: files, loaded config and every proxied location, as
+            # booleans only (the proof itself never leaves the container).
+            phase('ingress-proof')
+            proof_check = pathlib.Path(__file__).with_name('ingress_proof_probe.py').read_text()
+            result = docker("exec", names[0], PYTHON, "-c", proof_check, check=False, timeout=60)
+            try:
+                checks = json.loads(result.stdout)
+                if not (isinstance(checks, dict) and checks and all(type(v) is bool for v in checks.values())):
+                    raise ValueError
+                print("INGRESS_PROOF_CHECKS " + json.dumps(checks, sort_keys=True))
+            except (ValueError, TypeError):
+                print("INGRESS_PROOF_CHECKS unavailable")
+            if result.returncode:
+                raise RuntimeError("ingress proof check failed")
+            print("PASS ingress proof private, loaded by nginx and sent on every proxied location")
+
             # Real wrappers and s6 binaries; no external-command doubles.
             phase('fixture-start')
             docker("run", "-d", "--name", names[1], "--network", "none", *env,
