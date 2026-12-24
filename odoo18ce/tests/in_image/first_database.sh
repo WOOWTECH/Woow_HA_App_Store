@@ -11,7 +11,9 @@
 #      no database manager; `admin` signs in with the Admin Master Password
 #      and not with `admin`; the modules, language, time zone, country and
 #      currency are the ones a new Woow PaaS Odoo has; the self-check passes.
-#   3. Another start serves the same database and creates nothing.
+#   3. Another start serves the same database and creates nothing, and
+#      keeps a password that was changed inside Odoo.
+#   3b. After admin_passwd is changed, a start makes it the login password.
 #   4. With a database that carries no marker, as an install from
 #      before 0.5.0 has, a start creates nothing and keeps the manager link.
 #
@@ -44,7 +46,7 @@ fail() { say "FAIL: $*"; exit 1; }
 
 cleanup() {
     local name
-    for name in "${RUN}-stopped" "${RUN}-created" "${RUN}-again" "${RUN}-older" "${STUB}"; do
+    for name in "${RUN}-stopped" "${RUN}-created" "${RUN}-again" "${RUN}-password" "${RUN}-older" "${STUB}"; do
         "${ENGINE}" rm -f "${name}" >/dev/null 2>&1 || true
     done
     "${ENGINE}" volume rm -f "${RUN}" >/dev/null 2>&1 || true
@@ -131,6 +133,14 @@ print("default=" + sign_in("admin"))
 PY
 }
 
+# What the administrator does under Preferences; the password is on stdin.
+change_in_odoo() {
+    # shellcheck disable=SC2016 # expanded by the sh in the container
+    "${ENGINE}" exec -i "$1" sh -c 'WOOW_ADMIN_PASSWORD="$(cat)"; export WOOW_ADMIN_PASSWORD
+        s6-setuidgid odoo /usr/bin/odoo shell \
+        -c /data/odoo.conf -d odoo --no-http < /usr/local/lib/admin_password.py' >/dev/null 2>&1
+}
+
 expect() {
     local what=$1 got=$2 want=$3
     [ "${got}" = "${want}" ] || fail "${what}: got '${got}', expected '${want}'"
@@ -201,9 +211,29 @@ expect "database after a restart" \
 if logs "${RUN}-again" | grep "Creating database" >/dev/null; then fail "a restart created a database"; fi
 expect "browser after a restart" "$(browse "${RUN}-again" | tr '\n' ';')" \
     "front=/web/login;form=True;manager=False;own=admin odoo;default=refused;"
-sql "${RUN}-again" odoo "DELETE FROM ir_config_parameter WHERE key = 'woow.first_database'"
+printf 'changed inside odoo' | change_in_odoo "${RUN}-again"
+"${ENGINE}" restart -t 60 "${RUN}-again" >/dev/null
+wait_until "${RUN}-again" "${SERVED_WITHIN}" "the login page answers" served "${RUN}-again"
+expect "the setting after a change inside Odoo" "$(browse "${RUN}-again" | grep ^own=)" "own=refused"
 "${ENGINE}" stop -t 60 "${RUN}-again" >/dev/null
-say "restarted: the same database, nothing created"
+say "restarted: the same database, nothing created, a password set inside Odoo is kept"
+
+# ---------- 3b. A changed setting ----------
+"${ENGINE}" run --rm -i --no-healthcheck -v "${RUN}:/data" --entrypoint python3 "${IMAGE}" - <<'PY'
+import json, secrets
+with open("/data/options.json", encoding="utf-8") as handle:
+    options = json.load(handle)
+options["admin_passwd"] = secrets.token_urlsafe(24)
+with open("/data/options.json", "w", encoding="utf-8") as handle:
+    json.dump(options, handle)
+PY
+start "${RUN}-password"
+wait_until "${RUN}-password" "${SERVED_WITHIN}" "the login page answers" served "${RUN}-password"
+expect "browser after the setting changed" "$(browse "${RUN}-password" | tr '\n' ';')" \
+    "front=/web/login;form=True;manager=False;own=admin odoo;default=refused;"
+say "setting changed: it is the login password now"
+sql "${RUN}-password" odoo "DELETE FROM ir_config_parameter WHERE key = 'woow.first_database'"
+"${ENGINE}" stop -t 60 "${RUN}-password" >/dev/null
 
 # ---------- 4. A database from before 0.5.0 ----------
 start "${RUN}-older"

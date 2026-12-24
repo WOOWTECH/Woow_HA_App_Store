@@ -49,7 +49,7 @@ Configure via the **Add-on Settings** tab in Home Assistant.
 
 | Option | Description |
 |--------|-------------|
-| `admin_passwd` | Odoo master password for database management |
+| `admin_passwd` | Login password of the administrator in the database the add-on created, and Odoo master password for database management |
 | `db_password` | PostgreSQL password for the `odoo` role |
 
 ### System
@@ -67,13 +67,19 @@ Configure via the **Add-on Settings** tab in Home Assistant.
 | `list_db` | _(not set)_ | Database manager and selector. Not set: off for a database the add-on created, on for installs from before 0.5.0 |
 
 **First start.** A new install creates its database before Odoo opens, then
-shows the login page. Sign in as `admin` with the Admin Master Password
-(`admin_passwd`) and change the password under *Preferences* if others know
-it. The defaults are those of a new Woow PaaS Odoo: database `odoo`,
+shows the login page. Sign in as `admin` with the Odoo Login Password
+(`admin_passwd`). The defaults are those of a new Woow PaaS Odoo: database `odoo`,
 Traditional Chinese, Asia/Taipei, Taiwan, TWD, no demo data, and the Discuss,
 mail, document, portal notification and LINE modules. It is done once and
 takes a few minutes, longer on a Raspberry Pi; the panel answers when it is
 finished. If the start is interrupted, the next one begins again.
+
+**Changing the login password.** Change `admin_passwd`, save and restart the
+add-on; the administrator then signs in with the new password and is signed
+out everywhere else. This also helps when the password is forgotten. A
+password changed inside Odoo under *Preferences* works too and stays until
+`admin_passwd` is changed the next time. The first start of 0.5.1 on a
+database created by 0.5.0 only notes the current option and resets nothing.
 
 **Existing installs.** An add-on that already has a database is not changed:
 nothing is created or installed, and the database manager stays as it was.

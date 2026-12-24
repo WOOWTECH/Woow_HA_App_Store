@@ -1,10 +1,11 @@
 ---
 configuration:
   admin_passwd:
-    name: 管理主密碼
+    name: Odoo 登入密碼（管理主密碼）
     description: >-
-      Odoo 資料庫管理的主密碼（Master Password）。
-      用於透過網頁介面建立、複製、刪除或備份資料庫。
+      自動建好的資料庫用這個密碼登入，帳號見「管理員帳號」。
+      在這裡改密碼，儲存並重新啟動後，登入密碼會一起更新。
+      這也是管理資料庫的主密碼；自行建立的資料庫，登入密碼不受影響。
   db_password:
     name: 資料庫密碼
     description: >-
@@ -25,7 +26,7 @@ configuration:
     name: 管理員帳號
     description: >-
       自動建立資料庫時，第一位管理員的登入帳號，可以填 Email。
-      （預設：admin）登入密碼就是上方的「管理主密碼」。
+      （預設：admin）登入密碼就是上方的「Odoo 登入密碼」。
       只在建立資料庫時使用，之後修改不會改變既有帳號。
   list_db:
     name: 列出資料庫

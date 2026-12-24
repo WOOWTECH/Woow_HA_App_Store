@@ -23,10 +23,10 @@ requires complete image and actual-service acceptance. See
 
 ## Quick Start
 
-1. Set **Admin Master Password** and **Database Password** in the add-on settings
+1. Set **Odoo Login Password** and **Database Password** in the add-on settings
 2. (Optional) Set **Administrator login** to your email; it is `admin` otherwise
 3. Click **Start**; the first start creates the database and takes a few minutes
-4. Open the **Woow Odoo** sidebar panel (HA Ingress) and sign in with that login and the Admin Master Password; the LAN origin on port 8069 is described in the Documentation tab
+4. Open the **Woow Odoo** sidebar panel (HA Ingress) and sign in with that login and the Odoo Login Password; the LAN origin on port 8069 is described in the Documentation tab
 5. For public access, point Cloudflare Tunnel to the add-on internal origin `http://<repo-hash>-odoo18ce:8069`
 
 ## Ports

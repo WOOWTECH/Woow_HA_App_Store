@@ -5,10 +5,12 @@ runs `seed` on the comparison target and `verify` on the new version, on the
 same data directories, from the mock Supervisor's container (172.30.32.2).
 Both go through Odoo's own XML-RPC API, never PostgreSQL:
 
-seed     a database created through Odoo's database service (what the
-         database manager does), a partner with a unique marker and an
-         attachment kept in the filestore.
-verify   Odoo answers, the database is still listed, the administrator logs
+seed     a database, a partner with a unique marker and an attachment kept
+         in the filestore. Before 0.5.0 the database is created through
+         Odoo's database service (what the database manager does); from
+         0.5.0 the first start created `odoo` and the service is closed.
+verify   Odoo answers, the database is still listed (or the service still
+         closed), the administrator logs
          in, the partner and the attachment read back unchanged, a write
          still commits, and the module update finished: no module is left to
          install, upgrade or remove, and every installed module's version in
@@ -39,6 +41,8 @@ import time
 import xmlrpc.client
 
 DB = "woow_upgrade"
+# The database a new install creates by itself since 0.5.0.
+FIRST_DB = "odoo"
 LOGIN = "admin"
 # Odoo's nginx answers 502 until Odoo serves, and a new version first runs the
 # maintenance bootstrap over every database (odoo shell) before Odoo starts.
@@ -68,6 +72,7 @@ class Odoo:
 
     def __init__(self, base: str) -> None:
         self.base = base.rstrip("/")
+        self.db = DB
 
     def service(self, name: str, timeout: float = CALL_TIMEOUT) -> xmlrpc.client.ServerProxy:
         return xmlrpc.client.ServerProxy(f"{self.base}/xmlrpc/2/{name}", transport=_Transport(timeout), allow_none=True)
@@ -91,13 +96,23 @@ class Odoo:
     def databases(self) -> list[str]:
         return list(self.service("db").list())
 
+    def databases_closed(self) -> bool:
+        """list_db is off: the database service refuses to list."""
+        try:
+            self.databases()
+        except xmlrpc.client.Fault as fault:
+            if "Access Denied" in str(fault.faultString):
+                return True
+            raise
+        return False
+
     def login(self, password: str) -> int:
-        uid = self.service("common").authenticate(DB, LOGIN, password, {})
-        assert isinstance(uid, int) and uid > 0, f"{LOGIN} could not log in to {DB} (authenticate returned {uid!r})"
+        uid = self.service("common").authenticate(self.db, LOGIN, password, {})
+        assert isinstance(uid, int) and uid > 0, f"{LOGIN} could not log in to {self.db} (authenticate returned {uid!r})"
         return uid
 
     def call(self, uid: int, password: str, model: str, method: str, *args: object, **kwargs: object) -> object:
-        return self.service("object").execute_kw(DB, uid, password, model, method, list(args), kwargs)
+        return self.service("object").execute_kw(self.db, uid, password, model, method, list(args), kwargs)
 
 
 def master_password() -> str:
@@ -175,6 +190,10 @@ def seed() -> int:
     ready = checks.run("Odoo ready", odoo.wait_ready)
 
     def create_database() -> str:
+        if odoo.databases_closed():
+            odoo.db = state["db"] = FIRST_DB
+            state["password"] = master_password()
+            return f"{FIRST_DB} was created by the first start; the database service is closed"
         listed = odoo.databases()
         assert DB not in listed, f"{DB} already exists before seed ({listed})"
         started = time.monotonic()
@@ -231,7 +250,13 @@ def verify() -> int:
     state = checks.run("seed state readable", read_state)
     seeded = state is not None
     ready = checks.run("Odoo ready", odoo.wait_ready)
+    if seeded:
+        odoo.db = state["db"]
+
     def database() -> str:
+        if odoo.db == FIRST_DB:
+            assert odoo.databases_closed(), "the database service was closed before the upgrade and is open now"
+            return "the database service is still closed"
         names = odoo.databases()
         assert DB in names, f"{DB} is not listed: {names}"
         return f"{DB} listed by the database service"

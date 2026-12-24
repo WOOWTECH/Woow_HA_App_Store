@@ -57,6 +57,11 @@ open(state + "/databases", "w").write("".join(" ".join(r) + "\n" for r in rows))
 
 ODOO = r'''#!/bin/bash
 echo "ODOO $*" >> "$STATE/log"
+if [ "$1" = shell ] && [ ! -e "$WOOW_FIRST_DATABASE_FLAG" ]; then
+    echo "PASSWORD $WOOW_ADMIN_PASSWORD" >> "$STATE/log"
+    cat > /dev/null
+    [ "$FAIL" != password ]; exit
+fi
 [ -e "$WOOW_FIRST_DATABASE_FLAG" ] || { echo "no flag" >&2; exit 9; }
 if [ "$1" = shell ]; then
     echo "ADMIN $WOOW_ADMIN_LOGIN $WOOW_ADMIN_PASSWORD" >> "$STATE/log"
@@ -91,7 +96,8 @@ def start(tmp_path):
                "OPTIONS": json.dumps({"admin_passwd": "master secret", "admin_login": "admin", **(options or {})}),
                "WOOW_FILESTORE_DIR": str(tmp_path / "filestore"), "WOOW_LIB_DIR": str(LIB),
                "WOOW_ADDONS_LOCK": str(ROOT / "woow-addons.lock.json"),
-               "WOOW_FIRST_DATABASE_FLAG": str(tmp_path / "flag")}
+               "WOOW_FIRST_DATABASE_FLAG": str(tmp_path / "flag"),
+               "WOOW_PASSWORD_RECORD": str(tmp_path / "record.json")}
         done = subprocess.run(["bash", "-c", BASHIO, "start", str(script), str(conf)],
                               env=env, text=True, capture_output=True, timeout=30)
         assert not (tmp_path / "flag").exists()
@@ -145,6 +151,40 @@ def test_an_install_with_a_database_is_as_before(start, options, databases, expe
 def test_opening_the_manager_shows_every_database(start) -> None:
     start()
     assert start({"list_db": True}, ["odoo 1", "restored"])[3] == {"list_db": "True"}
+
+
+def test_a_changed_setting_changes_the_login_password_once(start) -> None:
+    start()
+    record = start.path / "record.json"
+    assert stat.S_IMODE(record.stat().st_mode) == 0o600
+    code, output, databases, conf, log = start({"admin_passwd": "new secret"})
+    assert (code, databases, conf) == (0, ["odoo"], CLOSED), output
+    assert log.count("PASSWORD new secret") == 1 and "-d odoo --no-http" in log
+    assert "new secret" not in output + record.read_text()
+    assert "PASSWORD" not in start({"admin_passwd": "new secret"})[4]
+    assert "PASSWORD master secret" in start()[4]
+
+
+def test_a_failed_password_change_does_not_stop_odoo_and_is_tried_again(start) -> None:
+    start()
+    code, output, _, conf, _ = start({"admin_passwd": "new secret"}, fail="password")
+    assert (code, conf) == (0, CLOSED) and "WARN" in output
+    assert "PASSWORD new secret" in start({"admin_passwd": "new secret"})[4]
+
+
+@pytest.mark.parametrize("record", [None, "", "[]", '{"odoo": {}}', '{"odoo": 1}'])
+def test_without_a_usable_record_nothing_is_reset(start, record) -> None:
+    if record is not None:
+        (start.path / "record.json").write_text(record)
+    assert "PASSWORD" not in start({}, ["odoo 1"])[4]
+    assert "PASSWORD new secret" in start({"admin_passwd": "new secret"})[4]
+
+
+@pytest.mark.parametrize("options", [{}, {"default_db": "shop"}])
+def test_the_password_of_another_database_is_never_changed(start, options) -> None:
+    for password in ("one", "two"):
+        assert "PASSWORD" not in start({**options, "admin_passwd": password}, ["shop"])[4]
+    assert not (start.path / "record.json").exists()
 
 
 def test_a_chosen_name_and_login_are_used(start) -> None:

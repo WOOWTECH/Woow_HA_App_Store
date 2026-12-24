@@ -2530,15 +2530,15 @@
     "odoo18ce": {
       "id": "odoo18ce",
       "name": "Woow Odoo 18",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "repository": "WOOWTECH/Woow_ha_odoo",
-      "source_sha": "3cc71faf6382de84e17e24bac35b13de9a5b7dd6",
+      "source_sha": "fd37b297971351bd145b0db71db66f021f749b8e",
       "source_path": "odoo18ce",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:81db061a1da816f12add940bc1ca720ea55662201409b688d5a4e1bdb592cc8e",
-      "archive_sha256": "sha256:2dbc6045c5d446c7a338fe200eb40b61736a1f94790ea5876204f99c1c95348f",
-      "context_fingerprint": "sha256:20a8a3a9ebd8c97204ce743a943c3da005903ea5409e0ef5140f1ecf2342d2a5",
-      "material_fingerprint": "sha256:fa5b5d9972ebc4dadde759210d822c1fc7d7e51e2df89736cfd30c549d8710de",
+      "config_sha256": "sha256:b6e84b18774b73f44668267329b30e377b3f5130d58d101a5a2e3c2e0816ea97",
+      "archive_sha256": "sha256:9cb4e4823234a0b2d52cee93ad3bdb273aa2d9588e5951326f34fe94dec2b417",
+      "context_fingerprint": "sha256:4b38959ea74c633ee634cf51dacd305389e053603b38aa3ebcb481d27fdf26a0",
+      "material_fingerprint": "sha256:a969d6bb55a3cce717ee2729b4bbca08e8914a9142be3028b3b57de33a6b9df1",
       "architectures": [
         "amd64",
         "aarch64"
@@ -2546,7 +2546,7 @@
       "config": {
         "name": "Woow Odoo 18",
         "description": "Odoo 18 Community Edition + PostgreSQL 17 — bundled all-in-one add-on for SME",
-        "version": "0.5.0",
+        "version": "0.5.1",
         "slug": "odoo18ce",
         "url": "https://github.com/WOOWTECH/Woow_ha_odoo",
         "image": "ghcr.io/woowtech/woow-ha-odoo-{arch}",
@@ -2640,21 +2640,21 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-odoo-amd64:0.5.0",
-          "index_digest": "sha256:aa32044c60c7a5afd319e30d0650a411895b5b86fb0e50a3682660198164aaf5",
-          "digest": "sha256:aa32044c60c7a5afd319e30d0650a411895b5b86fb0e50a3682660198164aaf5",
-          "source_revision": "3cc71faf6382de84e17e24bac35b13de9a5b7dd6"
+          "reference": "ghcr.io/woowtech/woow-ha-odoo-amd64:0.5.1",
+          "index_digest": "sha256:96eb230686081470cc918be347fcc8562dba2fe57f507d1894b68fd47e380686",
+          "digest": "sha256:96eb230686081470cc918be347fcc8562dba2fe57f507d1894b68fd47e380686",
+          "source_revision": "fd37b297971351bd145b0db71db66f021f749b8e"
         },
         "aarch64": {
-          "reference": "ghcr.io/woowtech/woow-ha-odoo-aarch64:0.5.0",
-          "index_digest": "sha256:bf3e70f7f21b08d8ccc957cc4fd22ef112031b2338fd29dede6ca887f6ef9cec",
-          "digest": "sha256:bf3e70f7f21b08d8ccc957cc4fd22ef112031b2338fd29dede6ca887f6ef9cec",
-          "source_revision": "3cc71faf6382de84e17e24bac35b13de9a5b7dd6"
+          "reference": "ghcr.io/woowtech/woow-ha-odoo-aarch64:0.5.1",
+          "index_digest": "sha256:555169abe530d37392737bfcceacb1eda11e3a3f0a733ba1145b0f967460bf91",
+          "digest": "sha256:555169abe530d37392737bfcceacb1eda11e3a3f0a733ba1145b0f967460bf91",
+          "source_revision": "fd37b297971351bd145b0db71db66f021f749b8e"
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "51593462361",
+      "publisher_run_id": "51619183263",
       "channel": "stable",
       "store_path": "odoo18ce"
     },
@@ -3478,5 +3478,5 @@
       "store_path": "woowtechbot"
     }
   },
-  "catalog_id": "sha256:081f6c5fb7c5c86a77107c9a43156826fb0a0ffd56e401694d4c3d0c699702a4"
+  "catalog_id": "sha256:26ed33110ba0cc4df496e92a2b5ddb13e27ba437cc195ba869dd4f0722cca770"
 }

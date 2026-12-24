@@ -225,6 +225,7 @@ RUN chmod a+rx /etc/cont-init.d/*.sh \
     && chmod a+rx /usr/local/bin/odoo-canonical-url \
     && chmod a+rx /usr/local/bin/odoo-first-database \
     && chmod a+r /usr/local/lib/first_database.py /usr/local/lib/fetch_woow_addons.py \
+    && chmod a+r /usr/local/lib/admin_password.py /usr/local/lib/admin_password_record.py \
     && chmod a+r /usr/local/lib/odoo-maintenance.py /usr/local/lib/odoo-maintenance-account.py \
     && chmod a+r /usr/local/lib/literal_rewrite_gate.py /usr/local/lib/literal_rewrite_exceptions.yaml \
     && chmod a+r /usr/local/lib/rewrite_scan.py /usr/local/lib/rewrite_apply.py \

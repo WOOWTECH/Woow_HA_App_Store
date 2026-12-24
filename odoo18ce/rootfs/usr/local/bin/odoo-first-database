@@ -23,6 +23,10 @@
 #
 # The database is built under STAGE and renamed when complete, so a start
 # that was interrupted leaves nothing that looks like a finished database.
+#
+# In a database created here, `admin_passwd` is also the administrator's login
+# password: when the option changed since the last start, the login follows.
+# When it did not, a password chosen inside Odoo stays.
 # ==============================================================================
 set -euo pipefail
 umask 077
@@ -36,6 +40,9 @@ FLAG="${WOOW_FIRST_DATABASE_FLAG:-/run/woow-first-database}"
 # Never listed by the maintenance bootstrap or the Rewrite scan.
 STAGE="woow_first_setup"
 CREATE_TIMEOUT=5400
+# Salted hash of the admin_passwd each database last got.
+PASSWORD_RECORD="${WOOW_PASSWORD_RECORD:-/data/admin-password-record.json}"
+PASSWORD_TIMEOUT=300
 CONF_MARK="; --- Database (odoo-first-database) ---"
 
 psql_as_postgres() {
@@ -46,6 +53,40 @@ is_ours() {
     [ "$(psql_as_postgres -d "$1" -c \
         "SELECT value FROM ir_config_parameter WHERE key = 'woow.first_database'" \
         2>/dev/null || true)" = "1" ]
+}
+
+password_record() {
+    WOOW_ADMIN_PASSWORD="$(bashio::config 'admin_passwd')" \
+        python3 "${LIB_DIR}/admin_password_record.py" "$1" "${PASSWORD_RECORD}" "$2"
+}
+
+# Never stops Odoo from starting: what fails here is tried again next time.
+follow_admin_password() {
+    local name=$1 state password
+    state="$(password_record state "${name}" || true)"
+    case "${state}" in
+        same) return 0 ;;
+        changed)
+            bashio::log.info "The Admin Master Password was changed; updating the administrator's login password in '${name}'."
+            # Read before the redirection below: a command substitution would share it.
+            password="$(bashio::config 'admin_passwd')"
+            if ! WOOW_ADMIN_PASSWORD="${password}" \
+                timeout -k 30 "${PASSWORD_TIMEOUT}" s6-setuidgid odoo /usr/bin/odoo shell -c "${CONF}" \
+                -d "${name}" --no-http < "${LIB_DIR}/admin_password.py"; then
+                bashio::log.warning "The login password was not updated; the next start tries again. See /data/odoo/logs/odoo-server.log."
+                return 0
+            fi
+            bashio::log.info "The administrator now signs in with the new password."
+            ;;
+        unknown)
+            # Created by 0.5.0, which kept no record: the login may have been
+            # changed inside Odoo, so nothing is overwritten.
+            bashio::log.info "From now on a changed Admin Master Password also changes the administrator's login password."
+            ;;
+        *) return 0 ;;
+    esac
+    password_record save "${name}" \
+        || bashio::log.warning "The password record could not be written: ${PASSWORD_RECORD}"
 }
 
 create_database() {
@@ -98,6 +139,8 @@ create_database() {
     psql_as_postgres -d postgres -c \
         "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${STAGE}'" >/dev/null
     psql_as_postgres -d postgres -c "ALTER DATABASE ${STAGE} RENAME TO \"${name}\"" >/dev/null
+    password_record save "${name}" \
+        || bashio::log.warning "The password record could not be written: ${PASSWORD_RECORD}"
     rm -f "${FLAG}"
     bashio::log.info "Database '${name}' is ready. Sign in as '${login}' with the Admin Master Password."
 }
@@ -128,7 +171,10 @@ elif grep -qxF odoo <<< "${DATABASES}" && is_ours odoo; then
 fi
 if [ -n "${SERVED}" ]; then
     if grep -qxF -- "${SERVED}" <<< "${DATABASES}"; then
-        if is_ours "${SERVED}"; then OURS=true; fi
+        if is_ours "${SERVED}"; then
+            OURS=true
+            follow_admin_password "${SERVED}"
+        fi
     else
         create_database "${SERVED}"
         OURS=true
