@@ -1,0 +1,24 @@
+{
+  "comment": "The modules a new Woow PaaS Odoo is created with (mail comes from Odoo itself). Public sources, pinned by commit; install order is the PaaS order.",
+  "install": ["mail", "woow_mail_workspace", "mail_fetchmail_durable", "woow_notification_enhancement", "woow_document_management", "woow_portal_notification", "woow_odoo_portal_discuss", "woow_portal_notification_discuss", "woow_line_base", "woow_odoo_line_liff", "woow_odoo_livechat_line"],
+  "sources": [
+    {"repo": "https://github.com/WOOWTECH/woow_odoo_mail_workspace.git", "commit": "485f852281cacfe563d1a4262772123016f1c474",
+     "modules": {"mail_fetchmail_durable": {"path": "mail_fetchmail_durable", "version": "18.0.1.0.1"},
+                 "woow_mail_workspace": {"path": "woow_mail_workspace", "version": "18.0.1.2.0"}}},
+    {"repo": "https://github.com/WOOWTECH/woow_notification_enhancement.git", "commit": "bbd463030c57c1cee13965cb831a46c88d68772f",
+     "modules": {"woow_notification_enhancement": {"path": "woow_notification_enhancement", "version": "18.0.1.1.0"}}},
+    {"repo": "https://github.com/WOOWTECH/Woow_odoo_document_management.git", "commit": "e8dd22c9ccd4ed57425afdb69f121c2a5bb9d13b",
+     "modules": {"woow_document_management": {"path": "woow_document_management", "version": "18.0.2.0.0"}}},
+    {"repo": "https://github.com/WOOWTECH/Woow_odoo_portal_user_notification.git", "commit": "c1bbeb3d477e247b70ba19962cca3531dad8fb4c",
+     "modules": {"woow_portal_notification": {"path": "woow_portal_notification", "version": "18.0.1.2.2"},
+                 "woow_portal_notification_discuss": {"path": "woow_portal_notification_discuss", "version": "18.0.1.1.1"}}},
+    {"repo": "https://github.com/WOOWTECH/woow_odoo_portal_discuss.git", "commit": "cd70aefb68e4fcbe7db09139f1ceff6aa3d4abb3",
+     "modules": {"woow_odoo_portal_discuss": {"path": "woow_odoo_portal_discuss", "version": "18.0.2.0.1"}}},
+    {"repo": "https://github.com/WOOWTECH/woow_line_base.git", "commit": "6148a8183e425d68bbc04d2d01fa3d46349f4698",
+     "modules": {"woow_line_base": {"path": ".", "version": "18.0.3.4.0"}}},
+    {"repo": "https://github.com/WOOWTECH/Woow_odoo_line_liff.git", "commit": "3b018b5c0db92a8f2a64fde3e5d18c23346ed1b9",
+     "modules": {"woow_odoo_line_liff": {"path": ".", "version": "18.0.3.5.7"}}},
+    {"repo": "https://github.com/WOOWTECH/woow_odoo_livechat_line.git", "commit": "1e1f87802a446831fcc3285410391e06731ef297",
+     "modules": {"woow_odoo_livechat_line": {"path": ".", "version": "18.0.2.0.8"}}}
+  ]
+}

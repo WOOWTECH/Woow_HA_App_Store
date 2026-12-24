@@ -1,6 +1,6 @@
 #!/usr/bin/with-contenv bashio
 # ==============================================================================
-# Start Odoo 18 — waits for PG, auto-creates DB if needed,
+# Start Odoo 18 — waits for PG, creates the first DB if there is none,
 # runs auto-update if configured, then starts
 # ==============================================================================
 
@@ -33,35 +33,17 @@ if [ "${PG_IDENTITY}" != '17|/data/postgres' ]; then
     exit 1
 fi
 
-# ---------- 2. Auto-create database if default_db is set ----------
-if bashio::config.has_value 'default_db'; then
-    DB_NAME=$(bashio::config 'default_db')
-    if [ -n "${DB_NAME}" ]; then
-        # Check if DB already exists (use local socket = trust auth)
-        DB_EXISTS=$(s6-setuidgid postgres psql -tAc \
-            "SELECT 1 FROM pg_database WHERE datname='${DB_NAME}'" 2>/dev/null || echo "")
-
-        if [ "${DB_EXISTS}" != "1" ]; then
-            bashio::log.info "Database '${DB_NAME}' not found, initializing..."
-            if ! s6-setuidgid odoo /usr/bin/odoo \
-                -c /data/odoo.conf \
-                -d "${DB_NAME}" \
-                --init base \
-                --without-demo=all \
-                --stop-after-init; then
-                bashio::log.error "Database initialization failed for: ${DB_NAME}"
-                exit 1
-            fi
-            bashio::log.info "Database '${DB_NAME}' initialized"
-        fi
-    fi
+# ---------- 2. The database this add-on serves; created on a new install ----------
+if ! /usr/local/bin/odoo-first-database /data/odoo.conf; then
+    bashio::log.error "The database could not be prepared"
+    exit 1
 fi
 
 # ---------- 3. Auto-update modules if configured ----------
 if bashio::config.has_value 'auto_update_module'; then
     MODULE=$(bashio::config 'auto_update_module')
     if [ -n "${MODULE}" ]; then
-        if ! bashio::config.has_value 'default_db' || [ -z "$(bashio::config 'default_db')" ]; then
+        if ! grep -q '^db_name = ' /data/odoo.conf; then
             bashio::log.error "default_db is required when auto_update_module is configured"
             exit 1
         fi

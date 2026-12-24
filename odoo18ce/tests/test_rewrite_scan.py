@@ -137,7 +137,7 @@ def test_databases_are_listed_the_way_the_maintenance_bootstrap_lists_them() -> 
     for clause in (
         "NOT datistemplate",
         "datallowconn",
-        "datname <> 'postgres'",
+        "datname NOT IN ('postgres', 'woow_first_setup')",
         "pg_get_userbyid(datdba) = 'odoo'",
     ):
         assert clause in sql, f"the database listing must keep {clause!r}"

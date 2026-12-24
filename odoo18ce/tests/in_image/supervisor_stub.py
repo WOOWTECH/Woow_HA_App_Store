@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The few Supervisor answers an add-on start needs, for postgres_after_restore.sh.
+"""The few Supervisor answers an add-on start needs, for postgres_after_restore.sh
+and first_database.sh.
 
 The image does not start without a Supervisor: bashio::config is
 GET /addons/self/options/config, and cont-init asks it for the options
@@ -11,6 +12,8 @@ published 8069 port -- so a start does not spend the Supervisor budget
 does on the real Supervisor; the add-on logs that and carries on, except
 the self-check, which stops the container in the end (no add-on address).
 
+STUB_ADDRESS, when set, is the add-on address the self-check asks for.
+
 It listens on loopback, and the add-on joins its network namespace with
 SUPERVISOR_API pointing here, which bashio honours. Standard library only:
 it runs in the image under test, started with `python3 -c`.
@@ -18,6 +21,7 @@ it runs in the image under test, started with `python3 -c`.
 Usage: python3 supervisor_stub.py PORT
 """
 import json
+import os
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -30,6 +34,9 @@ ANSWERS = {
     # 192.0.2.0/24 is reserved for documentation: no real host has it.
     "/network/interface/default/info": {"ipv4": {"address": ["192.0.2.10/24"]}},
 }
+
+if os.environ.get("STUB_ADDRESS"):
+    ANSWERS["/addons/self/info"]["ip_address"] = os.environ["STUB_ADDRESS"]
 
 
 class Handler(BaseHTTPRequestHandler):

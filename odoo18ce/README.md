@@ -15,19 +15,18 @@ requires complete image and actual-service acceptance. See
 - Odoo 18 Community Edition (nightly APT)
 - PostgreSQL 17 (bundled, container-internal)
 - CJK fonts + wkhtmltopdf for PDF report generation
-- WOOWTECH custom modules pre-installed
+- Opens on the login page: the first start creates the database, with the same modules and defaults as Woow PaaS
 - Multi-arch: amd64 + aarch64 (Raspberry Pi 5)
 - Traditional Chinese / English translations
 - Cold backup with automatic exclusions
 - Prebuilt images on GHCR for both architectures; updates are pulls, not rebuilds
-- Auto-create database on first startup
 
 ## Quick Start
 
 1. Set **Admin Master Password** and **Database Password** in the add-on settings
-2. (Optional) Set **Default Database** name for automatic database creation
-3. Click **Start**
-4. Open the **Woow Odoo** sidebar panel (HA Ingress); the LAN origin on port 8069 is described in the Documentation tab
+2. (Optional) Set **Administrator login** to your email; it is `admin` otherwise
+3. Click **Start**; the first start creates the database and takes a few minutes
+4. Open the **Woow Odoo** sidebar panel (HA Ingress) and sign in with that login and the Admin Master Password; the LAN origin on port 8069 is described in the Documentation tab
 5. For public access, point Cloudflare Tunnel to the add-on internal origin `http://<repo-hash>-odoo18ce:8069`
 
 ## Ports

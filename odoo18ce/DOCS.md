@@ -62,8 +62,24 @@ Configure via the **Add-on Settings** tab in Home Assistant.
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `default_db` | _(empty)_ | Auto-create this database on first startup |
-| `list_db` | `true` | Show database selector on login page |
+| `default_db` | _(not set)_ | Database to serve; created when it does not exist. Not set on a new install: `odoo` |
+| `admin_login` | `admin` | Login of the first administrator, used only when the database is created |
+| `list_db` | _(not set)_ | Database manager and selector. Not set: off for a database the add-on created, on for installs from before 0.5.0 |
+
+**First start.** A new install creates its database before Odoo opens, then
+shows the login page. Sign in as `admin` with the Admin Master Password
+(`admin_passwd`) and change the password under *Preferences* if others know
+it. The defaults are those of a new Woow PaaS Odoo: database `odoo`,
+Traditional Chinese, Asia/Taipei, Taiwan, TWD, no demo data, and the Discuss,
+mail, document, portal notification and LINE modules. It is done once and
+takes a few minutes, longer on a Raspberry Pi; the panel answers when it is
+finished. If the start is interrupted, the next one begins again.
+
+**Existing installs.** An add-on that already has a database is not changed:
+nothing is created or installed, and the database manager stays as it was.
+
+**Restoring a database instead.** Set `list_db` to `true`, restart, and use
+`/web/database/manager`.
 
 ### Performance
 

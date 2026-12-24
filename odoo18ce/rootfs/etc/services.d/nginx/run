@@ -4,6 +4,9 @@ set -e
 # Fresh database initialization finishes before Odoo starts HTTP. Match the
 # Docker healthcheck startup grace, using elapsed time rather than retry count.
 readonly STARTUP_TIMEOUT=600
+# Creating the first database takes longer than that on a small host. The
+# grace starts when it is finished; odoo-first-database has its own limit.
+readonly FIRST_DATABASE_FLAG="${WOOW_FIRST_DATABASE_FLAG:-/run/woow-first-database}"
 read -r started _ </proc/uptime
 deadline=$(( ${started%%.*} + STARTUP_TIMEOUT ))
 
@@ -29,6 +32,9 @@ while true; do
         fi
     fi
     read -r now _ </proc/uptime
+    if [ -e "$FIRST_DATABASE_FLAG" ]; then
+        deadline=$(( ${now%%.*} + STARTUP_TIMEOUT ))
+    fi
     if (( ${now%%.*} >= deadline )); then
         break
     fi

@@ -43,6 +43,10 @@ fi
 bashio::log.debug "Self-check: waiting for nginx to answer on 8069..."
 DEADLINE=$((SECONDS + 600))
 until curl -s -o /dev/null --max-time 2 http://127.0.0.1:8069/web/login; do
+    # nginx waits as long as the first database is being created.
+    if [ -e /run/woow-first-database ]; then
+        DEADLINE=$((SECONDS + 600))
+    fi
     if [ "${SECONDS}" -ge "${DEADLINE}" ]; then
         bashio::log.error "Self-check: nginx did not answer on 8069 within 600 seconds"
         break

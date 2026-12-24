@@ -201,6 +201,16 @@ RUN mkdir -p /opt/woow-addons \
     && rm -rf /opt/woow-addons/.git
 
 # ──────────────────────────────────────────────
+# 5b. The modules a new database is created with, the set a new Woow PaaS
+#     Odoo gets. Pinned by commit in woow-addons.lock.json; the fetcher
+#     refuses a module whose version is not the pinned one.
+# ──────────────────────────────────────────────
+COPY woow-addons.lock.json /opt/woow/woow-addons.lock.json
+COPY rootfs/usr/local/lib/fetch_woow_addons.py /tmp/fetch_woow_addons.py
+RUN python3 /tmp/fetch_woow_addons.py /opt/woow/woow-addons.lock.json /opt/woow/addons \
+    && rm /tmp/fetch_woow_addons.py
+
+# ──────────────────────────────────────────────
 # 6. Copy rootfs overlay
 # ──────────────────────────────────────────────
 COPY rootfs/ /
@@ -213,6 +223,8 @@ RUN chmod a+rx /etc/cont-init.d/*.sh \
     && chmod a+rx /etc/services.d/*/finish \
     && chmod a+rx /usr/local/bin/odoo-maintenance-bootstrap \
     && chmod a+rx /usr/local/bin/odoo-canonical-url \
+    && chmod a+rx /usr/local/bin/odoo-first-database \
+    && chmod a+r /usr/local/lib/first_database.py /usr/local/lib/fetch_woow_addons.py \
     && chmod a+r /usr/local/lib/odoo-maintenance.py /usr/local/lib/odoo-maintenance-account.py \
     && chmod a+r /usr/local/lib/literal_rewrite_gate.py /usr/local/lib/literal_rewrite_exceptions.yaml \
     && chmod a+r /usr/local/lib/rewrite_scan.py /usr/local/lib/rewrite_apply.py \
@@ -233,8 +245,9 @@ EXPOSE 8069 5691 8072
 # Supervisor reads container health instead of polling from outside
 # (the manifest `watchdog` key is obsolete). Loopback on 8069 is the LAN
 # tier, so this exercises nginx and Odoo together. The start period covers
-# first-boot database creation and a module update after an upgrade.
-HEALTHCHECK --interval=60s --timeout=10s --start-period=600s --retries=3 \
+# first-boot database creation, which can take many minutes on a small
+# host, and a module update after an upgrade.
+HEALTHCHECK --interval=60s --timeout=10s --start-period=3600s --retries=3 \
     CMD ["curl", "-fsS", "--max-time", "8", "-o", "/dev/null", "http://127.0.0.1:8069/web/login"]
 
 # ──────────────────────────────────────────────

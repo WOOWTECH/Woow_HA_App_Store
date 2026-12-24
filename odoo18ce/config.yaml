@@ -1,7 +1,7 @@
 ---
 name: "Woow Odoo 18"
 description: "Odoo 18 Community Edition + PostgreSQL 17 — bundled all-in-one add-on for SME"
-version: "0.4.18"
+version: "0.5.0"
 slug: "odoo18ce"
 url: "https://github.com/WOOWTECH/Woow_ha_odoo"
 # Prebuilt by .github/workflows/release.yml on every Release; Supervisor
@@ -48,7 +48,7 @@ backup_exclude:
   - "**/logs"
   - "**/sessions"
 
-# ---------- options schema (23 fields) ----------
+# ---------- options schema (24 fields) ----------
 schema:
   # Required
   admin_passwd: "password"
@@ -59,6 +59,7 @@ schema:
 
   # Database
   default_db: "str?"
+  admin_login: "str?"
   list_db: "bool?"
 
   # Performance
@@ -101,10 +102,11 @@ options:
   db_password: null
 
   TZ: "Asia/Taipei"
-  # Leave true for first-run: the initial database is created through
-  # /web/database/manager, which this gates. Turn it off once your
-  # databases exist and the add-on is reachable from outside the LAN.
-  list_db: true
+  # The first start creates the database and its administrator; the password
+  # is admin_passwd. Changing this later does not rename the user.
+  admin_login: "admin"
+  # default_db and list_db have no default here on purpose: Supervisor would
+  # hand it to installs that already have a database (odoo-first-database).
   workers: 2
   max_cron_threads: 1
   limit_memory_hard: 2684354560
@@ -130,7 +132,6 @@ options:
   without_demo: true
   odoo_extra_addons: ""
   auto_update_module: ""
-  default_db: ""
   email_from: ""
   smtp_server: ""
   smtp_port: 587

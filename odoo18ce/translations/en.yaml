@@ -18,14 +18,21 @@ configuration:
   default_db:
     name: Default Database
     description: >-
-      PostgreSQL database name for Odoo. If set, the database will be
-      automatically created on first startup with the 'base' module installed.
-      Leave empty to use the Database Manager in the web interface.
+      Database Odoo uses. Leave it empty on a new install: the first start
+      creates a database named odoo and opens on its login page. A name that
+      does not exist yet is created too. Existing databases are not changed.
+  admin_login:
+    name: Administrator Login
+    description: >-
+      Login of the first administrator when the database is created; an email
+      address works too. (Default: admin) The password is the Admin Master
+      Password above. Changing this later does not change the user.
   list_db:
     name: List Databases
     description: >-
-      Allow listing all databases on the login page.
-      Disable this in production for security. (Default: true)
+      Show Manage Databases on the login page, to create, back up and restore
+      databases in the browser. When not set, it is off for a database the
+      add-on created and stays on for older installs. Keep it off in production.
   workers:
     name: Workers
     description: >-

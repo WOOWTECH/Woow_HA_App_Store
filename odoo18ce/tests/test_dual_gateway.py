@@ -532,5 +532,5 @@ def test_prebuilt_image_and_health_contract() -> None:
     assert "webui" not in c
     assert "watchdog" not in c
     d = read(DOCKERFILE)
-    assert re.search(r"^HEALTHCHECK .*--start-period=600s", d, re.M)
+    assert re.search(r"^HEALTHCHECK .*--start-period=3600s", d, re.M)
     assert "http://127.0.0.1:8069/web/login" in d

@@ -48,10 +48,6 @@ TIME_REAL="${TIME_REAL:-120}"
 # Network: Odoo is bound to localhost and only the bundled nginx gateways
 # can reach it, so proxy_mode is always True in the rendered config below.
 
-# Database
-LIST_DB=$(bashio::config 'list_db')
-LIST_DB="${LIST_DB:-true}"
-
 # Modules
 WITHOUT_DEMO=$(bashio::config 'without_demo')
 WITHOUT_DEMO="${WITHOUT_DEMO:-true}"
@@ -67,13 +63,12 @@ LOG_LEVEL=$(bashio::config 'log_level')
 LOG_LEVEL="${LOG_LEVEL:-info}"
 
 # Map boolean to Odoo config values
-if bashio::var.true "${LIST_DB}"; then LIST_DB_VAL="True"; else LIST_DB_VAL="False"; fi
 if bashio::var.true "${WITHOUT_DEMO}"; then WITHOUT_DEMO_VAL="all"; else WITHOUT_DEMO_VAL="False"; fi
 
 # ---------- 3. Build addons_path ----------
 # /opt/woow-server-addons carries the add-on's own server-wide module and
 # has to be on the path for the server_wide_modules line below to import.
-BASE_ADDONS="/usr/lib/python3/dist-packages/odoo/addons,/data/addons,/share/odoo_addons,/opt/woow-addons/addons,/opt/woow-server-addons"
+BASE_ADDONS="/usr/lib/python3/dist-packages/odoo/addons,/data/addons,/share/odoo_addons,/opt/woow-addons/addons,/opt/woow/addons,/opt/woow-server-addons"
 if [ -n "${EXTRA_ADDONS}" ]; then
     ADDONS_PATH="${EXTRA_ADDONS},${BASE_ADDONS}"
 else
@@ -126,7 +121,6 @@ proxy_mode = True
 http_interface = 127.0.0.1
 http_port = 8070
 workers = ${WORKERS}
-list_db = ${LIST_DB_VAL}
 without_demo = ${WITHOUT_DEMO_VAL}
 
 ; --- Resource Limits ---
@@ -298,11 +292,8 @@ if [ ! -e "${GENERATED_REWRITES}" ]; then
     chmod 0644 "${GENERATED_REWRITES}"
 fi
 
-# default_db → db_name
-if bashio::config.has_value 'default_db'; then
-    DEFAULT_DB=$(bashio::config 'default_db')
-    echo "db_name = ${DEFAULT_DB}" >> "${CONF}"
-fi
+# db_name, dbfilter and list_db depend on the databases that exist, and
+# PostgreSQL is not up yet: odoo-first-database appends them before Odoo starts.
 
 # dev_mode
 if bashio::var.true "${DEV_MODE}"; then

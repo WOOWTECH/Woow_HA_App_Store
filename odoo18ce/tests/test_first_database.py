@@ -1,0 +1,187 @@
+"""Static-tier runs of odoo-first-database with stand-ins for its commands.
+
+The real script decides; `psql`, `odoo` and the s6 user switch are fakes that
+keep a list of databases in a file and log what they were asked to do. The
+same script on a real cluster is tests/in_image/first_database.sh.
+"""
+import json
+import os
+import stat
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "rootfs/usr/local/bin/odoo-first-database"
+LIB = ROOT / "rootfs/usr/local/lib"
+
+BASHIO = r'''
+bashio::config() { python3 - "$OPTIONS" "$1" <<'PY'
+import json, sys
+value = json.loads(sys.argv[1]).get(sys.argv[2])
+print("null" if value is None else str(value).lower() if isinstance(value, bool) else value)
+PY
+}
+bashio::config.has_value() { local v; v="$(bashio::config "$1")"; [ -n "$v" ] && [ "$v" != null ]; }
+bashio::log.info() { echo "INFO $*"; }
+bashio::log.warning() { echo "WARN $*"; }
+bashio::log.error() { echo "ERROR $*"; }
+s6-setuidgid() { shift; "$@"; }
+timeout() { shift 3; "$@"; }
+export -f s6-setuidgid
+source "$1" "$2"
+'''
+
+PSQL = r'''#!/usr/bin/env python3
+import os, re, sys
+state, args = os.environ["STATE"], sys.argv[1:]
+sql, database = args[args.index("-c") + 1], args[args.index("-d") + 1]
+rows = [line.split() for line in open(state + "/databases")]
+open(state + "/log", "a").write(f"SQL {database}: {' '.join(sql.split())}\n")
+if "FROM ir_config_parameter" in sql:
+    print(next((r[1] for r in rows if r[0] == database and len(r) > 1), ""))
+elif sql.strip().startswith("SELECT datname"):
+    print("\n".join(sorted(r[0] for r in rows if r[0] != "woow_first_setup")))
+elif sql.startswith("DROP"):
+    rows = [r for r in rows if r[0] != "woow_first_setup"]
+elif sql.startswith("CREATE DATABASE"):
+    assert not any(r[0] == "woow_first_setup" for r in rows)
+    rows.append(["woow_first_setup"])
+elif sql.startswith("ALTER DATABASE"):
+    name = re.search(r'RENAME TO "(.+)"', sql)[1]
+    rows = [[name, "1"] if r[0] == "woow_first_setup" else r for r in rows]
+open(state + "/databases", "w").write("".join(" ".join(r) + "\n" for r in rows))
+'''
+
+ODOO = r'''#!/bin/bash
+echo "ODOO $*" >> "$STATE/log"
+[ -e "$WOOW_FIRST_DATABASE_FLAG" ] || { echo "no flag" >&2; exit 9; }
+if [ "$1" = shell ]; then
+    echo "ADMIN $WOOW_ADMIN_LOGIN $WOOW_ADMIN_PASSWORD" >> "$STATE/log"
+    cat > /dev/null
+else
+    mkdir -p "$WOOW_FILESTORE_DIR/woow_first_setup"
+fi
+[ "$FAIL" != "$( [ "$1" = shell ] && echo shell || echo install )" ]
+'''
+
+
+@pytest.fixture
+def start(tmp_path):
+    """Run one add-on start; returns (exit code, output, databases, conf options, log)."""
+    binaries = tmp_path / "bin"
+    binaries.mkdir()
+    (tmp_path / "filestore").mkdir()
+    for name, text in (("psql", PSQL), ("odoo", ODOO)):
+        (binaries / name).write_text(text)
+        (binaries / name).chmod(stat.S_IRWXU)
+    script = tmp_path / "script"
+    script.write_text(SCRIPT.read_text().replace("/usr/bin/odoo", str(binaries / "odoo")))
+    conf = tmp_path / "odoo.conf"
+    (tmp_path / "databases").write_text("")
+
+    def run(options=None, databases=None, fail=""):
+        if databases is not None:
+            (tmp_path / "databases").write_text("".join(f"{row}\n" for row in databases))
+        (tmp_path / "log").write_text("")
+        conf.write_text("[options]\ndb_user = odoo\n")
+        env = {**os.environ, "PATH": f"{binaries}:{os.environ['PATH']}", "STATE": str(tmp_path), "FAIL": fail,
+               "OPTIONS": json.dumps({"admin_passwd": "master secret", "admin_login": "admin", **(options or {})}),
+               "WOOW_FILESTORE_DIR": str(tmp_path / "filestore"), "WOOW_LIB_DIR": str(LIB),
+               "WOOW_ADDONS_LOCK": str(ROOT / "woow-addons.lock.json"),
+               "WOOW_FIRST_DATABASE_FLAG": str(tmp_path / "flag")}
+        done = subprocess.run(["bash", "-c", BASHIO, "start", str(script), str(conf)],
+                              env=env, text=True, capture_output=True, timeout=30)
+        assert not (tmp_path / "flag").exists()
+        lines = [line.split(" = ", 1) for line in conf.read_text().splitlines() if " = " in line]
+        assert len(lines) == len(dict(lines)), "odoo refuses a repeated option"
+        return (done.returncode, done.stdout + done.stderr,
+                [line.split()[0] for line in (tmp_path / "databases").read_text().splitlines()],
+                {k: v for k, v in dict(lines).items() if k != "db_user"}, (tmp_path / "log").read_text())
+    run.path = tmp_path
+    return run
+
+
+CLOSED = {"list_db": "False", "db_name": "odoo", "dbfilter": "^odoo$"}
+
+
+def test_a_new_install_gets_a_finished_database(start) -> None:
+    code, output, databases, conf, log = start()
+    assert code == 0, output
+    assert databases == ["odoo"]
+    assert conf == CLOSED
+    assert "-i base,mail,woow_mail_workspace," in log and "--load-language=zh_TW" in log
+    assert "--without-demo=all" in log
+    assert "ADMIN admin master secret" in log
+    assert "master secret" not in output
+    assert "master secret" not in "".join(x for x in log.splitlines(True) if not x.startswith("ADMIN"))
+    assert [p.name for p in (start.path / "filestore").iterdir()] == ["odoo"]
+
+
+def test_the_next_start_leaves_it_alone(start) -> None:
+    start()
+    code, output, databases, conf, log = start()
+    assert (code, databases, conf) == (0, ["odoo"], CLOSED), output
+    assert "ODOO" not in log
+
+
+@pytest.mark.parametrize("options, databases, expected", [
+    ({}, ["shop"], {"list_db": "True"}),
+    ({}, ["odoo"], {"list_db": "True"}),
+    ({}, ["odoo", "shop"], {"list_db": "True"}),
+    ({"default_db": "", "list_db": True}, ["shop"], {"list_db": "True"}),
+    ({"list_db": False}, ["shop"], {"list_db": "False"}),
+    ({"default_db": "shop"}, ["shop"], {"list_db": "True", "db_name": "shop"}),
+    ({"default_db": "shop", "list_db": False}, ["odoo", "shop"], {"list_db": "False", "db_name": "shop"}),
+])
+def test_an_install_with_a_database_is_as_before(start, options, databases, expected) -> None:
+    code, output, after, conf, log = start(options, databases)
+    assert (code, after, conf) == (0, databases, expected), output
+    assert "ODOO" not in log and "CREATE" not in log and "DROP" not in log
+
+
+def test_opening_the_manager_shows_every_database(start) -> None:
+    start()
+    assert start({"list_db": True}, ["odoo 1", "restored"])[3] == {"list_db": "True"}
+
+
+def test_a_chosen_name_and_login_are_used(start) -> None:
+    code, output, databases, conf, log = start({"default_db": "my.shop", "admin_login": "me@example.com"}, ["other"])
+    assert code == 0, output
+    assert sorted(databases) == ["my.shop", "other"]
+    assert conf == {"list_db": "False", "db_name": "my.shop", "dbfilter": "^my\\.shop$"}
+    assert "ADMIN me@example.com" in log
+
+
+@pytest.mark.parametrize("step", ["install", "shell"])
+def test_an_interrupted_creation_starts_over(start, step) -> None:
+    code, _, databases, conf, _ = start(fail=step)
+    assert code != 0 and databases == ["woow_first_setup"] and conf == {}
+    code, output, databases, conf, _ = start()
+    assert (code, databases, conf) == (0, ["odoo"], CLOSED), output
+
+
+def test_files_without_a_database_are_kept(start) -> None:
+    (start.path / "filestore/odoo").mkdir()
+    (start.path / "filestore/odoo/photo").write_text("keep")
+    assert start()[0] == 0
+    kept = list((start.path / "filestore").glob("odoo.before-first-database-*/photo"))
+    assert [p.read_text() for p in kept] == ["keep"]
+
+
+def test_an_unsafe_name_creates_nothing(start) -> None:
+    code, output, databases, _, log = start({"default_db": 'x"; DROP DATABASE odoo'})
+    assert code != 0 and databases == [] and "ODOO" not in log, output
+
+
+def test_options_that_would_reach_old_installs_have_no_default() -> None:
+    config = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
+    assert {"default_db", "list_db"} <= set(config["schema"])
+    assert not {"default_db", "list_db"} & set(config["options"])
+
+
+def test_other_steps_never_see_the_unfinished_database() -> None:
+    for path in ("rootfs/usr/local/bin/odoo-maintenance-bootstrap", "rootfs/usr/local/lib/rewrite_scan.py"):
+        assert "NOT IN ('postgres', 'woow_first_setup')" in (ROOT / path).read_text(encoding="utf-8")

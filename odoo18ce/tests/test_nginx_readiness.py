@@ -62,6 +62,7 @@ curl() {
 sleep() {
     [[ "$#" == 1 && "$1" == 1 ]] || exit 96
     FAKE_NOW=$((FAKE_NOW+1))
+    (( FAKE_NOW-FAKE_START < FIRST_DATABASE_SECONDS )) || rm -f "$WOOW_FIRST_DATABASE_FLAG"
 }
 source "$1"
 '''
@@ -75,7 +76,7 @@ printf 'CLOCK {"elapsed":%s,"calls":%s,"login":%s,"filter":%s,"min_timeout":%s,"
 
 
 class NginxReadinessTests(unittest.TestCase):
-    def run_script(self, *, login=0, filter_ready=0, request_seconds=0, http_failure=0):
+    def run_script(self, *, login=0, filter_ready=0, request_seconds=0, http_failure=0, first_database=0):
         with tempfile.TemporaryDirectory(prefix="nginx-readiness-unit-") as directory:
             binary = Path(directory) / "nginx"
             binary.write_text(NGINX)
@@ -84,7 +85,10 @@ class NginxReadinessTests(unittest.TestCase):
                 "PATH": directory + ":/usr/bin:/bin", "LC_ALL": "C",
                 "LOGIN_READY": str(login), "FILTER_READY": str(filter_ready),
                 "REQUEST_SECONDS": str(request_seconds), "HTTP_FAILURE": str(http_failure),
+                "FIRST_DATABASE_SECONDS": str(first_database), "WOOW_FIRST_DATABASE_FLAG": directory + "/flag",
             }
+            if first_database:
+                (Path(directory) / "flag").touch()
             with subprocess.Popen(
                 ["/bin/bash", "-c", WRAPPER, "nginx-readiness-unit", str(RUN)],
                 env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -107,9 +111,21 @@ class NginxReadinessTests(unittest.TestCase):
             return child.returncode, "NGINX_STARTED" in stdout.splitlines(), rows[0], stdout
 
     def startup_period(self):
+        return int(re.search(r"^readonly STARTUP_TIMEOUT=(\d+)$", RUN.read_text(), re.M)[1])
+
+    def test_health_check_grace_covers_the_first_database_on_a_small_host(self):
         match = re.search(r"^HEALTHCHECK .*--start-period=(\d+)s", DOCKERFILE.read_text(), re.M)
-        self.assertIsNotNone(match)
-        return int(match[1])
+        self.assertGreaterEqual(int(match[1]), 3600)
+        self.assertGreater(int(match[1]), self.startup_period())
+
+    def test_creating_the_first_database_does_not_use_up_the_grace_period(self):
+        code, started, row, _ = self.run_script(login=2400, first_database=2000)
+        self.assertEqual((code, started, row["elapsed"]), (0, True, 2400))
+
+    def test_the_grace_period_is_bounded_again_after_the_first_database(self):
+        code, started, row, _ = self.run_script(login=1000000, first_database=2000)
+        self.assertEqual((code, started), (1, False))
+        self.assertLessEqual(abs(row["elapsed"] - 2000 - self.startup_period()), 3)
 
     def test_ready_services_start_nginx_immediately(self):
         code, started, row, _ = self.run_script()

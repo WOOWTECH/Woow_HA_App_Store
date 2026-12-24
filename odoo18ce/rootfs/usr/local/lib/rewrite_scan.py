@@ -73,7 +73,7 @@ STATUS_NO_BUNDLES = "no bundles"
 # templates are never listed.
 DATABASE_LIST_SQL = """SELECT datname FROM pg_database
 WHERE NOT datistemplate AND datallowconn
-  AND datname <> 'postgres'
+  AND datname NOT IN ('postgres', 'woow_first_setup')
   AND pg_get_userbyid(datdba) = 'odoo'
 ORDER BY datname"""
 

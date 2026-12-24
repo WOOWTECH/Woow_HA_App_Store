@@ -1,0 +1,156 @@
+#!/usr/bin/with-contenv bashio
+# ==============================================================================
+# odoo-first-database
+# Runs once per add-on start, after PostgreSQL is up and before any Odoo
+# process. Decides which database this add-on serves, creates it when there
+# is none yet, and writes the database part of odoo.conf.
+#
+# A new install opens on the login page of a finished database, the way a new
+# Woow PaaS Odoo does: database `odoo`, the PaaS modules, zh_TW, Asia/Taipei,
+# Taiwan and TWD, no demo data, the database manager closed.
+#
+# An install that already has a database is never touched. `default_db` and
+# `list_db` carry no default in config.yaml for that reason: Supervisor gives
+# a changed default to every install that never saved the option, so only an
+# absent value tells "not chosen" from "chosen".
+#
+#   default_db   databases        served          list_db when not chosen
+#   set          it exists        default_db      true, or false if created here
+#   set          it is missing    created         false
+#   not set      none             `odoo` created  false
+#   not set      `odoo`, by us    odoo            false
+#   not set      any other        not pinned      true (as before 0.5.0)
+#
+# The database is built under STAGE and renamed when complete, so a start
+# that was interrupted leaves nothing that looks like a finished database.
+# ==============================================================================
+set -euo pipefail
+umask 077
+
+CONF="${1:-/data/odoo.conf}"
+FILESTORE="${WOOW_FILESTORE_DIR:-/data/odoo/filestore}"
+LIB_DIR="${WOOW_LIB_DIR:-/usr/local/lib}"
+LOCK="${WOOW_ADDONS_LOCK:-/opt/woow/woow-addons.lock.json}"
+# nginx and the self-check wait on while this file exists.
+FLAG="${WOOW_FIRST_DATABASE_FLAG:-/run/woow-first-database}"
+# Never listed by the maintenance bootstrap or the Rewrite scan.
+STAGE="woow_first_setup"
+CREATE_TIMEOUT=5400
+CONF_MARK="; --- Database (odoo-first-database) ---"
+
+psql_as_postgres() {
+    s6-setuidgid postgres psql -X -v ON_ERROR_STOP=1 -tA "$@"
+}
+
+is_ours() {
+    [ "$(psql_as_postgres -d "$1" -c \
+        "SELECT value FROM ir_config_parameter WHERE key = 'woow.first_database'" \
+        2>/dev/null || true)" = "1" ]
+}
+
+create_database() {
+    local name=$1 login password modules kept
+    if [[ ! "${name}" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$ ]]; then
+        bashio::log.error "default_db is not a valid database name: ${name}"
+        return 1
+    fi
+    login="admin"
+    if bashio::config.has_value 'admin_login'; then
+        login="$(bashio::config 'admin_login')"
+    fi
+    password="$(bashio::config 'admin_passwd')"
+    modules="$(python3 "${LIB_DIR}/fetch_woow_addons.py" --install-list "${LOCK}")"
+
+    trap 'rm -f "${FLAG}"' EXIT
+    : > "${FLAG}"
+    bashio::log.info "Creating database '${name}'. This is done once and takes a few minutes; Odoo opens when it is finished."
+
+    # Only an unfinished database of an earlier start can be here.
+    psql_as_postgres -d postgres -c "DROP DATABASE IF EXISTS ${STAGE} WITH (FORCE)" >/dev/null
+    rm -rf "${FILESTORE:?}/${STAGE}"
+    psql_as_postgres -d postgres -c \
+        "CREATE DATABASE ${STAGE} OWNER odoo ENCODING 'UTF8' LC_COLLATE 'C' TEMPLATE template0" >/dev/null
+    psql_as_postgres -d "${STAGE}" -c \
+        "CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS vector" >/dev/null
+
+    if ! timeout -k 60 "${CREATE_TIMEOUT}" s6-setuidgid odoo /usr/bin/odoo -c "${CONF}" \
+        -d "${STAGE}" -i "base,${modules}" --load-language=zh_TW --without-demo=all \
+        --workers=0 --max-cron-threads=0 --no-http --stop-after-init; then
+        bashio::log.error "Installing the first database failed; see /data/odoo/logs/odoo-server.log. The next start begins again."
+        return 1
+    fi
+    if ! WOOW_ADMIN_LOGIN="${login}" WOOW_ADMIN_PASSWORD="${password}" WOOW_INSTALL_LIST="${modules}" \
+        s6-setuidgid odoo /usr/bin/odoo shell -c "${CONF}" -d "${STAGE}" --no-http \
+        < "${LIB_DIR}/first_database.py"; then
+        bashio::log.error "Finishing the first database failed. The next start begins again."
+        return 1
+    fi
+
+    # Files first: a stop between the two leaves STAGE, which starts over.
+    if [ -e "${FILESTORE}/${name}" ]; then
+        kept="${name}.before-first-database-$(date +%s)"
+        mv "${FILESTORE}/${name}" "${FILESTORE}/${kept}"
+        bashio::log.warning "Files of an earlier database '${name}' are kept as filestore/${kept}"
+    fi
+    if [ -e "${FILESTORE}/${STAGE}" ]; then
+        mv "${FILESTORE}/${STAGE}" "${FILESTORE}/${name}"
+    fi
+    psql_as_postgres -d postgres -c \
+        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${STAGE}'" >/dev/null
+    psql_as_postgres -d postgres -c "ALTER DATABASE ${STAGE} RENAME TO \"${name}\"" >/dev/null
+    rm -f "${FLAG}"
+    bashio::log.info "Database '${name}' is ready. Sign in as '${login}' with the Admin Master Password."
+}
+
+# ---------- 1. What was chosen, and what is there ----------
+rm -f "${FLAG}"
+CHOSEN=""
+if bashio::config.has_value 'default_db'; then
+    CHOSEN="$(bashio::config 'default_db')"
+fi
+LIST_DB="$(bashio::config 'list_db')"
+
+DATABASES="$(psql_as_postgres -d postgres -c "
+    SELECT datname FROM pg_database
+    WHERE NOT datistemplate AND datallowconn
+      AND datname NOT IN ('postgres', '${STAGE}')
+    ORDER BY datname")"
+
+# ---------- 2. Which database is served ----------
+SERVED=""
+OURS=false
+if [ -n "${CHOSEN}" ]; then
+    SERVED="${CHOSEN}"
+elif [ -z "${DATABASES}" ]; then
+    SERVED="odoo"
+elif grep -qxF odoo <<< "${DATABASES}" && is_ours odoo; then
+    SERVED="odoo"
+fi
+if [ -n "${SERVED}" ]; then
+    if grep -qxF -- "${SERVED}" <<< "${DATABASES}"; then
+        if is_ours "${SERVED}"; then OURS=true; fi
+    else
+        create_database "${SERVED}"
+        OURS=true
+    fi
+fi
+
+# ---------- 3. The database part of odoo.conf ----------
+case "${LIST_DB}" in
+    true) LIST_DB=True ;;
+    false) LIST_DB=False ;;
+    *) if [ "${OURS}" = true ]; then LIST_DB=False; else LIST_DB=True; fi ;;
+esac
+sed -i "/^${CONF_MARK}\$/,\$d" "${CONF}"
+{
+    echo "${CONF_MARK}"
+    echo "list_db = ${LIST_DB}"
+    # Opening the manager on a database this add-on chose by itself also
+    # lets it show the others; a database the operator chose stays pinned.
+    if [ -n "${CHOSEN}" ] || { [ -n "${SERVED}" ] && [ "${LIST_DB}" = False ]; }; then
+        echo "db_name = ${SERVED}"
+        if [ "${OURS}" = true ] && [ "${LIST_DB}" = False ]; then
+            echo "dbfilter = ^${SERVED//./\\.}\$"
+        fi
+    fi
+} >> "${CONF}"
