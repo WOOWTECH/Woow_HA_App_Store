@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.4.5
+
+A fresh instance now starts with the same default configuration files as the
+Woowtech HA Core add-on: on the first boot of an empty config folder (no
+`configuration.yaml` yet), the add-on writes `configuration.yaml`,
+`automations.yaml`, `scenes.yaml` and `scripts.yaml` before Home Assistant
+starts. The log shows `[apporo_seed] seeded default: <file>` for each. The
+`configuration.yaml` loads `default_config:` and includes the three other files.
+It does not enable `woow_zha_quirks`; add WOOW ZHA Quirks from Settings →
+Devices & services once the instance has ZHA. See ADR 0006.
+
+The bundled components are unchanged.
+
+### What happens on upgrade
+
+Nothing changes for an instance that already has a `configuration.yaml`: the
+default files are only written to an empty config folder, and an existing file
+is never overwritten.
+
 ## 2.4.4
 
 The bundled `ha_mcp_tools` moves from 1.2.2 to 1.2.4 (WOOWTECH fork of

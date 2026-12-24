@@ -1,0 +1,15 @@
+# Apporo HA Core — seeded default configuration (ADR 0006).
+# Only written on a fresh instance (when no configuration.yaml exists yet).
+
+# Loads default set of integrations. Do not remove.
+default_config:
+
+# NOTE: woow_zha_quirks is seeded into custom_components/ but deliberately NOT
+# auto-enabled here — on a ZHA-less instance its _async_heal() task blocks HA
+# startup wrap-up for no benefit (ADR 0002). Once this instance
+# actually has ZHA set up, add WOOW ZHA Quirks from Settings → Devices & services;
+# 1.4 and later have no `woow_zha_quirks:` key (ADR 0005).
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml

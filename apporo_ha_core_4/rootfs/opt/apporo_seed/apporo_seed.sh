@@ -1,11 +1,12 @@
 #!/usr/bin/env sh
-# Apporo HA Core — seed curated custom components into /config, then start HA.
+# Apporo HA Core — seed curated custom components + defaults into /config, then start HA.
 # Runs as the container entrypoint, before Home Assistant.
 # Policy: seed-if-missing, per component folder. Never overwrites an existing folder or user edits;
 # the three exceptions, unused old component groups, a hacs without hacs_frontend/ and
 # an unused woow_zha_quirks before 1.4, are handled by seed_groups.py.
 # See docs/adr/0002-seed-curated-custom-components-on-boot.md, 0003-replace-unused-old-component-groups.md,
-# 0004-replace-hacs-without-frontend.md and 0005-replace-unused-old-zha-quirks.md
+# 0004-replace-hacs-without-frontend.md, 0005-replace-unused-old-zha-quirks.md and
+# 0006-seed-default-configuration.md
 set -eu
 
 # The APPORO_SEED_* overrides exist for tests/test_seed.py; the image never sets them.
@@ -71,6 +72,18 @@ if [ -d "${SEED_DIR}/custom_components" ]; then
     if [ ! -e "${dest}" ]; then
       cp -a "${src}" "${dest}"
       echo "[apporo_seed] seeded custom_component: ${name}"
+    fi
+  done
+fi
+
+# Seed default configuration files only on a fresh instance (no configuration.yaml yet).
+if [ ! -e "${CONFIG_DIR}/configuration.yaml" ] && [ -d "${SEED_DIR}/config_defaults" ]; then
+  for f in "${SEED_DIR}/config_defaults/"*; do
+    [ -e "${f}" ] || continue
+    bn="$(basename "${f}")"
+    if [ ! -e "${CONFIG_DIR}/${bn}" ]; then
+      cp -a "${f}" "${CONFIG_DIR}/${bn}"
+      echo "[apporo_seed] seeded default: ${bn}"
     fi
   done
 fi
