@@ -110,6 +110,8 @@ def prerequisites():
     assert {'auth.json', 'mcp.json', 'settings.json', 'pi-paseo/daemon/server-id'} <= manifest.keys()
     audit = json.loads(Path('/tmp/ha-supervisor-requests.json').read_text())
     assert any(r == dict(method='GET', path='/addons/self/options/config', status=200) for r in audit)
+    # pi-agent-init reads the panel state first and POSTs only because the fixture says off (#389).
+    assert any(r == dict(method='GET', path='/addons/self/info', status=200) for r in audit)
     assert any(r == dict(method='POST', path='/addons/self/options', status=200) for r in audit)
     assert all(r['status'] == 200 for r in audit), audit
     services = {}

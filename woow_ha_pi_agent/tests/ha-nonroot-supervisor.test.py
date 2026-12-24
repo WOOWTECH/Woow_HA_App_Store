@@ -45,6 +45,8 @@ class SupervisorFixture(unittest.TestCase):
         self.assertEqual(config['result'], 'ok')
         self.assertEqual(self.request('/supervisor/ping')['result'], 'ok')
         self.assertEqual(self.request('/addons/self/info')['data']['update_available'], False)
+        # Off, so the real boot's pi-agent-init takes the POST path (pipeline #389).
+        self.assertIs(self.request('/addons/self/info')['data']['ingress_panel'], False)
         self.assertEqual(self.request('/info')['data']['timezone'], 'Etc/UTC')
 
     def test_root_bootstrap_posts_and_options_persist(self):

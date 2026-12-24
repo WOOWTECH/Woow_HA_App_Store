@@ -47,15 +47,51 @@ supervisor_options_post() {
   fi
 }
 
+# Prints the app's ingress_panel from /addons/self/info: true, false, or
+# nothing when the Supervisor cannot be reached or the answer has no boolean
+# ingress_panel. Same transport as supervisor_options_post (socket first, TCP
+# with the token only without one). Plain curl, not bashio::addon.*: bashio
+# logs a failed API call at ERROR, and any ERROR fails the start check.
+supervisor_ingress_panel() {
+  local -a target
+  if [ -n "${SUPERVISOR_SOCKET:-}" ] && [ -S "${SUPERVISOR_SOCKET}" ]; then
+    target=(--unix-socket "${SUPERVISOR_SOCKET}" http://localhost/addons/self/info)
+  elif [ -n "${SUPERVISOR_TOKEN:-}" ]; then
+    target=(-H "Authorization: Bearer ${SUPERVISOR_TOKEN}" http://supervisor/addons/self/info)
+  else
+    return 0
+  fi
+  curl -fsSL --max-time 5 "${target[@]}" 2>/dev/null \
+    | jq -r '.data.ingress_panel | select(type == "boolean")' 2>/dev/null \
+    || true
+}
+
 # --- Auto-enable sidebar panel ---
 # Every user who installs this addon wants the sidebar entry; making them
-# hunt for the toggle in Info tab is pure friction. Runs on every boot and
-# is a no-op once already enabled.
-supervisor_options_post \
-  '{"ingress_panel": true}' \
-  "Sidebar panel enabled via Supervisor API" \
-  "Could not auto-enable sidebar — toggle 'Show in sidebar' manually if it's missing" \
-  || true
+# hunt for the toggle in Info tab is pure friction. A POST of
+# ingress_panel=true while the panel is already on is NOT a no-op: the
+# Supervisor re-registers the panel and HA Core logs "ValueError: Overwriting
+# panel ..." at ERROR with a traceback on every start (pipeline #389, same as
+# code-server #279). So read the state first and POST only when it is false;
+# when it cannot be read, send nothing, because a blind POST is what causes
+# the error when the panel is on.
+ensure_ingress_panel() {
+  local state
+  state="$(supervisor_ingress_panel)"
+  case "${state}" in
+    true)
+      bashio::log.info "Sidebar panel already enabled" ;;
+    false)
+      supervisor_options_post \
+        '{"ingress_panel": true}' \
+        "Sidebar panel enabled via Supervisor API" \
+        "Could not auto-enable sidebar — toggle 'Show in sidebar' manually if it's missing" \
+        || true ;;
+    *)
+      bashio::log.warning "Could not read the sidebar panel state from the Supervisor; left unchanged — toggle 'Show in sidebar' manually if it's missing" ;;
+  esac
+}
+ensure_ingress_panel
 
 # The only recursive ownership operation: validated private data, no host mounts.
 /usr/bin/python3 -I -B /usr/local/lib/pi-agent-runtime/ownership.py

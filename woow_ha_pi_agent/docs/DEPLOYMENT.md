@@ -68,7 +68,7 @@ Full source: [`rootfs/etc/s6-overlay/s6-rc.d/pi-web/run`](../rootfs/etc/s6-overl
 
 1. **`exec 2>&1`** — merge stderr into stdout so pi-web crash traces reach the addon Logs tab (fixed in v0.8.0; before this, stderr was silently dropped).
 2. **`mkdir -p /data/pi-agent/{sessions,home}`** — create persistent dirs on first ever boot.
-3. **Sidebar auto-enable** — `curl -X POST http://supervisor/addons/self/options -d '{"ingress_panel": true}'` using `$SUPERVISOR_TOKEN`. Requires `hassio_api: true` in `config.yaml`. Non-fatal on failure.
+3. **Sidebar auto-enable** — `pi-agent-init` reads `ingress_panel` from `/addons/self/info` and POSTs `{"ingress_panel": true}` to `/addons/self/options` only when it is `false` (a POST while the panel is on makes HA Core log `ValueError: Overwriting panel`, pipeline #389); unreadable state → WARNING, no POST. Both calls use the add-on's Unix socket (`SUPERVISOR_SOCKET`) first, TCP with `$SUPERVISOR_TOKEN` only without one. Requires `hassio_api: true` in `config.yaml`. Non-fatal on failure.
 4. **Read config from HA UI** — `bashio::config` for each of the 7 provider keys; `null` → `""`.
 5. **Fail-fast if all 7 keys unset** — `bashio::log.fatal` + `exit 1`. Otherwise the model dropdown is empty and every chat fails cryptically.
 6. **Seed `/data/pi-agent/models.json`** if it doesn't exist — pick the first present key in priority order `GLM → Anthropic → OpenAI → OpenRouter → DeepSeek → Groq → MiniMax`. Provider snippets are inline heredocs in the run script (see the `*_provider_json()` bash functions, lines 55–283).
