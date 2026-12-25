@@ -126,6 +126,14 @@ def test_the_shipped_lock_installs_only_what_odoo_itself_does() -> None:
     assert (done.returncode, done.stdout) == (0, "\n"), done.stderr
 
 
+def test_the_shipped_list_names_every_pinned_module() -> None:
+    lock = json.loads((ROOT / "woow-addons.lock.json").read_text())
+    done = subprocess.run(["python3", str(LIB / "fetch_woow_addons.py"), "--shipped-list",
+                           str(ROOT / "woow-addons.lock.json")], text=True, capture_output=True, timeout=30)
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip().split(",") == [name for source in lock["sources"] for name in source["modules"]]
+
+
 def test_an_install_list_reaches_odoo(start, tmp_path) -> None:
     lock = json.loads((ROOT / "woow-addons.lock.json").read_text())
     lock["install"] = ["mail", "woow_line_base"]

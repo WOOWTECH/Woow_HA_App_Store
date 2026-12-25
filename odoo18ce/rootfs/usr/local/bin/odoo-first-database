@@ -91,7 +91,7 @@ follow_admin_password() {
 }
 
 create_database() {
-    local name=$1 login password modules kept
+    local name=$1 login password modules shipped kept
     if [[ ! "${name}" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$ ]]; then
         bashio::log.error "default_db is not a valid database name: ${name}"
         return 1
@@ -102,6 +102,7 @@ create_database() {
     fi
     password="$(bashio::config 'admin_passwd')"
     modules="$(python3 "${LIB_DIR}/fetch_woow_addons.py" --install-list "${LOCK}")"
+    shipped="$(python3 "${LIB_DIR}/fetch_woow_addons.py" --shipped-list "${LOCK}")"
 
     trap 'rm -f "${FLAG}"' EXIT
     : > "${FLAG}"
@@ -121,7 +122,7 @@ create_database() {
         bashio::log.error "Installing the first database failed; see /data/odoo/logs/odoo-server.log. The next start begins again."
         return 1
     fi
-    if ! WOOW_ADMIN_LOGIN="${login}" WOOW_ADMIN_PASSWORD="${password}" WOOW_INSTALL_LIST="${modules}" \
+    if ! WOOW_ADMIN_LOGIN="${login}" WOOW_ADMIN_PASSWORD="${password}" WOOW_INSTALL_LIST="${modules}" WOOW_SHIPPED_LIST="${shipped}" \
         s6-setuidgid odoo /usr/bin/odoo shell -c "${CONF}" -d "${STAGE}" --no-http \
         < "${LIB_DIR}/first_database.py"; then
         bashio::log.error "Finishing the first database failed. The next start begins again."

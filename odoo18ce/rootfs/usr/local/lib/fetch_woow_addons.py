@@ -3,6 +3,7 @@
 
     fetch_woow_addons.py <lock file> <destination directory>
     fetch_woow_addons.py --install-list <lock file>
+    fetch_woow_addons.py --shipped-list <lock file>
 
 The pinned modules are shipped and offered in Apps. The install list names what
 a new database installs besides base; it may be empty and may name Odoo's own
@@ -70,6 +71,9 @@ def collect(source, checkout, target):
 def main(argv):
     if len(argv) == 2 and argv[0] == "--install-list":
         print(",".join(load(argv[1])["install"]))
+        return 0
+    if len(argv) == 2 and argv[0] == "--shipped-list":
+        print(",".join(name for source in load(argv[1])["sources"] for name in source["modules"]))
         return 0
     if len(argv) != 2:
         print(__doc__, file=sys.stderr)

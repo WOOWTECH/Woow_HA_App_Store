@@ -201,6 +201,15 @@ shipped="$(python3 -c 'import json, sys; print(" ".join(sorted(n for s in json.l
 expect "shipped modules offered in Apps" "$(sql "${RUN}-created" odoo \
     "SELECT string_agg(name, ' ' ORDER BY name COLLATE \"C\") FROM ir_module_module
      WHERE state = 'uninstalled' AND name = ANY(string_to_array('${shipped}', ' '))")" "${shipped}"
+# Apps lists a shipped module by its Traditional Chinese name before it is
+# installed, when its own zh_TW.po translates the name.
+named="$("${ENGINE}" exec "${RUN}-created" sh -c \
+    'cd /opt/woow/addons && grep -l "ir.module.module,shortdesc:base.module_" */i18n/zh_TW.po | cut -d/ -f1 | sort | tr "\n" " "' \
+    | sed 's/ $//')"
+[ "$(wc -w <<<"${named}")" -ge 6 ] || fail "only these shipped modules translate their name: ${named}"
+expect "shipped modules listed by their Chinese name" "$(sql "${RUN}-created" odoo \
+    "SELECT string_agg(name, ' ' ORDER BY name COLLATE \"C\") FROM ir_module_module
+     WHERE name = ANY(string_to_array('${shipped}', ' ')) AND coalesce(shortdesc->>'zh_TW', '') <> ''")" "${named}"
 expect "modules installed that Odoo itself does not start with" "$(sql "${RUN}-created" odoo \
     "SELECT count(*) FROM ir_module_module WHERE state = 'installed'
      AND (name LIKE 'woow%' OR name IN ('mail', 'im_livechat', 'portal', 'mail_fetchmail_durable'))")" "0"

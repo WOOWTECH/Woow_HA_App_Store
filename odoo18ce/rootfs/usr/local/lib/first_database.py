@@ -6,7 +6,7 @@ database. One transaction: a database without the marker was never finished.
 
 Input comes from the environment: WOOW_ADMIN_LOGIN, WOOW_INSTALL_LIST, the
 password in WOOW_ADMIN_PASSWORD or in the file WOOW_ADMIN_PASSWORD_FILE, and
-optionally WOOW_LANG (zh_TW).
+optionally WOOW_LANG (zh_TW) and WOOW_SHIPPED_LIST (modules offered in Apps).
 """
 import os
 from pathlib import Path
@@ -37,6 +37,14 @@ if env["res.lang"].search_count([("code", "=", lang), ("active", "=", True)]):
 else:
     raise SystemExit(f"first database: {lang} is not active")
 env.ref("base.user_admin").write(values)
+
+# Odoo reads the translations of a module when it is installed, so Apps would
+# list the shipped modules in English until then. Their own .po files carry the
+# name and summary: load those terms now. Records that do not exist yet are skipped.
+shipped = [name for name in os.environ.get("WOOW_SHIPPED_LIST", "").split(",") if name]
+offered = env["ir.module.module"].search([("name", "in", shipped), ("state", "=", "uninstalled")])
+if offered:
+    env["ir.module.module"]._load_module_terms(offered.mapped("name"), [lang])
 
 twd = env.ref("base.TWD")
 twd.active = True
