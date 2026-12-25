@@ -244,8 +244,47 @@ def preservation(context, data=Path('/data/pi-agent')):
             errors.append(dict(file=name, contract=f'{type(error).__name__}: {error}'))
     for name in ('pi-paseo/daemon/paseo.pid', 'omnigent-plugin/boot.json'):
         check(name, not (data / name).exists(), 'disabled runtime must not start')
+    # prepare.py left these 0755 as a Home Assistant restore does; Agent Connect accepts only 0700 (0.15.45).
+    for name in ('pi-paseo', 'pi-paseo/daemon'):
+        try:
+            info = (data / name).lstat()
+        except OSError as error:
+            errors.append(dict(file=name, contract=f'{type(error).__name__}: {error}'))
+            continue
+        check(name, stat.S_ISDIR(info.st_mode) and (info.st_uid, info.st_gid, info.st_mode & 0o777) == (1000, 1000, 0o700),
+              'private directory after a restore', [1000, 1000, 0o700], [info.st_uid, info.st_gid, info.st_mode & 0o777])
     return dict(success=not errors, preservedFiles=len(context['manifest']), errors=errors,
                 sharedRuntimeChoice='disabled')
+
+
+def speech_archive(context):
+    """Paseo unpacks downloaded speech models (*.tar.bz2) with `tar xf archive -C dir` as the service user
+    (model-downloader.js). GNU tar needs bzip2 for that; the image had none up to 0.15.44 (0.15.45)."""
+    import tarfile
+    bzip2 = shutil.which('bzip2', path=context['env'].get('PATH'))
+    assert bzip2, 'bzip2 is not on the service PATH'
+    work = Path(tempfile.mkdtemp(prefix='ha-speech-', dir='/tmp'))
+    try:
+        payload = work / 'payload'
+        (payload / 'sherpa-onnx-fixture').mkdir(parents=True)
+        (payload / 'sherpa-onnx-fixture/tokens.txt').write_text('a 0\nb 1\n')
+        (payload / 'sherpa-onnx-fixture/encoder.int8.onnx').write_bytes(os.urandom(65536))
+        archive = work / 'sherpa-onnx-fixture.tar.bz2'
+        with tarfile.open(archive, 'w:bz2') as tar:
+            tar.add(payload / 'sherpa-onnx-fixture', arcname='sherpa-onnx-fixture')
+        dest = work / 'extract'
+        dest.mkdir()
+        for path in (work, archive, dest):
+            os.chown(path, 1000, 1000)
+        result = subprocess.run(LAUNCHER + ['tar', 'xf', str(archive), '-C', str(dest)], env=context['env'],
+                                capture_output=True, text=True, timeout=60)
+        assert result.returncode == 0, f'tar exited with code {result.returncode}: {result.stderr[-400:]}'
+        for name in ('tokens.txt', 'encoder.int8.onnx'):
+            got = (dest / 'sherpa-onnx-fixture' / name).read_bytes()
+            assert got == (payload / 'sherpa-onnx-fixture' / name).read_bytes(), name
+        return dict(bzip2=bzip2, tarExit=0, extractedFiles=2)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
 
 def nginx_worker_ids():
@@ -489,6 +528,7 @@ def cli_initialize(context):
 
 def main():
     seams = dict(preservation=preservation, bridges=bridges)
+    seams['speech-archive'] = speech_archive
     seams['agent-connect-pair'] = agent_connect_pair
     for name in ('caches', 'next-cache', 'pty', 'native-runtime', 'omnigent-python', 'shared-enabled'):
         seams[name] = lambda context, name=name: child_seam(name, context['env'])

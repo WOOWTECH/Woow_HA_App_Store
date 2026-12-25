@@ -227,7 +227,7 @@ still reports `RESTART_REQUIRED`, press 「停止服務」 and then 「啟動服
 Pairing, server identity, workspaces, Tasks data and configuration are kept.
 See the [pair note](docs/AGENT_CONNECT_0.1.29_PAIR.md).
 
-**語音聽寫（dictation）預設關閉。** Paseo 0.18.1 本身預設開啟，第一次啟動會下載約 630 MB 的語音模型。Agent Connect 0.1.29 起，`/data/pi-agent/pi-paseo/daemon/config.json` 沒有 `features.dictation.enabled` 時寫入 `false`；您設過的值保留。要用聽寫：在 Paseo App 的主機設定打開，或把該值改成 `true`（服務執行中會即時套用）。舊版已下載的模型不會自動刪除；0.15.44 起不再進 HA 備份；不用的話，停止 Agent Connect 後刪除 `/data/pi-agent/pi-paseo/daemon/models/local-speech`。
+**語音聽寫（dictation）預設關閉。** Paseo 0.18.1 本身預設開啟，第一次啟動會下載約 630 MB 的語音模型。Agent Connect 0.1.29 起，`/data/pi-agent/pi-paseo/daemon/config.json` 沒有 `features.dictation.enabled` 時寫入 `false`；您設過的值保留。要用聽寫：在 Paseo App 的主機設定打開，或把該值改成 `true`（服務執行中會即時套用）。舊版已下載的模型不會自動刪除；0.15.44 起不再進 HA 備份；0.15.45 起映像內有 `bzip2`，下載的模型能解壓、聽寫能就緒；還原 HA 備份後，啟動時會把 Agent Connect／Paseo 身分檔權限改回 0600／0700，不必再手動 chmod；不用的話，停止 Agent Connect 後刪除 `/data/pi-agent/pi-paseo/daemon/models/local-speech`。
 
 ## Agent Connect 0.1.28 and Omnigent 0.3.43 (0.15.29)
 

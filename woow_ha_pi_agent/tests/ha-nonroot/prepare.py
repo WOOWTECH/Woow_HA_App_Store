@@ -66,6 +66,14 @@ for name, payload in files.items():
     p.chmod(0o600)
     os.utime(p, ns=(1234567890000000000, 1234567890000000000))
     manifest[name] = dict(payload=payload, mode=0o600, ino=p.stat().st_ino, mtime=p.stat().st_mtime_ns)
+# As a Home Assistant restore leaves them (0.15.45): the Paseo identity files 0644 and their directories
+# 0755. pi-agent-init must give back 0600/0700 in place (same inode, bytes and mtime), so that Agent
+# Connect does not refuse them with DAEMON_IDENTITY_UNSAFE. `mode` stays the expected final mode.
+for name in ('pi-paseo/daemon/server-id', 'pi-paseo/daemon/daemon-keypair.json', 'pi-paseo/image-seed.json'):
+    (data / name).chmod(0o644)
+    manifest[name]['restoredMode'] = 0o644
+for name in ('pi-paseo', 'pi-paseo/daemon'):
+    (data / name).chmod(0o755)
 # Legitimate package-manager hard links, closed within the private tree.
 for name in ('omnigent-plugin/internal-link-a', 'omnigent-plugin/internal-link-b'):
     p = data / name

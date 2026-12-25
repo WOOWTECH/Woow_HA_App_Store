@@ -146,6 +146,10 @@ All state lives under `/data/pi-agent/` (a `map: addon_config` mount, backed up 
 | `omnigent-plugin/uv-cache/` | uv download cache of the Omnigent plugin | **yes** — rebuildable (`omnigent-plugin/uv/` tools stay) |
 | `pi-paseo/daemon/models/local-speech/` | Paseo speech models (dictation / voice) | **yes** — downloaded again when dictation is on (0.15.44) |
 | `home/.codex/tmp/` | Codex arg0 helper links, recreated at every Codex start | **yes** (0.15.44) |
+| `home/.codex/packages/` | Codex app-server daemon self-install (absolute `current` link) | **yes** (0.15.45) |
+| `ai-accounts/.login-*/` | Private folder of a web sign-in still in progress | **yes** (0.15.45); saved accounts `ai-accounts/<provider>/<id>/` stay |
+| `home/.local/share/pi-paseo/runtime/` | Paseo runtime saved in HOME by older versions | **yes** (0.15.45) — the image runtime `/opt/woow/paseo-runtime` is used without it |
+| `pi-paseo/` | Agent Connect and Paseo identity, pairing, configuration | no — modes 0700/0600 restored at start after an HA restore (0.15.45) |
 | `skills/<name>/` | Installed skills (`PI_CODING_AGENT_DIR` pinned) | no |
 | `venv/` | Python venv for video pipeline | **yes** — rebuildable |
 | `playwright-cache/` | Chromium binary | **yes** — rebuildable |

@@ -136,6 +136,59 @@ class BackupExcludeContract(unittest.TestCase):
             with self.subTest(rel=rel):
                 self.assertFalse(excluded(rel, self.pats))
 
+    def test_login_in_progress_codex_packages_and_saved_paseo_runtime_are_left_out(self):
+        # 0.15.45, owner's choice 2026-12-25. The login folder name comes from store.mjs loginFolder()
+        # (mkdtemp ".login-" + 6 characters); its private CODEX_HOME can hold its own tmp/arg0 links.
+        for rel in ("pi-agent/ai-accounts/.login-a1B2c3",
+                    "pi-agent/ai-accounts/.login-a1B2c3/claude/.credentials.json",
+                    "pi-agent/ai-accounts/.login-Zz9Yy8/codex/auth.json",
+                    "pi-agent/ai-accounts/.login-Zz9Yy8/codex/tmp/arg0/codex-arg0Q1w2E3/apply_patch",
+                    # Codex app-server daemon self-install: absolute "current" link plus a full Codex copy
+                    "pi-agent/home/.codex/packages",
+                    "pi-agent/home/.codex/packages/app-server-daemon/current",
+                    "pi-agent/home/.codex/packages/app-server-daemon/releases/0.162.1/bin/codex",
+                    # legacy Paseo runtime saved in HOME (runtime-dir.mjs falls back to /opt/woow/paseo-runtime)
+                    "pi-agent/home/.local/share/pi-paseo/runtime",
+                    "pi-agent/home/.local/share/pi-paseo/runtime/releases/0.18.1-r1-5c179b2ea977/package.json",
+                    "pi-agent/home/.local/share/pi-paseo/runtime/releases/0.11.2-r4-4cf9d40940bf/node_modules/"
+                    "sherpa-onnx-linux-x64/libonnxruntime.so",
+                    "pi-agent/home/.local/share/pi-paseo/runtime/current"):
+            with self.subTest(rel=rel):
+                self.assertTrue(excluded(rel, self.pats))
+
+    def test_saved_ai_accounts_codex_home_and_other_local_share_stay(self):
+        for rel in ("pi-agent/ai-accounts",
+                    "pi-agent/ai-accounts/state.json",
+                    "pi-agent/ai-accounts/claude/0123456789abcdef/meta.json",
+                    "pi-agent/ai-accounts/claude/0123456789abcdef/.credentials.json",
+                    "pi-agent/ai-accounts/codex/fedcba9876543210/auth.json",
+                    "pi-agent/ai-accounts/codex/fedcba9876543210/config.toml",
+                    "pi-agent/ai-accounts/claude/login-notes.txt",
+                    "pi-agent/ai-accounts/claude/.login-a1B2c3/x.json",
+                    "pi-agent/home/.codex",
+                    "pi-agent/home/.codex/packages.json",
+                    "pi-agent/home/.codex/sessions/2026/12/25/rollout-2.jsonl",
+                    "pi-agent/home/pi-cwd-20261225/packages/app/index.js",
+                    "pi-agent/home/.local/share/pi-paseo",
+                    "pi-agent/home/.local/share/pi-paseo/notes.txt",
+                    "pi-agent/home/.local/share/uv/tools/omnigent/bin/omnigent",
+                    "pi-agent/home/pi-cwd-20261225/.local/share/pi-paseo/runtime-notes.md",
+                    "pi-agent/pi-paseo/daemon/runtime/opencode/paseo-abc.mjs",
+                    "pi-agent/pi-paseo/host-registration.json",
+                    "pi-agent/pi-paseo/daemon/daemon-keypair.json"):
+            with self.subTest(rel=rel):
+                self.assertFalse(excluded(rel, self.pats))
+
+    def test_new_entries_are_needed(self):
+        # each 0.15.45 entry is the only one that covers its paths (the 0.15.44 list keeps them)
+        old = [p for p in self.pats if p not in ("**/home/.codex/packages", "**/ai-accounts/.login-*",
+                                                 "**/home/.local/share/pi-paseo/runtime")]
+        self.assertEqual(len(old), len(self.pats) - 3)
+        for rel in ("pi-agent/ai-accounts/.login-a1B2c3", "pi-agent/home/.codex/packages/app-server-daemon/current",
+                    "pi-agent/home/.local/share/pi-paseo/runtime/releases/x/package.json"):
+            with self.subTest(rel=rel):
+                self.assertFalse(excluded(rel, old))
+
     def test_old_cache_pattern_is_gone(self):
         self.assertNotIn("**/home/**/.cache/**", self.pats)
         self.assertFalse(excluded("pi-agent/home/.cache", ["**/home/**/.cache/**"]),

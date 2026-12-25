@@ -1,5 +1,5 @@
 name: Woow HA Pi Agent
-version: "0.15.44"
+version: "0.15.45"
 slug: woow_ha_pi_agent
 description: pi-web 0.12.0 + pi coding agent SDK, with a browser terminal, AI providers configured inside the pi-web UI, and a video pipeline (ffmpeg / Playwright / edge-tts / rclone)
 url: https://github.com/WOOWTECH/Woow_ha_pi_agent_add_on
@@ -49,6 +49,18 @@ backup_exclude:
   # Codex arg0 helper links (tmp/arg0, tmp/arg0-linux) recreated at every
   # Codex start; they point into the image and restore rejects them.
   - "**/home/.codex/tmp"
+  # Codex app-server daemon self-install (packages/app-server-daemon: a full
+  # Codex copy, about 430 MB, and an absolute "current" symlink into it).
+  # Codex installs it again when it needs it.
+  - "**/home/.codex/packages"
+  # Private CLAUDE_CONFIG_DIR / CODEX_HOME of a web sign-in still in progress
+  # (AI accounts tab, ai-accounts/.login-XXXXXX). Swept at the next start.
+  # The saved accounts (ai-accounts/<provider>/<id>/) stay in the backup.
+  - "**/ai-accounts/.login-*"
+  # A Paseo runtime saved in HOME by older versions or a manual install
+  # (about 0.7 GB per release). Without it the launcher uses the runtime the
+  # image carries (/opt/woow/paseo-runtime, runtime-dir.mjs).
+  - "**/home/.local/share/pi-paseo/runtime"
   # Video pipeline (v0.11.0): rebuildable caches. rclone.conf is NOT excluded —
   # losing the Google Drive OAuth token in a snapshot restore would silently
   # break every push_drive.sh run, so it stays inside the backup.

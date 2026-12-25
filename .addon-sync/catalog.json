@@ -4,22 +4,22 @@
     "woow_ha_pi_agent": {
       "id": "woow_ha_pi_agent",
       "name": "Woow HA Pi Agent",
-      "version": "0.15.44",
+      "version": "0.15.45",
       "repository": "WOOWTECH/Woow_ha_pi_agent_add_on",
-      "source_sha": "b2d033e835ba8755291619ff97d626418a128496",
+      "source_sha": "88f3c48b167545e4982a8e3f3a70793b65f305fe",
       "source_path": ".",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:95b7922300993b5dac625a4f202388ec368787138c8da46acd6335eae00f2d05",
-      "archive_sha256": "sha256:4f54805f859aaf13d32b7d2a7880ed2bbb1910c024b7968284423e76cd6473fc",
-      "context_fingerprint": "sha256:2bcb0a3932bc5e98cd92564d571f50ff56cebb5286c01f53ed099ef2113cb30c",
-      "material_fingerprint": "sha256:722c86d41bcdb97b2a6d2587864f6935603e7704270a5fc52deaa3d06f1fb01f",
+      "config_sha256": "sha256:4d1158913f0fd64b64c9ce909f130a92ab990b42d3a5299ec48592f9a3c7a864",
+      "archive_sha256": "sha256:b437187def97fba16e4717b3369159c4034fe63ed727c917f930691d4134b7e8",
+      "context_fingerprint": "sha256:febc7167f38bea2839150596f082ff2f3aeaebc567a649c93cd4b5ad4308d79d",
+      "material_fingerprint": "sha256:941ef9fcc8c1bcacba61e755ea44c9ac02f6d758c084a697a7a06f60d1025067",
       "architectures": [
         "amd64",
         "aarch64"
       ],
       "config": {
         "name": "Woow HA Pi Agent",
-        "version": "0.15.44",
+        "version": "0.15.45",
         "slug": "woow_ha_pi_agent",
         "description": "pi-web 0.12.0 + pi coding agent SDK, with a browser terminal, AI providers configured inside the pi-web UI, and a video pipeline (ffmpeg / Playwright / edge-tts / rclone)",
         "url": "https://github.com/WOOWTECH/Woow_ha_pi_agent_add_on",
@@ -51,6 +51,9 @@
           "**/daemon/models/local-speech",
           "**/home/.paseo/models/local-speech",
           "**/home/.codex/tmp",
+          "**/home/.codex/packages",
+          "**/ai-accounts/.login-*",
+          "**/home/.local/share/pi-paseo/runtime",
           "**/playwright-cache/**",
           "**/venv/**",
           "**/projects/**/clips/**",
@@ -85,21 +88,21 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-amd64:0.15.44",
-          "index_digest": "sha256:dea6b381215cbd2b3f0900c2ed8e0378f24d549a2d870cbe8aa09b053583f931",
-          "digest": "sha256:dea6b381215cbd2b3f0900c2ed8e0378f24d549a2d870cbe8aa09b053583f931",
-          "source_revision": "b2d033e835ba8755291619ff97d626418a128496"
+          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-amd64:0.15.45",
+          "index_digest": "sha256:bac71e8485d4c5948f0b275819a78de7f4a51feee2c435282c0332b4abf2d8f3",
+          "digest": "sha256:bac71e8485d4c5948f0b275819a78de7f4a51feee2c435282c0332b4abf2d8f3",
+          "source_revision": "88f3c48b167545e4982a8e3f3a70793b65f305fe"
         },
         "aarch64": {
-          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-aarch64:0.15.44",
-          "index_digest": "sha256:1d66e61532f7d127bb81716e3adfecb0f4e1d8a7987eb16a75bb463a29ce2d68",
-          "digest": "sha256:1d66e61532f7d127bb81716e3adfecb0f4e1d8a7987eb16a75bb463a29ce2d68",
-          "source_revision": "b2d033e835ba8755291619ff97d626418a128496"
+          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-aarch64:0.15.45",
+          "index_digest": "sha256:5a86a3898b1d7490cae0be5b9420a409f38dbe6b432ff28e2bc4c4c5ba1db8bf",
+          "digest": "sha256:5a86a3898b1d7490cae0be5b9420a409f38dbe6b432ff28e2bc4c4c5ba1db8bf",
+          "source_revision": "88f3c48b167545e4982a8e3f3a70793b65f305fe"
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "51741057517",
+      "publisher_run_id": "51758986483",
       "channel": "stable",
       "store_path": "woow_ha_pi_agent"
     },
@@ -3477,5 +3480,5 @@
       "store_path": "woowtechbot"
     }
   },
-  "catalog_id": "sha256:a9bdb75f6f4bdb048fbff65f393a369c021cb2882eb4208423c4bb0289b1e717"
+  "catalog_id": "sha256:5c889fa8e27e45f241f6f792f52f4efd96554799e9149c601149b809f3cba44e"
 }

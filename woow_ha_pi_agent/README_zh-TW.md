@@ -99,7 +99,7 @@
 - **s6-overlay supervisor。** `nginx`（前端）+ `pi-web`（後端）+ `video-tools`（longrun，在背景跑首次安裝，停止時不必等它）。
 - **Models 在 pi-web 內管理。** `/data/pi-agent/models.json` 由 pi-web UI 直接寫入，新增／改名／換金鑰都不用重啟附加元件。
 - **Worktree 永續化。** `HOME=/data/pi-agent/home`，`pi-cwd-*/` 與已安裝的 skill 都能撐過映像檔升級（v0.10.0）。
-- **冷備份策略。** `backup_exclude` 排除可重建的 cache（`home/.cache/`、`omnigent-plugin/uv-cache/`、Paseo 語音模型 `pi-paseo/daemon/models/local-speech/`、Codex 暫存連結 `home/.codex/tmp/`、`playwright-cache/`、`venv/`、`**/clips/**`、`**/segments/**`），快照保持精簡；`rclone.conf` 留在快照內，還原後 Google Drive token 仍可用。
+- **冷備份策略。** `backup_exclude` 排除可重建的 cache（`home/.cache/`、`omnigent-plugin/uv-cache/`、Paseo 語音模型 `pi-paseo/daemon/models/local-speech/`、Codex 暫存連結 `home/.codex/tmp/`、Codex app-server 自行安裝的 `home/.codex/packages/`、未完成登入的 `ai-accounts/.login-*`、舊版存在 HOME 的 Paseo runtime `home/.local/share/pi-paseo/runtime/`、`playwright-cache/`、`venv/`、`**/clips/**`、`**/segments/**`），快照保持精簡；`rclone.conf` 留在快照內，還原後 Google Drive token 仍可用。
 - **影片工具可自癒。** `reset_video_tools` 開關會在下次開機清掉 Python venv + Playwright cache，執行完自動透過 Supervisor API 撥回 `false` —— 不會卡在每次開機重下的迴圈（v0.13.0）。
 
 ## 架構
@@ -405,6 +405,6 @@ HA 0.15.26 內建 Agent Connect 0.1.25 與 Better Paseo 1.7.0，執行在官方 
 
 從 0.15.24 或更早版本更新後，請重新啟動 Add-on（Supervisor 套用更新時會自行重啟）。先前透過舊的 `/paseo-web` 配對過的瀏覽器，需要在 app.paseo.sh 重新配對一次：開啟 **Settings → Agent Connect**，按配對按鈕再開啟連結。主機身分、供應商登入與對話保留；舊的 `/paseo-web` 分頁與書籤不再可用。Agent Connect 的「允許代理彼此協作」開關（0.1.22 起，預設關閉）不在此設定頁，本頁不會變更它。
 
-**語音聽寫預設關閉（0.15.42，Agent Connect 0.1.29）。** Paseo 0.18.1 本身預設開啟本機語音聽寫，開著時第一次啟動會下載約 630 MB 的語音模型。Agent Connect 寫 daemon 的 `config.json` 時，沒有設定值就寫入 `features.dictation.enabled: false`，您自己設過的值保留。要用聽寫，在 Paseo App 的主機設定打開，或把 `/data/pi-agent/pi-paseo/daemon/config.json` 的 `features.dictation.enabled` 改成 `true`。舊版已下載的模型會留著，不用的話刪掉 `/data/pi-agent/pi-paseo/daemon/models/local-speech`；0.15.44 起模型不再進備份。
+**語音聽寫預設關閉（0.15.42，Agent Connect 0.1.29）。** Paseo 0.18.1 本身預設開啟本機語音聽寫，開著時第一次啟動會下載約 630 MB 的語音模型。Agent Connect 寫 daemon 的 `config.json` 時，沒有設定值就寫入 `features.dictation.enabled: false`，您自己設過的值保留。要用聽寫，在 Paseo App 的主機設定打開，或把 `/data/pi-agent/pi-paseo/daemon/config.json` 的 `features.dictation.enabled` 改成 `true`。舊版已下載的模型會留著，不用的話刪掉 `/data/pi-agent/pi-paseo/daemon/models/local-speech`；0.15.44 起模型不再進備份。0.15.45 起映像內有 `bzip2`，下載的模型能解壓、聽寫能就緒（之前解壓失敗：`tar exited with code 2`）；還原 HA 備份後，add-on 啟動時會把 Agent Connect 身分檔權限改回只有本人可讀寫，Agent Connect 不再因 `DAEMON_IDENTITY_UNSAFE` 停住。
 
 映像預先安裝 runtime `0.18.1-r1-650ff47586d4`。更新後若設定頁顯示需要重新啟動（`RESTART_REQUIRED`，表示還有舊版 daemon 在服務），按一次停止再按啟動即可。HOME 裡只含舊版本的 runtime 不再遮住已就緒的映像版本，避免首次啟動又安裝約 0.7 GB；能供已註冊插件使用的持久 runtime 仍優先，明確指定的 `PI_PASEO_RUNTIME_DIR` 一律沿用。選擇過程不搬移或刪除舊 runtime 與 daemon 身分。Paseo 使用時會轉換部分語音設定與 agent 記錄，退回舊版有限制；重啟方式、新預設值與 Smart 相容性見[升級說明](docs/PASEO_HA.md#upgrade-and-lifecycle)。

@@ -96,6 +96,14 @@ ensure_ingress_panel
 # The only recursive ownership operation: validated private data, no host mounts.
 /usr/bin/python3 -I -B /usr/local/lib/pi-agent-runtime/ownership.py
 
+# A Home Assistant restore writes files back as 0644 and directories as 0755.
+# Agent Connect then refuses its own identity files (DAEMON_IDENTITY_UNSAFE)
+# until someone runs chmod by hand. Give the fixed list of Agent Connect and
+# Paseo identity entries back 0700/0600 when they exist; never creates, reads
+# or rewrites a file, and never stops the start.
+/usr/bin/python3 -I -B /usr/local/lib/pi-agent-runtime/identity_modes.py \
+  || bashio::log.warning "Could not check the Agent Connect identity file modes"
+
 # --- Reset video tools ---
 # One-shot maintenance: nuke the video-tools sentinel + venv + Playwright
 # browser cache so video-tools-init re-installs from scratch on the next

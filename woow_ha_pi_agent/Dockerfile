@@ -397,6 +397,17 @@ RUN apt-get update \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+# bzip2 (0.15.45): Paseo unpacks the speech models it downloads for dictation
+# (sherpa-onnx *.tar.bz2, about 482 MB for the default model) with `tar xf`,
+# and GNU tar runs bzip2 for them. The base image has no bzip2, so up to
+# 0.15.44 every download ended in "tar exited with code 2" and dictation never
+# became ready. Its own small layer: the layers above stay unchanged.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends bzip2 \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* \
+    && printf 'woow' | bzip2 -c | bzip2 -dc | grep -qx woow
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && apt-get clean \
