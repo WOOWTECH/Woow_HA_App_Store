@@ -1,6 +1,6 @@
 ---
 name: "Woow Headscale VPN"
-version: "0.1.7"
+version: "0.1.8"
 slug: "woow-headscale"
 description: "Self-hosted Tailscale control plane (Headscale + Headplane) by WoowTech"
 url: "https://github.com/WOOWTECH/Woow_ha_vpn_headscale_package"
@@ -46,7 +46,12 @@ options:
   ngrok_domain: ""
 schema:
   server_url: url
+  # trace stays accepted only so a saved trace still starts after the update (Supervisor refuses to start an
+  # add-on whose saved value left the schema); it runs as debug and the page is set to debug (options.sh).
   log_level: list(trace|debug|info|warn|error)
+  # str on purpose (as in 0.1.7): a match() here would make Supervisor refuse to start an existing install whose
+  # saved prefix Headscale accepts but the PaaS rule does not (/26, 10.0.0.0/8, ...). The PaaS rule is enforced at
+  # start before Headscale creates its database; afterwards the locked prefix is used (prefix-lock.sh).
   ipv4_prefix: str
   ipv6_prefix: str
   magic_dns_base_domain: str

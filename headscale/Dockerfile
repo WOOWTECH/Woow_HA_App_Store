@@ -106,6 +106,32 @@ COPY rootfs /
 # the s6 legacy cont-init and service scripts.
 RUN chmod +x /etc/cont-init.d/*.sh /etc/services.d/*/run
 
+# The base image's log-level oneshot (base-app-log-level) runs before
+# cont-init and turns the log_level option into bashio's level:
+#  - "warn" is offered on the settings page (same values as PaaS and Podman,
+#    Headscale itself takes "warn") but bashio only knows "warning": the
+#    oneshot exits "Unknown log_level: warn" and the container stops.
+#  - "trace" sets bashio to TRACE, and bashio::config / bashio::jq then print
+#    the whole options JSON, ngrok_authtoken included, on every call (bashio
+#    0.17.5 to 0.20.0, lib/config.sh + lib/jq.sh).
+# So: warn = warning, and trace (and all) stop at bashio DEBUG. Headscale gets
+# the level through config.yaml (tempio reads the options); trace reaches it as
+# debug too, because Headscale's own trace logs pre-auth keys (options.sh).
+# The sha256 pins the upstream script of debian-base 9.3.0: a base bump fails
+# the build here until this patch is re-checked.
+ARG BASE_LOG_LEVEL_SHA256=80638e331b57c89820a624f0622b62eed3f3b33fd401c6137052245349000ef8
+RUN script="$(echo /package/admin/s6-overlay-*/etc/s6-rc/scripts/base-app-log-level)" \
+    && test -f "${script}" \
+    && echo "${BASE_LOG_LEVEL_SHA256}  ${script}" | sha256sum --check --strict \
+    && sed -i \
+        -e 's/^        warning)$/        warn|warning)/' \
+        -e 's/^            log_level="${__BASHIO_LOG_LEVEL_ALL}"$/            log_level="${__BASHIO_LOG_LEVEL_DEBUG}"/' \
+        -e 's/^            log_level="${__BASHIO_LOG_LEVEL_TRACE}"$/            log_level="${__BASHIO_LOG_LEVEL_DEBUG}"/' \
+        "${script}" \
+    && grep -qxF '        warn|warning)' "${script}" \
+    && ! grep -qF '__BASHIO_LOG_LEVEL_TRACE' "${script}" \
+    && ! grep -qF '__BASHIO_LOG_LEVEL_ALL' "${script}"
+
 # Health check (Headscale control plane)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=5 \
     CMD curl -f http://127.0.0.1:8080/health || exit 1

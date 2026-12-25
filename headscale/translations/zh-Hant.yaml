@@ -9,13 +9,21 @@ configuration:
       不同**，否則 Headscale 拒啟動。
   log_level:
     name: 記錄等級
-    description: Headscale log 的詳細程度。
+    description: >-
+      Headscale log 的詳細程度：debug、info、warn、error（與 PaaS、Podman 相同）。
+      清單裡的 trace 只是讓以前存過 trace 的設定照常啟動：會以 debug 執行，並把這裡改成 debug，
+      因為 Headscale 本身的 trace 會把裝置登入用的 pre-auth key 寫進記錄。
   ipv4_prefix:
     name: IPv4 網段
-    description: 配給 tailnet 節點的 IPv4 範圍，須為 100.64.0.0/10 的子網。
+    description: >-
+      配給 tailnet 節點的 IPv4 範圍，須為 100.64.0.0/10 的子網（例如 100.100.0.0/16，
+      前綴長度最多 /24，各段不能有前導 0）。第一次啟動時檢查格式並使用：之後修改不會套用，add-on 啟動時會改回原值。
+      要換網段請先備份，再移除並重新安裝。
   ipv6_prefix:
     name: IPv6 網段
-    description: 配給 tailnet 節點的 IPv6 範圍，須為 fd7a:115c:a1e0::/48 的子網。
+    description: >-
+      配給 tailnet 節點的 IPv6 範圍，須為 fd7a:115c:a1e0::/48 的子網（前綴長度最多 /120）。
+      第一次啟動時檢查格式並使用：之後修改不會套用，add-on 啟動時會改回原值。
   magic_dns_base_domain:
     name: MagicDNS 網域
     description: >-

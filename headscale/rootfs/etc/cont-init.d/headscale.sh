@@ -34,6 +34,22 @@ readonly NGINX_CONFIG='/etc/nginx/nginx.conf'
 bashio::addon.config > "${OPTIONS}"
 
 # ------------------------------------------------------------------------------
+# 1b. IPv4／IPv6 網段只在第一次啟動時決定（必須在 render 之前：要讀上次的
+#     config.yaml）。細節見 /usr/lib/woow-headscale/prefix-lock.sh。
+# ------------------------------------------------------------------------------
+# shellcheck source=/dev/null
+source /usr/lib/woow-headscale/options.sh
+# shellcheck source=/dev/null
+source /usr/lib/woow-headscale/prefix-lock.sh
+woow_prefix_lock "${OPTIONS}" "${DATA}" "${HEADSCALE_CONFIG}"
+
+# ------------------------------------------------------------------------------
+# 1c. 記錄等級 trace 以 debug 執行（Headscale 的 trace 會記下 pre-auth key 原文）。
+#     細節見 /usr/lib/woow-headscale/options.sh。
+# ------------------------------------------------------------------------------
+woow_log_level_cap "${OPTIONS}"
+
+# ------------------------------------------------------------------------------
 # 2. tempio render 兩份 config
 # ------------------------------------------------------------------------------
 bashio::log.info "Rendering Headscale configuration: ${HEADSCALE_CONFIG}"
@@ -48,6 +64,8 @@ tempio \
     -conf "${OPTIONS}" \
     -template /usr/share/tempio/headplane.config.gtpl \
     -out "${HEADPLANE_CONFIG}"
+# options 含 ngrok_authtoken；render 完就不再需要
+rm -f "${OPTIONS}"
 
 # ------------------------------------------------------------------------------
 # 3. 驗證：server_url 的 hostname 不可等於 MagicDNS base_domain

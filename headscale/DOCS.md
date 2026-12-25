@@ -72,9 +72,9 @@
 | 選項 | 型別 / 預設 | 說明 |
 |------|------------|------|
 | `server_url` | url / `http://homeassistant.local:28080` | 裝置連 control plane 用的 URL，會寫進每台裝置的設定，**必須是裝置實際連得到的位址**。區網測試建議改成 `http://<HA_IP>:28080`（IP 比 mDNS 名穩定）；正式曝露後改成 `https://vpn.example.com`（§8A）。`ngrok_enabled: true` 時此值會被 ngrok public URL **自動覆寫**。⚠️ hostname 不得與 `magic_dns_base_domain` 相同，否則啟動檢查會擋下（§10）。⚠️ 裝置註冊後才改 `server_url`＝所有裝置要重新登入，請先定案再大量註冊。 |
-| `log_level` | list / `info` | Headscale log 等級：`trace` `debug` `info` `warn` `error`。 |
-| `ipv4_prefix` | str / `100.64.0.0/10` | tailnet IPv4 範圍（CGNAT 段，Tailscale 官方同款）。⚠️ 已有節點後更改會使既有節點 IP 失效，非必要勿動。 |
-| `ipv6_prefix` | str / `fd7a:115c:a1e0::/48` | tailnet IPv6 範圍（ULA）。 |
+| `log_level` | list / `info` | Headscale log 等級：`debug` `info` `warn` `error`（與 PaaS、Podman 相同）。設定頁仍列出 `trace`，只是讓以前存過 `trace` 的設定升級後照常啟動（HA Supervisor 遇到已存的值不在選項裡會拒絕啟動 add-on）：0.1.8 起 `trace` 以 `debug` 執行、寫 warning，並把設定頁改成 `debug`。原因：Headscale 本身的 trace 會在裝置用 pre-auth key 登入時把 key 原文寫進記錄（記錄分頁、診斷包都看得到）。 |
+| `ipv4_prefix` | str / `100.64.0.0/10` | tailnet IPv4 範圍（CGNAT 段，Tailscale 官方同款）。須在 `100.64.0.0/10` 之內、前綴長度最多 `/24`、不能有主機位元、各段不能有前導 0（例如 `100.100.0.0/16`；與 PaaS 相同）。只在第一次啟動時使用：第一次啟動（Headscale 建立資料庫 `db.sqlite` 之前）檢查格式，不對就停下並在記錄寫出正確寫法；建立資料庫後就固定（記在 data 的 `.woow_prefixes.json`），之後修改不會套用，啟動時改回原值並寫 warning。0.1.7 以前已安裝的照用原本的網段（即使不合上面的格式，例如 `/26`），升級後不會被擋。要換網段：備份 → 移除 → 重新安裝。 |
+| `ipv6_prefix` | str / `fd7a:115c:a1e0::/48` | tailnet IPv6 範圍（ULA）。須在 `fd7a:115c:a1e0::/48` 之內、前綴長度最多 `/120`、不能有主機位元。與 `ipv4_prefix` 相同，只在第一次啟動時檢查與使用。 |
 | `magic_dns_base_domain` | str / `ts.local` | 「MagicDNS 網域」是節點主機名的尾碼，節點可用 `<hostname>.<user>.ts.local` 互相解析。**不得與 `server_url` 的 hostname 相同**（Headscale 硬性限制）。 |
 | `magic_dns` | bool / `true` | MagicDNS 開關（0.1.5 起）：開啟時裝置可用名稱互連；關閉後只能用 `100.x` 位址，用名稱連線的設定、書籤會失效。 |
 | `dns_nameservers` | list / `cloudflare` | tailnet 裝置使用的 DNS 伺服器（0.1.5 起）：`cloudflare`（1.1.1.1、1.0.0.1＋IPv6）、`google`（8.8.8.8、8.8.4.4＋IPv6）、`quad9`（9.9.9.9、149.112.112.112＋IPv6）。0.1.4 以前固定是 1.1.1.1＋8.8.8.8。 |

@@ -2436,22 +2436,22 @@
     "woow-headscale": {
       "id": "woow-headscale",
       "name": "Woow Headscale VPN",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "repository": "WOOWTECH/Woow_ha_vpn_headscale_package",
-      "source_sha": "b227cb8a1253f5c70cdaf1b3d1eacfe77d79053a",
+      "source_sha": "24c20e7eaec5080decf654fb36829a1f21725e6e",
       "source_path": "headscale",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:52f3597d69cdc973c30a04d36adcce1b5f49374fc14dce9ed7453db3a76f1fd3",
-      "archive_sha256": "sha256:ff71515eba414be27b0573186f1cb15c6159f64d825a8871f3cbccf73bee6d61",
-      "context_fingerprint": "sha256:50747221407461e15c6bdc80900b8a9a4fcb87f144e2f60a92599cbc3afad6ac",
-      "material_fingerprint": "sha256:83933b34b207c5941333b08fe5a865a2ce13750619b7a9006ac68cdc2848c1a6",
+      "config_sha256": "sha256:a1a6de5f721208398372ed5e3447565d4e2b252ba16da92e8d147f6d55e0e6f8",
+      "archive_sha256": "sha256:6ad2fb58361d35b2ec2db6998804eb507427a0aa19cc20b4753b9690e969ad90",
+      "context_fingerprint": "sha256:f2606d33de403e97275a21c3a747f633d8477f0b3f734c637f75f595c9579bc6",
+      "material_fingerprint": "sha256:1e910507ace634aa9e520e5d23c31e07ea8ce6827f532674d64dc213338c5941",
       "architectures": [
         "aarch64",
         "amd64"
       ],
       "config": {
         "name": "Woow Headscale VPN",
-        "version": "0.1.7",
+        "version": "0.1.8",
         "slug": "woow-headscale",
         "description": "Self-hosted Tailscale control plane (Headscale + Headplane) by WoowTech",
         "url": "https://github.com/WOOWTECH/Woow_ha_vpn_headscale_package",
@@ -2525,7 +2525,7 @@
       "images": {},
       "delivery": "local-source-build",
       "validation": "manifest+source-context+configured-CI (runtime build not certified)",
-      "publisher_run_id": "49696125029",
+      "publisher_run_id": "51784854606",
       "channel": "stable",
       "store_path": "headscale"
     },
@@ -3480,5 +3480,5 @@
       "store_path": "woowtechbot"
     }
   },
-  "catalog_id": "sha256:f6d3de8e29386e8ed20442eb9dc163085c9053ef75e2af2698e170a7c27cf887"
+  "catalog_id": "sha256:7cb15db13a3eeddde20b1e74be7aee8bd56d260461617b0fd708bc831ddc4a69"
 }

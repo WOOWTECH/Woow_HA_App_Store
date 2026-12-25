@@ -12,17 +12,28 @@ configuration:
       to start.
   log_level:
     name: Log level
-    description: Verbosity of the Headscale logs.
+    description: >-
+      Verbosity of the Headscale logs: debug, info, warn or error (the same
+      levels as PaaS and Podman). trace is still listed only so that a saved
+      trace keeps starting; it runs as debug and this setting is changed to
+      debug, because Headscale's own trace writes a device's pre-auth key to
+      the log.
   ipv4_prefix:
     name: IPv4 prefix
     description: >-
       IPv4 range to allocate tailnet addresses from. Must be a subnet of
-      100.64.0.0/10.
+      100.64.0.0/10 (for example 100.100.0.0/16, at most /24, no leading
+      zeros). Checked and used on the first start only: later changes are not
+      applied and are set back when the add-on starts. To change it, back up,
+      then uninstall and reinstall the add-on.
   ipv6_prefix:
     name: IPv6 prefix
     description: >-
       IPv6 range to allocate tailnet addresses from. Must be a subnet of
-      fd7a:115c:a1e0::/48.
+      fd7a:115c:a1e0::/48 (at most /120). Checked and used on the first start
+      only: later
+      changes are not
+      applied and are set back when the add-on starts.
   magic_dns_base_domain:
     name: MagicDNS base domain
     description: >-
