@@ -1,18 +1,7 @@
 # Upgrade test options (Woow_HA_App_Store README, "測試用的 options（#157）"), on top of each version's
-# own defaults. 0.2.12 removed these options, which the add-on never read: the comparison target starts
-# with them saved, as an install that set them would, and the new version gets its options without
-# them, the way Supervisor leaves out what the new schema no longer declares (a warning, not an error).
-TZ: Asia/Tokyo
-trusted_domains:
-  - cloud.upgrade.invalid
-trusted_proxies:
-  - 10.0.0.0/8
-SMTP_HOST: smtp.upgrade.invalid
-SMTP_SECURE: SSL
-SMTP_PORT: 465
-SMTP_AUTH: true
-SMTP_AUTHTYPE: LOGIN
-SMTP_USER: upgrade-check
-SMTP_PASS: upgrade-check-smtp-secret
-MAIL_FROM_ADDRESS: nextcloud
-MAIL_DOMAIN: upgrade.invalid
+# own defaults. For 0.2.11 -> 0.2.12 this file set the options 0.2.12 removed (TZ, trusted_domains,
+# trusted_proxies, SMTP_*, MAIL_*), so the comparison target started with them saved. The comparison
+# target is now 0.2.12, whose schema no longer has them, and the upgrade test refuses keys that no
+# version's schema declares; they are gone from here. The defaults already run the path 0.2.13 changes:
+# ENABLE_COLLABORA_ADMIN is true and the framework generates COLLABORA_ADMIN_PASS (a required password),
+# so both versions set the Collabora admin password at start.

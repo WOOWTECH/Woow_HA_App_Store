@@ -19,13 +19,16 @@ coolconfig set storage.wopi.host "$PUBLIC_HOST" || true
 # loads admin-bundle.js, and coolwsd refuses that file when the console is disabled.
 # No `|| true` here: a failed write could keep an earlier login working, so it stops the start of
 # Collabora (svc-coolwsd depends on this script) and the log shows the error.
+# `coolconfig set` prints the previous and the new value to stdout ("Changing value to: ..."), and
+# stdout is the add-on log: the password lines send stdout to /dev/null (0.2.13; up to 0.2.12 every
+# start logged COLLABORA_ADMIN_PASS). coolconfig's errors go to stderr and still stop the script.
 if [[ "${ENABLE_COLLABORA_ADMIN:-}" == "true" ]]; then
   coolconfig set admin_console.username "$COLLABORA_ADMIN_USER"
-  coolconfig set admin_console.password "$COLLABORA_ADMIN_PASS"
+  coolconfig set admin_console.password "$COLLABORA_ADMIN_PASS" >/dev/null
 else
   random_pass="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
   coolconfig set admin_console.username ""
-  coolconfig set admin_console.password "$random_pass"
+  coolconfig set admin_console.password "$random_pass" >/dev/null
 fi
 coolconfig set admin_console.enable_pam false
 coolconfig set mount_jail_tree false || true

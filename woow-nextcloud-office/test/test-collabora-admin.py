@@ -457,6 +457,24 @@ class CollaboraLogin(unittest.TestCase):
         self.assertEqual([c for c in calls if c[1] == 'admin_console.username'],
                          [['set', 'admin_console.username', ADMIN_USER]])
 
+    def test_no_admin_password_reaches_the_log(self):
+        # The real coolconfig prints the previous and the new value of every `set` to stdout, which s6
+        # sends to the add-on log: up to 0.2.12 COLLABORA_ADMIN_PASS was in the docker log after every
+        # start (stg 2026-12-24, fix list M-9). The stub prints like coolconfig does.
+        stub = ('printf "%s|" "$@" >> "$CALL_LOG"; echo >> "$CALL_LOG"; '
+                'echo "Previous value found in config file: \\"\\""; echo "Changing value to: \\"$3\\""')
+        for admin in ('true', 'false', None):
+            result, calls = self.argv(admin, stub)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            passwords = [c[2] for c in calls if c[1] == 'admin_console.password']
+            self.assertEqual(len(passwords), 1, calls)
+            self.assertTrue(passwords[0])
+            for stream in (result.stdout, result.stderr):
+                self.assertNotIn(passwords[0], stream, admin)
+                self.assertNotIn(ADMIN_PASS, stream, admin)
+            # Other settings keep coolconfig's output: it is how a wrong value is found in the log.
+            self.assertIn('Changing value to', result.stdout, admin)
+
     def test_a_failed_admin_setting_stops_the_script(self):
         # Without `|| true`: s6 then does not start coolwsd (it depends on this script), instead of
         # running with whatever login an earlier start left in coolwsd.xml.

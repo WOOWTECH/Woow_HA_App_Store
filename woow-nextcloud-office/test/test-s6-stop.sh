@@ -138,6 +138,19 @@ for path in "/browser/$hash/admin/adminIntegratorSettings.html" "/browser/$hash/
   [[ "$a" == "$b" ]] || fail "port 8000 $path: $a, coolwsd directly: $b"
 done
 [[ "$(code -u "$admin" http://127.0.0.1:9980/cool/getMetrics)" == 401 ]] || fail "ENABLE_COLLABORA_ADMIN is false, but Collabora accepts COLLABORA_ADMIN_PASS"
+# 0.2.13: no password of the options and no Collabora admin password in the container log
+# (coolconfig set prints old and new values; up to 0.2.12 init-collabora-config logged them).
+# The log is read once into a variable: with pipefail, `docker logs | grep -q` can lose a match when
+# grep exits early and docker logs gets SIGPIPE.
+container_log="$(docker logs "$NAME" 2>&1)"
+for key in ADMIN_PASS COLLABORA_ADMIN_PASS; do
+  value="$(jq -r --arg k "$key" '.[$k]' "$work/data/options.json")"
+  if grep -qF -- "$value" <<<"$container_log"; then fail "$key is in the container log"; fi
+done
+# ENABLE_COLLABORA_ADMIN is false here: the password is 64 random hex digits, logged as coolconfig's
+# 'Changing value to: "<value>"' up to 0.2.12.
+if grep -qE 'Changing value to: "[0-9a-f]{64}"' <<<"$container_log"; then fail "the Collabora admin password is in the container log"; fi
+echo "container log: no admin password"
 echo "Collabora admin console: 404 on port 8000, editing paths proxied, admin login off"
 stop_clean "$since2" "after richdocuments configuration" || fail "stop after richdocuments configuration was not clean"
 echo "s6 stop OK: $IMAGE"

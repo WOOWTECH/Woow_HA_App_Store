@@ -188,8 +188,8 @@ class RemovedOptions(unittest.TestCase):
     Supervisor validates the saved options against the new version's schema before it writes options.json:
     an option the schema no longer declares is left out with a warning ("Option '...' does not exist in the
     schema", supervisor/apps/options.py), never an error, and the update check (test_update_schema) uses the
-    same validation. The upgrade test (upgrade-check/options.yaml) starts the latest Release with them set;
-    the image smoke test keeps a few in options.json. Here: config, translations, the upgrade notes, and
+    same validation. The 0.2.11 -> 0.2.12 upgrade test (upgrade-check/options.yaml) started the comparison
+    target with them set; the image smoke test keeps a few in options.json. Here: config, translations, the upgrade notes, and
     init-env with the real woow-options on an options.json that still has them.
     """
 
@@ -203,7 +203,8 @@ class RemovedOptions(unittest.TestCase):
 
     def test_declared_in_the_upgrade_notes(self):
         notes = yaml.safe_load((BASE / 'upgrade-notes.yaml').read_text())
-        breaking = notes[CONFIG['version']]['breaking']
+        # 0.2.12 removed them; later versions declare only their own breaking changes.
+        breaking = notes['0.2.12']['breaking']
         declared = {entry['key']: entry['change'] for entry in breaking}
         self.assertEqual(declared, REMOVED)
         for entry in breaking:

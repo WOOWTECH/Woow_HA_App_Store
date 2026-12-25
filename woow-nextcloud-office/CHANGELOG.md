@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.13
+
+- 啟動時不再把 Collabora 管理員密碼（`COLLABORA_ADMIN_PASS`）寫進 add-on 的記錄：Collabora 的設定工具 `coolconfig set` 會把舊值與新值印到標準輸出，0.2.12 以前每次啟動都在 docker 記錄留下一行明文密碼（`ENABLE_COLLABORA_ADMIN` 關閉時是沒人知道的隨機密碼）。現在設定密碼的那兩行不輸出，寫入失敗時照舊停止啟動 Collabora、記錄寫出錯誤。其他設定的輸出不變。
+- 升級建議：曾開啟 `ENABLE_COLLABORA_ADMIN` 的安裝，舊記錄（Home Assistant 主機的系統記錄）可能還留著舊密碼，升級後請到設定頁換一組新的 `COLLABORA_ADMIN_PASS` 並重新啟動 add-on。
+- 設定項目、預設值與 Nextcloud 版本不變（35.0.1）。
+
 ## 0.2.12
 
 - 設定頁補上英文與繁體中文的名稱和說明（之前沒有翻譯檔，只顯示 `ADMIN_PASS` 這類原始名稱），說明照實寫出每個設定何時生效。
