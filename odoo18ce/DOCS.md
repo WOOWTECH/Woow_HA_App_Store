@@ -69,10 +69,12 @@ Configure via the **Add-on Settings** tab in Home Assistant.
 **First start.** A new install creates its database before Odoo opens, then
 shows the login page. Sign in as `admin` with the Odoo Login Password
 (`admin_passwd`). The defaults are those of a new Woow PaaS Odoo: database `odoo`,
-Traditional Chinese, Asia/Taipei, Taiwan, TWD, no demo data, and the Discuss,
-mail, document, portal notification and LINE modules. It is done once and
-takes a few minutes, longer on a Raspberry Pi; the panel answers when it is
-finished. If the start is interrupted, the next one begins again.
+Traditional Chinese, Asia/Taipei, Taiwan, TWD and no demo data. Only what
+Odoo 18 itself starts with is installed. The WoowTech modules (mail workspace,
+documents, notifications, portal and LINE) come with the add-on and are
+installed from *Apps* when wanted. It is done once and takes a few minutes,
+longer on a Raspberry Pi; the panel answers when it is finished. If the start
+is interrupted, the next one begins again.
 
 **Changing the login password.** Change `admin_passwd`, save and restart the
 add-on; the administrator then signs in with the new password and is signed

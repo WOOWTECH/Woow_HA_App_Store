@@ -4,6 +4,10 @@
     fetch_woow_addons.py <lock file> <destination directory>
     fetch_woow_addons.py --install-list <lock file>
 
+The pinned modules are shipped and offered in Apps. The install list names what
+a new database installs besides base; it may be empty and may name Odoo's own
+modules.
+
 Every source is one git commit, so what arrives is what was pinned. The
 destination appears complete or not at all: modules are collected beside it and
 renamed into place. A destination that already exists is kept as it is.
@@ -27,7 +31,7 @@ IGNORED = shutil.ignore_patterns(".git*", ".claude", "__pycache__")
 
 def load(path):
     lock = json.loads(Path(path).read_text(encoding="utf-8"))
-    known = {"mail"}
+    known = set()
     for source in lock["sources"]:
         if not REPO.fullmatch(source["repo"]) or not COMMIT.fullmatch(source["commit"]):
             raise ValueError(f"unsafe source: {source['repo']}")
@@ -37,8 +41,9 @@ def load(path):
             if module["path"] != "." and not NAME.fullmatch(module["path"]):
                 raise ValueError(f"unsafe path for {name}")
             known.add(name)
-    if set(lock["install"]) != known or len(lock["install"]) != len(known):
-        raise ValueError("the install list and the pinned modules differ")
+    install = lock["install"]
+    if len(set(install)) != len(install) or not all(NAME.fullmatch(name) for name in install):
+        raise ValueError("the install list is not a list of distinct module names")
     return lock
 
 
@@ -81,7 +86,7 @@ def main(argv):
         for path in [ready, *ready.rglob("*")]:
             path.chmod(0o755 if path.is_dir() else 0o644)
         ready.rename(destination)
-    print(f"{len(lock['install']) - 1} WoowTech modules ready in {destination}")
+    print(f"{sum(len(source['modules']) for source in lock['sources'])} WoowTech modules ready in {destination}")
     return 0
 
 

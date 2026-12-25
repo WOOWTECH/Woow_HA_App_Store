@@ -15,7 +15,7 @@ requires complete image and actual-service acceptance. See
 - Odoo 18 Community Edition (nightly APT)
 - PostgreSQL 17 (bundled, container-internal)
 - CJK fonts + wkhtmltopdf for PDF report generation
-- Opens on the login page: the first start creates the database, with the same modules and defaults as Woow PaaS
+- Opens on the login page: the first start creates the database as Odoo 18 itself starts, with the Woow PaaS defaults; the WoowTech modules wait in Apps
 - Multi-arch: amd64 + aarch64 (Raspberry Pi 5)
 - Traditional Chinese / English translations
 - Cold backup with automatic exclusions

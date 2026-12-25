@@ -1,6 +1,6 @@
 {
-  "comment": "The modules a new Woow PaaS Odoo is created with (mail comes from Odoo itself). Public sources, pinned by commit; install order is the PaaS order.",
-  "install": ["mail", "woow_mail_workspace", "mail_fetchmail_durable", "woow_notification_enhancement", "woow_document_management", "woow_portal_notification", "woow_odoo_portal_discuss", "woow_portal_notification_discuss", "woow_line_base", "woow_odoo_line_liff", "woow_odoo_livechat_line"],
+  "comment": "WoowTech modules shipped with the package, pinned by commit from public sources. A new database starts as Odoo 18 itself does: \"install\" names what is installed besides base, and is empty. The pinned modules are offered in Apps.",
+  "install": [],
   "sources": [
     {"repo": "https://github.com/WOOWTECH/woow_odoo_mail_workspace.git", "commit": "485f852281cacfe563d1a4262772123016f1c474",
      "modules": {"mail_fetchmail_durable": {"path": "mail_fetchmail_durable", "version": "18.0.1.0.1"},

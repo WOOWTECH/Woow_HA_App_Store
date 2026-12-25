@@ -192,10 +192,18 @@ expect "administrator" "$(sql "${RUN}-created" odoo \
 expect "company" "$(sql "${RUN}-created" odoo \
     "SELECT n.code, c.name FROM res_company o JOIN res_partner p ON p.id = o.partner_id
      JOIN res_country n ON n.id = p.country_id JOIN res_currency c ON c.id = o.currency_id")" "TW|TWD"
-wanted="$(python3 -c 'import json, sys; print(" ".join(sorted(json.load(open(sys.argv[1]))["install"])))' "${LOCK}")"
+wanted="$(python3 -c 'import json, sys; print(" ".join(sorted(["base", "web", *json.load(open(sys.argv[1]))["install"]])))' "${LOCK}")"
 expect "modules" "$(sql "${RUN}-created" odoo \
     "SELECT string_agg(name, ' ' ORDER BY name COLLATE \"C\") FROM ir_module_module
      WHERE state = 'installed' AND name = ANY(string_to_array('${wanted}', ' '))")" "${wanted}"
+# A new database starts as Odoo 18 itself does: the shipped modules wait in Apps.
+shipped="$(python3 -c 'import json, sys; print(" ".join(sorted(n for s in json.load(open(sys.argv[1]))["sources"] for n in s["modules"])))' "${LOCK}")"
+expect "shipped modules offered in Apps" "$(sql "${RUN}-created" odoo \
+    "SELECT string_agg(name, ' ' ORDER BY name COLLATE \"C\") FROM ir_module_module
+     WHERE state = 'uninstalled' AND name = ANY(string_to_array('${shipped}', ' '))")" "${shipped}"
+expect "modules installed that Odoo itself does not start with" "$(sql "${RUN}-created" odoo \
+    "SELECT count(*) FROM ir_module_module WHERE state = 'installed'
+     AND (name LIKE 'woow%' OR name IN ('mail', 'im_livechat', 'portal', 'mail_fetchmail_durable'))")" "0"
 expect "demo data or unfinished modules" "$(sql "${RUN}-created" odoo \
     "SELECT count(*) FROM ir_module_module WHERE demo OR state IN ('to install', 'to upgrade')")" "0"
 wait_until "${RUN}-created" 120 "the self-check passes" self_checked "${RUN}-created"

@@ -87,7 +87,7 @@ def start(tmp_path):
     conf = tmp_path / "odoo.conf"
     (tmp_path / "databases").write_text("")
 
-    def run(options=None, databases=None, fail=""):
+    def run(options=None, databases=None, fail="", lock=ROOT / "woow-addons.lock.json"):
         if databases is not None:
             (tmp_path / "databases").write_text("".join(f"{row}\n" for row in databases))
         (tmp_path / "log").write_text("")
@@ -95,7 +95,7 @@ def start(tmp_path):
         env = {**os.environ, "PATH": f"{binaries}:{os.environ['PATH']}", "STATE": str(tmp_path), "FAIL": fail,
                "OPTIONS": json.dumps({"admin_passwd": "master secret", "admin_login": "admin", **(options or {})}),
                "WOOW_FILESTORE_DIR": str(tmp_path / "filestore"), "WOOW_LIB_DIR": str(LIB),
-               "WOOW_ADDONS_LOCK": str(ROOT / "woow-addons.lock.json"),
+               "WOOW_ADDONS_LOCK": str(lock),
                "WOOW_FIRST_DATABASE_FLAG": str(tmp_path / "flag"),
                "WOOW_PASSWORD_RECORD": str(tmp_path / "record.json")}
         done = subprocess.run(["bash", "-c", BASHIO, "start", str(script), str(conf)],
@@ -113,12 +113,43 @@ def start(tmp_path):
 CLOSED = {"list_db": "False", "db_name": "odoo", "dbfilter": "^odoo$"}
 
 
+def install_list(lock) -> subprocess.CompletedProcess:
+    return subprocess.run(["python3", str(LIB / "fetch_woow_addons.py"), "--install-list", str(lock)],
+                          text=True, capture_output=True, timeout=30)
+
+
+def test_the_shipped_lock_installs_only_what_odoo_itself_does() -> None:
+    lock = json.loads((ROOT / "woow-addons.lock.json").read_text())
+    assert lock["install"] == []
+    assert sum(len(source["modules"]) for source in lock["sources"]) == 10
+    done = install_list(ROOT / "woow-addons.lock.json")
+    assert (done.returncode, done.stdout) == (0, "\n"), done.stderr
+
+
+def test_an_install_list_reaches_odoo(start, tmp_path) -> None:
+    lock = json.loads((ROOT / "woow-addons.lock.json").read_text())
+    lock["install"] = ["mail", "woow_line_base"]
+    (tmp_path / "lock.json").write_text(json.dumps(lock))
+    code, output, _, _, log = start(lock=tmp_path / "lock.json")
+    assert code == 0, output
+    assert "-i base,mail,woow_line_base --load-language=zh_TW" in log
+
+
+@pytest.mark.parametrize("install", [["mail", "mail"], ["Mail"], ["a,b"], [""]])
+def test_an_unsafe_install_list_is_refused(tmp_path, install) -> None:
+    lock = json.loads((ROOT / "woow-addons.lock.json").read_text())
+    lock["install"] = install
+    (tmp_path / "lock.json").write_text(json.dumps(lock))
+    done = install_list(tmp_path / "lock.json")
+    assert done.returncode != 0 and not done.stdout
+
+
 def test_a_new_install_gets_a_finished_database(start) -> None:
     code, output, databases, conf, log = start()
     assert code == 0, output
     assert databases == ["odoo"]
     assert conf == CLOSED
-    assert "-i base,mail,woow_mail_workspace," in log and "--load-language=zh_TW" in log
+    assert "-i base --load-language=zh_TW" in log
     assert "--without-demo=all" in log
     assert "ADMIN admin master secret" in log
     assert "master secret" not in output

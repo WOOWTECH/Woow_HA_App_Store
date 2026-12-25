@@ -22,7 +22,7 @@ if not login or not password:
     raise SystemExit("first database: administrator login and password must not be empty")
 
 env = globals()["env"]
-wanted = ["base", "web", *os.environ["WOOW_INSTALL_LIST"].split(",")]
+wanted = ["base", "web", *filter(None, os.environ.get("WOOW_INSTALL_LIST", "").split(","))]
 installed = env["ir.module.module"].search([("name", "in", wanted), ("state", "=", "installed")])
 missing = sorted(set(wanted) - set(installed.mapped("name")))
 pending = env["ir.module.module"].search([("state", "in", ["to install", "to upgrade", "to remove"])])

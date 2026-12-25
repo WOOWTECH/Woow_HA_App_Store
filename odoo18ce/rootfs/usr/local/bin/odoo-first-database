@@ -6,8 +6,9 @@
 # is none yet, and writes the database part of odoo.conf.
 #
 # A new install opens on the login page of a finished database, the way a new
-# Woow PaaS Odoo does: database `odoo`, the PaaS modules, zh_TW, Asia/Taipei,
-# Taiwan and TWD, no demo data, the database manager closed.
+# Woow PaaS Odoo does: database `odoo`, the modules Odoo 18 itself starts with,
+# zh_TW, Asia/Taipei, Taiwan and TWD, no demo data, the database manager closed.
+# The WoowTech modules of woow-addons.lock.json are in Apps, not installed.
 #
 # An install that already has a database is never touched. `default_db` and
 # `list_db` carry no default in config.yaml for that reason: Supervisor gives
@@ -115,7 +116,7 @@ create_database() {
         "CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS vector" >/dev/null
 
     if ! timeout -k 60 "${CREATE_TIMEOUT}" s6-setuidgid odoo /usr/bin/odoo -c "${CONF}" \
-        -d "${STAGE}" -i "base,${modules}" --load-language=zh_TW --without-demo=all \
+        -d "${STAGE}" -i "base${modules:+,${modules}}" --load-language=zh_TW --without-demo=all \
         --workers=0 --max-cron-threads=0 --no-http --stop-after-init; then
         bashio::log.error "Installing the first database failed; see /data/odoo/logs/odoo-server.log. The next start begins again."
         return 1
