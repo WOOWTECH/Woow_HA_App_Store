@@ -1,5 +1,5 @@
 name: Woow HA Pi Agent
-version: "0.15.43"
+version: "0.15.44"
 slug: woow_ha_pi_agent
 description: pi-web 0.12.0 + pi coding agent SDK, with a browser terminal, AI providers configured inside the pi-web UI, and a video pipeline (ffmpeg / Playwright / edge-tts / rclone)
 url: https://github.com/WOOWTECH/Woow_ha_pi_agent_add_on
@@ -36,6 +36,19 @@ backup_exclude:
   # uv download cache of the Omnigent plugin (UV_CACHE_DIR, about 540 MiB).
   # omnigent-plugin/uv (its installed tools) stays in the backup.
   - "**/omnigent-plugin/uv-cache"
+  # Paseo speech models (dictation and voice; sherpa-onnx Parakeet, Whisper,
+  # TTS voices, silero VAD). Every Paseo the add-on shipped (0.11.2, 0.17.x,
+  # 0.18.1 in HA 0.15.5-0.15.43) keeps them in <PASEO_HOME>/models/local-speech
+  # with PASEO_HOME=pi-agent/pi-paseo/daemon: .downloads/*.tar.bz2 (about
+  # 482 MB), partial *.tmp-*, *.extracting, the extracted models and
+  # silero-vad. Paseo downloads them again when dictation is turned on.
+  - "**/daemon/models/local-speech"
+  # Same models under upstream Paseo's default home (~/.paseo) when the bare
+  # Paseo CLI is run by hand.
+  - "**/home/.paseo/models/local-speech"
+  # Codex arg0 helper links (tmp/arg0, tmp/arg0-linux) recreated at every
+  # Codex start; they point into the image and restore rejects them.
+  - "**/home/.codex/tmp"
   # Video pipeline (v0.11.0): rebuildable caches. rclone.conf is NOT excluded —
   # losing the Google Drive OAuth token in a snapshot restore would silently
   # break every push_drive.sh run, so it stays inside the backup.

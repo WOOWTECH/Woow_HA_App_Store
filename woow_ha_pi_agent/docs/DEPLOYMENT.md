@@ -140,7 +140,7 @@ Everything under `/data/pi-agent/` (HA-supervised, per-addon, HA-snapshot backed
 | `projects/<name>/final.mp4` | user pipeline runs | no |
 | `rclone/rclone.conf` | user (manual `rclone config`) | **no** — losing this breaks every Drive push |
 
-`config.yaml` `backup_exclude` list is the source of truth. Note the `.tmp` session exclusion: `**/sessions/*.jsonl.tmp` — in-flight session writes. The Omnigent plugin's uv download cache (`omnigent-plugin/uv-cache/`) is excluded too; its installed tools (`omnigent-plugin/uv/`) stay. Supervisor matches each pattern against the full path from the right with `**` standing for one segment; `tests/backup-exclude-contract.test.py` checks the list.
+`config.yaml` `backup_exclude` list is the source of truth. Note the `.tmp` session exclusion: `**/sessions/*.jsonl.tmp` — in-flight session writes. The Omnigent plugin's uv download cache (`omnigent-plugin/uv-cache/`) is excluded too; its installed tools (`omnigent-plugin/uv/`) stay. Since 0.15.44 the Paseo speech models (`pi-paseo/daemon/models/local-speech/`, also `home/.paseo/models/local-speech/`) and the Codex arg0 helper links (`home/.codex/tmp/`) are excluded; the Agent Connect and Paseo identity files in `pi-paseo/` stay. Supervisor matches each pattern against the full path from the right with `**` standing for one segment; `tests/backup-exclude-contract.test.py` checks the list.
 
 ## 9. CI publish
 

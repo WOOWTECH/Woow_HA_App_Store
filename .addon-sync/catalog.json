@@ -4,22 +4,22 @@
     "woow_ha_pi_agent": {
       "id": "woow_ha_pi_agent",
       "name": "Woow HA Pi Agent",
-      "version": "0.15.43",
+      "version": "0.15.44",
       "repository": "WOOWTECH/Woow_ha_pi_agent_add_on",
-      "source_sha": "16ca02f500406ad9972f29b037781bcf12bb98b6",
+      "source_sha": "b2d033e835ba8755291619ff97d626418a128496",
       "source_path": ".",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:bf7d8b64ec5e243851f8b91f0b1d541fc9a8f097f27b2adfefb95cb7cfb3f6d2",
-      "archive_sha256": "sha256:e92de62b597d4cc8f3569c3351c9f51b0e97fa1c0587cab82e8dcf2bb376da43",
-      "context_fingerprint": "sha256:5a26ae9a85e46b089751000c89af5d3c6ffa73089c1cbd89499f85938abcfe5a",
-      "material_fingerprint": "sha256:388b0683538437bc0cac8ce448ba8d161a3c1c11d1236eb497fe19fe0bd1d987",
+      "config_sha256": "sha256:95b7922300993b5dac625a4f202388ec368787138c8da46acd6335eae00f2d05",
+      "archive_sha256": "sha256:4f54805f859aaf13d32b7d2a7880ed2bbb1910c024b7968284423e76cd6473fc",
+      "context_fingerprint": "sha256:2bcb0a3932bc5e98cd92564d571f50ff56cebb5286c01f53ed099ef2113cb30c",
+      "material_fingerprint": "sha256:722c86d41bcdb97b2a6d2587864f6935603e7704270a5fc52deaa3d06f1fb01f",
       "architectures": [
         "amd64",
         "aarch64"
       ],
       "config": {
         "name": "Woow HA Pi Agent",
-        "version": "0.15.43",
+        "version": "0.15.44",
         "slug": "woow_ha_pi_agent",
         "description": "pi-web 0.12.0 + pi coding agent SDK, with a browser terminal, AI providers configured inside the pi-web UI, and a video pipeline (ffmpeg / Playwright / edge-tts / rclone)",
         "url": "https://github.com/WOOWTECH/Woow_ha_pi_agent_add_on",
@@ -48,6 +48,9 @@
           "**/home/**/node_modules/**",
           "**/home/.cache",
           "**/omnigent-plugin/uv-cache",
+          "**/daemon/models/local-speech",
+          "**/home/.paseo/models/local-speech",
+          "**/home/.codex/tmp",
           "**/playwright-cache/**",
           "**/venv/**",
           "**/projects/**/clips/**",
@@ -82,21 +85,21 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-amd64:0.15.43",
-          "index_digest": "sha256:dde45db57fae95917ae0eedaf7ea03ba795c7817edb9bdd680544fcf92a65a6a",
-          "digest": "sha256:dde45db57fae95917ae0eedaf7ea03ba795c7817edb9bdd680544fcf92a65a6a",
-          "source_revision": "16ca02f500406ad9972f29b037781bcf12bb98b6"
+          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-amd64:0.15.44",
+          "index_digest": "sha256:dea6b381215cbd2b3f0900c2ed8e0378f24d549a2d870cbe8aa09b053583f931",
+          "digest": "sha256:dea6b381215cbd2b3f0900c2ed8e0378f24d549a2d870cbe8aa09b053583f931",
+          "source_revision": "b2d033e835ba8755291619ff97d626418a128496"
         },
         "aarch64": {
-          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-aarch64:0.15.43",
-          "index_digest": "sha256:ec7cb23d61e7875907970ead51e481a805bd90204c0ed9871c7da1880dc7e805",
-          "digest": "sha256:ec7cb23d61e7875907970ead51e481a805bd90204c0ed9871c7da1880dc7e805",
-          "source_revision": "16ca02f500406ad9972f29b037781bcf12bb98b6"
+          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-aarch64:0.15.44",
+          "index_digest": "sha256:1d66e61532f7d127bb81716e3adfecb0f4e1d8a7987eb16a75bb463a29ce2d68",
+          "digest": "sha256:1d66e61532f7d127bb81716e3adfecb0f4e1d8a7987eb16a75bb463a29ce2d68",
+          "source_revision": "b2d033e835ba8755291619ff97d626418a128496"
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "51554771962",
+      "publisher_run_id": "51741057517",
       "channel": "stable",
       "store_path": "woow_ha_pi_agent"
     },
@@ -3474,5 +3477,5 @@
       "store_path": "woowtechbot"
     }
   },
-  "catalog_id": "sha256:a7a30be04748b76a82ab1f28108f6c7c0e0d8069d92f3a91e6eddc3a7e2cac6a"
+  "catalog_id": "sha256:c71c5d4954b66dcb20e6be703b07c4d2de1b182de5a7d63ddde16b3de701b3af"
 }

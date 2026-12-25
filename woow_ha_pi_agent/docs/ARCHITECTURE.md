@@ -144,6 +144,8 @@ All state lives under `/data/pi-agent/` (a `map: addon_config` mount, backed up 
 | `home/pi-cwd-*/` | pi coding-agent worktrees (`HOME=/data/pi-agent/home`) | `node_modules/` yes |
 | `home/.cache/` | uv, npm and CLI caches | **yes** — rebuildable |
 | `omnigent-plugin/uv-cache/` | uv download cache of the Omnigent plugin | **yes** — rebuildable (`omnigent-plugin/uv/` tools stay) |
+| `pi-paseo/daemon/models/local-speech/` | Paseo speech models (dictation / voice) | **yes** — downloaded again when dictation is on (0.15.44) |
+| `home/.codex/tmp/` | Codex arg0 helper links, recreated at every Codex start | **yes** (0.15.44) |
 | `skills/<name>/` | Installed skills (`PI_CODING_AGENT_DIR` pinned) | no |
 | `venv/` | Python venv for video pipeline | **yes** — rebuildable |
 | `playwright-cache/` | Chromium binary | **yes** — rebuildable |
