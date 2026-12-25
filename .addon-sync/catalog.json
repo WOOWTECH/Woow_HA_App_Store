@@ -1324,21 +1324,21 @@
     "woow-hermes": {
       "id": "woow-hermes",
       "name": "Woow Hermes Agent",
-      "version": "0.1.19",
+      "version": "0.1.20",
       "repository": "WOOWTECH/Woow_ha_hermes_add_on",
-      "source_sha": "c2053a3d696002ff6e50a2d11266f323fea369fd",
+      "source_sha": "ad10499f175c8e6cafc123af464414340361d72b",
       "source_path": "hermes",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:76a7a213e010fc90a03957bd03c2466459bc3358b1712a7ec0269e2c8f047d7f",
-      "archive_sha256": "sha256:fb844e84e5e35fc904f55d80dfc6230becc68e896f0a3dbcc61fb3aee081006e",
-      "context_fingerprint": "sha256:8fd2dfa7ab0aaeaf3de4da704d7439b45e967a4e36a4c7d3acb0638015cf3903",
-      "material_fingerprint": "sha256:58c4d0991d7e2124af2e9745dfa8ca827eb3c2043c11fbfd7d3acb914dde5b00",
+      "config_sha256": "sha256:c2a473666356baaa315e05eaaefab7da3a78da2ca217597ec36704f8d865d9f9",
+      "archive_sha256": "sha256:14beee9ecd6568ead1d5c03f1256777dd3c5e5fd362fb011479e2f84cbe2caad",
+      "context_fingerprint": "sha256:2ac59f69ebead05b1057f3c0b8d843ae2de5704e2b614a2cfe5122a28ede2ed2",
+      "material_fingerprint": "sha256:39ff4d8a318a7b841b6387a807e5f18732945658e6c183537a32f94bbc5a678d",
       "architectures": [
         "amd64"
       ],
       "config": {
         "name": "Woow Hermes Agent",
-        "version": "0.1.19",
+        "version": "0.1.20",
         "slug": "woow-hermes",
         "description": "Hermes Agent (NousResearch) with the dashboard in the HA sidebar and on the LAN, plus the OpenAI-compatible API and webhooks for Cloudflare Tunnel",
         "url": "https://github.com/WOOWTECH/Woow_ha_hermes_add_on",
@@ -1416,15 +1416,15 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-hermes-amd64:0.1.19",
-          "index_digest": "sha256:f4112349dd7fef1ad3de35092b15d445a2c195751846c191b6d0b8b80ffab1ba",
-          "digest": "sha256:6f545569593e1ad782315e98c9c6aad5915e3b998616997ec6c51f2aabd84baa",
+          "reference": "ghcr.io/woowtech/woow-ha-hermes-amd64:0.1.20",
+          "index_digest": "sha256:1608dc0be3fc76010d8fdef6d11b81ce64d95fc5936853d71fe4e88c8f2e6a4f",
+          "digest": "sha256:5a387a39b88298ff40f4be42fba4f274524c7b0484656c6574b926f5990e9d82",
           "source_revision": null
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "51294961643",
+      "publisher_run_id": "51764006007",
       "channel": "stable",
       "store_path": "woow-hermes"
     },
@@ -3480,5 +3480,5 @@
       "store_path": "woowtechbot"
     }
   },
-  "catalog_id": "sha256:e3781d30a8dc2da29b9587eeb993b92ac3d6540842192a6792e9f54916753fb9"
+  "catalog_id": "sha256:cce8493969abb459ac6add10042f391b929e38a71c5eec9a4c3ab9b2b68100a2"
 }

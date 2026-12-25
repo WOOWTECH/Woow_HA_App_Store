@@ -4,6 +4,9 @@
 # loads with override=True. A key is written only when its option changed since the
 # last start, so keys edited in the dashboard are not wiped (the podman stack
 # rewrote the whole file on every boot).
+# Clearing an option removes the key this add-on wrote (0.1.20; up to 0.1.19 an empty
+# option was skipped and the old key stayed in use). A key changed in the dashboard
+# since the add-on wrote it is the dashboard's and stays; the log says so.
 set -euo pipefail
 DATA=/opt/data
 ENVF="$DATA/.env"
@@ -27,13 +30,43 @@ upsert() {
     printf '%s=%s\n' "$key" "$value" >>"$tmp.n"
     mv -f "$tmp.n" "$tmp"
 }
+remove() {
+    grep -v "^${1}=" "$tmp" >"$tmp.n" || true
+    mv -f "$tmp.n" "$tmp"
+}
+sha() { printf '%s' "$1" | sha256sum | cut -d' ' -f1; }
+# The value python-dotenv would load for KEY: its last line, one pair of matching quotes removed.
+current() {
+    local line
+    line=$(grep "^${1}=" "$tmp" | tail -n1) || return 0
+    line=${line#*=}
+    if [[ ${#line} -ge 2 && ( $line == \"*\" || $line == \'*\' ) ]]; then line=${line:1:-1}; fi
+    printf '%s' "$line"
+}
+# Cleared option: drop the key only while .env still holds the value the add-on applied.
+clear_key() {
+    local option=$1 key=$2 applied now
+    applied=$(cat "$APPLIED/$option" 2>/dev/null || true)
+    [[ -z $applied ]] && return 0
+    now=$(current "$key")
+    if [[ -n $now && "$(sha "$now")" == "$applied" ]]; then
+        remove "$key"
+        echo "[woow-dotenv] removed ${key}: cleared in the add-on options"
+    elif [[ -n $now ]]; then
+        echo "[woow-dotenv] kept ${key}: changed in the dashboard after the add-on wrote it; delete it there"
+    fi
+    rm -f -- "${APPLIED:?}/${option:?}"
+}
 
 for pair in minimax_api_key:MINIMAX_API_KEY openrouter_api_key:OPENROUTER_API_KEY github_token:GITHUB_TOKEN; do
     option=${pair%%:*}
     key=${pair##*:}
     value=$(jq -r --arg k "$option" '.[$k] // empty' "$OPTIONS")
-    [[ -z $value ]] && continue
-    hash=$(printf '%s' "$value" | sha256sum | cut -d' ' -f1)
+    if [[ -z $value ]]; then
+        clear_key "$option" "$key"
+        continue
+    fi
+    hash=$(sha "$value")
     [[ "$(cat "$APPLIED/$option" 2>/dev/null || true)" == "$hash" ]] && continue
     upsert "$key" "$value"
     printf '%s\n' "$hash" >"$APPLIED/$option"

@@ -16,7 +16,7 @@ configuration:
     description: Base URL that OAuth providers redirect back to when you sign in to an MCP server. Empty means http://<Home Assistant IP>:<dashboard port>. Never use the Home Assistant sidebar URL.
   minimax_api_key:
     name: MiniMax API key
-    description: Written to Hermes only when you change it here, so keys you edit in the dashboard are kept.
+    description: Written to Hermes only when you change it here, so keys you edit in the dashboard are kept. Clear the field and restart to remove the key written from here; a key changed in the dashboard since then stays and is deleted in the dashboard.
   paseo_ingress_url:
     name: Home Assistant URL for Paseo
     description: To use Paseo in the HA sidebar, enter the exact Home Assistant origin, e.g. https://ha.example.com or http://homeassistant.local:8123. No page path or ingress token. The Dashboard public URL remains separate for LAN and OAuth. Restart the add-on after changing this setting. Set it before installing the Agent Connect plugin. Only one origin can be entered; sidebar pairing works only from that origin. Disabling and removing the plugin from the sidebar works without it.

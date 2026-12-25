@@ -26,7 +26,9 @@ saved into the Configuration tab, where you can reveal them. Sign in with `admin
 `dashboard_username`) and the dashboard password.
 
 Provider keys (MiniMax, OpenRouter, GitHub) set here are written to Hermes only when you change
-them, so keys you edit in the dashboard's Keys page are kept across restarts.
+them, so keys you edit in the dashboard's Keys page are kept across restarts. Clearing a field and
+restarting removes the key written from here (since 0.1.20). A key you changed in the dashboard after
+that is the dashboard's: it stays, the log says so, and you delete it in the dashboard.
 
 ## Cloudflare Tunnel
 
