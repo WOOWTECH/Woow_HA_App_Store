@@ -644,6 +644,18 @@ RUN curl -fsSL -o /tmp/bashio.tar.gz \
     && sed -i 's/bashio::addon\./bashio::app./g' "${banner}" \
     && ! grep -q 'bashio::addon' "${banner}"
 
+# log_level "warn" is on the settings page (same values as PaaS and Podman; pi-web's pino takes "warn"), but
+# the base image's log-level oneshot only knows bashio's "warning": it exits "Unknown log_level: warn" before
+# cont-init and the container stops (stg 2026-12-24, reproduced 3 times). Accept warn as warning there; pi-web/run
+# maps it for bashio::log.level too. The sha256 pins the upstream script of debian-base 9.1.0: a base bump fails
+# the build here until this patch is re-checked.
+ARG BASE_LOG_LEVEL_SHA256=3819b2a1fabeaded59aa48198186af1ab5938021676750642ee5390acf449c8a
+RUN script="$(echo /package/admin/s6-overlay-*/etc/s6-rc/scripts/base-addon-log-level)" \
+    && test -f "${script}" \
+    && echo "${BASE_LOG_LEVEL_SHA256}  ${script}" | sha256sum --check --strict \
+    && sed -i 's/^        warning)$/        warn|warning)/' "${script}" \
+    && grep -qxF '        warn|warning)' "${script}"
+
 # SHELL is what pi-web 0.9.0's browser terminal spawns:
 #     process.env.SHELL || "/bin/sh"   with argv ["-l"]
 # Debian's /bin/sh is dash, so leaving SHELL unset hands every terminal session

@@ -7,7 +7,11 @@ DATA_DIR=/data/pi-agent
 # for pi-web (Next.js pino logger reads it). Nginx access_log stays default;
 # switch to `debug` to see request-level trace, `warn` to silence chatty info.
 LOG_LEVEL="$(bashio::config 'log_level' 'info')"
-bashio::log.level "${LOG_LEVEL}"
+# bashio has no "warn" (only "warning") and exits on an unknown level; pino takes "warn".
+case "${LOG_LEVEL}" in
+  warn) bashio::log.level warning ;;
+  *) bashio::log.level "${LOG_LEVEL}" ;;
+esac
 export LOG_LEVEL
 
 # --- Timezone ---

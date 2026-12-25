@@ -1,3 +1,11 @@
+## 0.15.46
+
+- 修正：記錄等級選 `warn` 後 add-on 起不來（`FATAL: Unknown log_level: warn`，容器停止）。設定頁提供 `warn`（與 PaaS、Podman 相同），但基底映像的記錄等級設定程序和 bashio 只認得 `warning`。現在 `warn` 對 bashio 視為 `warning`，pi-web 照樣收到 `LOG_LEVEL=warn`。原本選了 `warn` 而起不來的 add-on，升級後不用改設定就能啟動。
+- 建置時以 sha256 鎖定基底映像的記錄等級程序；換基底版本時建置會失敗，要重新檢查這個修正。
+- 測試：已安裝映像 CI 另以 `log_level: warn` 開機一次，確認容器持續執行、pi-web 程序的 `LOG_LEVEL` 是 `warn`。
+
+- Fix: choosing `warn` as the log level stopped the add-on (`FATAL: Unknown log_level: warn`). The settings page offers `warn` (same as PaaS and Podman), but the base image's log-level oneshot and bashio only know `warning`. `warn` now means `warning` to bashio; pi-web still gets `LOG_LEVEL=warn`. An add-on that would not start with `warn` starts after the update without a settings change.
+
 ## 0.15.45
 
 - 修正：語音聽寫裝得起來了。映像檔加入 `bzip2`（自己一層，約 0.1 MB）。Paseo 用 `tar xf` 解壓下載的語音模型（sherpa-onnx `*.tar.bz2`，預設約 482 MB），GNU tar 要呼叫 `bzip2`；底層映像沒有它，所以到 0.15.44 為止模型下載完都解壓失敗（`tar exited with code 2`），聽寫一直不會就緒。建置時用 `bzip2` 壓縮再解壓一次當檢查；CI 的映像測試以服務帳號對真的 `.tar.bz2` 跑 `tar xf`。

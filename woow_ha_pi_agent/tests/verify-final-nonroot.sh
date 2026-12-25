@@ -51,4 +51,38 @@ assert first.keys() == second.keys() and len(first) == 3
 assert all(first[k] != second[k] for k in first), 'preview keys must rotate again after restart'
 print('All three private preview keys changed on restart')
 PY
+# log_level warn is on the settings page; the base log-level oneshot used to stop the container on it
+# ("FATAL: Unknown log_level: warn"). Boot once more with warn: still running, pi-web gets LOG_LEVEL=warn.
+docker exec "$name" /usr/bin/python3 -I -c 'import json,pathlib; p=pathlib.Path("/data/options.json"); o=json.loads(p.read_text()); o["log_level"]="warn"; p.write_text(json.dumps(o))'
+docker stop --time 10 "$name" >/dev/null
+docker start "$name" >/dev/null
+warn_ok=false
+for _ in $(seq 1 90); do
+  [[ "$(docker inspect -f '{{.State.Running}}' "$name")" == true ]] || break
+  # pi-web/run exports LOG_LEVEL and execs pi-agent-as-user -> runtime start -> node launch.mjs (pi-web);
+  # nothing else sets LOG_LEVEL=warn. Read /proc with python: no pgrep dependency, no self-match.
+  # As uid 1000: pi-web runs as 1000 and root without CAP_SYS_PTRACE cannot read another uid's environ.
+  if docker exec -u 1000 "$name" /usr/bin/python3 -I -c '
+import pathlib, sys
+for d in pathlib.Path("/proc").glob("[0-9]*"):
+    try:
+        cmd = (d / "cmdline").read_bytes()
+        env = (d / "environ").read_bytes().split(b"\0")
+    except OSError:
+        continue
+    if cmd.split(b"\0")[0].rsplit(b"/", 1)[-1] == b"node" and b"LOG_LEVEL=warn" in env:
+        sys.exit(0)
+sys.exit(1)'; then
+    warn_ok=true
+    break
+  fi
+  sleep 2
+done
+docker logs "$name" >> "$RUNNER_TEMP/ha-nonroot-${arch}.log" 2>&1
+if $warn_ok && ! docker logs "$name" 2>&1 | grep -q 'Unknown log_level'; then
+  echo 'log_level warn: container running, pi-web LOG_LEVEL=warn'
+else
+  echo 'FAIL: log_level warn did not boot (see ha-nonroot log)' >&2
+  overall=1
+fi
 exit "$overall"
