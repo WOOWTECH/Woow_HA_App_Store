@@ -2731,22 +2731,22 @@
     "woow-tailscale": {
       "id": "woow-tailscale",
       "name": "Woow Tailscale",
-      "version": "0.1.8",
+      "version": "0.1.9",
       "repository": "WOOWTECH/Woow_ha_vpn_tailscale_package",
-      "source_sha": "b93c614173a048af18ad650c845937e64475ef2d",
+      "source_sha": "e6167628729c1422ca14ce1a112885746d4c3fbe",
       "source_path": "tailscale",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:2ac98fd6eedd273c91bfd0bf3616641866f7c8e4f499efd81995aab782eefb55",
-      "archive_sha256": "sha256:55b3d49440b86964b67cc27f7ebcecb1792d9d0518a8ea3eaaa596e5ff31fc44",
-      "context_fingerprint": "sha256:cde204f48ca4e214ea90070c8984228779c451b41cb3a2c7d44663ebdc16f5f9",
-      "material_fingerprint": "sha256:097fefb3b0bdb4c7277a262133f7a9aead1be0bbc85532e29b84f2c8ee9cbe0c",
+      "config_sha256": "sha256:8259c058d69313b66d82f0b435cfc9f5bee6999f29b357311c0f07c022a2200c",
+      "archive_sha256": "sha256:e99befaeb57d5926d2525dfaccce5a31ace142dfb72112e019f68a78a3a2593d",
+      "context_fingerprint": "sha256:68e7557e5ffcce091fec84e4712682b079d098630a089a4d59c854f9a16bca0a",
+      "material_fingerprint": "sha256:9df385ce10212e55e3bb1a1b4a3bf4ec7a368603e83120dc6f5aa1c254c77b6b",
       "architectures": [
         "aarch64",
         "amd64"
       ],
       "config": {
         "name": "Woow Tailscale",
-        "version": "0.1.8",
+        "version": "0.1.9",
         "slug": "woow-tailscale",
         "description": "Tailscale client for Tailscale and Headscale",
         "url": "https://github.com/WOOWTECH/Woow_ha_vpn_tailscale_package",
@@ -2876,7 +2876,7 @@
       "images": {},
       "delivery": "local-source-build",
       "validation": "manifest+source-context+configured-CI (runtime build not certified)",
-      "publisher_run_id": "48924739746",
+      "publisher_run_id": "51763536354",
       "channel": "stable",
       "store_path": "woow-tailscale"
     },
@@ -3480,5 +3480,5 @@
       "store_path": "woowtechbot"
     }
   },
-  "catalog_id": "sha256:5c889fa8e27e45f241f6f792f52f4efd96554799e9149c601149b809f3cba44e"
+  "catalog_id": "sha256:56d3d20fdc3579f2ba99174f601a20a3818539afb0ab0bdbe557cd27cdd31917"
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.9
+
+- 修正：記錄等級選 `trace` 時，add-on 的啟動程序會把整份設定（含「單次配對金鑰」`auth_key`）寫進 add-on 記錄（HAOS 實測每次啟動 21 次）。原因是 bashio 在 trace 等級會把讀設定時拿到的整份設定印出來。現在 `trace`（以及 `all`）在啟動程序只記到 `debug`；tailscaled 照舊在 `debug`／`trace` 輸出完整記錄。做法與 Woow Headscale 0.1.8 相同：在映像建置時修改 base image 的記錄等級設定程式，並以 sha256 鎖住上游版本，base image 改版時建置會失敗、要重新檢查。
+- 升級建議：0.1.8 以前曾在填了配對金鑰時用過 `trace` 的安裝，請到 Headplane（或使用的控制伺服器）讓那把金鑰失效並換一把新的；升級不會刪掉 Home Assistant 主機記錄裡的舊內容。
+- CI 新增 `tests/test-log-level.sh`：在建好的映像裡用假的 Supervisor 跑每個記錄等級，確認假金鑰不會出現在輸出、`debug`／`trace` 仍讓 tailscaled 輸出完整記錄。設定項目、預設值與 Tailscale 版本（v1.102.3）不變。
+
 ## 0.1.8
 
 - 設定頁的繁體中文翻譯補齊：原本只有「控制伺服器網址」與「單次配對金鑰」有中文，現在全部 20 個設定（含新增的兩個）與 Taildrive 的各資料夾、41641/udp 都有中文名稱與說明。

@@ -59,6 +59,28 @@ RUN chmod +x /etc/s6-overlay/s6-rc.d/*/run \
     /etc/s6-overlay/s6-rc.d/*/up \
     /usr/local/lib/woow-tailscale/reconcile-login-server
 
+# The base image's log-level oneshot (base-addon-log-level) runs before the
+# services and turns the log_level option into bashio's level. At "trace"
+# bashio::config passes the add-on's whole options to bashio::jq, which traces
+# its arguments: every option read printed the options JSON, auth_key included
+# (bashio 0.19.0, lib/config.sh + lib/jq.sh; 21 times per start in a HAOS
+# test). So trace (and all) stop at bashio DEBUG, the same patch as Woow
+# Headscale 0.1.8. tailscaled still logs in full at trace and debug
+# (bashio::debug is true at DEBUG). The sha256 pins the upstream script of
+# hassio-addons/base 21.0.2: a base bump fails the build here until this patch
+# is re-checked.
+ARG BASE_LOG_LEVEL_SHA256=e1623bb95ef1c42b3c0d7aeb9ff44ed1ad1de230f92361bf97c2c92adc24e31f
+RUN script="$(echo /package/admin/s6-overlay-*/etc/s6-rc/scripts/base-addon-log-level)" \
+    && test -f "${script}" \
+    && echo "${BASE_LOG_LEVEL_SHA256}  ${script}" | sha256sum --check --strict \
+    && sed -i \
+        -e 's/^            log_level="${__BASHIO_LOG_LEVEL_ALL}"$/            log_level="${__BASHIO_LOG_LEVEL_DEBUG}"/' \
+        -e 's/^            log_level="${__BASHIO_LOG_LEVEL_TRACE}"$/            log_level="${__BASHIO_LOG_LEVEL_DEBUG}"/' \
+        "${script}" \
+    && ! grep -qF '__BASHIO_LOG_LEVEL_TRACE' "${script}" \
+    && ! grep -qF '__BASHIO_LOG_LEVEL_ALL' "${script}" \
+    && [ "$(grep -cxF '            log_level="${__BASHIO_LOG_LEVEL_DEBUG}"' "${script}")" = 3 ]
+
 HEALTHCHECK \
     CMD healthcheck
 

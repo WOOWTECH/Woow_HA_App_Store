@@ -306,7 +306,9 @@ The `log_level` option controls the level of log output by the app and can
 be changed to be more or less verbose, which might be useful when you are
 dealing with an unknown issue. Possible values are:
 
-- `trace`: Show every detail, like all called internal functions.
+- `trace`: Since 0.1.9 the same as `debug` for the app's own startup scripts
+  (their `trace` lines printed the app's options, including `auth_key`);
+  tailscaled logs in full, as with `debug`.
 - `debug`: Shows detailed debug information.
 - `info`: Normal (usually) interesting events.
 - `notice`: Normal but significant events.
@@ -334,8 +336,12 @@ after a confirmed connection. A failed enrollment keeps the option for retry.
 Leave it empty to use the registration URL flow. Never enter a Headscale
 administrator API key here.
 
-Keep `log_level` at `info` or `debug` while this field contains a key. Bashio's
-`trace` level can print raw add-on options, including masked fields, into logs.
+Up to 0.1.8, `log_level: trace` printed the add-on's raw options, this key
+included, into the add-on log. Since 0.1.9 the startup scripts log at `debug`
+at most, so no `log_level` writes the key. If you used `trace` while this field
+held a key before 0.1.9, expire that key in Headplane (or the control server
+you use) and create a new one; updating does not remove old lines from the
+Home Assistant host's log.
 
 ### Option: `no_logs`
 

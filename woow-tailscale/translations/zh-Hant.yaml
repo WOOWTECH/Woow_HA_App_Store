@@ -53,7 +53,8 @@ configuration:
     name: 記錄等級
     description: >-
       add-on 本身的記錄詳細程度（trace、debug、info、notice、warning、error、fatal），
-      不影響 Tailscale 服務本身。排查問題時可暫時改成 debug。
+      不影響 Tailscale 服務本身。排查問題時可暫時改成 debug。0.1.9 起 trace
+      的記錄量與 debug 相同，不會把單次配對金鑰寫進記錄。
   login_server:
     name: 控制伺服器網址
     description: >-
