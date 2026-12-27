@@ -75,7 +75,7 @@
 | `log_level` | list / `info` | Headscale log 等級：`debug` `info` `warn` `error`（與 PaaS、Podman 相同）。設定頁仍列出 `trace`，只是讓以前存過 `trace` 的設定升級後照常啟動（HA Supervisor 遇到已存的值不在選項裡會拒絕啟動 add-on）：0.1.8 起 `trace` 以 `debug` 執行、寫 warning，並把設定頁改成 `debug`。原因：Headscale 本身的 trace 會在裝置用 pre-auth key 登入時把 key 原文寫進記錄（記錄分頁、診斷包都看得到）。 |
 | `ipv4_prefix` | str / `100.64.0.0/10` | tailnet IPv4 範圍（CGNAT 段，Tailscale 官方同款）。須在 `100.64.0.0/10` 之內、前綴長度最多 `/24`、不能有主機位元、各段不能有前導 0（例如 `100.100.0.0/16`；與 PaaS 相同）。只在第一次啟動時使用：第一次啟動（Headscale 建立資料庫 `db.sqlite` 之前）檢查格式，不對就停下並在記錄寫出正確寫法；建立資料庫後就固定（記在 data 的 `.woow_prefixes.json`），之後修改不會套用，啟動時改回原值並寫 warning。0.1.7 以前已安裝的照用原本的網段（即使不合上面的格式，例如 `/26`），升級後不會被擋。要換網段：備份 → 移除 → 重新安裝。 |
 | `ipv6_prefix` | str / `fd7a:115c:a1e0::/48` | tailnet IPv6 範圍（ULA）。須在 `fd7a:115c:a1e0::/48` 之內、前綴長度最多 `/120`、不能有主機位元。與 `ipv4_prefix` 相同，只在第一次啟動時檢查與使用。 |
-| `magic_dns_base_domain` | str / `ts.local` | 「MagicDNS 網域」是節點主機名的尾碼，節點可用 `<hostname>.<user>.ts.local` 互相解析。**不得與 `server_url` 的 hostname 相同**（Headscale 硬性限制）。 |
+| `magic_dns_base_domain` | str / `ts.local` | 「MagicDNS 網域」是節點主機名的尾碼，節點可用 `<hostname>.<user>.ts.local` 互相解析。**不得等於 `server_url` 的 hostname 或是它的上層網域**（Headscale 硬性限制）。格式：英文字母、數字、`-`、`.`，至少兩段、每段 1–63 字、總長最多 253、最後一段不能全是數字（0.1.9 起與 PaaS、Podman 相同）。剛改成不合格的值會讓啟動停下並說明原因；更新前就在用的值只寫 warning。 |
 | `magic_dns` | bool / `true` | MagicDNS 開關（0.1.5 起）：開啟時裝置可用名稱互連；關閉後只能用 `100.x` 位址，用名稱連線的設定、書籤會失效。 |
 | `dns_nameservers` | list / `cloudflare` | tailnet 裝置使用的 DNS 伺服器（0.1.5 起）：`cloudflare`（1.1.1.1、1.0.0.1＋IPv6）、`google`（8.8.8.8、8.8.4.4＋IPv6）、`quad9`（9.9.9.9、149.112.112.112＋IPv6）。0.1.4 以前固定是 1.1.1.1＋8.8.8.8。 |
 | `node_expiry` | list / `0` | 裝置登入有效期（0.1.5 起）：`0`＝永不過期、`90d`、`180d`、`365d`。只影響之後新登入或重新登入的裝置，已登入的裝置維持原本的到期設定。 |
@@ -83,7 +83,7 @@
 | `ngrok_enabled` | bool / `false` | 啟用內建 ngrok tunnel（§8B）。 |
 | `ngrok_authtoken` | password / 空 | ngrok 帳號的 authtoken（[dashboard.ngrok.com](https://dashboard.ngrok.com) 取得）。`ngrok_enabled: true` 時必填。 |
 | `ngrok_mode` | list / `http` | `http`＝HTTPS tunnel（有效 TLS，建議）；`tcp`＝raw TCP passthrough（無有效 TLS，login-server 用 `http://`，僅測試用；且 ngrok 規定 TCP endpoint 需綁付款卡）。 |
-| `ngrok_domain` | str / 空 | `http` 模式的固定網域（帶入 ngrok `--url`）。留空＝每次重啟拿隨機 URL（見 §8B 警告）。免費帳號可填 ngrok 配發的專屬 dev domain（`xxxx.ngrok-free.dev`，帳號綁定、永久）；reserved/自有網域需付費方案。 |
+| `ngrok_domain` | str / 空 | `http` 模式的固定網域（帶入 ngrok `--url`）。只填網域（例如 `xxxx.ngrok-free.dev`），不加埠或路徑；格式不對時，開了 `http` 模式會在啟動時停下並寫出原因。留空＝每次重啟拿隨機 URL（見 §8B 警告）。免費帳號可填 ngrok 配發的專屬 dev domain（`xxxx.ngrok-free.dev`，帳號綁定、永久）；reserved/自有網域需付費方案。 |
 
 ---
 

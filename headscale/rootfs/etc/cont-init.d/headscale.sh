@@ -7,7 +7,8 @@
 # 流程：
 #   1. bashio::addon.config → /tmp/options.json（給 tempio 用）
 #   2. tempio render Headscale 與 Headplane 兩份 config
-#   3. 驗證 server_url 的 hostname ≠ magic_dns_base_domain（相同 Headscale 拒啟動）
+#   3. 驗證 server_url 的 hostname 不等於、也不在 magic_dns_base_domain 之下（Headscale 拒啟動）
+#      （MagicDNS 網域的格式在 1d 檢查）
 #   4. 產生（僅首次）並注入 Headplane cookie secret（32 字元，持久化於 data）
 #   5. 初始化 /etc/headscale/dns_records.json（Headplane 熱更新 DNS 記錄用）
 #   6. mkdir /var/run/headscale（/run 是 tmpfs，每次啟動必須重建）
@@ -34,6 +35,24 @@ readonly NGINX_CONFIG='/etc/nginx/nginx.conf'
 bashio::addon.config > "${OPTIONS}"
 
 # ------------------------------------------------------------------------------
+# 1a. ngrok 網域的格式與 PaaS 的 ngrok.domain 相同（0.1.9）。細節見
+#     /usr/lib/woow-headscale/ngrok-domain.sh。只有開了 ngrok 的 http 模式才會用到
+#     這個值，格式不對時在這裡停下並說明（否則 ngrok 起不來，headscale 等 120 秒
+#     才停）；沒用到時只寫 warning，不影響啟動。
+# ------------------------------------------------------------------------------
+# shellcheck source=/dev/null
+source /usr/lib/woow-headscale/ngrok-domain.sh
+if bashio::config.has_value 'ngrok_domain'; then
+    if ! ngrok_domain_problem=$(woow_ngrok_url "$(bashio::config 'ngrok_domain')"); then
+        if bashio::config.true 'ngrok_enabled' && [[ "$(bashio::config 'ngrok_mode')" == 'http' ]]; then
+            bashio::exit.nok "設定錯誤：ngrok 網域 ${ngrok_domain_problem}。請改正後重新啟動 add-on（留空＝使用這個 ngrok 帳號的免費固定網域）。"
+        fi
+        bashio::log.warning "ngrok 網域 ${ngrok_domain_problem}。目前沒有用到（ngrok 未啟用或是 tcp 模式），開啟 ngrok 的 http 模式前請改正。"
+    fi
+    unset ngrok_domain_problem
+fi
+
+# ------------------------------------------------------------------------------
 # 1b. IPv4／IPv6 網段只在第一次啟動時決定（必須在 render 之前：要讀上次的
 #     config.yaml）。細節見 /usr/lib/woow-headscale/prefix-lock.sh。
 # ------------------------------------------------------------------------------
@@ -48,6 +67,15 @@ woow_prefix_lock "${OPTIONS}" "${DATA}" "${HEADSCALE_CONFIG}"
 #     細節見 /usr/lib/woow-headscale/options.sh。
 # ------------------------------------------------------------------------------
 woow_log_level_cap "${OPTIONS}"
+
+# ------------------------------------------------------------------------------
+# 1d. MagicDNS 網域的格式與 Podman 設定頁、PaaS 存檔時相同（必須在 render 之前：
+#     要讀上次的 config.yaml）。剛改的值不合格就停下並說明；更新前就在使用的值
+#     只寫 warning、照舊使用。細節見 /usr/lib/woow-headscale/magic-dns-domain.sh。
+# ------------------------------------------------------------------------------
+# shellcheck source=/dev/null
+source /usr/lib/woow-headscale/magic-dns-domain.sh
+woow_magic_dns_check "${OPTIONS}" "${HEADSCALE_CONFIG}"
 
 # ------------------------------------------------------------------------------
 # 2. tempio render 兩份 config
@@ -73,10 +101,13 @@ rm -f "${OPTIONS}"
 #      services.d/headscale/run 在覆寫 server_url 前再驗一次）
 # ------------------------------------------------------------------------------
 server_url=$(bashio::config 'server_url')
-base_domain=$(bashio::config 'magic_dns_base_domain')
+# 1d 正規化過的值（去前後空白、小寫），也就是剛交給 Headscale 的值。
+base_domain=$(yq -r '.dns.base_domain // ""' "${HEADSCALE_CONFIG}")
 server_host="${server_url#*://}"   # 去掉 scheme
 server_host="${server_host%%/*}"   # 去掉 path
 server_host="${server_host%%:*}"   # 去掉 port
+server_host="${server_host,,}"     # 網域大小寫不分
+base_domain="${base_domain,,}"
 # bashio::exit.nok 只 log 第一個參數，故訊息合併成單一字串。
 # v0.29.3 isSafeServerURL：hostname == base_domain（errServerURLSame）
 # 或 hostname 是 base_domain 的子網域（errServerURLSuffix）皆直接 fatal，

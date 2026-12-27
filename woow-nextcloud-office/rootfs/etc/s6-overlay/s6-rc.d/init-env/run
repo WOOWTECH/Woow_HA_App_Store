@@ -42,6 +42,22 @@ DB_PASS="$(woow-options db_password '')"
 COLLABORA_ADMIN_USER="$(woow-options COLLABORA_ADMIN_USER admin)"
 COLLABORA_ADMIN_PASS="$(woow-options COLLABORA_ADMIN_PASS '')"
 [[ -n "$COLLABORA_ADMIN_PASS" && "$COLLABORA_ADMIN_PASS" != "null" ]] || COLLABORA_ADMIN_PASS="$(openssl rand -hex 24)"
+# Default phone region (0.2.14): the PaaS rule (nextcloud.defaultPhoneRegion, format region_code): an
+# ISO 3166-1 alpha-2 code; surrounding blanks are dropped and ASCII letters made upper case, empty is TW
+# (as on PaaS). Anything else is not written to config.php: a warning, and TW. The schema stays str? so
+# Supervisor never refuses to start an install that saved such a value before 0.2.14.
+DEFAULT_PHONE_REGION="$(woow-options DEFAULT_PHONE_REGION TW)"
+DEFAULT_PHONE_REGION="${DEFAULT_PHONE_REGION#"${DEFAULT_PHONE_REGION%%[![:space:]]*}"}"
+DEFAULT_PHONE_REGION="${DEFAULT_PHONE_REGION%"${DEFAULT_PHONE_REGION##*[![:space:]]}"}"
+if [[ -z "$DEFAULT_PHONE_REGION" ]]; then
+  DEFAULT_PHONE_REGION=TW
+elif [[ "$DEFAULT_PHONE_REGION" =~ ^[ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz]{2}$ ]]; then
+  # Letters spelled out and tr, not [A-Z] and ^^: their meaning depends on the locale.
+  DEFAULT_PHONE_REGION="$(printf '%s' "$DEFAULT_PHONE_REGION" | tr abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ)"
+else
+  echo "DEFAULT_PHONE_REGION is not a two-letter ISO 3166-1 country code (for example TW, JP, US); using TW." >&2
+  DEFAULT_PHONE_REGION=TW
+fi
 cat > /run/woow-office/env <<ENV
 PUBLIC_URL='$PUBLIC_URL'
 PUBLIC_HOST='$PUBLIC_HOST'
@@ -53,7 +69,7 @@ DB_PASS='$DB_PASS'
 COLLABORA_ADMIN_USER='$COLLABORA_ADMIN_USER'
 COLLABORA_ADMIN_PASS='$COLLABORA_ADMIN_PASS'
 NEXTCLOUD_DATADIR='$(woow-options NEXTCLOUD_DATADIR /share/nextcloud)'
-DEFAULT_PHONE_REGION='$(woow-options DEFAULT_PHONE_REGION TW)'
+DEFAULT_PHONE_REGION='$DEFAULT_PHONE_REGION'
 ENABLE_COLLABORA='$(woow-options ENABLE_COLLABORA true)'
 ENABLE_COLLABORA_ADMIN='$(woow-options ENABLE_COLLABORA_ADMIN true)'
 ENV

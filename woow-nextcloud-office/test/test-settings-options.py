@@ -87,9 +87,10 @@ def run_init_env(options, supervisor=None, options_json=None):
         values = {}
         if result.returncode == 0:
             out = subprocess.run(
-                ['/bin/bash', '-c', 'source "$1"; printf "%s\\n" "$PUBLIC_URL" "$PUBLIC_HOST" "$PUBLIC_PROTO" "$HA_PUBLIC_URL"',
+                ['/bin/bash', '-c', 'source "$1"; printf "%s\\n" "$PUBLIC_URL" "$PUBLIC_HOST" "$PUBLIC_PROTO" "$HA_PUBLIC_URL" "$DEFAULT_PHONE_REGION"',
                  '--', str(root / 'run/woow-office/env')], capture_output=True, text=True, check=True)
-            values = dict(zip(['PUBLIC_URL', 'PUBLIC_HOST', 'PUBLIC_PROTO', 'HA_PUBLIC_URL'], out.stdout.split('\n')))
+            values = dict(zip(['PUBLIC_URL', 'PUBLIC_HOST', 'PUBLIC_PROTO', 'HA_PUBLIC_URL', 'DEFAULT_PHONE_REGION'],
+                              out.stdout.split('\n')))
         ini = {sapi: (root / f'etc/php/8.4/{sapi}/conf.d/zz-woow-options.ini').read_text()
                if (root / f'etc/php/8.4/{sapi}/conf.d/zz-woow-options.ini').exists() else None
                for sapi in ('cli', 'fpm')}
@@ -172,6 +173,43 @@ class PhpLimits(unittest.TestCase):
     def test_options_file_sorts_after_the_image_defaults(self):
         # PHP reads conf.d in byte order (php_alphasort, C collation): later files win.
         self.assertLess('99-woow-nextcloud-office.ini', 'zz-woow-options.ini')
+
+
+class DefaultPhoneRegion(unittest.TestCase):
+    """0.2.14: DEFAULT_PHONE_REGION follows the PaaS rule (nextcloud.defaultPhoneRegion, format region_code).
+
+    Two ASCII letters, made upper case; empty is TW as on PaaS. Anything else is not written to config.php:
+    init-env warns and uses TW. The schema stays str? (a match() pattern would make Supervisor refuse to
+    start an install that saved another value before 0.2.14).
+    """
+    URL = {'NEXTCLOUD_PUBLIC_URL': 'https://cloud.example.invalid'}
+
+    def region(self, value=None, options_json=None):
+        options = dict(self.URL) if value is None else dict(self.URL, DEFAULT_PHONE_REGION=value)
+        result, values, _, _ = run_init_env(options, options_json=options_json)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return values['DEFAULT_PHONE_REGION'], result.stderr
+
+    def test_valid_codes_are_used_in_upper_case(self):
+        for raw, want in {'TW': 'TW', 'JP': 'JP', 'us': 'US', ' Tw ': 'TW'}.items():
+            with self.subTest(raw=raw):
+                self.assertEqual(self.region(raw), (want, ''))
+
+    def test_empty_or_missing_is_tw(self):
+        self.assertEqual(self.region(), ('TW', ''))
+        self.assertEqual(self.region('', options_json=dict(self.URL, DEFAULT_PHONE_REGION='')), ('TW', ''))
+        self.assertEqual(self.region(None, options_json=dict(self.URL)), ('TW', ''))
+
+    def test_anything_else_warns_and_uses_tw(self):
+        for raw in ('Taiwan', 'T', 'TWN', 'T1', "T'", 'T W', '\u00c4\u00d6', "x'; touch /tmp/x; '"):
+            with self.subTest(raw=raw):
+                region, stderr = self.region(None, options_json=dict(self.URL, DEFAULT_PHONE_REGION=raw))
+                self.assertEqual(region, 'TW')
+                self.assertIn('DEFAULT_PHONE_REGION', stderr)
+
+    def test_schema_stays_optional_text_with_default_tw(self):
+        self.assertEqual(CONFIG['schema']['DEFAULT_PHONE_REGION'], 'str?')
+        self.assertEqual(CONFIG['options']['DEFAULT_PHONE_REGION'], 'TW')
 
 
 # Removed in 0.2.12: options the add-on never read. TZ and trusted_* had options defaults up to 0.2.11, so the

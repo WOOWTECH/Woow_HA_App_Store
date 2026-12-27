@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.14
+
+- 預設電話地區（`DEFAULT_PHONE_REGION`）改用與 PaaS 相同的規則：兩個英文字母，自動轉大寫，留空＝`TW`。其他值在記錄寫 warning 並改用 `TW`。
+- 修正：值裡有單引號時，會弄壞啟動用的環境檔。現在寫入的是檢查後的值。
+- 設定項目、型別、預設值與 Nextcloud 版本不變（35.0.1）。
+
 ## 0.2.13
 
 - 啟動時不再把 Collabora 管理員密碼（`COLLABORA_ADMIN_PASS`）寫進 add-on 的記錄：Collabora 的設定工具 `coolconfig set` 會把舊值與新值印到標準輸出，0.2.12 以前每次啟動都在 docker 記錄留下一行明文密碼（`ENABLE_COLLABORA_ADMIN` 關閉時是沒人知道的隨機密碼）。現在設定密碼的那兩行不輸出，寫入失敗時照舊停止啟動 Collabora、記錄寫出錯誤。其他設定的輸出不變。

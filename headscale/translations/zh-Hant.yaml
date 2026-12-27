@@ -27,7 +27,8 @@ configuration:
   magic_dns_base_domain:
     name: MagicDNS 網域
     description: >-
-      節點主機名後綴（例如 `phone.ts.local`）。**必須與伺服器 URL 的網域不同**。
+      節點主機名後綴（例如 `phone.ts.local`）。至少兩段，每段 1–63 個英文字母、數字或 -（不能以 - 開頭或結尾），最後一段不能全是數字，結尾不加 .。
+      **不可與伺服器 URL 的主機名稱相同，也不可是它的上層網域**。改成不合格的值時，add-on 啟動會停下並說明原因。
   magic_dns:
     name: MagicDNS
     description: >-

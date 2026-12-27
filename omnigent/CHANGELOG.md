@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.32
+
+- The `features` option is checked and normalized like the PaaS
+  `feature_list` field: names are separated by commas (full-width commas
+  too), lower-cased, trimmed and de-duplicated; each name is at most 64
+  characters and there are at most 32 names. A value that does not pass
+  stops the start with a message naming the item (such values also kept
+  Omnigent itself from starting before). `session_orchestration` can still
+  be set on HA, which has no separate switch for it.
+- Option keys, types and defaults are unchanged.
+- Ingress asset URLs move to `assets-v0-1-32`; the HAOS acceptance baseline
+  is now 0.1.31.
+
 ## 0.1.31
 
 - The Configuration tab shows a name and a description for every option

@@ -2173,21 +2173,21 @@
     "woow-nextcloud-office": {
       "id": "woow-nextcloud-office",
       "name": "Woow Nextcloud Office",
-      "version": "0.2.13",
+      "version": "0.2.14",
       "repository": "WOOWTECH/Woow_ha_nextcloud",
-      "source_sha": "4f22df899c069dd196e93a9a6d777916eb2a60df",
+      "source_sha": "343efc197b3215833d38ce03a99fae70ae3397ac",
       "source_path": "woow-nextcloud-office",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:c20ab0de2af97fa66b81f3dddc44f96430ffb16c9f5f1ac3c2ab43911bc8973d",
-      "archive_sha256": "sha256:85a151ba06acee14d651586f660f252954c5bc74de6ba7806c5c8e9d369c55fc",
-      "context_fingerprint": "sha256:e75a3fac229bf85f2b83ad77794fd9d9f285577dce7f3f010715b5e8696425ea",
-      "material_fingerprint": "sha256:9878256043896405044aa464f5bdb215ac2e474f5e5b108d40fef7d658f515ba",
+      "config_sha256": "sha256:0ec9cdd6f6d07bbe8a11e95318a4c96b4a4a7a0f5781521b4613adfb247a11c7",
+      "archive_sha256": "sha256:de99577c45f0b4554b7be01c3e451ad909dd1fc60de27f1c63fa1c7123d9ada6",
+      "context_fingerprint": "sha256:966348db3ef428951655b089657a16d4db6ba995c5381325b85d45dfcd8b0dbd",
+      "material_fingerprint": "sha256:20d4283e9458454f7e115fab4054d7f78788477b89cc0addba6b4362f04a171e",
       "architectures": [
         "amd64"
       ],
       "config": {
         "name": "Woow Nextcloud Office",
-        "version": "0.2.13",
+        "version": "0.2.14",
         "image": "ghcr.io/woowtech/woow-ha-nextcloud-office-{arch}",
         "slug": "woow-nextcloud-office",
         "description": "Nextcloud with built-in PostgreSQL, Redis, and Collabora Online Office",
@@ -2273,15 +2273,15 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-nextcloud-office-amd64:0.2.13",
-          "index_digest": "sha256:12c5de93ba448c55787352b177c70ef2728fccf753b3ed67bb1a0133c0316584",
-          "digest": "sha256:32431b385ebb6b77597e0104251dcfb6eceabe1504fd4f8f18800770b2657de1",
+          "reference": "ghcr.io/woowtech/woow-ha-nextcloud-office-amd64:0.2.14",
+          "index_digest": "sha256:3ebd81e8b4d3687dec55bbf3402b22bd206dea634c1cb4c64764e71f72f03421",
+          "digest": "sha256:ad014ae0bf2da9411f7d33378bee3cb08969c1a39c4031665a2d71449d79dcc4",
           "source_revision": null
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "51764277449",
+      "publisher_run_id": "52126084339",
       "channel": "stable",
       "store_path": "woow-nextcloud-office"
     },
@@ -2338,22 +2338,22 @@
     "woow-omnigent": {
       "id": "woow-omnigent",
       "name": "Woow Omnigent",
-      "version": "0.1.31",
+      "version": "0.1.32",
       "repository": "WOOWTECH/Woow_ha_omnigent_addon",
-      "source_sha": "2b116b3d089dc395278e28d8642ccb18a0d0d76d",
+      "source_sha": "73bee1370970c51f30b67c36d19b64d9c4c9e159",
       "source_path": "omnigent",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:35ea5d75b7b24c02207b25bb3bb17ea86a4dd00a907f4175103ef944b6a8cd65",
-      "archive_sha256": "sha256:13c6c406a8ac3f26acf732817681476381855123d6ac5e03799b7e8f66c6ade5",
-      "context_fingerprint": "sha256:d7145e2b3176f087ae36ec3256d3df20ad3decf5d538c8adb8b1ff58818fa5da",
-      "material_fingerprint": "sha256:38779af9ea0fcedaf42f7d364dc18c064ccdaa7de1f0a6a75c970a2e88850ffb",
+      "config_sha256": "sha256:1caa5e341e2f786e2db9aae56a07ec9f4f94328272da07433aebe9c18b2e828f",
+      "archive_sha256": "sha256:fe4da6b8f2e4dbd371df26ee14aa52861ddb5eafaff330531e61e7d6f0e388a1",
+      "context_fingerprint": "sha256:aa09c9d034e6fee6869a362dc31857e6702c10d6f500558b158155bfadcee015",
+      "material_fingerprint": "sha256:d2f7fb9fa991f67dc87bf9c7e17239266984eb28f0ce1119d88c485eb9c3742e",
       "architectures": [
         "amd64",
         "aarch64"
       ],
       "config": {
         "name": "Woow Omnigent",
-        "version": "0.1.31",
+        "version": "0.1.32",
         "slug": "woow-omnigent",
         "image": "ghcr.io/woowtech/woow-ha-omnigent-{arch}",
         "description": "Omnigent 0.23.0 meta-harness — orchestration server + bundled Postgres. External runners (pi / claude / codex / …) register from wherever via `omnigent host --server http://homeassistant.local:8000`. HTTP for LAN; pair with the Cloudflared add-on for HTTPS.",
@@ -2422,43 +2422,43 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-omnigent-amd64:0.1.31",
-          "index_digest": "sha256:5589f65ef8d7dac0adc571ad6fbbdb6d6f10d6a6e1897de09f440a0428ce1250",
-          "digest": "sha256:71564b103d960abb23a3bf2bbdd438bc8b19486e02e4d087f3954f92ad63840b",
+          "reference": "ghcr.io/woowtech/woow-ha-omnigent-amd64:0.1.32",
+          "index_digest": "sha256:e5ace4479111d5b99dfdcb3262c4ab1399f0afa738e19e288612edbe8f72758e",
+          "digest": "sha256:eaa1d52e0796f1c18d6274b1c6438a044c9aafa1ffe85adc66f37fff8166957c",
           "source_revision": "164c61f071d5598a9f8d7b4def278b66e906bfe3"
         },
         "aarch64": {
-          "reference": "ghcr.io/woowtech/woow-ha-omnigent-aarch64:0.1.31",
-          "index_digest": "sha256:6057ce45b257ef6f7254f1494861517e0b4ac00f9b90e4992778ec91a5971837",
-          "digest": "sha256:11a64ee37ff7de87c98d1db5feef8c5e1131865f7030a06f4bd290c4182ede57",
+          "reference": "ghcr.io/woowtech/woow-ha-omnigent-aarch64:0.1.32",
+          "index_digest": "sha256:70a2b887bcf73d0cd4aa30a47ca004acfaa666b6507ac7836dcaa181374deb1b",
+          "digest": "sha256:9c5cce9a84082e4dfb88852539a665dc373855f645c7892d7ed13b96a5bb7bea",
           "source_revision": "164c61f071d5598a9f8d7b4def278b66e906bfe3"
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "48922272070",
+      "publisher_run_id": "52126145481",
       "channel": "stable",
       "store_path": "omnigent"
     },
     "woow-headscale": {
       "id": "woow-headscale",
       "name": "Woow Headscale VPN",
-      "version": "0.1.8",
+      "version": "0.1.9",
       "repository": "WOOWTECH/Woow_ha_vpn_headscale_package",
-      "source_sha": "24c20e7eaec5080decf654fb36829a1f21725e6e",
+      "source_sha": "eea0b4c9cfe7d1985a8e3ef3f72ffa43e55f6fa5",
       "source_path": "headscale",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:a1a6de5f721208398372ed5e3447565d4e2b252ba16da92e8d147f6d55e0e6f8",
-      "archive_sha256": "sha256:6ad2fb58361d35b2ec2db6998804eb507427a0aa19cc20b4753b9690e969ad90",
-      "context_fingerprint": "sha256:f2606d33de403e97275a21c3a747f633d8477f0b3f734c637f75f595c9579bc6",
-      "material_fingerprint": "sha256:1e910507ace634aa9e520e5d23c31e07ea8ce6827f532674d64dc213338c5941",
+      "config_sha256": "sha256:e4e1784fd39900f663f95c1aff9adf6c2c6caaf88018beff74dc17deba1db3b7",
+      "archive_sha256": "sha256:a4c870f6a0435b182f0426091d6edc6a59377ec4fe360017b562addfd9bef749",
+      "context_fingerprint": "sha256:61d0621da61fce46d12efefc1d99f746b053a7a990ed15fc9bf279aa0f0e5d37",
+      "material_fingerprint": "sha256:eea508fdea733f1f6c4ab4d9a4ecfbf1f4e48330d59a97208bf6ee3e5577ec66",
       "architectures": [
         "aarch64",
         "amd64"
       ],
       "config": {
         "name": "Woow Headscale VPN",
-        "version": "0.1.8",
+        "version": "0.1.9",
         "slug": "woow-headscale",
         "description": "Self-hosted Tailscale control plane (Headscale + Headplane) by WoowTech",
         "url": "https://github.com/WOOWTECH/Woow_ha_vpn_headscale_package",
@@ -2532,7 +2532,7 @@
       "images": {},
       "delivery": "local-source-build",
       "validation": "manifest+source-context+configured-CI (runtime build not certified)",
-      "publisher_run_id": "51784854606",
+      "publisher_run_id": "52126028187",
       "channel": "stable",
       "store_path": "headscale"
     },
@@ -3487,5 +3487,5 @@
       "store_path": "woowtechbot"
     }
   },
-  "catalog_id": "sha256:ef2e91d2c33e7888a31cacb0bf76a7025df2c25410332dfcc5ae075eb8bae7e0"
+  "catalog_id": "sha256:d962482fe0c74702789ba94873953359f24aeec083b746a88d52cde75e3d3b2e"
 }

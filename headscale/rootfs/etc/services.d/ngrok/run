@@ -41,9 +41,17 @@ if [[ "${ngrok_mode}" == 'tcp' ]]; then
 fi
 
 if bashio::config.has_value 'ngrok_domain'; then
-    ngrok_domain=$(bashio::config 'ngrok_domain')
-    bashio::log.info "Starting ngrok tunnel: http -> 8080 (url: ${ngrok_domain}) ..."
-    exec ngrok http 8080 --log stdout --url="${ngrok_domain}"
+    # 格式與 PaaS 的 ngrok.domain 相同（cont-init 已擋下不合格的值）；交給 ngrok 的是
+    # 正規化後的值（小寫、去掉前後空白與結尾的 /）。
+    # shellcheck source=/dev/null
+    source /usr/lib/woow-headscale/ngrok-domain.sh
+    if ! ngrok_domain=$(woow_ngrok_url "$(bashio::config 'ngrok_domain')"); then
+        bashio::exit.nok "設定錯誤：ngrok 網域 ${ngrok_domain}。請改正後重新啟動 add-on。"
+    fi
+    if [[ -n "${ngrok_domain}" ]]; then
+        bashio::log.info "Starting ngrok tunnel: http -> 8080 (url: ${ngrok_domain}) ..."
+        exec ngrok http 8080 --log stdout --url="${ngrok_domain}"
+    fi
 fi
 
 bashio::log.info 'Starting ngrok tunnel: http -> 8080 ...'

@@ -44,15 +44,22 @@ if bashio::config.true 'ngrok_enabled'; then
         server_url="${public_url}"
     fi
 
-    # 已知坑：server_url 網域 = MagicDNS base_domain 時 Headscale 拒絕啟動，
-    # ngrok 動態 URL 也要比對（cont-init 只驗過 options 裡的靜態 server_url）
-    base_domain=$(bashio::config 'magic_dns_base_domain')
+    # 已知坑：server_url 網域等於 MagicDNS base_domain、或在它之下時 Headscale 拒絕啟動，
+    # ngrok 動態 URL 也要比對（cont-init 只驗過 options 裡的靜態 server_url）。
+    # base_domain 讀 cont-init 產生的設定檔（已去前後空白、改小寫），大小寫不分。
+    base_domain=$(yq -r '.dns.base_domain // ""' "${CONFIG}")
+    base_domain="${base_domain,,}"
     ngrok_host="${server_url#*://}"
     ngrok_host="${ngrok_host%%/*}"
     ngrok_host="${ngrok_host%%:*}"
-    if [[ "${ngrok_host}" == "${base_domain}" ]]; then
+    ngrok_host="${ngrok_host,,}"
+    if [[ -n "${base_domain}" && "${ngrok_host}" == "${base_domain}" ]]; then
         bashio::exit.nok \
             "ngrok public URL 的網域（${ngrok_host}）與 magic_dns_base_domain 相同，Headscale 會拒絕啟動。請修改 magic_dns_base_domain 後重啟 add-on。"
+    fi
+    if [[ -n "${base_domain}" && "${ngrok_host}" == *".${base_domain}" ]]; then
+        bashio::exit.nok \
+            "ngrok public URL 的網域（${ngrok_host}）在 magic_dns_base_domain（${base_domain}）之下，Headscale 會拒絕啟動。請把 magic_dns_base_domain 改成互不重疊的網域（例如 ts.local）後重啟 add-on。"
     fi
 
     bashio::log.info "以 ngrok public URL 覆寫 server_url: ${server_url}"

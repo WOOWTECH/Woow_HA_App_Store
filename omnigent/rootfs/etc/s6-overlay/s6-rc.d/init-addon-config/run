@@ -152,8 +152,41 @@ set_env OMNIGENT_MCP_PUBLIC_BASE_URL "$(optget mcp_public_base_url '')"
 # omnigent 0.23.0 預設開啟的 feature 不必列出，要關閉寫 -<name>。
 # 已退役的 custom_agents_settings_ui 由 omnigent 忽略並記警告；
 # 其他不認得的名稱會讓 omnigent-server 拒絕啟動。
+#
+# 0.1.32：寫法與 PaaS 的 server.features（format feature_list）相同：逗號（含全形「，」）分隔，
+# 名稱是小寫英數與底線、以字母開頭、最長 64 字，可帶一個前導 -；前後空白去掉、ASCII 大寫轉小寫、
+# 重複的去掉（順序保留）、空項略過，最多 32 項。不合的值 omnigent-server 本來就會拒絕啟動，
+# 這裡先停下並說明哪一項不對。與 PaaS 不同：HA 沒有另外的 session_orchestration 開關，
+# 所以 session_orchestration／-session_orchestration 照常可寫。schema 維持 str?：
+# 用 match() 的話，Supervisor 會在更新後直接拒絕啟動，且不說明是哪一項。
 FEATURES="$(optget features 'usage_page,harness_install')"
-[ -n "${FEATURES}" ] && set_env OMNIGENT_FEATURES "${FEATURES}"
+FEATURES_CHECK=$(printf '%s' "${FEATURES}" | jq -Rrs '
+    gsub("\uff0c"; ",") | split(",")
+    | map(gsub("\\A\\s+|\\s+\\z"; "")) | map(select(length > 0))
+    | map(if (explode | all(. < 128)) then ascii_downcase else . end)
+    | (map(select(test("\\A-?[a-z][a-z0-9_]{0,63}\\z") | not)) | first) as $bad
+    | (reduce .[] as $n ([]; if index([$n]) then . else . + [$n] end)) as $names
+    | if $bad != null then "bad\t" + $bad
+      elif ($names | length) > 32 then "many\t" + ($names | length | tostring)
+      else "ok\t" + ($names | join(",")) end') || FEATURES_CHECK=''
+case "${FEATURES_CHECK}" in
+    "ok	"*)
+        FEATURES="${FEATURES_CHECK#ok	}"
+        if [ -n "${FEATURES}" ]; then set_env OMNIGENT_FEATURES "${FEATURES}"; fi
+        ;;
+    "bad	"*)
+        log "FATAL: features 的「${FEATURES_CHECK#bad	}」寫法不對：名稱只能用小寫英文、數字與底線，以英文字母開頭（最長 64 字），要關閉預設開啟的功能就在名稱前加 -，多個名稱用逗號分隔（例如 usage_page,-claude_osc_status）。請到設定頁改正後重新啟動 add-on。"
+        exit 1
+        ;;
+    "many	"*)
+        log "FATAL: features 最多 32 個名稱（目前 ${FEATURES_CHECK#many	} 個）。請到設定頁刪減後重新啟動 add-on。"
+        exit 1
+        ;;
+    *)
+        log "FATAL: 無法檢查 features 選項（jq 失敗）"
+        exit 1
+        ;;
+esac
 
 # --- Postgres wiring (all localhost — we bundle the DB in the same pod) ----
 POSTGRES_PASSWORD="woowtech"   # internal only; not published on any port

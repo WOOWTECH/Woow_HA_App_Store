@@ -38,7 +38,11 @@ configuration:
     name: MagicDNS base domain
     description: >-
       Base domain MagicDNS appends to tailnet hostnames (e.g.
-      my-laptop.ts.local). Must be different from the Server URL hostname.
+      my-laptop.ts.local). At least two labels of letters, digits and "-"
+      (1-63 characters each, not starting or ending with "-"), the last label
+      not all digits, no trailing dot. Must not be the Server URL hostname or
+      a parent domain of it. A changed value that breaks this stops the add-on
+      at start with the reason.
   magic_dns:
     name: MagicDNS
     description: >-
