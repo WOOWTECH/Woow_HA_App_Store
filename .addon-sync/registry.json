@@ -494,6 +494,38 @@
         }
       ]
     },
+    "WOOWTECH/Woow_ha_litellm": {
+      "default_branch": "main",
+      "required_workflows": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/release-train.yml"
+      ],
+      "observe_workflow_names": [
+        "CI",
+        "Release train",
+        "Publish LiteLLM add-on images",
+        "WOOW addon release (manual)"
+      ],
+      "ref_policy": "release",
+      "branch_rules": {
+        "required_checks": [
+          "lint + unit tests",
+          "build amd64 + container smoke",
+          "Release train / wvt check"
+        ],
+        "upgrade_comparison_pending": "#37"
+      },
+      "components": [
+        {
+          "id": "woow-litellm",
+          "source_path": "litellm",
+          "config_file": "config.yaml",
+          "store_path": "woow-litellm",
+          "channel": "stable",
+          "enabled": true
+        }
+      ]
+    },
     "WOOWTECH/Woow_ha_matter_hub_add_on": {
       "upgrade_comparison": {
         "scan_published_image": "#91: mirror; the image users install is the GHCR copy config.yaml names (ghcr.io/woowtech/ha-mirror-*), copied by image-mirror inside mirror-sync before the upgrade comparison; category 4 scans that image at the comparison target's version and at the new one"
