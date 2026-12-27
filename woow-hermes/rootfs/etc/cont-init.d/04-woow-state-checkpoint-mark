@@ -1,0 +1,8 @@
+#!/command/with-contenv sh
+# shellcheck shell=sh
+# 0.1.21: remember where Hermes' logs/errors.log ends at this start, so the stop hook
+# (cont-finish.d/99-woow-state-checkpoint) only reads the quarantine warnings of this run.
+# Never fails the start.
+/opt/hermes/.venv/bin/python3 -I /opt/woow/state_checkpoint.py mark \
+    || echo "[woow-state-checkpoint] mark failed (exit $?); the stop hook will read the whole log" >&2
+exit 0

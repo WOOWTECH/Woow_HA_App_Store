@@ -84,9 +84,12 @@ COPY rootfs/ /
 COPY --chmod=0555 vendor/paseo/dashboard_control.py vendor/paseo/profile_lifecycle.py vendor/paseo/resource_limits.py /opt/hermes-paseo-dashboard-control/
 COPY --chmod=0555 vendor/paseo/hermes /opt/hermes/.venv/bin/hermes
 RUN chmod 0755 /etc/cont-init.d/00-woow-options /etc/cont-init.d/020-woow-provision \
-               /etc/cont-init.d/03-woow-dotenv /usr/local/bin/woow-provision \
+               /etc/cont-init.d/03-woow-dotenv /etc/cont-init.d/04-woow-state-checkpoint-mark \
+               /etc/cont-finish.d/99-woow-state-checkpoint /usr/local/bin/woow-provision \
                /etc/s6-overlay/s6-rc.d/woow-nginx/run /etc/s6-overlay/s6-rc.d/woow-provision/run
 
+# S6_KILL_FINISH_MAXTIME bounds each /etc/cont-finish.d script (0.1.21: the state.db checkpoint,
+# which stops itself at 3.5 s). s6-overlay 3.2.3.0 uses 0, no limit, when it is unset.
 # The non-secret settings the podman unit set, minus the ones upstream no longer
 # reads (HERMES_DASHBOARD_INSECURE, HERMES_DASHBOARD_TUI) and the UID-1000 remap
 # (no migrated data, so the image's own UID 10000 and HERMES_TUI_DIR are kept).
@@ -105,7 +108,8 @@ ENV HERMES_GATEWAY_BOOTSTRAP_STATE=running \
     NODE_OPTIONS=--max-old-space-size=4096 \
     S6_BEHAVIOUR_IF_STAGE2_FAILS=2 \
     S6_SERVICES_GRACETIME=25000 \
-    S6_KILL_GRACETIME=25000
+    S6_KILL_GRACETIME=25000 \
+    S6_KILL_FINISH_MAXTIME=5000
 
 # Build-time proofs. A base bump that moves a patched or rewritten anchor fails here.
 RUN set -e; \
@@ -118,7 +122,9 @@ RUN set -e; \
     test -s /etc/hermes/chromium-executable-path; \
     /opt/hermes/.venv/bin/python -c 'import aiohttp' && /opt/hermes/.venv/bin/python -c 'import ast; ast.parse(open("/opt/woow/ws_relay.py").read())'; \
     nginx -t -c /etc/nginx/nginx.conf; \
-    command -v tmux jq officecli; \
+    command -v tmux jq officecli timeout; \
+    /opt/hermes/.venv/bin/python3 -I -c 'import sqlite3; assert hasattr(sqlite3.Connection, "setconfig") and sqlite3.SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE'; \
+    /opt/hermes/.venv/bin/python3 -I /opt/woow/state_checkpoint.py --help >/dev/null; \
     test -x /usr/local/bin/hermes; \
     test -f /opt/woow/seed/skills/brainstorming/SKILL.md
 

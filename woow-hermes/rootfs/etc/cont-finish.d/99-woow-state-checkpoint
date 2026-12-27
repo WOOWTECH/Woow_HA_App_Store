@@ -1,0 +1,19 @@
+#!/command/with-contenv sh
+# shellcheck shell=sh
+# 0.1.21: write the default profile's state.db WAL back into the main file before the Supervisor's
+# cold backup, so the backup carries a single-file database (a WAL left by a process that did not
+# close cleanly makes the PaaS import refuse it).
+# s6-overlay 3.2.3.0 runs /etc/cont-finish.d as root, after every s6-rc service is down (it is the
+# down script of the legacy-cont-init oneshot in the base bundle), on every stop of the add-on.
+# Each script is cut by s6-maximumtime after S6_KILL_FINISH_MAXTIME. Unset, s6-overlay uses 0 (no
+# limit), whatever its README says, so the Dockerfile sets 5000 ms; this script stops itself at
+# 3.5 s (+0.5 s for KILL) and starts no checkpoint after 2 s.
+# state_checkpoint.py scans /proc/*/fd as root and as hermes, and does every file and SQLite step
+# as hermes. It skips when anything still holds the database, when Hermes logged a quarantine
+# during this run, or when the database with its WAL fails quick_check; it copies state.db, -wal
+# and -shm to /opt/data/.woow-wal-rescue first. It never deletes -wal/-shm itself. Only logs.
+[ -s /opt/data/state.db-wal ] || exit 0
+timeout -k 0.5 3.5 /opt/hermes/.venv/bin/python3 -I /opt/woow/state_checkpoint.py run
+rc=$?
+[ "$rc" -eq 0 ] || echo "[woow-state-checkpoint] not written back (exit $rc)" >&2
+exit 0

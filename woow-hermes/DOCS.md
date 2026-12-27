@@ -100,7 +100,32 @@ add-on backup, except what the add-on gets back by itself: `logs`, `lazy-package
 uv's download cache (`cache/uv`), and the dependency environments of an install generation with the
 state file that points at them (`installs/*/environments`, `installs/*/facts.json`), and the Paseo
 runtime that the Agent Connect plugin installs (`plugin-data/hermes-paseo/runtime`, about 540 MB with
-links the PaaS import refuses). Backups are cold: Hermes stops while the backup runs.
+links the PaaS import refuses). Since 0.1.21 also Hermes' temporary folder (`cache/scratch`), the
+plugin catalogue cache (`cache/plugin-catalog.json`), the Agent Connect daemon's log and its
+rotated logs (`plugin-data/hermes-paseo/daemon/daemon.log` and `…/daemon/*-daemon.log`), the Omnigent
+plugin's uv download cache (`omnigent-plugin/uv/cache`, about 0.6 GB; only a reinstall of Omnigent
+reads it) and the stop hook's routine database copy (`.woow-wal-rescue/routine`). Media under
+`cache/`, `models_dev_cache.json` and the installed Omnigent (`omnigent-plugin/uv/tools`) stay.
+Backups are cold: Hermes stops while the backup runs.
+
+<a id="state-db-stop-hook"></a>
+**Database write-back at stop (0.1.21).** When the add-on stops (also before every cold backup),
+a hook writes the conversation database's write-ahead log (`state.db-wal`) back into `state.db`,
+so the backup holds a single-file database. It only does so when no process still has the database
+open, when Hermes did not report a database problem during this run, and when the database with
+its log passes SQLite's `quick_check`; otherwise it leaves the files exactly as they are and says
+why in the add-on log (lines starting with `[woow-state-checkpoint]`). It never deletes the log file
+itself; SQLite does that after a successful write-back.
+
+Before each write-back the hook copies `state.db`, `state.db-wal` and `state.db-shm` to
+`/addon_configs/<slug>/.woow-wal-rescue/routine/latest` (`/opt/data/...` in the container). Only the
+last copy is kept and it is not in backups. When the hook refuses because Hermes reported a
+quarantine or `quick_check` failed, the copy goes to `.woow-wal-rescue/held` instead, stays in
+backups, and the hook does not write back again until that folder is gone. To deal with it: copy
+the `held` folder somewhere else, run `hermes sessions recover --source <copy>/state.db
+--inspect-only` there (as the Hermes account in the add-on container), decide with the result, then
+delete `.woow-wal-rescue/held`. Do not delete `state.db-wal` or `state.db-shm` by hand. Databases
+over 128 MiB (with the log) are not written back by the hook.
 
 After a restore, the first start seeds the uv cache again from the image and uses the dependency
 environment built into the image. The log then shows `install out of sync (venv: out of sync with
@@ -343,7 +368,7 @@ HA 0.1.11 的實機完整對話驗收使用 rc.4；rc.5 的新增模型檢查已
 
 技能驗收：在 Omnigent 中要求 Hermes 明確建立一個只含測試標記的 skill，確認該檔案出現在此附加元件 `/opt/data/skills/`；再開新 Omnigent 對話及 Hermes 原生對話，分別要求調用該 skill，核對回覆中的測試標記。插件必須包含 `skills.create_dir` 指向 profile 的修正才可用此流程驗收；僅有 rc.18 的 `skills.external_dirs` 只能讀取既有技能。測後從 Hermes Skills 頁刪除測試 skill。對話技能異動帳本與主 profile 帳本目前仍分開。
 
-私有執行環境、新對話的轉送進度與 Omnigent 登入 token 都在 `/opt/data/omnigent-plugin`。依上面「Data」一節的規則它會進附加元件備份（多約 0.5 GB，並含登入 token），備份檔請當成機密保管。
+私有執行環境、新對話的轉送進度與 Omnigent 登入 token 都在 `/opt/data/omnigent-plugin`。依上面「Data」一節的規則它會進附加元件備份（含登入 token），備份檔請當成機密保管。0.1.21 起其中 uv 的下載快取 `omnigent-plugin/uv/cache`（約 0.6 GB）不進備份；已安裝的 Omnigent（`omnigent-plugin/uv/tools`）仍在備份裡，還原後不必重新下載，之後若插件要重裝 Omnigent 才會重新下載（需要網路）。
 
 移除：已配對時，先在插件的設定頁按 **取消連結**，再從 Hermes 的 Plugins 頁移除插件。移除**不會**刪除 `/opt/data/omnigent-plugin`，而且移除後附加元件仍在運行時，刪掉該目錄會立刻有幾個小狀態檔被重新建出來（測試時重載 Dashboard 沒有改善，重新啟動附加元件後才停止）。要完全清除：移除插件 → 重新啟動此附加元件 → 刪除 `/opt/data/omnigent-plugin`。
 

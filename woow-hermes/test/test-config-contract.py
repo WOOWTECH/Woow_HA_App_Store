@@ -49,13 +49,37 @@ for gone in (
     "installs/351f81cc06284494/environments/55080c5a/venv/bin/python",
     "installs/351f81cc06284494/environments/55080c5a/workspace/uv.lock",
     "installs/351f81cc06284494/facts.json",
+    # 0.1.21
+    "cache/scratch/tmpk2j1/upload.bin",
+    "cache/plugin-catalog.json",
+    "plugin-data/hermes-paseo/daemon/daemon.log",
+    "plugin-data/hermes-paseo/daemon/20261227-1005-01-daemon.log",
+    "omnigent-plugin/uv/cache/archive-v0/a/b",
+    ".woow-wal-rescue/routine/latest/state.db",
+    ".woow-wal-rescue/routine/.staging-41/state.db-wal",
 ):
     assert not backed_up(gone), gone
 # ... and nothing else does: the rest of an install generation, the other caches, and the data.
 for kept in (
     "installs/351f81cc06284494/bootstrap/default.json",
     "installs/351f81cc06284494/.install.lock",
-    "cache/plugin-catalog.json",
+    # The member's media next to the caches, and same-named entries elsewhere.
+    "cache/images/photo.png",
+    "cache/audio/note.ogg",
+    "cache/documents/report.pdf",
+    "cache/videos/clip.mp4",
+    "cache/screenshots/s.png",
+    "workspace/cache/scratch/notes.md",
+    "workspace/cache/plugin-catalog.json",
+    "plugin-data/hermes-paseo/daemon/daemon-keypair.json",
+    "plugin-data/hermes-paseo/daemon/config.json",
+    "plugin-data/hermes-paseo/daemon/server-id",
+    "plugin-data/other/daemon/daemon.log",
+    "plugin-data/hermes-paseo/daemon/daemon.log.txt",
+    "omnigent-plugin/uv/tools/omnigent/bin/omnigent",
+    "omnigent-plugin/state.json",
+    ".woow-wal-rescue/held/state.db",
+    ".woow-wal-rescue/held/REASON.txt",
     "config.yaml",
     "auth.json",
     ".env",

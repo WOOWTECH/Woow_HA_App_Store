@@ -1,5 +1,5 @@
 name: Woow Hermes Agent
-version: 0.1.20
+version: 0.1.21
 slug: woow-hermes
 description: Hermes Agent (NousResearch) with the dashboard in the HA sidebar and on the LAN, plus the OpenAI-compatible API and webhooks for Cloudflare Tunnel
 url: https://github.com/WOOWTECH/Woow_ha_hermes_add_on
@@ -57,6 +57,33 @@ backup_exclude:
   # keys and settings next to it (plugin-data/hermes-paseo/...) stay in the
   # backup. test/test-backup-exclude-contract.py replays this on a real backup.
   - "**/plugin-data/hermes-paseo/runtime"
+  # Added in 0.1.21. "*_woow-hermes" is meant to be the add-on's own config folder
+  # ("<repo>_woow-hermes" or "local_woow-hermes"): a member's workspace/cache/scratch stays in the
+  # backup. A pattern only looks at the last segments, so a member folder whose own name also ends
+  # in "_woow-hermes" would lose its cache/scratch (or the other two entries) as well.
+  # Hermes' TMPDIR for all its processes: cleared when idle, occasionally large.
+  - "**/*_woow-hermes/cache/scratch"
+  # Cache of the official plugin catalogue (refreshed every 6 hours; fetched again when needed).
+  # The media folders next to it (cache/images, audio, documents, ...) are the member's and stay.
+  - "**/*_woow-hermes/cache/plugin-catalog.json"
+  # The Agent Connect daemon's log, like **/logs. Its keys, config and server-id stay.
+  - "**/plugin-data/hermes-paseo/daemon/daemon.log"
+  # ... and its rotated logs: Paseo (rotating-file-stream, 10 MB x 3 by default) renames the full
+  # log to "<yyyymmdd>-<hhmm>-<nn>-daemon.log" next to it. "*-daemon.log" needs the "-", so it never
+  # matches daemon.log itself (the line above does) nor daemon-keypair.json. The small history file
+  # daemon.log.txt stays; Paseo skips names in it that are gone.
+  - "**/plugin-data/hermes-paseo/daemon/*-daemon.log"
+  # uv's download cache of the Omnigent plugin (hermes-omnigent-plugin sets UV_CACHE_DIR to
+  # omnigent-plugin/uv/cache; about 0.6 GB). "**/cache/uv" above does not match it: the segments
+  # are the other way round. Only "uv tool install" reads it; the installed Omnigent lives in
+  # omnigent-plugin/uv/tools, which stays (uv never symlinks into the cache unless told to), as do
+  # the plugin's state and login next to it. A later reinstall downloads again.
+  - "**/omnigent-plugin/uv/cache"
+  # The stop hook's routine copy of state.db, -wal and -shm, taken before each checkpoint and
+  # replaced at the next one. It doubles the database, and after a good checkpoint state.db holds
+  # the same data; recovery from it happens on this machine. A copy held because Hermes reported a
+  # quarantine (.woow-wal-rescue/held) is rare evidence and stays in the backup.
+  - "**/*_woow-hermes/.woow-wal-rescue/routine"
 ports:
   8642/tcp: 8642
   9119/tcp: 9119
