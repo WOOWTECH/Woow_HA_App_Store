@@ -74,6 +74,14 @@ for name in ('pi-paseo/daemon/server-id', 'pi-paseo/daemon/daemon-keypair.json',
     manifest[name]['restoredMode'] = 0o644
 for name in ('pi-paseo', 'pi-paseo/daemon'):
     (data / name).chmod(0o755)
+# The same restore leaves Pi's secret files 0644 and the CLI login directories 0755; Pi Web rewrites
+# settings.json / models.json in place and would keep 0644 for good. pi-agent-init gives back 0600/0700
+# in place too. (auth.json is hard-linked below, and a hard-linked file is never changed: left 0600.)
+for name in ('settings.json', 'models.json', 'mcp.json', 'home/.claude/.credentials.json', 'home/.codex/auth.json'):
+    (data / name).chmod(0o644)
+    manifest[name]['restoredMode'] = 0o644
+for name in ('home/.claude', 'home/.codex'):
+    (data / name).chmod(0o755)
 # Legitimate package-manager hard links, closed within the private tree.
 for name in ('omnigent-plugin/internal-link-a', 'omnigent-plugin/internal-link-b'):
     p = data / name

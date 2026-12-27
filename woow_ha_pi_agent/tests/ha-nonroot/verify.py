@@ -244,8 +244,9 @@ def preservation(context, data=Path('/data/pi-agent')):
             errors.append(dict(file=name, contract=f'{type(error).__name__}: {error}'))
     for name in ('pi-paseo/daemon/paseo.pid', 'omnigent-plugin/boot.json'):
         check(name, not (data / name).exists(), 'disabled runtime must not start')
-    # prepare.py left these 0755 as a Home Assistant restore does; Agent Connect accepts only 0700 (0.15.45).
-    for name in ('pi-paseo', 'pi-paseo/daemon'):
+    # prepare.py left these 0755 as a Home Assistant restore does; Agent Connect accepts only 0700 (0.15.45),
+    # and the Claude Code / Codex login directories hold credentials.
+    for name in ('pi-paseo', 'pi-paseo/daemon', 'home/.claude', 'home/.codex'):
         try:
             info = (data / name).lstat()
         except OSError as error:
@@ -253,7 +254,8 @@ def preservation(context, data=Path('/data/pi-agent')):
             continue
         check(name, stat.S_ISDIR(info.st_mode) and (info.st_uid, info.st_gid, info.st_mode & 0o777) == (1000, 1000, 0o700),
               'private directory after a restore', [1000, 1000, 0o700], [info.st_uid, info.st_gid, info.st_mode & 0o777])
-    return dict(success=not errors, preservedFiles=len(context['manifest']), errors=errors,
+    restored = sorted(name for name, record in context['manifest'].items() if 'restoredMode' in record)
+    return dict(success=not errors, preservedFiles=len(context['manifest']), restoredPrivate=restored, errors=errors,
                 sharedRuntimeChoice='disabled')
 
 

@@ -98,11 +98,13 @@ ensure_ingress_panel
 
 # A Home Assistant restore writes files back as 0644 and directories as 0755.
 # Agent Connect then refuses its own identity files (DAEMON_IDENTITY_UNSAFE)
-# until someone runs chmod by hand. Give the fixed list of Agent Connect and
-# Paseo identity entries back 0700/0600 when they exist; never creates, reads
-# or rewrites a file, and never stops the start.
+# until someone runs chmod by hand, and Pi's secret files (settings.json,
+# models.json, auth.json, mcp.json, the CLI logins) stay readable by every
+# account, because Pi Web rewrites them in place and keeps the mode. Give the
+# fixed list of identity and secret entries back 0700/0600 when they exist;
+# never creates, reads or rewrites a file, and never stops the start.
 /usr/bin/python3 -I -B /usr/local/lib/pi-agent-runtime/identity_modes.py \
-  || bashio::log.warning "Could not check the Agent Connect identity file modes"
+  || bashio::log.warning "Could not check the identity and secret file modes"
 
 # --- Reset video tools ---
 # One-shot maintenance: nuke the video-tools sentinel + venv + Playwright

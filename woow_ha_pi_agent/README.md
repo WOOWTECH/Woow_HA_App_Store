@@ -48,6 +48,7 @@
 - **AI accounts tab (0.15.38).** Settings → AI 帳號 logs in Claude Code (official sign-in page, code pasted back) and Codex (one-time device code) from the page, keeps several accounts per CLI and switches the active one with one click. This host only; see DOCS.
 - **Agent Connect start feedback (0.15.42).** After 啟動服務 the settings page checks every second, says in plain words why a start failed (from the plugin's error code), and says at once when the plugin did not start anything. Bundles Agent Connect 0.1.29 (a stop followed by a start no longer hangs; dictation off by default) and Omnigent 0.3.44.
 - **Pi Web 0.25 (0.16.0).** Pi Web 0.25.0 (Pi SDK 1.11) built from pinned upstream source with the same three source patches as PaaS k3s and Podman; `pi-web update` is refused. Bundles Agent Connect 0.1.30 (Pi SDK moved to `peerDependencies`, so new chats no longer show the "Host-provided extension packages…" warning) and Omnigent 0.3.45 ([pairing note](docs/AGENT_CONNECT_0.1.30_PAIR.md)).
+- **Secret files private again after a restore (0.16.1).** An HA restore leaves files 0644 and folders 0755; at start the add-on gives `settings.json`, `models.json`, `auth.json`, `mcp.json`, the Claude Code / Codex logins and `rclone.conf` 0600 and their folders 0700 back (only entries owned by the service user, links not followed, contents untouched).
 
 ## Quick Start
 

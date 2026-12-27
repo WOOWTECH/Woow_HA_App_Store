@@ -1,3 +1,18 @@
+## 0.16.1
+
+- 修正：還原 HA 備份後，金鑰檔不再讓容器裡每個帳號都讀得到。HA 還原把檔案寫回成 0644、資料夾 0755（備份裡是 0600／0700），而 Pi Web 會原地改寫 `settings.json`、`models.json`，所以會一直保持 0644。現在 `pi-agent-init` 每次啟動（在 `ownership.py` 之後、任何服務啟動之前）用 `identity_modes.py` 把下列項目改回只有本人可讀寫：
+  - 檔案拿掉群組與其他人的權限（0644→0600）：`settings.json`、`models.json`、`auth.json`、`mcp.json`、`home/.claude/.credentials.json`、`home/.claude.json`、`home/.codex/auth.json`、`home/.codex/config.toml`、`rclone/rclone.conf`（都在 `/data/pi-agent/` 底下）。
+  - 資料夾改回 0700：`ai-accounts/`、`home/.claude/`、`home/.codex/`、`rclone/`。
+  - 0.15.45 起的 Agent Connect／Paseo 身分檔照舊處理。
+- 規則和身分檔相同：只處理存在、擁有者是 UID 1000 的項目；不建立、不讀、不改內容；不跟隨符號連結（金鑰路徑或上層是連結就不動），硬連結的檔案不動；可以重跑；失敗只記警告，不擋啟動。
+- 測試：`tests/identity-modes.test.py` 加入金鑰檔與資料夾、別的擁有者不動、外連符號連結與硬連結不動；`tests/ha-nonroot` 真映像以 0644／0755 種子模擬還原，確認啟動後回到 0600／0700。
+- 只改權限，設定內容、登入狀態與對話都不變；不必重新登入或重新設定。
+
+- Fix: after an HA restore, secret files are no longer readable by every account in the container. A restore writes files back as 0644 and directories as 0755 (the backup holds 0600/0700), and Pi Web rewrites `settings.json` and `models.json` in place, so they stayed 0644. At every start `pi-agent-init` (after `ownership.py`, before any service) now has `identity_modes.py` give these entries under `/data/pi-agent/` their private modes back: files lose group and other bits (0644→0600) — `settings.json`, `models.json`, `auth.json`, `mcp.json`, `home/.claude/.credentials.json`, `home/.claude.json`, `home/.codex/auth.json`, `home/.codex/config.toml`, `rclone/rclone.conf`; directories 0700 — `ai-accounts/`, `home/.claude/`, `home/.codex/`, `rclone/`. The Agent Connect / Paseo identity entries (since 0.15.45) are handled as before.
+- Same rules as for the identity files: only existing entries owned by UID 1000; nothing is created, read or rewritten; symbolic links are not followed (a link at the path or in a parent leaves it alone) and hard-linked files are left alone; safe to re-run; a failure only logs a warning and never stops the start.
+- Tests: `tests/identity-modes.test.py` covers the secret files and directories, other owners, links out of the data folder and hard links; the `tests/ha-nonroot` image test seeds 0644/0755 like a restore and checks 0600/0700 after start.
+- Modes only: settings, logins and chats are unchanged; no new sign-in or setup is needed.
+
 ## 0.16.0
 
 - Pi Web 從 0.12.0 升到 **0.25.0**（上游 `agegr/pi-web` v0.25.0 = `167d493f`，Next.js 16.5.1、Pi SDK 1.11.0）。照舊從固定的上游原始碼建置，不用 npm 的預編譯版。共用 runtime 0.1.6、Paseo daemon 0.18.1 不換。

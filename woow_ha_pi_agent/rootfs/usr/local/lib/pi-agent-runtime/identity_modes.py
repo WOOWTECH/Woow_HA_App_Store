@@ -1,4 +1,4 @@
-"""Give the Agent Connect / Paseo identity files back their private modes.
+"""Give the add-on's identity and secret files back their private modes.
 
 A Home Assistant restore writes the add-on's files back as 0644 and its
 directories as 0755, although the backup holds 0600 and 0700. Agent Connect
@@ -6,6 +6,14 @@ then refuses to start the daemon (DAEMON_IDENTITY_UNSAFE): it accepts its state
 and daemon directories only at 0700 and its proof files only without group or
 other bits (plugin src/daemon-identity.mjs privateDir/safeJson,
 src/pid-transition.mjs). It never repairs a file that "other" can read.
+
+The same restore leaves Pi's own secret-bearing files world-readable: provider
+API keys in models.json and auth.json, package and provider settings in
+settings.json, MCP server credentials in mcp.json, the Claude Code and Codex
+logins in the add-on HOME, the saved AI accounts and the rclone remotes. Pi Web
+rewrites settings.json and models.json in place, which keeps whatever mode the
+file has, so without this they would stay 0644 for good. They get the same
+treatment as the identity files (the fixed SECRET_FILES / SECRET_DIRECTORIES).
 
 Run as root by pi-agent-init right after ownership.py (which already moved the
 whole private tree to UID 1000), before any service starts. For each entry of
@@ -59,6 +67,27 @@ FILES = (
     'pi-paseo/supervisor-stop.json',
     'pi-paseo/supervisor-error.json',
     'pi-paseo/supervisor.log',
+)
+
+# Pi's own secret-bearing state in the data root (PI_CODING_AGENT_DIR=/data/pi-agent) and the add-on HOME
+# (/data/pi-agent/home), as rootfs/etc/s6-overlay/s6-rc.d/pi-web/run sets them. Pi and its CLIs create these
+# 0600 (umask 077); a restore turns them 0644 and Pi Web's in-place rewrites keep that mode.
+SECRET_DIRECTORIES = (
+    'ai-accounts',   # saved Claude Code / Codex logins (pi-ai-accounts-ha/store.mjs: <data>/ai-accounts/...)
+    'home/.claude',  # Claude Code config dir (.credentials.json)
+    'home/.codex',   # Codex home (auth.json)
+    'rclone',        # RCLONE_CONFIG=/data/pi-agent/rclone/rclone.conf
+)
+SECRET_FILES = (
+    'settings.json',                   # Pi settings: packages, default provider/model
+    'models.json',                     # custom providers: apiKey and headers
+    'auth.json',                       # provider logins and API keys
+    'mcp.json',                        # MCP servers: env / headers tokens
+    'home/.claude/.credentials.json',  # Claude Code OAuth tokens
+    'home/.claude.json',               # Claude Code account and MCP configuration
+    'home/.codex/auth.json',           # Codex login / OPENAI_API_KEY
+    'home/.codex/config.toml',         # Codex MCP servers: headers / env tokens
+    'rclone/rclone.conf',              # rclone remotes with their credentials
 )
 
 
@@ -116,16 +145,16 @@ def _narrow(root_fd, relative, directory, uid):
 
 
 def repair(data=Path('/data/pi-agent'), *, uid=UID):
-    """Narrow the modes of the identity entries under `data`. Returns {relative path: outcome}."""
+    """Narrow the modes of the identity and secret entries under `data`. Returns {relative path: outcome}."""
     try:
         root = os.open(str(data), DIR_FLAGS)
     except FileNotFoundError:
         return {}
     try:
         results = {}
-        for relative in DIRECTORIES:
+        for relative in DIRECTORIES + SECRET_DIRECTORIES:
             results[relative] = _narrow(root, relative, True, uid)
-        for relative in FILES:
+        for relative in FILES + SECRET_FILES:
             results[relative] = _narrow(root, relative, False, uid)
         return results
     finally:

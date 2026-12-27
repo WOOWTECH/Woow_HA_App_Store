@@ -48,6 +48,7 @@
 - **AI 帳號分頁（0.15.38）。** 設定 → AI 帳號 可在網頁登入 Claude Code（官方登入頁，授權碼貼回來）與 Codex（一次性裝置碼），每個 CLI 可存多個帳號、一鍵切換。只管這台主機；細節見 DOCS。
 - **Agent Connect 啟動回饋（0.15.42）。** 按「啟動服務」後設定頁每秒查一次狀態；啟動失敗時依外掛的錯誤代碼白話說明原因；外掛沒有開始啟動時立刻告知。內建 Agent Connect 0.1.29（先停止再啟動不再卡住、語音聽寫預設關閉）與 Omnigent 0.3.44。
 - **Pi Web 0.25（0.16.0）。** Pi Web 0.25.0（Pi SDK 1.11）照舊從固定的上游原始碼建置，三支原始碼補丁與 PaaS k3s、Podman 相同；`pi-web update` 一律拒絕。內建 Agent Connect 0.1.30（Pi SDK 改列在 `peerDependencies`，新對話不再跳「Host-provided extension packages…」警告）與 Omnigent 0.3.45（[配對說明](docs/AGENT_CONNECT_0.1.30_PAIR.md)）。
+- **還原後金鑰檔回到只有本人可讀（0.16.1）。** HA 還原會把檔案寫回 0644、資料夾 0755；add-on 啟動時把 `settings.json`、`models.json`、`auth.json`、`mcp.json`、Claude Code／Codex 登入檔與 `rclone.conf` 改回 0600、所在資料夾改回 0700（只處理服務帳號擁有的項目、不跟隨連結、不改內容）。
 
 > HA `0.15.42` 內建 Agent Connect `0.1.29`（GitHub Release 封存檔 SHA-256 `49ac82a60d8ef0bcd71acb1ca822bcec83e80ac7a34f13e37ae1f0582715adb7`）與 Omnigent `0.3.44`（GitHub Release 封存檔 SHA-256 `bcad5ea3d032240f943c1b55266c3e0c110785efe61b1ac11757f5e442bb7091`，combined patch `5762db121641d8c686003d57c45a0b31264022d9357f1bcbcf35e0246e7356b6`），官方 Paseo daemon 0.18.1、runtime `0.18.1-r1-650ff47586d4`，Better Paseo Tasks 由 woowtech-smart `15153f0c` 重新編譯（不變）。Omnigent 0.3.44 接受 Agent Connect 0.1.29 與 0.1.28（[配對說明](docs/AGENT_CONNECT_0.1.29_PAIR.md)；0.15.29～0.15.41 見 [0.1.28 配對說明](docs/AGENT_CONNECT_0.1.28_PAIR.md)）。
 
