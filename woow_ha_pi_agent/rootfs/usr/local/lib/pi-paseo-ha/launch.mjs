@@ -20,7 +20,7 @@ server.on('error', () => console.error('Paseo settings socket unavailable.'));
 // Outside the data directory, so its mode never decides whether nginx reaches the page (settings-socket.mjs).
 try { listenSettingsSocket(server, 'paseo-ha.sock'); }
 catch { console.error('Paseo settings socket unavailable; Pi Web remains available.'); }
-// Preserve the existing Omnigent bridge and official Pi Web 0.12 launcher: the one
+// Preserve the existing Omnigent bridge and pinned Pi Web launcher: the one
 // beside this directory (/usr/local/lib/pi-omnigent-ha/launch.mjs in the image).
 const child = spawn(process.execPath, [path.join(import.meta.dirname, '../pi-omnigent-ha/launch.mjs'), ...process.argv.slice(2)], { stdio: 'inherit', env: process.env });
 // Stop budget (issue 212): Supervisor SIGKILLs the container 10 s after

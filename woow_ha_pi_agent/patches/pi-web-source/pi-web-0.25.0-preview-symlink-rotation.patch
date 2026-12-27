@@ -1,0 +1,115 @@
+diff --git a/bin/rotate-preview-secrets.js b/bin/rotate-preview-secrets.js
+index efcc116..fddb561 100644
+--- a/bin/rotate-preview-secrets.js
++++ b/bin/rotate-preview-secrets.js
+@@ -32,7 +32,15 @@ function hasPreviewSecrets(value) {
+ 
+ // Next must never see a partially written file. Keep the new secrets private
+ // even when the original build files were world-readable.
+-function replaceJson(file, value) {
++//
++// Woow containers: .next belongs to root and the server runs as an ordinary
++// user, so both files are links into a private writable directory. Write
++// through such a link: the temp file goes next to the real file and replaces
++// it there, never next to the link, which would need .next to be writable and
++// would swap the link for a plain file. A link that cannot be resolved throws,
++// so the launch still stops ("could not be replaced").
++function replaceJson(link, value) {
++  const file = fs.lstatSync(link).isSymbolicLink() ? fs.realpathSync(link) : link;
+   const temp = `${file}.${crypto.randomUUID()}.tmp`;
+   try {
+     fs.writeFileSync(temp, JSON.stringify(value), { flag: "wx", mode: 0o600 });
+diff --git a/lib/rotate-preview-secrets.test.mjs b/lib/rotate-preview-secrets.test.mjs
+index 8c7d95f..43a4079 100644
+--- a/lib/rotate-preview-secrets.test.mjs
++++ b/lib/rotate-preview-secrets.test.mjs
+@@ -193,3 +193,89 @@ test("both npm start scripts require successful rotation before next start", (t)
+   assert.equal(result.status, 1);
+   assert.match(result.stderr, /prerender-manifest\.json/);
+ });
++
++// Woow containers: .next belongs to root, the server runs as another user, and
++// both secrets files are links into a private writable directory.
++const cannotDenyWrites = process.platform === "win32" || process.getuid?.() === 0;
++
++function makeLinkedNextDir(t) {
++  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-web-rotate-linked-"));
++  const nextDir = path.join(dir, ".next");
++  const priv = path.join(dir, "private");
++  // One hook: give the owner write access back, then remove everything.
++  t.after(() => {
++    for (const writable of [nextDir, path.join(nextDir, "server"), priv]) {
++      try { fs.chmodSync(writable, 0o700); } catch { /* not created */ }
++    }
++    fs.rmSync(dir, { recursive: true, force: true });
++  });
++  fs.mkdirSync(path.join(nextDir, "server"), { recursive: true });
++  fs.writeFileSync(path.join(nextDir, runtimeFile), JSON.stringify(PUBLISHED_PREVIEW));
++  fs.writeFileSync(path.join(nextDir, PRERENDER_MANIFEST), JSON.stringify({ version: 4, preview: { ...PUBLISHED_PREVIEW } }));
++  fs.mkdirSync(priv, { mode: 0o700 });
++  const links = [PRERENDER_MANIFEST, runtimeFile].map((name) => {
++    const link = path.join(nextDir, name);
++    const target = path.join(priv, path.basename(name));
++    fs.renameSync(link, target);
++    fs.symlinkSync(target, link);
++    return { link, target };
++  });
++  const lock = () => {
++    fs.chmodSync(path.join(nextDir, "server"), 0o555);
++    fs.chmodSync(nextDir, 0o555);
++  };
++  return { nextDir, priv, links, lock };
++}
++
++test("writes through links into a writable directory while .next stays read-only", { skip: cannotDenyWrites }, (t) => {
++  const { nextDir, priv, links, lock } = makeLinkedNextDir(t);
++  lock();
++  assert.deepEqual(rotatePreviewSecrets(nextDir), { ok: true });
++  const preview = readManifest(nextDir).preview;
++  const NextServer = require("next/dist/server/next-server").default;
++  assert.deepEqual(NextServer.prototype.getPreviewProps.call({ distDir: nextDir }), preview);
++  assert.notEqual(preview.previewModeId, PUBLISHED_PREVIEW.previewModeId);
++  for (const { link, target } of links) {
++    assert.equal(fs.lstatSync(link).isSymbolicLink(), true, `${link} is still a link`);
++    assert.equal(fs.readlinkSync(link), target);
++    assert.equal(fs.statSync(target).mode & 0o777, 0o600);
++  }
++  assert.deepEqual(fs.readdirSync(priv).sort(), ["preview-props.json", PRERENDER_MANIFEST].sort());
++  assert.deepEqual(fs.readdirSync(nextDir).sort(), [PRERENDER_MANIFEST, "server"]);
++});
++
++test("a dangling link stops the launch and changes nothing", (t) => {
++  const { nextDir, links } = makeLinkedNextDir(t);
++  const manifest = fs.readFileSync(links[0].target, "utf8");
++  fs.rmSync(links[1].target);
++  assert.deepEqual(rotatePreviewSecrets(nextDir), { ok: false, reason: "missing", file: runtimeFile });
++  assert.equal(fs.readFileSync(links[0].target, "utf8"), manifest);
++});
++
++test("a link whose directory is not writable reports unwritable and leaves no temp file", { skip: cannotDenyWrites }, (t) => {
++  const { nextDir, priv, links, lock } = makeLinkedNextDir(t);
++  lock();
++  const before = links.map(({ target }) => fs.readFileSync(target, "utf8"));
++  fs.chmodSync(priv, 0o555);
++  assert.deepEqual(rotatePreviewSecrets(nextDir), { ok: false, reason: "unwritable", file: runtimeFile });
++  assert.deepEqual(links.map(({ target }) => fs.readFileSync(target, "utf8")), before);
++  assert.equal(fs.readdirSync(priv).some((name) => name.endsWith(".tmp")), false);
++});
++
++test("the launcher starts Next with read-only .next and linked secrets files", { skip: cannotDenyWrites }, (t) => {
++  const { nextDir, links, lock } = makeLinkedNextDir(t);
++  const pkg = path.dirname(nextDir);
++  fs.cpSync(new URL("../bin/", import.meta.url), path.join(pkg, "bin"), { recursive: true });
++  fs.copyFileSync(new URL("../package.json", import.meta.url), path.join(pkg, "package.json"));
++  const nextBin = path.join(pkg, "node_modules/next/dist/bin");
++  fs.mkdirSync(nextBin, { recursive: true });
++  fs.writeFileSync(path.join(nextBin, "next.js"), 'require("node:fs").writeFileSync(process.env.STARTED_FILE, "1")');
++  lock();
++  const started = path.join(path.dirname(links[0].target), "started");
++  const result = spawnSync(process.execPath, ["bin/pi-web.js", "--no-open", "-H", "127.0.0.1", "-p", "0"], {
++    cwd: pkg, encoding: "utf8", timeout: 5000, env: { ...process.env, STARTED_FILE: started },
++  });
++  assert.equal(result.status, 0, result.stderr);
++  assert.equal(fs.existsSync(started), true);
++  assert.notEqual(readManifest(nextDir).preview.previewModeId, PUBLISHED_PREVIEW.previewModeId);
++});

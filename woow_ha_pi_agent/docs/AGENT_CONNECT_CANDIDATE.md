@@ -1,21 +1,22 @@
-# Agent Connect HA packaging — 2026-12-23 (0.15.42)
+# Agent Connect HA packaging — 2026-12-26 (0.16.0)
 
-This document records the HA 0.15.42 companion, based on the published 0.15.41
-release. Agent Connect 0.1.29 and Omnigent 0.3.44 are pinned to their exact
+This document records the HA 0.16.0 companion, based on the published 0.15.46
+release. Agent Connect 0.1.30 and Omnigent 0.3.45 are pinned to their exact
 paired GitHub Release archives and adapter digests. Paseo runs the official
 0.18.1 daemon with runtime `0.18.1-r1-650ff47586d4` and the Better Paseo Tasks builtin
-rebuilt from woowtech-smart `15153f0c` ([pair note](AGENT_CONNECT_0.1.29_PAIR.md);
-0.15.29–0.15.41 bundled the [0.1.28 pair](AGENT_CONNECT_0.1.28_PAIR.md)).
+rebuilt from woowtech-smart `15153f0c` ([pair note](AGENT_CONNECT_0.1.30_PAIR.md);
+0.15.42–0.15.46 bundled the [0.1.29 pair](AGENT_CONNECT_0.1.29_PAIR.md),
+0.15.29–0.15.41 the [0.1.28 pair](AGENT_CONNECT_0.1.28_PAIR.md)).
 Image CI, Store comparison and mock-Supervisor upgrade/startup checks gate
 publication. The pins are recorded in `cli-runtime/versions.json`.
 
 | Input | Version | SHA-256 |
 | --- | --- | --- |
 | `@woowtech/pi-agent-shared-runtime` | 0.1.6 | `0914069fb0cf83f258cf81034bb16573f6e4242e8779cea47b4a5e841f98a937` |
-| `@woowtech/pi-paseo` (Agent Connect) | 0.1.29 | `49ac82a60d8ef0bcd71acb1ca822bcec83e80ac7a34f13e37ae1f0582715adb7` |
-| `@woowtech/pi-omnigent-plugin` | 0.3.44 | `bcad5ea3d032240f943c1b55266c3e0c110785efe61b1ac11757f5e442bb7091` |
+| `@woowtech/pi-paseo` (Agent Connect) | 0.1.30 | `1d2b00f4aa04c59b09e81d797a78e2679c0a7ce0d8931b498834d8582d7816f8` |
+| `@woowtech/pi-omnigent-plugin` | 0.3.45 | `89b69e8fe989d240cd2522bd3462f245e7d7da37a1dd2523885120ceeee25ccc` |
 
-HA retains official Pi Web 0.12.0 with its independent Ingress bridge. The
+HA runs Pi Web 0.25.0 (0.16.0; 0.12.0 before) with its independent Ingress bridge. The
 Omnigent combined-patch SHA-256 is
 `5762db121641d8c686003d57c45a0b31264022d9357f1bcbcf35e0246e7356b6`. HA does not
 apply its 0.10 combined adapter; the official 0.12 bridge remains in use. The Agent Connect GUI supports older user-selected

@@ -51,7 +51,7 @@ export function seed({ agentDir = process.env.PI_CODING_AGENT_DIR, home = proces
 }
 
 /** The configured Agent Connect package, found without loading any of its code: where it is installed, whether
- * its binding is enabled and its version. Uses the host SDK 1.1 from Pi Web 0.12, never the plugin's 0.10 overlay. */
+ * its binding is enabled and its version. Uses the host SDK (1.11 from Pi Web 0.25), never the plugin's 0.10 overlay. */
 export async function findPlugin({ env = process.env, bundle = BUNDLE } = {}) {
   const sdk = await import(pathToFileURL(path.join(bundle, 'node_modules/@earendil-works/pi-coding-agent/dist/index.js')).href);
   const settings = sdk.SettingsManager.create(env.HOME, env.PI_CODING_AGENT_DIR, { projectTrusted: false });

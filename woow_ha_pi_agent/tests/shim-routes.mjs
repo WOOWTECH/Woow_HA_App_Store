@@ -19,7 +19,8 @@
 // The shim source is not duplicated here — it is extracted from nginx.conf at
 // run time, so this test cannot drift from what is actually served.
 //
-// Verified against pi-web 0.12.0; includes its MCP/OAuth routes.
+// Verified against pi-web 0.25.0; includes the MCP/OAuth routes of 0.12.0 and
+// every route 0.25.0 added that the browser calls.
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -36,11 +37,24 @@ function extractShim() {
   return m[1].replace(/^<script>/, "").replace(/<\/script>$/, "");
 }
 
+// nginx reads each configuration parameter into a 4096-byte buffer (NGX_CONF_BUFFER); a longer quoted
+// parameter stops nginx with "too long parameter, probably missing terminating ' character" and the
+// add-on never serves a page. The whole sub_filter replacement is one parameter. Seen in CI when the
+// 0.16.0 additions first pushed it to 4779 bytes; keep it compact.
+{
+  const conf = readFileSync(NGINX_CONF, "utf8");
+  const param = conf.match(/sub_filter '<\/head>' '([^']*)';/)[1];
+  const bytes = Buffer.byteLength(param, "utf8");
+  const ok = bytes < 4096 && !param.includes("\\");
+  console.log(`=== nginx parameter size ===\n  ${ok ? "PASS" : "FAIL"}  </head> shim is ${bytes} bytes (nginx limit 4095, no backslashes)`);
+  if (!ok) process.exitCode = 1;
+}
+
 const calls = { fetch: [], eventsource: [], xhr: [] };
 const g = globalThis;
 g.location = { origin: "http://homeassistant.local:8123" };
 g.window = g;
-g.fetch = (u) => { calls.fetch.push(String(u)); return Promise.resolve(); };
+g.fetch = (u, o) => { calls.fetch.push(String(u)); calls.init = o; return Promise.resolve(); };
 function ES(u){ calls.eventsource.push(String(u)); }
 g.EventSource = ES;
 g.XMLHttpRequest = function(){}; 
@@ -54,8 +68,38 @@ g.Request = class {
 };
 g.URL = URL;
 g.history = { pushState(){}, replaceState(){} };
-g.Element = { prototype: { setAttribute(){} } };
+const attributes = [];
+g.Element = { prototype: { setAttribute(n, v){ attributes.push([n, v]); } } };
 g.HTMLLinkElement = undefined; g.HTMLScriptElement = undefined; g.HTMLImageElement = undefined;
+// Element classes whose address property pi-web 0.25 assigns directly: the file tree's right-click
+// "Download" does `link = document.createElement("a"); link.href = "/api/files/...?type=download";
+// link.click()` (FileExplorer.tsx, upstream 0ce50c52), which never goes through setAttribute.
+function elementClass(attr) {
+  const C = function () { this._v = undefined; };
+  Object.defineProperty(C.prototype, attr, {
+    get() { return this._v; }, set(v) { this._v = v; }, configurable: true, enumerable: true,
+  });
+  return C;
+}
+g.HTMLAnchorElement = elementClass("href");
+g.HTMLIFrameElement = elementClass("src");
+// window.open: "View full history" opens /api/sessions/<id>/export?inline=1 (AppShell.tsx).
+const opened = [];
+g.open = function (u) { opened.push(u); return null; };
+// window message listeners: the HTML preview's element picker reports the frame's location.pathname,
+// which under Ingress carries the prefix (FileViewer.tsx -> pickedMentionPath).
+const messageListeners = [];
+g.addEventListener = function (t, l) { messageListeners.push([t, l]); };
+g.removeEventListener = function (t, l) {
+  const i = messageListeners.findIndex(([tt, ll]) => tt === t && ll === l);
+  if (i >= 0) messageListeners.splice(i, 1);
+};
+g.MessageEvent = class {
+  constructor(type, init = {}) {
+    this.type = type; this.data = init.data; this.origin = init.origin ?? "";
+    this.lastEventId = init.lastEventId ?? ""; this.source = init.source ?? null; this.ports = init.ports ?? [];
+  }
+};
 // A serviceWorker container that mimics Home Assistant's: HA registers its own
 // worker at scope "/" on the SAME origin the ingress iframe lives on, so every
 // one of these accessors would otherwise hand pi-web *HA's* worker.
@@ -76,7 +120,7 @@ const js = extractShim().replace(
 );
 new Function(js)();
 
-// Routes pi-web 0.12.0 calls from the browser, including MCP management and OAuth.
+// Routes pi-web calls from the browser, including MCP management and OAuth.
 const ROUTES = [
   ["/api/home",                          true,  "0.8.4 baseline"],
   ["/api/sessions",                      true,  "0.8.4 baseline"],
@@ -99,6 +143,21 @@ const ROUTES = [
   ["/api/provider-usage/query",           true,  "0.12.0 provider usage"],
   ["/api/sessions/ui-state",              true,  "0.12.0 session UI state"],
   ["/api/agent/running",                  true,  "0.12.0 running agents"],
+  ["/api/agent/debug",                    true,  "0.25.0 NEW — debug panel"],
+  ["/api/agent/debug?session=s-1",        true,  "0.25.0 NEW — debug panel for one session"],
+  ["/api/file-index/browse?cwd=%2Fdata%2Fpi-agent&path=src", true, "0.25.0 NEW — @ path completion"],
+  ["/api/html-preview/tok123/index.html", true,  "0.25.0 NEW — HTML preview page"],
+  ["/api/html-preview/tok123/css/site.css", true, "0.25.0 NEW — HTML preview subresource"],
+  ["/api/http-proxy",                     true,  "0.25.0 NEW — HTTP proxy setting"],
+  ["/api/notices",                        true,  "0.25.0 NEW — transcript notices"],
+  ["/api/queue-modes",                    true,  "0.25.0 NEW — steering/follow-up queue modes"],
+  ["/api/plugins",                        true,  "plugins list / install / enable / disable"],
+  ["/api/plugins?cwd=%2Fdata%2Fpi-agent", true,  "plugins list for a folder"],
+  ["/api/plugins/check",                  true,  "0.25.0 plugin update check"],
+  ["/api/sessions/stats",                 true,  "0.25.0 NEW — session stats"],
+  ["/api/sessions/abc/entries/e1/user-image", true, "0.25.0 NEW — user image of an entry"],
+  ["/api/starter-project",                true,  "0.25.0 NEW — starter project"],
+  ["/api/web-plugins?card=x",             true,  "0.25.0 NEW — web cards"],
   ["/_next/static/chunks/main.js",       true,  "asset"],
   ["/favicon.ico",                       true,  "asset"],
   ["/manifest.webmanifest",              true,  "asset"],
@@ -121,7 +180,120 @@ for (const [url, shouldPrefix, note] of ROUTES) {
   if (!ok) console.log(`        expected ${expected}\n        got      ${got}   (${note})`);
 }
 
-console.log("\n=== EventSource() — this is how 0.12.0 streams terminal output ===");
+console.log("\n=== plugin enable / disable (POST body travels unchanged) ===");
+// 0.25.0 enables and disables a package with POST /api/plugins {action, source, scope, cwd}; the HA
+// lifecycle reads the result (extensions: []) from settings.json. The shim must only move the URL.
+for (const action of ["enable", "disable"]) {
+  calls.fetch.length = 0;
+  const init = { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, source: "/opt/woow/pi-omnigent-plugin", scope: "user", cwd: "/data/pi-agent" }) };
+  g.fetch("/api/plugins", init);
+  const ok = calls.fetch[0] === PREFIX + "/api/plugins" && calls.init === init && JSON.parse(calls.init.body).action === action;
+  ok ? pass++ : fail++;
+  console.log(`  ${ok ? "PASS" : "FAIL"}  POST /api/plugins ${action} -> ${calls.fetch[0]}`);
+}
+
+console.log("\n=== frame and image addresses set through setAttribute ===");
+// The HTML preview frame (0.25.0: <iframe src="/api/html-preview/<token>/<page>">) and the Settings tabs'
+// frames. The settings-tabs patch already puts window.__INGRESS_PATH__ in front of its frame address,
+// so the shim must leave that one alone (no double prefix).
+for (const [name, value, expected] of [
+  ["src", "/api/html-preview/tok123/index.html", PREFIX + "/api/html-preview/tok123/index.html"],
+  ["src", "http://homeassistant.local:8123/api/html-preview/tok123/a.html", PREFIX + "/api/html-preview/tok123/a.html"],
+  ["src", PREFIX + "/omnigent?embedded=1", PREFIX + "/omnigent?embedded=1"],
+  ["src", PREFIX + "/paseo/setup?embedded=1", PREFIX + "/paseo/setup?embedded=1"],
+  ["src", PREFIX + "/ai-accounts?embedded=1", PREFIX + "/ai-accounts?embedded=1"],
+  ["src", "/icons/catppuccin/latte/json.svg", PREFIX + "/icons/catppuccin/latte/json.svg"],
+  ["href", "https://app.paseo.sh/", "https://app.paseo.sh/"],
+]) {
+  attributes.length = 0;
+  g.Element.prototype.setAttribute.call({}, name, value);
+  const got = attributes[0]?.[1];
+  const ok = got === expected;
+  ok ? pass++ : fail++;
+  console.log(`  ${ok ? "PASS" : "FAIL"}  ${name}=${value}`);
+  if (!ok) console.log(`        expected ${expected}\n        got      ${got}`);
+}
+
+console.log("\n=== addresses assigned as properties (a.href, iframe.src) ===");
+// The 0.25 file tree's "Download" assigns a.href directly; without this the browser downloads from
+// HA Core's own /api/files/... instead of the add-on. Already-prefixed values must not be prefixed again.
+for (const [Cls, attr, value, expected] of [
+  ["HTMLAnchorElement", "href", "/api/files/notes%2Fa.txt?type=download&cwd=%2Fdata", PREFIX + "/api/files/notes%2Fa.txt?type=download&cwd=%2Fdata"],
+  ["HTMLAnchorElement", "href", "http://homeassistant.local:8123/api/files/a.txt?type=download", PREFIX + "/api/files/a.txt?type=download"],
+  ["HTMLAnchorElement", "href", PREFIX + "/api/files/a.txt?type=download", PREFIX + "/api/files/a.txt?type=download"],
+  ["HTMLAnchorElement", "href", "https://github.com/agegr/pi-web", "https://github.com/agegr/pi-web"],
+  ["HTMLAnchorElement", "href", "blob:http://homeassistant.local:8123/1234", "blob:http://homeassistant.local:8123/1234"],
+  ["HTMLIFrameElement", "src", "/api/html-preview/tok123/index.html", PREFIX + "/api/html-preview/tok123/index.html"],
+  ["HTMLIFrameElement", "src", PREFIX + "/omnigent?embedded=1", PREFIX + "/omnigent?embedded=1"],
+]) {
+  const el = new g[Cls]();
+  el[attr] = value;
+  const got = el[attr];
+  const ok = got === expected;
+  ok ? pass++ : fail++;
+  console.log(`  ${ok ? "PASS" : "FAIL"}  ${Cls}.${attr} = ${value}`);
+  if (!ok) console.log(`        expected ${expected}\n        got      ${got}`);
+}
+
+console.log("\n=== window.open (View full history) ===");
+for (const [value, expected] of [
+  ["/api/sessions/s1/export?inline=1", PREFIX + "/api/sessions/s1/export?inline=1"],
+  [PREFIX + "/api/sessions/s1/export?inline=1", PREFIX + "/api/sessions/s1/export?inline=1"],
+  [new URL("http://homeassistant.local:8123/api/sessions/s1/export?inline=1"), PREFIX + "/api/sessions/s1/export?inline=1"],
+  ["https://app.paseo.sh/", "https://app.paseo.sh/"],
+]) {
+  opened.length = 0;
+  g.open(value, "_blank", "noopener");
+  const got = opened[0];
+  const ok = got === expected;
+  ok ? pass++ : fail++;
+  console.log(`  ${ok ? "PASS" : "FAIL"}  open(${value})`);
+  if (!ok) console.log(`        expected ${expected}\n        got      ${got}`);
+}
+
+console.log("\n=== HTML preview element picker (message from the preview frame) ===");
+// The frame reports location.pathname; under Ingress that is PREFIX + /api/html-preview/<token>/...,
+// while pi-web compares it with its unprefixed frame address. The shim strips the prefix from this one
+// message type only; the event's source stays the frame's window (FileViewer checks it).
+{
+  const frame = { name: "preview-frame" };
+  const received = [];
+  const listener = function (e) { received.push(e); };
+  g.addEventListener("message", listener);
+  const wrapped = messageListeners.at(-1)[1];
+  const dispatch = (data) => { received.length = 0; wrapped.call(g, { data, origin: "null", lastEventId: "", source: frame, ports: [] }); return received[0]; };
+  const checks = [
+    ["picked page loses the prefix", () => {
+      const e = dispatch({ type: "pi-web/picked", lines: "3-5", page: PREFIX + "/api/html-preview/tok123/sub/page.html", keep: false });
+      return e.data.page === "/api/html-preview/tok123/sub/page.html" && e.data.lines === "3-5" && e.data.keep === false && e.source === frame;
+    }],
+    ["unprefixed picked page is passed through unchanged", () => {
+      const d = { type: "pi-web/picked", lines: "1", page: "/api/html-preview/tok123/index.html" };
+      return dispatch(d).data === d;
+    }],
+    ["other message types are passed through unchanged", () => {
+      const d = { type: "pi-web/pick-ready", page: PREFIX + "/api/html-preview/tok123/index.html" };
+      return dispatch(d).data === d;
+    }],
+    ["a picked page outside html-preview is not rewritten", () => {
+      const d = { type: "pi-web/picked", lines: "1", page: PREFIX + "/api/files/.env" };
+      return dispatch(d).data === d;
+    }],
+    ["string messages are passed through unchanged", () => dispatch("hello").data === "hello"],
+    ["removeEventListener removes the wrapped listener", () => {
+      g.removeEventListener("message", listener);
+      return !messageListeners.some(([, l]) => l === wrapped);
+    }],
+  ];
+  for (const [name, fn] of checks) {
+    const ok = fn();
+    ok ? pass++ : fail++;
+    console.log(`  ${ok ? "PASS" : "FAIL"}  ${name}`);
+  }
+}
+
+console.log("\n=== EventSource() — this is how pi-web streams terminal output ===");
 for (const url of ["/api/terminal/abc123/events", "/api/sessions/x/events"]) {
   calls.eventsource.length = 0;
   new g.EventSource(url);
@@ -184,7 +356,7 @@ for (const [name, make] of shapeCases) {
 }
 
 console.log("\n=== service worker neutralisation ===");
-// Regression guard for the v0.14.1 fix. pi-web 0.12.0 retains push code that calls
+// Regression guard for the v0.14.1 fix. pi-web (0.12.0 and 0.25.0) retains push code that calls
 // navigator.serviceWorker.getRegistration(); the v0.14.0 shim only replaced
 // register(), so that call returned Home Assistant's own service worker and
 // pi-web subscribed its VAPID key to it. Every accessor that can hand out a
@@ -217,4 +389,4 @@ for (const [name, fn] of swChecks) {
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+process.exit(fail || process.exitCode ? 1 : 0);

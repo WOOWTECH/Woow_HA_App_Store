@@ -4,24 +4,24 @@
     "woow_ha_pi_agent": {
       "id": "woow_ha_pi_agent",
       "name": "Woow HA Pi Agent",
-      "version": "0.15.46",
+      "version": "0.16.0",
       "repository": "WOOWTECH/Woow_ha_pi_agent_add_on",
-      "source_sha": "f53c626c4f6a43ddd6ae0cd7cda1e45f32485e30",
+      "source_sha": "352d02ca37cbadb87210e695ea10b295fa6dc765",
       "source_path": ".",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:7ade19d2092e68885c7f6c89d5a54a144e339c2babb22f97ddf72036f9f15311",
-      "archive_sha256": "sha256:7e70c816da6a4fba2530f28759eaed492fb9c7fc06a18bf95e21b46854449a44",
-      "context_fingerprint": "sha256:a99a73e6225eef194c46a195740bc717da932f32fa580db5ab5f644a4aba36db",
-      "material_fingerprint": "sha256:9d5f74cf2f44ff282691049b52d6c4e11e5c97c3d62b86d4c74d62ba4c288f2d",
+      "config_sha256": "sha256:f6f15f2a227d77e0f1fb536e5db56ab1a539231c06a3105573cb9d7b7d760420",
+      "archive_sha256": "sha256:495b5dbee2e67bfea6ea43db161737ea484e5d04c06e2c30cb73cb2e9ab39394",
+      "context_fingerprint": "sha256:986fcbb52473996c2e972eb6a2345e120f295801318b5791ef537640d7aaa406",
+      "material_fingerprint": "sha256:6347274aefd1976d916dd52464bd5683bb06c03f64446fc4ad5019e0627033f8",
       "architectures": [
         "amd64",
         "aarch64"
       ],
       "config": {
         "name": "Woow HA Pi Agent",
-        "version": "0.15.46",
+        "version": "0.16.0",
         "slug": "woow_ha_pi_agent",
-        "description": "pi-web 0.12.0 + pi coding agent SDK, with a browser terminal, AI providers configured inside the pi-web UI, and a video pipeline (ffmpeg / Playwright / edge-tts / rclone)",
+        "description": "pi-web 0.25.0 + pi coding agent SDK, with a browser terminal, AI providers configured inside the pi-web UI, and a video pipeline (ffmpeg / Playwright / edge-tts / rclone)",
         "url": "https://github.com/WOOWTECH/Woow_ha_pi_agent_add_on",
         "hassio_api": true,
         "arch": [
@@ -54,6 +54,7 @@
           "**/home/.codex/packages",
           "**/ai-accounts/.login-*",
           "**/home/.local/share/pi-paseo/runtime",
+          "**/pi-agent/pi-web-run",
           "**/playwright-cache/**",
           "**/venv/**",
           "**/projects/**/clips/**",
@@ -88,21 +89,21 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-amd64:0.15.46",
-          "index_digest": "sha256:05928c50e0ba9852270d5c02c67325001a6a7ab44c4a2a70d8185aad484065af",
-          "digest": "sha256:05928c50e0ba9852270d5c02c67325001a6a7ab44c4a2a70d8185aad484065af",
-          "source_revision": "f53c626c4f6a43ddd6ae0cd7cda1e45f32485e30"
+          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-amd64:0.16.0",
+          "index_digest": "sha256:2ca92d214b01202d5e91c72d2d0e7a3b972d92c5ece7e9bb6e1512c7d9cc16c0",
+          "digest": "sha256:2ca92d214b01202d5e91c72d2d0e7a3b972d92c5ece7e9bb6e1512c7d9cc16c0",
+          "source_revision": "352d02ca37cbadb87210e695ea10b295fa6dc765"
         },
         "aarch64": {
-          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-aarch64:0.15.46",
-          "index_digest": "sha256:205f2c67f051b6d2823e0d8c5cafa4c35b28651951dce2d615115f853b13834f",
-          "digest": "sha256:205f2c67f051b6d2823e0d8c5cafa4c35b28651951dce2d615115f853b13834f",
-          "source_revision": "f53c626c4f6a43ddd6ae0cd7cda1e45f32485e30"
+          "reference": "ghcr.io/woowtech/woow-ha-pi-agent-aarch64:0.16.0",
+          "index_digest": "sha256:207d4a598a0ae80b16d0c2445979513a4abab449fa16f26fd75388637873c817",
+          "digest": "sha256:207d4a598a0ae80b16d0c2445979513a4abab449fa16f26fd75388637873c817",
+          "source_revision": "352d02ca37cbadb87210e695ea10b295fa6dc765"
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "51778954646",
+      "publisher_run_id": "52039294018",
       "channel": "stable",
       "store_path": "woow_ha_pi_agent"
     },
@@ -3480,5 +3481,5 @@
       "store_path": "woowtechbot"
     }
   },
-  "catalog_id": "sha256:7cb15db13a3eeddde20b1e74be7aee8bd56d260461617b0fd708bc831ddc4a69"
+  "catalog_id": "sha256:f74dfbd107aabdc96bfc920ea077697fc8a0834dad9971ef399dd1366d86f37f"
 }

@@ -11,9 +11,11 @@ import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { HUNKS, MARK, MAX_CWDS, patchLoaderSource } from '../fix-extension-cache-per-cwd.mjs';
 
-// The four upstream anchors in their 1.1.0 order, joined by enough of the
-// surrounding function bodies to make an importable module.
+// The four upstream anchors in their 1.11.0 order, joined by enough of the
+// surrounding function bodies to make an importable module. pathsEqual stands
+// in for the SDK's (utils/paths.js: the same resolved path on POSIX).
 const upstream = `const resolvePath = (p) => p;
+const pathsEqual = (a, b) => a.replace(/\\/+$/, '') === b.replace(/\\/+$/, '');
 ${HUNKS[0].from}
 ${HUNKS[1].from}
 export async function loadExtensionModule(extensionPath, cacheToken) {
@@ -62,6 +64,23 @@ test('an unknown, duplicated or extended upstream shape fails closed', () => {
   assert.throws(() => patchLoaderSource(upstream + HUNKS[2].from), /matched 2 times/);
   // A new upstream use of the old variable would be a ReferenceError at run time.
   assert.throws(() => patchLoaderSource(`${upstream}\nexport const size = () => extensionCache.size;\n`), /still referenced/);
+});
+
+test('a loader that no longer has pathsEqual in scope fails closed', () => {
+  const without = upstream.replace(/^const pathsEqual = .*\n/m, '');
+  assert.throws(() => patchLoaderSource(without), /pathsEqual is no longer imported/);
+});
+
+test('folders the SDK calls equal share one cache, under the spelling seen first', async (t) => {
+  const loader = await importPatched(t);
+  const seen = countingEvaluator();
+  const first = loader.useExtensionCacheCwd('/project/');
+  await loader.loadExtensionModule('/ext/a.ts', first);
+  const second = loader.useExtensionCacheCwd('/project');
+  assert.equal(second.cwd, '/project', 'the token still carries the folder as asked');
+  assert.equal(second.cache, first.cache);
+  await loader.loadExtensionModule('/ext/a.ts', second);
+  assert.equal(seen.length, 1);
 });
 
 test('a file marked as patched but missing a patched hunk, or still using an old name, is refused', () => {

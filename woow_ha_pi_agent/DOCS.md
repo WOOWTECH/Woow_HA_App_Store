@@ -181,7 +181,7 @@ Logs from each retry show up in the addon Logs tab under the `video-tools-init` 
 - Provider API keys are stored **inside pi-web** under `/data/pi-agent/` (persistent, covered by HA snapshots). Neither the addon nor pi log the values. Since v0.13.0 the addon `options.json` no longer holds any AI keys — rotate them in the pi-web Models panel.
 - The `env_vars` escape hatch is unvalidated *content-wise* — anything you set becomes a process env var. Do not paste secrets you would not otherwise trust in `/data/options.json`; that file lives on the HA host disk and is snapshotted with backups.
 - The nginx `X-Ingress-Path` header is whitelist-validated against `^/api/hassio_ingress/[A-Za-z0-9_-]{16,128}$` before it can reach any `sub_filter` body-rewrite or the shim's `window.__INGRESS_PATH__` literal — defense-in-depth against a misconfigured upstream proxy letting the client shape the header.
-- **The browser terminal (v0.14.0) is a root shell in the add-on container**, reachable from the UI at `POST /api/terminal`. This is not a new trust boundary: the agent's `bash` tool has always run arbitrary commands in the same container with the same privileges, so anyone who could open a chat could already do everything the terminal allows. What changed is that it is now direct rather than model-mediated. HA login plus `panel_admin: true` remain the controls. pi-web 0.12.0 includes the upstream password-bypass fix; its `PI_WEB_PASSWORD` Basic Auth is deliberately not set — a second password in front of an already-authenticated Ingress endpoint is friction without a matching gain.
+- **The browser terminal (v0.14.0) is a root shell in the add-on container**, reachable from the UI at `POST /api/terminal`. This is not a new trust boundary: the agent's `bash` tool has always run arbitrary commands in the same container with the same privileges, so anyone who could open a chat could already do everything the terminal allows. What changed is that it is now direct rather than model-mediated. HA login plus `panel_admin: true` remain the controls. pi-web (0.12.0 and later; 0.25.0 since add-on 0.16.0) includes the upstream password-bypass fix; its `PI_WEB_PASSWORD` Basic Auth is deliberately not set — a second password in front of an already-authenticated Ingress endpoint is friction without a matching gain.
 
 ## Troubleshooting
 
@@ -193,11 +193,20 @@ Logs from each retry show up in the addon Logs tab under the `video-tools-init` 
 - **Worktree disappeared after addon update** — should not happen since v0.10.0 (`HOME=/data/pi-agent/home`). If you upgraded from ≤v0.9.1, pre-existing worktrees were on the ephemeral rootfs and did not carry over — recreate them under `HOME` this time.
 
 
+## Pi Web 0.25.0 (0.16.0)
+
+0.16.0 起內建 Pi Web 0.25.0（上游 v0.25.0 `167d493f`，Next.js 16.5.1、Pi SDK 1.11.0），仍從固定的上游原始碼建置，並套用三支與 PaaS k3s、Podman 相同的原始碼補丁（`patches/pi-web-source/build-pins.json`）：依賴安全版本、預覽密鑰穿過連結輪替（`.next` 由 root 擁有、服務以 UID 1000 執行）、設定頁的 Omnigent／Agent Connect／AI 帳號分頁。
+
+- `pi-web update` 在 add-on 內停用（會裝上未修補的 npm 版）；要新版 Pi Web 請更新 add-on。`PI_WEB_SKIP_VERSION_CHECK=1`，不顯示「有新版」提示。
+- 0.25 的執行紀錄 `/data/pi-agent/pi-web-run` 不進 HA 備份。
+- Ingress：nginx 在 `</head>` 注入的路徑改寫照舊以 `/api/`、`/_next/` 等前綴比對，0.25 新增的路由（Debug 面板、`@` 路徑補完、HTML 預覽、HTTP proxy、通知、佇列模式、外掛啟用／停用）都在 `tests/shim-routes.mjs` 裡檢查。檔案樹「下載」（直接指定 `a.href`）、「查看完整歷史」（`window.open`）與 HTML 預覽的「點選元素」也經過 ingress 前綴。
+- 退回 0.15.46 時對話紀錄仍讀得到（SDK 對話格式第 3 版未變）。
+
 ## Omnigent
 
 映像已包含固定的 `pi-omnigent-plugin v0.3.34`、Python 3.12 與 Omnigent SDK 0.16.0。首次啟動自動註冊插件，不建立設定對話；連線綁定資訊只在 **Settings → Omnigent** 輸入。
 
-1. 開啟 HA 側邊欄的 Pi Agent，進入 **Settings → Omnigent**（緊接 MCP；手機從設定下拉選單選取）。原生設定分頁會開啟受 HA ingress 保護的設定表單。
+1. 開啟 HA 側邊欄的 Pi Agent，進入 **Settings → Omnigent**（緊接 MCP；手機在設定的分頁清單點選）。原生設定分頁會開啟受 HA ingress 保護的設定表單。
 2. 每次全新設定都需輸入 Server URL、帳號及密碼；不內建預設 server、不沿用另一容器的登入。密碼欄位遮罩，送出／離開頁面後清空，不存於對話。
 3. 登入後查看目前已安裝引擎與模型。缺少供應商授權時，在 **Settings → AI 帳號** 完成 Claude Code／Codex 官方登入（或在同一 addon 的終端執行），或在 Pi Web Models 設定 Pi 模型。
 4. 選擇引擎及模型後按 **驗證實際對話**。此動作才會建立測試對話並使用模型額度；全部已安裝引擎實際回覆並停止測試後才顯示 ready。
@@ -205,11 +214,22 @@ Logs from each retry show up in the addon Logs tab under the `video-tools-init` 
 
 主機離線時（例如 host 程序因記憶體不足結束），設定頁會顯示 **重新連線**：以此 addon 先前完成的登入恢復同一個 host，不需輸入密碼，也不發送模型訊息。設定頁會顯示插件回報的問題原因碼；插件提供提示時，依頁面語言顯示下一步。若主機身分已被另一個 Omnigent 帳號使用（`NEEDS_RESET_ID`），在 addon 終端執行 `omnigent host reset-id --yes`，再於設定頁重新登入；server 上原本的 host 記錄不會自動刪除。背景啟動與恢復的結果會以狀態與原因碼寫入 addon 日誌。
 
-此版本保留 **Pi Web 0.12.0**，原生 Omnigent 設定分頁與獨立頁使用相同的私有 bridge。切換離開分頁會卸載登入表單；在表單按 Escape 可關閉設定。Addon 內的 `pi-omnigent` 會拒絕 `install-ui`、`activate`、`install-host` 與 `launch-web`：它們會建立只支援 Pi Web 0.10 的介面副本或第二個 Pi Web 啟動器；其他指令照常交給插件。連線資料只由設定頁表單處理。
+此版本使用 **Pi Web 0.25.0**（0.16.0 起），原生 Omnigent 設定分頁與獨立頁使用相同的私有 bridge。Pi Web 0.25 在設定開著時保留看過的分頁，關閉設定才會卸載登入表單；在表單按 Escape 可關閉設定。Addon 內的 `pi-omnigent` 會拒絕 `install-ui`、`activate`、`install-host` 與 `launch-web`：它們會建立只支援 Pi Web 0.10 的介面副本或第二個 Pi Web 啟動器；其他指令照常交給插件。連線資料只由設定頁表單處理。
 
 既有自訂插件來源、連線資料與原生 Plugins 停用狀態都保留；移除插件後重啟不會自動裝回。需要恢復時在 Plugins 新增本機來源 `/opt/woow/pi-omnigent-plugin`，或安裝公開 GitHub source。來源與首次註冊記錄位於 `/data/pi-agent/omnigent-plugin/image-seed.json`。底層套件、host 身分及設定沿用原插件路徑並包含於 HA 備份。
 
 本頁經由原有 Supervisor ingress 驗證與 nginx 來源限制，後端只監聽 `/run/pi-agent-settings/omnigent-ha.sock`（0.15.33 起移出資料夾：`/data/pi-agent` 設成 700 也不影響本頁與 Agent Connect 頁）。不新增 LAN 連接埠。映像不包含 server 憑證或模型登入，不自動安裝或更新缺少的引擎。
+
+## Agent Connect 0.1.30 and Omnigent 0.3.45 (0.16.0)
+
+HA `0.16.0` bundles the Agent Connect `0.1.30` and Omnigent `0.3.45` GitHub
+Release archives (SHA-256 `1d2b00f4aa04c59b09e81d797a78e2679c0a7ce0d8931b498834d8582d7816f8` and
+`89b69e8fe989d240cd2522bd3462f245e7d7da37a1dd2523885120ceeee25ccc`). Agent Connect 0.1.30 declares the Pi SDK
+as a peer dependency, so Pi Web 0.25 no longer shows a warning about
+`/opt/woow/pi-paseo-plugin/package.json` in every new chat (it covered the
+first reply). Nothing else changes for users: the Paseo daemon, runtime,
+pairing data and Better Paseo stay the same, and Omnigent 0.3.45 is 0.3.44's
+code. See the [pair note](docs/AGENT_CONNECT_0.1.30_PAIR.md).
 
 ## Agent Connect 0.1.29 and Omnigent 0.3.44 (0.15.42)
 
@@ -248,7 +268,7 @@ The built-in Better Paseo 1.7.0 adds Tasks to the official Paseo 0.17.4 daemon. 
 
 ## Agent Connect（Paseo）
 
-映像已包含 Agent Connect 0.1.29、Better Paseo 1.7.0 與預先安裝的 Paseo 0.18.1（runtime `0.18.1-r1-650ff47586d4`）。**Settings → Agent Connect**（緊接 Omnigent）可在 Woowtech Smart、Apporo Smart 與 Paseo 之間擇一，沿用本機 Claude Code、Codex 與 Pi 的登入，透過加密 relay 連線；不建立設定對話，只有按下配對按鈕才開始配對。
+映像已包含 Agent Connect 0.1.30、Better Paseo 1.7.0 與預先安裝的 Paseo 0.18.1（runtime `0.18.1-r1-650ff47586d4`）。**Settings → Agent Connect**（緊接 Omnigent）可在 Woowtech Smart、Apporo Smart 與 Paseo 之間擇一，沿用本機 Claude Code、Codex 與 Pi 的登入，透過加密 relay 連線；不建立設定對話，只有按下配對按鈕才開始配對。
 
 1. **Paseo 選項現在開啟官方網站 https://app.paseo.sh/**（新分頁），與兩個 Smart 選項各自開啟自己的官方網站相同。Add-on 不再內建或提供 Paseo 網頁（`/paseo-web`）。
 2. 按 **產生連線連結** 後，只接受 `https://app.paseo.sh/#offer=<base64url>` 這個固定格式（Smart 選項則是各自官方網站的同格式連結）；其他網址、連接埠、路徑或查詢字串一律拒絕。

@@ -96,7 +96,7 @@ Full config: [`rootfs/etc/nginx/nginx.conf`](../rootfs/etc/nginx/nginx.conf). Li
 
 ## 6. The `</head>` shim
 
-The single-line JS blob at line 116 of `nginx.conf` wraps every DOM path that constructs URLs at runtime:
+The single-line JS blob in the `sub_filter '</head>'` line of `nginx.conf` wraps every DOM path that constructs URLs at runtime:
 
 | Wrapped API | Why |
 |---|---|
@@ -106,6 +106,9 @@ The single-line JS blob at line 116 of `nginx.conf` wraps every DOM path that co
 | `history.pushState` / `replaceState` | `router.push('/foo')` writes ingress-prefixed history entries |
 | `Element.prototype.setAttribute('href'\|'src', ...)` | React DOM writes post-hydration |
 | `HTMLLinkElement.prototype.href` / `HTMLScriptElement.prototype.src` / `HTMLImageElement.prototype.src` setters | Direct property assignment path React can take |
+| `HTMLAnchorElement.prototype.href` / `HTMLIFrameElement.prototype.src` setters | pi-web 0.25 file tree "Download" does `a.href = "/api/files/…?type=download"; a.click()` (0.16.0) |
+| `window.open(url, …)` | "View full history" opens `/api/sessions/<id>/export?inline=1` in a new tab (0.16.0) |
+| `window.addEventListener("message", …)` | HTML preview element picker: the frame reports `location.pathname`, which carries the ingress prefix; the `pi-web/picked` message gets the prefix stripped so pi-web's unprefixed comparison matches (0.16.0) |
 | `navigator.serviceWorker.register` | No-op stub returning fake registration — pi-web 0.8.4 registers `/sw.js?v=0.8.4` with `{scope: "/"}`, which either 404s or crosses the ingress boundary |
 
 Path predicate `T(u)`: strip leading `location.origin` via `S(u)`, then match against `/api/`, `/_next/`, `/favicon`, `/manifest`, `/icons/`, or `?_rsc=`. Explicit deny for `/api/hassio_ingress/` (that literal is baked into the bundle in one place — must not be double-prefixed).

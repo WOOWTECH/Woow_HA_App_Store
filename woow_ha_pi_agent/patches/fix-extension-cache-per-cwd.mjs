@@ -16,13 +16,14 @@
  * (/data/pi-agent), so each move between a chat and Settings reloaded all
  * extensions. On a real install (woowtech-ha, eight extensions, 12-08) that
  * took 25.9 s while Pi Web answered nothing, and the MCP page gave up after
- * its 15 s wait ("Pi Web 沒有及時回應"). Still the same at 1.8.0, the latest
- * SDK release on 12-08.
+ * its 15 s wait ("Pi Web 沒有及時回應"). Still the same at 1.11.0 (Pi Web
+ * 0.25.0, 2026-12-26), which only compares folders with pathsEqual() now.
  *
  * THE FIX
  *
  * One cache per resolved folder, the EXTENSION_CACHE_MAX_CWDS most recently
- * used kept. Within a folder nothing changes: the same factories are reused,
+ * used kept. Folders are told apart with the SDK's own pathsEqual(), as
+ * upstream does. Within a folder nothing changes: the same factories are reused,
  * exactly as upstream reuses them for every session in one folder. Only the
  * switch no longer throws the other folder's cache away. clearExtensionCache()
  * (an explicit reload) still empties every folder and bumps the generation,
@@ -51,7 +52,7 @@ export function clearExtensionCache() {
 }
 function useExtensionCacheCwd(cwd) {
     const resolvedCwd = resolvePath(cwd);
-    if (extensionCacheCwd !== undefined && extensionCacheCwd !== resolvedCwd) {
+    if (extensionCacheCwd !== undefined && !pathsEqual(extensionCacheCwd, resolvedCwd)) {
         clearExtensionCache();
     }
     extensionCacheCwd = resolvedCwd;
@@ -70,13 +71,20 @@ export function clearExtensionCache() {
 }
 function useExtensionCacheCwd(cwd) {
     const resolvedCwd = resolvePath(cwd);
-    const cache = extensionCaches.get(resolvedCwd) ?? new Map();
-    extensionCaches.delete(resolvedCwd);
-    extensionCaches.set(resolvedCwd, cache);
+    let key = resolvedCwd;
+    for (const kept of extensionCaches.keys()) {
+        if (pathsEqual(kept, resolvedCwd)) {
+            key = kept;
+            break;
+        }
+    }
+    const cache = extensionCaches.get(key) ?? new Map();
+    extensionCaches.delete(key);
+    extensionCaches.set(key, cache);
     while (extensionCaches.size > EXTENSION_CACHE_MAX_CWDS) {
         extensionCaches.delete(extensionCaches.keys().next().value);
     }
-    return { cwd: resolvedCwd, generation: extensionCacheGeneration, cache };
+    return { cwd: resolvedCwd, key, generation: extensionCacheGeneration, cache };
 }`,
   },
   {
@@ -90,7 +98,7 @@ function useExtensionCacheCwd(cwd) {
     // and its folder's cache is still the one kept.
     return (cacheToken !== undefined &&
         extensionCacheGeneration === cacheToken.generation &&
-        extensionCaches.get(cacheToken.cwd) === cacheToken.cache);
+        extensionCaches.get(cacheToken.key) === cacheToken.cache);
 }`,
   },
   {
@@ -107,6 +115,15 @@ function useExtensionCacheCwd(cwd) {
 const OLD_NAMES = /\bextensionCache(?:Cwd)?\b/;
 
 const countOf = (text, part) => text.split(part).length - 1;
+
+// The patched code calls the SDK's pathsEqual(); it must still be in scope.
+const HAS_PATHS_EQUAL = /(?:import\s*\{[^}]*\bpathsEqual\b[^}]*\}|(?:function|const|let|var)\s+pathsEqual\b)/;
+
+function assertPathsEqual(text) {
+  if (!HAS_PATHS_EQUAL.test(text)) {
+    throw new Error("pathsEqual is no longer imported by the extension loader");
+  }
+}
 
 function assertNoOldNames(text) {
   const left = text.match(OLD_NAMES);
@@ -129,6 +146,7 @@ export function patchLoaderSource(src) {
       }
     }
     assertNoOldNames(src);
+    assertPathsEqual(src);
     return src;
   }
   let out = src;
@@ -140,6 +158,7 @@ export function patchLoaderSource(src) {
     out = out.replace(hunk.from, () => hunk.to);
   }
   assertNoOldNames(out);
+  assertPathsEqual(out);
   return out;
 }
 

@@ -1,14 +1,30 @@
 {
   "package": "@agegr/pi-web",
-  "version": "0.12.0",
+  "version": "0.25.0",
   "repository": "https://github.com/agegr/pi-web.git",
-  "sourceRef": "v0.12.0",
-  "sourceCommit": "894e1a28dbeeb7b457c7712e495d975fe9927b89",
-  "nextVersion": "16.4.6",
-  "eslintConfigNextVersion": "16.4.6",
-  "patch": "patches/pi-web-source/pi-web-0.12.0-next-16.4.6.patch",
-  "patchSha256": "81d4b8af1ddc9555f56af9d3fea6c781acdb9fe4b98c5fd3120bc386c1425a40",
-  "patchedPackageJsonSha256": "23db1895f97f18fe764831d2457d391bb80cbe0586870b1acc2dcd91f966b8ca",
-  "patchedPackageLockSha256": "8b3c096ddbae843653da50ab7367362a4e3759eee780325f73a093d216ff7090",
+  "sourceRef": "v0.25.0",
+  "sourceCommit": "167d493f94a52682f70fe63bbc918cd8792886b7",
+  "nextVersion": "16.5.1",
+  "eslintConfigNextVersion": "16.5.1",
+  "piSdkVersion": "1.11.0",
+  "buildId": "woow-pi-web-0.25.0-c1",
+  "patch": "patches/pi-web-source/pi-web-0.25.0-deps.patch",
+  "patchSha256": "f197bc0c64137f8a043c2b4e14ef35a961c11211a1a0bfeea9fc5804148307e1",
+  "sourcePatches": [
+    {
+      "patch": "patches/pi-web-source/pi-web-0.25.0-deps.patch",
+      "sha256": "f197bc0c64137f8a043c2b4e14ef35a961c11211a1a0bfeea9fc5804148307e1"
+    },
+    {
+      "patch": "patches/pi-web-source/pi-web-0.25.0-preview-symlink-rotation.patch",
+      "sha256": "37f6f2ccaf19bb3692d6a3e24143c739c09c1fec476654431c3e9df4374dcf2d"
+    },
+    {
+      "patch": "patches/pi-web-source/pi-web-0.25.0-settings-tabs.patch",
+      "sha256": "2ecb6a5eb26363f9f68e1164a914a32b3391d518e29c018afce59a34f9454d88"
+    }
+  ],
+  "patchedPackageJsonSha256": "e6bfc08583d9cb01db2fb4a86098b408c017db144f5b786e7bd2ef165302827a",
+  "patchedPackageLockSha256": "245e58871e3d34d112a19b927d060d37d2ec251cab5536916fbbc44505a53dca",
   "auditLevel": "high"
 }

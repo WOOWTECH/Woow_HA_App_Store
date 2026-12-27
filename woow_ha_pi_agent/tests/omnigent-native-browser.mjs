@@ -1,5 +1,6 @@
-// Real npm-compiled Pi Web 0.12.0 + the real HA private bridge, with a local
-// nginx process serving this repository's production ingress configuration.
+// Real source-built Pi Web 0.25.0 (with the shared settings-tabs patch) + the real HA
+// private bridge, with a local nginx process serving this repository's production
+// ingress configuration.
 // The model runtime is a fixture: no provider login, tokens or paid calls.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -19,7 +20,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const web = process.env.PI_WEB_ROOT;
 const evidence = process.env.EVIDENCE_DIR;
 assert.ok(web && evidence, 'PI_WEB_ROOT and EVIDENCE_DIR must be isolated test directories');
-assert.equal(JSON.parse(fs.readFileSync(path.join(web, 'package.json'))).version, '0.12.0');
+assert.equal(JSON.parse(fs.readFileSync(path.join(web, 'package.json'))).version, '0.25.0');
 fs.mkdirSync(evidence, { recursive: true });
 const home = fs.mkdtempSync(path.join(evidence, 'browser-home-'));
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
@@ -86,7 +87,7 @@ const log = fs.openSync(path.join(evidence, 'pi-web.log'), 'w');
 const child = spawn(process.execPath, [path.join(web, 'node_modules/next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', String(port)], {
   cwd: web, stdio: ['ignore', log, log],
   env: { PATH: process.env.PATH, HOME: home, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1',
-    PI_CODING_AGENT_DIR: path.join(home, '.pi/agent'), PI_WEB_HOSTNAME: '127.0.0.1', PI_SKIP_VERSION_CHECK: '1', PI_TELEMETRY: '0' },
+    PI_CODING_AGENT_DIR: path.join(home, '.pi/agent'), PI_WEB_HOSTNAME: '127.0.0.1', PI_SKIP_VERSION_CHECK: '1', PI_WEB_SKIP_VERSION_CHECK: '1', PI_TELEMETRY: '0' },
 });
 fs.closeSync(log);
 let browser;
@@ -134,6 +135,8 @@ try {
   assert.equal(chunkResponse.status, 200, 'compiled page chunk through actual nginx ingress');
   const servedChunk = await chunkResponse.text();
   const iconExpression = servedChunk.match(/(?:let|var)\s+[\w$]+=([^;]*catppuccin[^;]*);function\s+[\w$]+\(/)?.[1];
+  // 0.25 compiles `const CATPPUCCIN_ICONS_ROOT = "/icons/catppuccin"` to a plain literal; nginx's quoted "/icons/"
+  // rule puts the Ingress prefix in front of it once (0.12 needed a patched expression for this).
   assert.ok(iconExpression, 'Catppuccin path in the served page chunk');
   const iconBase = new Function('window', `return ${iconExpression}`)({ __INGRESS_PATH__: prefix });
   assert.equal(iconBase, `${prefix}/icons/catppuccin`, 'nginx must not add a second ingress prefix');
@@ -168,12 +171,31 @@ try {
     assert.equal((await context.request.get(base + '/paseo/launcher.js')).status(), 404, 'retired Paseo launcher route, not a 503 naming the errno');
     assertConversationHistory();
 
-    if (viewport.width <= 640) {
-      await page.locator('.sidebar-container.sidebar-closed').waitFor({ state: 'attached' });
-      await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
-    }
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    const dialog = page.locator('.settings-dialog-surface'); await dialog.waitFor();
+    const phone = viewport.width <= 640;
+    const dialog = page.locator('.settings-dialog-surface');
+    // Pi Web 0.25: a phone opens Settings at its section list (.settings-phone-home) and a section has a Back
+    // button to that list; wider screens show the tab row. The sidebar holds the Settings button.
+    const openSettings = async ({ fresh = false } = {}) => {
+      const button = page.getByRole('button', { name: 'Settings', exact: true });
+      // Right after loading, a phone first closes the drawer (see above): wait for that, then open it.
+      if (fresh && phone) await page.locator('.sidebar-container.sidebar-closed').waitFor({ state: 'attached' });
+      if ((fresh && phone) || !(await button.isVisible())) await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
+      await button.click();
+      await dialog.waitFor();
+    };
+    const sectionNames = { paseo: 'Agent Connect', aiaccounts: 'AI 帳號', omnigent: 'Omnigent', mcp: 'MCP', general: 'General' };
+    const select = async section => {
+      const name = sectionNames[section];
+      if (await dialog.locator('.settings-section-tabs').isVisible()) {
+        await dialog.locator('.settings-section-tabs').getByRole('button', { name, exact: true }).click();
+        return;
+      }
+      const back = dialog.locator('.settings-phone-back');
+      if (await back.isVisible()) await back.click();
+      await dialog.locator('.settings-phone-home').getByRole('button', { name, exact: true }).click();
+      await dialog.locator('.settings-phone-home').waitFor({ state: 'detached' });
+    };
+    await openSettings({ fresh: true });
     const labels = await dialog.locator('.settings-section-tab').allTextContents();
     assert.equal(labels[labels.indexOf('Omnigent') + 1], 'Agent Connect');
     assert.equal(labels[labels.indexOf('Agent Connect') + 1], 'AI 帳號', 'the AI accounts tab follows Agent Connect');
@@ -186,14 +208,12 @@ try {
       }).map(tab => tab.textContent));
       assert.deepEqual(spilled, [], 'every Settings tab label fits inside its tab');
     }
-    const options = await dialog.locator('.settings-mobile-section-picker option').evaluateAll(nodes => nodes.map(node => node.value));
-    assert.equal(options[options.indexOf('omnigent') + 1], 'paseo');
-    assert.equal(options[options.indexOf('paseo') + 1], 'aiaccounts');
-    assert.equal(options[options.indexOf('mcp') + 1], 'omnigent', 'mobile native settings must have the same order');
-    const select = async section => {
-      if (await dialog.locator('.settings-mobile-section-picker').isVisible()) await dialog.locator('.settings-mobile-section-picker').selectOption(section);
-      else await dialog.getByRole('button', { name: section === 'paseo' ? 'Agent Connect' : section === 'aiaccounts' ? 'AI 帳號' : section === 'omnigent' ? 'Omnigent' : section === 'mcp' ? 'MCP' : 'General', exact: true }).click();
-    };
+    if (phone) {
+      const items = await dialog.locator('.settings-phone-home-item .settings-phone-home-label > span:first-child').allTextContents();
+      assert.equal(items[items.indexOf('Omnigent') + 1], 'Agent Connect');
+      assert.equal(items[items.indexOf('Agent Connect') + 1], 'AI 帳號');
+      assert.equal(items[items.indexOf('MCP') + 1], 'Omnigent', 'the phone section list must have the same order');
+    }
     await select('paseo');
     const paseoFrame = page.frameLocator('iframe[title="Agent Connect"]');
     // Controls remain disabled while the script loads and reads initial state.
@@ -256,7 +276,12 @@ try {
     await page.screenshot({ path: path.join(evidence, `native-top-${viewport.width}.png`), fullPage: true });
     await frame.locator('[name=password]').fill('discard-this-fixture');
     await select('mcp');
-    assert.equal(await page.locator('iframe[title="Omnigent"]').count(), 0, 'leaving the panel unmounts its password form');
+    // Pi Web 0.25 keeps a visited section mounted (hidden) while Settings is open; closing Settings unmounts it.
+    assert.equal(await page.locator('iframe[title="Omnigent"]').isHidden(), true, 'leaving the panel hides its frame');
+    await dialog.locator('.settings-dialog-close').click();
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal(await page.locator('iframe[title="Omnigent"]').count(), 0, 'closing Settings unmounts the password form');
+    await openSettings();
     await select('omnigent');
     await frame.locator('#notice').filter({ hasNotText: '正在讀取狀態' }).waitFor();
     await frame.locator('#setup button:enabled').waitFor();
@@ -283,10 +308,11 @@ try {
     await frame.locator('#setup button:enabled').waitFor(); assert.equal(calls.at(-1).action, 'disconnect');
     await frame.locator('[name=username]').focus(); await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await openSettings();
+    assert.equal(await page.locator('.settings-section-tab[aria-current=page]').textContent(), 'Omnigent', 'last section survives closing settings');
+    if (phone) await select('omnigent');
     await page.frameLocator('iframe[title="Omnigent"]').locator('#notice').filter({ hasNotText: '正在讀取狀態' }).waitFor();
     await page.frameLocator('iframe[title="Omnigent"]').locator('#setup button:enabled').waitFor();
-    assert.equal(await page.locator('.settings-section-tab[aria-current=page]').textContent(), 'Omnigent', 'last section survives closing settings');
     await page.goto(base + '/omnigent');
     await page.locator('#notice').filter({ hasNotText: '正在讀取狀態' }).waitFor();
     await page.locator('#setup button:enabled').waitFor();
@@ -299,7 +325,7 @@ try {
   assert.deepEqual(errors, []);
   assert.ok(!fs.readFileSync(path.join(evidence, 'nginx-access.log'), 'utf8').includes(paseoOffer), 'pairing offers never reach nginx access log');
   assert.deepEqual(promptRequests, [], 'no prompts or provider calls');
-  fs.writeFileSync(path.join(evidence, 'browser-receipt.json'), JSON.stringify({ piWeb: '0.12.0', upstream: 'npm compiled artifact', proxy: 'actual nginx + simulated HA Supervisor path stripping', modelRuntime: 'fixture only', results, errors, escaped }, null, 2));
+  fs.writeFileSync(path.join(evidence, 'browser-receipt.json'), JSON.stringify({ piWeb: '0.25.0', upstream: 'source build with the shared settings-tabs patch', proxy: 'actual nginx + simulated HA Supervisor path stripping', modelRuntime: 'fixture only', results, errors, escaped }, null, 2));
   console.log('PASS settings-only Omnigent: no startup conversation or floating link; native settings binding, model selection, disconnect, Paseo and ingress work on desktop/tablet/mobile.');
 } finally {
   await browser?.close(); ingress.closeAllConnections(); ingress.close(); backend.closeAllConnections(); backend.close(); paseo.closeAllConnections(); paseo.close(); accounts.close();

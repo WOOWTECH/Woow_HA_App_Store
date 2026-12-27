@@ -1,0 +1,204 @@
+diff --git a/components/SettingsPanel.tsx b/components/SettingsPanel.tsx
+index 1b7936a..26b9425 100644
+--- a/components/SettingsPanel.tsx
++++ b/components/SettingsPanel.tsx
+@@ -1,6 +1,6 @@
+ "use client";
+ 
+-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
++import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+ import { useBackToClose } from "@/hooks/useBackToClose";
+ import { useI18n } from "@/hooks/useI18n";
+ import { useIsMobile } from "@/hooks/useIsMobile";
+@@ -23,6 +23,8 @@ import type { ProjectTrustStatus, ToolSettingsResponse } from "@/lib/api-types";
+ import { SETTINGS_BUILTIN_TOOLS } from "@/lib/tool-presets";
+ import { NOTICE_SETTING_KEYS, type NoticeSettingKey, type NoticeSettings } from "@/lib/transcript-notices";
+ import {
++  EMBEDDED_SETTINGS_PAGES,
++  embeddedSettingsPageUrl,
+   setLastSettingsSection,
+   settingsSectionRequiresProject,
+   type ModelsSettingsTarget,
+@@ -737,6 +739,30 @@ function usePhoneSettingsLevel(isPhone: boolean, openAtHome: boolean) {
+   return { level, levelRef, atEntryLevel, enter, goUp, dropHistory };
+ }
+ 
++const subscribeNever = () => () => {};
++
++/**
++ * Woow containers: one of EMBEDDED_SETTINGS_PAGES in a frame. The address is
++ * read on the client only (the server snapshot renders nothing), so the
++ * Ingress prefix never has to agree with server-rendered HTML.
++ */
++function EmbeddedSettingsPage({ title, pagePath }: { title: string; pagePath: string }) {
++  const src = useSyncExternalStore(
++    subscribeNever,
++    () => embeddedSettingsPageUrl(pagePath, (window as { __INGRESS_PATH__?: unknown }).__INGRESS_PATH__),
++    () => null,
++  );
++  if (src === null) return null;
++  return (
++    <iframe
++      title={title}
++      src={src}
++      style={{ display: "block", width: "100%", height: "100%", border: 0 }}
++      referrerPolicy="no-referrer"
++    />
++  );
++}
++
+ export function SettingsPanel({
+   cwd,
+   sessionId,
+@@ -764,6 +790,7 @@ export function SettingsPanel({
+     { id: "agents", label: t("common.agents") },
+     { id: "plugins", label: t("common.plugins") },
+     { id: "mcp", label: t("settings.mcp") },
++    ...EMBEDDED_SETTINGS_PAGES.map(({ id, label }) => ({ id, label })),
+   ] as const).map((item) => ({ ...item, requiresProject: settingsSectionRequiresProject(item.id) }));
+   const sectionRequiresProject = settingsSectionRequiresProject(section);
+   const isPhone = useIsMobile();
+@@ -910,6 +937,9 @@ export function SettingsPanel({
+                   key={item.id}
+                   type="button"
+                   className="settings-section-tab"
++                  // Woow containers: native tabs are a fixed 96px and "Agent Connect" is wider; only that tab
++                  // sizes to its label, never narrower than a native tab.
++                  style={item.id === "paseo" ? { flex: "0 0 auto", width: "auto", minWidth: 96, padding: "0 10px" } : undefined}
+                   disabled={disabled}
+                   title={disabled ? t("settings.projectRequired") : item.label}
+                   aria-current={selected ? "page" : undefined}
+@@ -965,6 +995,7 @@ export function SettingsPanel({
+           {cwd && sectionHost("plugins", <PluginsConfig embedded key={cwd} cwd={cwd} sessionId={sessionId} trust={projectTrust} onClose={onClose} onReloaded={onSessionReloaded} />)}
+           {/* No project needed: the global mcp.json is listed alone, and a project adds its group. */}
+           {sectionHost("mcp", <McpConfig embedded key={cwd ?? ""} cwd={cwd} trust={projectTrust} onTrustProject={onOpenTrustDialog} onProjectTrustChanged={onProjectTrustChanged} onClose={onClose} />)}
++          {EMBEDDED_SETTINGS_PAGES.map((page) => sectionHost(page.id, <EmbeddedSettingsPage title={page.label} pagePath={page.path} />))}
+           </ConfigDetailNavigationContext.Provider>
+         </main>
+       </div>
+diff --git a/components/SettingsSectionIcon.tsx b/components/SettingsSectionIcon.tsx
+index 6b71f04..a7ef71b 100644
+--- a/components/SettingsSectionIcon.tsx
++++ b/components/SettingsSectionIcon.tsx
+@@ -21,5 +21,8 @@ export function SettingsSectionIcon({ section, size = 16, strokeWidth = 1.8 }: {
+   if (section === "skills") return <svg {...common}><path d="m12 2-10 5 10 5 10-5-10-5Z" /><path d="m2 12 10 5 10-5M2 17l10 5 10-5" /></svg>;
+   if (section === "agents") return <svg {...common} className="settings-section-icon is-agent"><rect x="5" y="7" width="14" height="11" rx="2" /><path d="M9 11h.01M15 11h.01M9 15h6M12 7V4M10 4h4" /></svg>;
+   if (section === "mcp") return <svg {...common}><rect x="3" y="3" width="18" height="7" rx="2" /><rect x="3" y="14" width="18" height="7" rx="2" /><path d="M7 6.5h.01M7 17.5h.01M11 6.5h6M11 17.5h6" /></svg>;
++  if (section === "omnigent") return <svg {...common}><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r="9" /><path d="M12 3v5M12 16v5M3 12h5M16 12h5" /></svg>;
++  if (section === "paseo") return <svg {...common}><path d="M4 12h16M7 7l5 5-5 5" /><circle cx="17" cy="7" r="2" /><circle cx="17" cy="17" r="2" /></svg>;
++  if (section === "aiaccounts") return <svg {...common}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></svg>;
+   return <svg {...common}><path d="M9 7V2M15 7V2M6 13V8a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v5a6 6 0 0 1-12 0ZM12 19v3" /></svg>;
+ }
+diff --git a/lib/settings-navigation.ts b/lib/settings-navigation.ts
+index 362e1a8..090cf74 100644
+--- a/lib/settings-navigation.ts
++++ b/lib/settings-navigation.ts
+@@ -7,11 +7,42 @@ export const SETTINGS_SECTION_VALUES = [
+   "agents",
+   "plugins",
+   "mcp",
++  // Woow containers: the container's own Omnigent, Agent Connect and AI 帳號
++  // pages, shown in a frame (EMBEDDED_SETTINGS_PAGES).
++  "omnigent",
++  "paseo",
++  "aiaccounts",
+ ] as const;
+ 
+ export type SettingsSection = (typeof SETTINGS_SECTION_VALUES)[number];
+ export type SettingsDetailSection = Exclude<SettingsSection, "general">;
+ 
++/**
++ * Woow containers (PaaS k3s, HA add-on, Podman): Settings sections that frame a
++ * page the container serves next to Pi Web, in tab order. Ids and labels are
++ * the ones the containers have shipped since Pi Web 0.12.0, so a saved
++ * section still opens. None of them needs a project.
++ */
++export const EMBEDDED_SETTINGS_PAGES = [
++  { id: "omnigent", label: "Omnigent", path: "/omnigent?embedded=1" },
++  { id: "paseo", label: "Agent Connect", path: "/paseo/setup?embedded=1" },
++  { id: "aiaccounts", label: "AI 帳號", path: "/ai-accounts?embedded=1" },
++] as const satisfies readonly { id: SettingsSection; label: string; path: `/${string}` }[];
++
++/**
++ * The address a framed page is loaded from. Behind Home Assistant Ingress the
++ * add-on's proxy sets `window.__INGRESS_PATH__` (its </head> script) and the
++ * page lives below that prefix; everywhere else the global is absent and the
++ * path is used as it is. Anything but a plain absolute path prefix is ignored.
++ */
++export function embeddedSettingsPageUrl(pagePath: string, ingressPath: unknown): string {
++  const prefix = typeof ingressPath === "string" && /^\/[A-Za-z0-9._~%/-]*$/.test(ingressPath)
++    && !ingressPath.startsWith("//")
++    ? ingressPath.replace(/\/+$/, "")
++    : "";
++  return prefix + pagePath;
++}
++
+ /** Where Settings › Models opens: a provider's sign-in or API-key pane, or the Add provider picker. */
+ export type ModelsSettingsTarget =
+   | { type: "oauth" | "apikey"; providerId: string }
+diff --git a/lib/woow-embedded-settings.test.mjs b/lib/woow-embedded-settings.test.mjs
+new file mode 100644
+index 0000000..e44d9ab
+--- /dev/null
++++ b/lib/woow-embedded-settings.test.mjs
+@@ -0,0 +1,60 @@
++// Woow containers (PaaS k3s, HA add-on, Podman): Settings › Omnigent, Agent
++// Connect and AI 帳號 frame the container's own pages. Ids, labels and frame
++// addresses are the ones the containers shipped with Pi Web 0.12.0.
++import assert from "node:assert/strict";
++import { readFile } from "node:fs/promises";
++import test from "node:test";
++import { createJiti } from "jiti";
++
++const jiti = createJiti(import.meta.url);
++const {
++  EMBEDDED_SETTINGS_PAGES,
++  embeddedSettingsPageUrl,
++  getLastSettingsSection,
++  setLastSettingsSection,
++  settingsSectionRequiresProject,
++  SETTINGS_SECTION_VALUES,
++} = await jiti.import("./settings-navigation.ts");
++
++function createStorage() {
++  const values = new Map();
++  return { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
++}
++
++test("the three container tabs follow MCP, in order, with their shipped ids, labels and pages", () => {
++  assert.deepEqual(SETTINGS_SECTION_VALUES.slice(SETTINGS_SECTION_VALUES.indexOf("mcp")), ["mcp", "omnigent", "paseo", "aiaccounts"]);
++  assert.deepEqual(EMBEDDED_SETTINGS_PAGES.map(({ id, label, path }) => [id, label, path]), [
++    ["omnigent", "Omnigent", "/omnigent?embedded=1"],
++    ["paseo", "Agent Connect", "/paseo/setup?embedded=1"],
++    ["aiaccounts", "AI 帳號", "/ai-accounts?embedded=1"],
++  ]);
++});
++
++test("the container tabs need no project and are restored without one", () => {
++  for (const { id } of EMBEDDED_SETTINGS_PAGES) {
++    assert.equal(settingsSectionRequiresProject(id), false);
++    const storage = createStorage();
++    setLastSettingsSection(id, storage);
++    assert.equal(getLastSettingsSection(null, storage), id);
++  }
++});
++
++test("frames load from the page path, below the Ingress prefix only when one is set", () => {
++  const page = "/omnigent?embedded=1";
++  for (const absent of [undefined, null, "", 42, {}]) assert.equal(embeddedSettingsPageUrl(page, absent), page);
++  assert.equal(embeddedSettingsPageUrl(page, "/api/hassio_ingress/abc_DEF-123"), "/api/hassio_ingress/abc_DEF-123/omnigent?embedded=1");
++  assert.equal(embeddedSettingsPageUrl(page, "/api/hassio_ingress/abc/"), "/api/hassio_ingress/abc/omnigent?embedded=1");
++  // Never another origin, a script URL or markup.
++  for (const hostile of ["//evil.example", "https://evil.example", "javascript:alert(1)", "/a\"><script>", "/a b", "relative"]) {
++    assert.equal(embeddedSettingsPageUrl(page, hostile), page, hostile);
++  }
++});
++
++test("SettingsPanel lists and frames every container page, and only Agent Connect widens its tab", async () => {
++  const panel = await readFile(new URL("../components/SettingsPanel.tsx", import.meta.url), "utf8");
++  assert.match(panel, /\.\.\.EMBEDDED_SETTINGS_PAGES\.map\(\(\{ id, label \}\) => \(\{ id, label \}\)\)/);
++  assert.match(panel, /EMBEDDED_SETTINGS_PAGES\.map\(\(page\) => sectionHost\(page\.id, <EmbeddedSettingsPage title=\{page\.label\} pagePath=\{page\.path\} \/>\)\)/);
++  assert.match(panel, /window as \{ __INGRESS_PATH__\?: unknown \}\)\.__INGRESS_PATH__/);
++  assert.match(panel, /style=\{item\.id === "paseo" \? \{ flex: "0 0 auto", width: "auto", minWidth: 96, padding: "0 10px" \} : undefined\}/);
++  assert.match(panel, /referrerPolicy="no-referrer"/);
++});

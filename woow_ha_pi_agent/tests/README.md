@@ -5,7 +5,8 @@
 `patches/fix-extension-cache-per-cwd.mjs` patches the SDK's
 `dist/core/extensions/loader.js` (see DOCS.md, "Moving between a chat and
 Settings"). `patches/tests/extension-cache-patch.test.mjs` runs offline: the
-hunks match the 1.1.0 shape exactly once, any other or half-patched shape fails,
+hunks match the SDK 1.11.0 shape (`pathsEqual()`) exactly once, a loader without
+`pathsEqual` or any other or half-patched shape fails,
 the CLI exits 1 and writes no file when any file is refused, and the patched
 logic keeps one cache per folder (four most recent), empties all of them on a
 reload and never serves a load from before that reload.
@@ -20,29 +21,58 @@ node patches/fix-extension-cache-per-cwd.mjs /path/to/package/node_modules/@eare
 PI_WEB_ROOT=/path/to/package node --test patches/tests/extension-cache-live.test.mjs
 ```
 
-## HA native Omnigent settings
+## Pi Web 0.25.0 source patches and the container layout
 
-`patches/tests/omnigent-settings.test.mjs` requires `PI_WEB_ROOT` to point at a
-source-built `@agegr/pi-web@0.12.0` package produced from the pinned tag, lock
-and Next 16.4.6 patch in `patches/pi-web-source/build-pins.json`. It tests the
-actual compiled client/SSR files and flight references, repeated application,
-and refusal of changed/ambiguous artifacts before any write.
+Pi Web is built from the pinned tag with the three source patches listed in
+`patches/pi-web-source/build-pins.json` (`sourcePatches`, applied in that
+order). They and the files below are shared byte for byte with the PaaS k3s and
+Podman packages; change them there together, never here alone.
+
+- `tests/preview-rotation.test.mjs` (`PI_WEB_ROOT` = the patched checkout):
+  both preview-secret files are rotated through their links into the private
+  directory while `.next` stays read-only, nothing is left behind, and every
+  failure (missing, unreadable, unexpected shape, unwritable) stops the launcher
+  before Next starts.
+- `tests/preview-live.test.mjs` and `patches/tests/container-layout-live.test.mjs`
+  (`PI_WEB_ROOT` = the built, pruned package): the real server in the image's
+  layout honours only the preview id of the current launch; the second also
+  checks the `pi-web` wrapper (`update` refused), the Settings tabs in the served
+  chunks and the ChatGPT sign-in.
+- `patches/tests/chatgpt-device-id-upstream.test.mjs`: Pi Web 0.25.0 passes the
+  device ID itself; fails if a later Pi Web drops that wiring.
+- `patches/tests/pi-sdk-cjk-paths.mjs <package>`: the SDK's own tools on CJK
+  names, and `patches/fix-unicode-space-paths.mjs` reports "upstream already
+  fixed" without changing the file.
 
 ```sh
-PI_WEB_ROOT=/path/to/pristine/package node --test patches/tests/omnigent-settings.test.mjs
-node patches/patch-omnigent-settings.mjs /path/to/runtime/package
+PI_WEB_ROOT=/path/to/patched/checkout node --test tests/preview-rotation.test.mjs
+PI_WEB_ROOT=/path/to/package node --test tests/preview-live.test.mjs patches/tests/container-layout-live.test.mjs
+PI_WEB_ROOT=/path/to/package node --test patches/tests/chatgpt-device-id-upstream.test.mjs
+node patches/tests/pi-sdk-cjk-paths.mjs /path/to/package
+```
+
+## HA native Omnigent settings
+
+Settings › Omnigent, Agent Connect and AI 帳號 come from
+`patches/pi-web-source/pi-web-0.25.0-settings-tabs.patch` (source, before the
+build). The frame address is built in the browser from `window.__INGRESS_PATH__`,
+which nginx injects at `</head>`.
+
+```sh
 PI_WEB_ROOT=/path/to/runtime/package EVIDENCE_DIR=/path/to/test-evidence \
   PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs \
   node tests/omnigent-native-browser.mjs
 ```
 
-The runtime package needs its production dependencies, with the same
-`pi-codemode`, `pi-mcp` and `chord` 1.1.0 overrides as the Dockerfile. The browser
+The runtime package needs its production dependencies. The browser
 suite starts real compiled Next.js with a fresh HOME and uses the actual bridge
 and a real nginx process using the production Ingress configuration, behind a
 local proxy that simulates Supervisor path stripping. It checks desktop, tablet and
 phone settings, the MCP-adjacent order, blank/masked credentials, two model
 selections, disconnect confirmation, Escape, remount and the standalone page.
+Pi Web 0.25 keeps a visited section mounted (hidden) while Settings is open, so
+the password form is checked to be gone after Settings closes; a phone opens
+Settings at its section list and returns to it with Back.
 The Omnigent runtime is a fixture: these tests do not validate provider logins,
 paid model responses or real HA Supervisor ingress. So is Agent Connect: the
 Agent Connect page must link the official site of the saved target in a new tab
@@ -134,10 +164,9 @@ server login. Official HA QA must separately prove a fresh login in Settings
 after a Supervisor reinstall, after first completing the original host's
 upgrade/restart persistence tests.
 
-The adapter intentionally accepts only the verified official 0.12.0 artifacts.
-For another upstream release or rebuilt artifact, inspect SettingsPanel and
-settings-navigation sources, update the compatibility hashes/anchors and all
-asset references, and rerun the red/green browser test before changing the pin.
+For another upstream release, rework the shared source patches (with the PaaS k3s
+and Podman packages), update `build-pins.json`, and rerun the browser test before
+changing the pin.
 
 The network-disabled image gate also calls `paseo-native-runtime.mjs` from
 `paseo-image-smoke.mjs`. It verifies the pinned runtime receipt, both CLI/server versions and both exact

@@ -189,6 +189,25 @@ class BackupExcludeContract(unittest.TestCase):
             with self.subTest(rel=rel):
                 self.assertFalse(excluded(rel, old))
 
+    def test_pi_web_run_records_are_left_out(self):
+        # 0.16.0: Pi Web 0.25.0 records each running server in <PI_CODING_AGENT_DIR>/pi-web-run
+        # (bin/run-records.js getRunDir), PI_CODING_AGENT_DIR=/data/pi-agent.
+        for rel in ("pi-agent/pi-web-run",
+                    "pi-agent/pi-web-run/12345.json",
+                    "pi-agent/pi-web-run/12345.json.tmp"):
+            with self.subTest(rel=rel):
+                self.assertTrue(excluded(rel, self.pats))
+        # only that directory: a project or file of the same name elsewhere stays in the backup
+        for rel in ("pi-agent/home/pi-web-run/notes.md",
+                    "pi-agent/projects/pi-web-run/final.mp4",
+                    "pi-agent/workspace/pi-agent/pi-web-run-notes.md",
+                    "pi-agent/sessions/pi-web-run.jsonl"):
+            with self.subTest(rel=rel):
+                self.assertFalse(excluded(rel, self.pats))
+        old = [p for p in self.pats if p != "**/pi-agent/pi-web-run"]
+        self.assertEqual(len(old), len(self.pats) - 1)
+        self.assertFalse(excluded("pi-agent/pi-web-run/12345.json", old))
+
     def test_old_cache_pattern_is_gone(self):
         self.assertNotIn("**/home/**/.cache/**", self.pats)
         self.assertFalse(excluded("pi-agent/home/.cache", ["**/home/**/.cache/**"]),

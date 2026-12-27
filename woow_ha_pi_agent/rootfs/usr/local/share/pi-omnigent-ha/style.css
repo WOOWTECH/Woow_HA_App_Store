@@ -1,4 +1,4 @@
-/* Pi Agent settings pages (Omnigent, Agent Connect, AI 帳號) in the look of Pi Web 0.12's own Settings
+/* Pi Agent settings pages (Omnigent, Agent Connect, AI 帳號) in the look of Pi Web 0.25's own Settings
    (app/globals.css and app/settings.css upstream). All three pages ship this same file. While a page is
    embedded in Settings, app.js copies Pi Web's palette and fonts from the host page; the palettes here are
    the fallback for a page opened on its own (theme saved by Pi Web as localStorage "pi-theme"). */

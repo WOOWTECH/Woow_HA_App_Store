@@ -12,7 +12,7 @@ Pi Web → Paseo → Omnigent → provider／原生 worker／瀏覽器終端機�
 共享 MCP／skills 初始化也在降權後執行。npm、uv 與 XDG cache 都放在此 HOME。
 Next 的 `.next/cache` 連至容器內 UID/GID 1000、0700 的 `/var/cache/pi-agent-next`；
 此可重建快取不含帳號資料，其他建置程式碼維持 root 所有且不可由 runtime 寫入。
-Pi Web 每次啟動輪替的預覽密鑰檔（`prerender-manifest.json` 與 Next 16.4 實際讀取的 `server/preview-props.json`）放在 UID/GID 1000、0700 的 `/var/cache/pi-agent-preview`，`.next` 內只留連結。建置期間 root 執行的冒煙測試會啟動真正的 Pi Web 並重寫這些檔案（新 inode、擁有者 root、0600）；映像最後一步把它們還原為 UID/GID 1000 擁有的 0600 檔，並在仍有他人所有的檔案時讓建置失敗，否則第一次啟動讀不到而一直重啟。輪替失敗時記錄會附錯誤代碼（如 `EACCES`），不含路徑。
+Pi Web 每次啟動輪替的預覽密鑰檔（`prerender-manifest.json` 與 Next 16.4 實際讀取的 `server/preview-props.json`）放在 UID/GID 1000、0700 的 `/var/cache/pi-agent-preview`，`.next` 內只留連結。建置期間 root 執行的冒煙測試會啟動真正的 Pi Web 並重寫這些檔案（新 inode、擁有者 root、0600）；映像最後一步把它們還原為 UID/GID 1000 擁有的 0600 檔，並在仍有他人所有的檔案時讓建置失敗，否則第一次啟動讀不到而一直重啟。輪替失敗時 Pi Web 拒絕啟動，記錄是上游的訊息（如「Cannot start pi-web safely. .next/server/preview-props.json could not be read.」），0.16.0 起不再附 `EACCES` 等錯誤代碼。
 唯一例外：Agent Connect 每次啟動都會改內建 Paseo 執行環境兩類目錄的權限並換掉其中的收據檔，因此只有 `/opt/woow/paseo-runtime` 與 `releases/` 下的各 release 目錄（不遞迴、不含任何檔案）屬 UID/GID 1000；其內所有檔案仍屬 root 且不可由執行使用者寫入，建置時以 UID 1000 檢查（`patches/assert-paseo-runtime-owner.mjs`）。0.15.31 沒有這一步，服務永遠無法就緒（修正見 0.15.32）。
 影像內的 npm、Python、uv、CLI 與套件仍由 root 安裝並供一般使用者讀取／執行；
 split 前只將公開 runtime 程式碼／receipt 正規化為 `a+rX,go-w`，並以數字 UID 1000

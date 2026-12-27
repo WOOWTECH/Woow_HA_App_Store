@@ -1,7 +1,7 @@
 name: Woow HA Pi Agent
-version: "0.15.46"
+version: "0.16.0"
 slug: woow_ha_pi_agent
-description: pi-web 0.12.0 + pi coding agent SDK, with a browser terminal, AI providers configured inside the pi-web UI, and a video pipeline (ffmpeg / Playwright / edge-tts / rclone)
+description: pi-web 0.25.0 + pi coding agent SDK, with a browser terminal, AI providers configured inside the pi-web UI, and a video pipeline (ffmpeg / Playwright / edge-tts / rclone)
 url: https://github.com/WOOWTECH/Woow_ha_pi_agent_add_on
 hassio_api: true
 arch:
@@ -61,6 +61,11 @@ backup_exclude:
   # (about 0.7 GB per release). Without it the launcher uses the runtime the
   # image carries (/opt/woow/paseo-runtime, runtime-dir.mjs).
   - "**/home/.local/share/pi-paseo/runtime"
+  # Pi Web 0.25.0 run records (<PI_CODING_AGENT_DIR>/pi-web-run: the pid and
+  # port of each running server, for `pi-web status`/`stop`). They describe
+  # processes of the container that wrote them; Pi Web writes them again at
+  # every start.
+  - "**/pi-agent/pi-web-run"
   # Video pipeline (v0.11.0): rebuildable caches. rclone.conf is NOT excluded —
   # losing the Google Drive OAuth token in a snapshot restore would silently
   # break every push_drive.sh run, so it stays inside the backup.

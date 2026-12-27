@@ -3,7 +3,7 @@
 // status → bridge.read, with no Docker, network, server or login. Runs in the
 // required test job long before the image build. Needs:
 //   OMNIGENT_PLUGIN_TGZ  the vendored archive named in cli-runtime/versions.json
-//   PI_WEB_ROOT          official Pi Web 0.12.0 with its production
+//   PI_WEB_ROOT          source-built Pi Web 0.25.0 with its production
 //                        dependencies; the image links its node_modules into
 //                        the plugin, and so does this test.
 import test from 'node:test';

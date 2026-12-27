@@ -84,52 +84,67 @@ RUN apt-get update \
 # Pi Web source, lock, security audit and compiled output are pinned in
 # patches/pi-web-source/build-pins.json. Build from the exact upstream tag rather
 # than reusing its precompiled npm artifact, so the effective Next runtime and
-# the compiled tree are the same reviewed 16.4.6 build.
+# the compiled tree are the same reviewed 16.5.1 build.
 #
-# 0.9.0 notes, read out of the built middleware.js rather than release notes:
-#   - the trust guard's matcher widened from "/api/:path*" to
-#     ["/", "/api/:path*"], so the HTML entry point is host-checked too and
-#     answers a PLAIN-TEXT 403 "Untrusted request" when it fails. No effect
-#     here — nginx.conf already rewrites Host to "localhost" for the whole
-#     `location /` — but it is the first thing to suspect if a future
-#     nginx.conf change breaks Ingress entirely rather than partially.
-#   - /api/agent/running/events and /api/auth/all-providers were REMOVED
-#     upstream. Nothing in this add-on references either by name; the shim
-#     matches on the /api/ prefix, not a route list.
-ARG PI_WEB_VERSION=0.12.0
-ARG PI_WEB_SOURCE_COMMIT=894e1a28dbeeb7b457c7712e495d975fe9927b89
+# Pi Web 0.25.0: three source patches, shared byte for byte with the PaaS k3s
+# and Podman packages, are applied in the order of build-pins.json
+# `sourcePatches`, each checked against its sha256 first:
+#   1. pi-web-0.25.0-deps.patch: the reviewed dependency overrides (the same
+#      package.json/lock as native 0.2.25) and a fixed Next build id;
+#   2. pi-web-0.25.0-preview-symlink-rotation.patch: upstream rotates both
+#      preview-secret files at every start and refuses to start if it cannot;
+#      it wrote the temp file next to the link, inside the root-owned .next.
+#      The patch writes through the link into /var/cache/pi-agent-preview;
+#   3. pi-web-0.25.0-settings-tabs.patch: Settings › Omnigent, Agent Connect
+#      and AI 帳號 after MCP, as source instead of a patch of compiled chunks.
+#      The frame address is built in the browser from window.__INGRESS_PATH__,
+#      which nginx.conf injects at </head>.
+# The trust guard checks Host and Origin on "/" and /api/*; nginx.conf rewrites
+# Host to "localhost" and drops Origin for the whole `location /`, and the
+# Ingress shim matches the /api/ prefix, not a route list (tests/shim-routes.mjs).
+ARG PI_WEB_VERSION=0.25.0
+ARG PI_WEB_SOURCE_COMMIT=167d493f94a52682f70fe63bbc918cd8792886b7
 COPY patches/pi-web-source/ /opt/pi-web-source/
 COPY patches/ /opt/patches/
 RUN set -euo pipefail; \
+    PINS=/opt/patches/pi-web-source/build-pins.json; \
     ROOT=/opt/piweb-source/package; \
     RUNTIME_ROOT=/opt/piweb/lib/node_modules/@agegr/pi-web; \
     mkdir -p "$(dirname "$ROOT")" "$(dirname "$RUNTIME_ROOT")" /opt/piweb/bin; \
     git init "$ROOT"; \
     git -C "$ROOT" remote add origin https://github.com/agegr/pi-web.git; \
-    PINNED_SOURCE_COMMIT="$(node -p 'require("/opt/patches/pi-web-source/build-pins.json").sourceCommit')"; \
-    PINNED_SOURCE_REF="$(node -p 'require("/opt/patches/pi-web-source/build-pins.json").sourceRef')"; \
+    PINNED_SOURCE_COMMIT="$(node -p 'require(process.argv[1]).sourceCommit' "$PINS")"; \
+    PINNED_SOURCE_REF="$(node -p 'require(process.argv[1]).sourceRef' "$PINS")"; \
     test "$PI_WEB_SOURCE_COMMIT" = "$PINNED_SOURCE_COMMIT"; \
-    test "$(node -p 'require("/opt/patches/pi-web-source/build-pins.json").version')" = "$PI_WEB_VERSION"; \
+    test "$(node -p 'require(process.argv[1]).version' "$PINS")" = "$PI_WEB_VERSION"; \
     git -C "$ROOT" fetch --depth=1 origin "refs/tags/$PINNED_SOURCE_REF:refs/tags/$PINNED_SOURCE_REF"; \
     test "$(git -C "$ROOT" rev-parse "refs/tags/$PINNED_SOURCE_REF^{commit}")" = "$PINNED_SOURCE_COMMIT"; \
     git -C "$ROOT" checkout --detach "$PINNED_SOURCE_COMMIT"; \
     test "$(git -C "$ROOT" rev-parse HEAD)" = "$PINNED_SOURCE_COMMIT"; \
-    echo "$(node -p 'require("/opt/patches/pi-web-source/build-pins.json").patchSha256')  /opt/pi-web-source/pi-web-0.12.0-next-16.4.6.patch" | sha256sum -c -; \
-    git -C "$ROOT" apply /opt/pi-web-source/pi-web-0.12.0-next-16.4.6.patch; \
-    git -C "$ROOT" apply /opt/pi-web-source/preview-rotation.patch; \
-    echo "$(node -p 'require("/opt/patches/pi-web-source/build-pins.json").patchedPackageJsonSha256')  $ROOT/package.json" | sha256sum -c -; \
-    echo "$(node -p 'require("/opt/patches/pi-web-source/build-pins.json").patchedPackageLockSha256')  $ROOT/package-lock.json" | sha256sum -c -; \
-    node -e 'const p=require(process.argv[1]); if(p.version!==process.argv[2]||p.dependencies.next!=="16.4.6"||p.devDependencies["eslint-config-next"]!=="16.4.6")process.exit(1)' "$ROOT/package.json" "$PI_WEB_VERSION"; \
+    mapfile -t SOURCE_PATCHES < <(node -e 'for (const p of require(process.argv[1]).sourcePatches) console.log(p.sha256 + "  /opt/" + p.patch)' "$PINS"); \
+    test "${#SOURCE_PATCHES[@]}" -eq 3; \
+    for entry in "${SOURCE_PATCHES[@]}"; do \
+      echo "$entry" | sha256sum --check --strict -; \
+      git -C "$ROOT" apply "${entry#*  }"; \
+    done; \
+    echo "$(node -p 'require(process.argv[1]).patchedPackageJsonSha256' "$PINS")  $ROOT/package.json" | sha256sum -c -; \
+    echo "$(node -p 'require(process.argv[1]).patchedPackageLockSha256' "$PINS")  $ROOT/package-lock.json" | sha256sum -c -; \
+    node -e 'const p=require(process.argv[1]), pin=require(process.argv[3]); if(p.version!==process.argv[2]||pin.nextVersion!=="16.5.1"||p.dependencies.next!==pin.nextVersion||p.devDependencies["eslint-config-next"]!==pin.eslintConfigNextVersion)process.exit(1)' "$ROOT/package.json" "$PI_WEB_VERSION" "$PINS"; \
     cd "$ROOT"; npm ci --include=dev --no-fund; npm audit --audit-level=high --no-fund; \
     mapfile -d '' FILES < <(find "$ROOT" -path '*@earendil-works/*/dist/*/tools/path-utils.js' -print0); \
     test "${#FILES[@]}" -ge 1; node /opt/patches/fix-unicode-space-paths.mjs "${FILES[@]}"; \
     NEXT_TELEMETRY_DISABLED=1 npm run build; \
-    node -e 'const p=require(process.argv[1]); if(p.version!=="16.4.6")process.exit(1)' "$ROOT/node_modules/next/package.json"; \
+    node -e 'const p=require(process.argv[1]); if(p.version!==require(process.argv[2]).nextVersion)process.exit(1)' "$ROOT/node_modules/next/package.json" "$PINS"; \
+    test "$(cat "$ROOT/.next/BUILD_ID")" = "$(node -p 'require(process.argv[1]).buildId' "$PINS")"; \
+    grep -rqF '/ai-accounts?embedded=1' "$ROOT/.next/static/chunks"; \
+    grep -rqF '/paseo/setup?embedded=1' "$ROOT/.next/static/chunks"; \
     npm prune --omit=dev --ignore-scripts --no-fund; \
     rm -rf "$ROOT/.git" "$ROOT/.next/cache" "$ROOT/node_modules/.cache"; \
     test ! -e "$ROOT/.git" && test ! -e "$ROOT/.next/cache" && test ! -e "$ROOT/node_modules/.cache"; \
     ln -s "$ROOT" "$RUNTIME_ROOT"; \
-    ln -s ../lib/node_modules/@agegr/pi-web/bin/pi-web.js /opt/piweb/bin/pi-web; \
+    install -m 0755 /opt/patches/pi-web-wrapper.sh /opt/piweb/bin/pi-web; \
+    /opt/piweb/bin/pi-web version | grep -qxF "$PI_WEB_VERSION"; \
+    if /opt/piweb/bin/pi-web update >/dev/null 2>&1; then echo 'pi-web update must be refused' >&2; exit 1; fi; \
     rm -rf /tmp/npm-cache
 
 # Reproducible, architecture-aware system CLIs. User-scoped binaries in the
@@ -171,29 +186,21 @@ RUN set -euo pipefail; \
 
 # Stop silent CJK path corruption.
 #
-# Upstream folds U+00A0, U+2000-200A, U+202F, U+205F and U+3000 to an ASCII
-# space on EVERY read, write and edit, and builds the read fallback chain from
-# the already-folded path. Two consequences, both silent, both reproduced on a
-# live deployment:
+# Up to Pi SDK 1.4 the tools folded U+00A0, U+2000-200A, U+202F, U+205F and
+# U+3000 to an ASCII space on EVERY read, write and edit: a write to
+# `台灣　報告.txt` (U+3000) landed at `台灣 報告.txt` with a success message,
+# and two files differing only by space type cross-read each other. U+3000 is
+# ordinary in Traditional Chinese filenames, so this was data loss.
 #
-#   - a write to `台灣　報告.txt` (U+3000 IDEOGRAPHIC SPACE) lands at
-#     `台灣 報告.txt` while the success message is built from the ORIGINAL
-#     path — "Successfully wrote 10 bytes" to a file that does not exist;
-#   - two files differing only by space type CROSS-READ: you ask for one and
-#     get the other's contents, with isError=false.
+# Pi SDK 1.11.0 (Pi Web 0.25.0) fixed it upstream. The patcher (native 0.2.25's,
+# byte-identical) recognises that file, reports "upstream already fixed" and
+# changes nothing; on a file of neither known shape it fails the build. The live
+# check then runs the SDK's own write, read and edit tools on CJK names.
 #
-# U+3000 is ordinary in Traditional Chinese and Japanese filenames, so for a
-# zh-TW add-on this is data loss with a success message, not an edge case.
-#
-# The Podman and k3s siblings have carried this fix; this add-on had not, which
-# left the origin repo as the only one of the three still corrupting CJK paths.
-# Still unfixed upstream at pi-coding-agent 0.85.1 — the only change to those
-# files since 0.83.0 was renaming a `signal` parameter to `context`.
-#
-# The patch turns folding into a READ-ONLY FALLBACK (a path pasted with a
-# non-breaking space still resolves) while writes are never rewritten. It
-# asserts every hunk, so an upstream bump fails the build rather than shipping
-# an image that quietly lost the fix.
+# Sign in with ChatGPT: Pi Web 0.25.0 passes the installation device ID to the
+# SDK itself (createLoginOptions), so the compiled login route is no longer
+# patched. The test fails the build if a later Pi Web drops that wiring; it
+# stops at the authorization URL and signs nobody in.
 # The runtime path is a symlink to the fixed source-build root (/opt/piweb-source/package).
 # `find -H` follows that command-line symlink only; plain `find` would scan nothing.
 RUN set -euo pipefail; \
@@ -205,15 +212,11 @@ RUN set -euo pipefail; \
       exit 1; \
     fi; \
     node /opt/patches/fix-unicode-space-paths.mjs "${FILES[@]}" \
-    && node --test /opt/patches/tests/chatgpt-device-id.test.mjs \
-    && PI_WEB_ROOT=/opt/piweb/lib/node_modules/@agegr/pi-web node /opt/patches/tests/device-id-live.mjs \
-    && node /opt/patches/patch-chatgpt-device-id.mjs \
-       "/opt/piweb/lib/node_modules/@agegr/pi-web/.next/server/app/api/auth/login/[provider]/route.js" \
-    && node --check "/opt/piweb/lib/node_modules/@agegr/pi-web/.next/server/app/api/auth/login/[provider]/route.js" \
-    && grep -q '__piChatGPTDeviceId' \
-       "/opt/piweb/lib/node_modules/@agegr/pi-web/.next/server/app/api/auth/login/[provider]/route.js"
+    && node /opt/patches/tests/pi-sdk-cjk-paths.mjs /opt/piweb/lib/node_modules/@agegr/pi-web \
+    && PI_WEB_ROOT=/opt/piweb/lib/node_modules/@agegr/pi-web \
+       node --test /opt/patches/tests/chatgpt-device-id-upstream.test.mjs
 
-# Keep the SDK's extension cache per working folder. Upstream (still at 1.8.0)
+# Keep the SDK's extension cache per working folder. Upstream (still at 1.11.0)
 # keeps one folder and empties the cache whenever a load asks for another. Pi
 # Web opens chats in the project folder but Settings, the model list, login and
 # the MCP test in /data/pi-agent, so every switch evaluated all extensions again:
@@ -231,12 +234,9 @@ RUN set -euo pipefail; \
     PI_WEB_ROOT=/opt/piweb/lib/node_modules/@agegr/pi-web \
       node --test /opt/patches/tests/extension-cache-live.test.mjs
 
-# Keep the official compiled 0.12.0 UI and private Ingress bridge. Add Omnigent
-# to React's desktop/mobile settings navigation immediately after MCP. The
-# patch checks client + SSR artifact hashes and syntax before writing either.
-# Diagnostic first (never gates): prints this build's compiled-settings pins so CI and each architecture can be compared.
-RUN PIN_BLOCK_SIZE=2048 node /opt/patches/print-compiled-settings-pins.mjs /opt/piweb/lib/node_modules/@agegr/pi-web || true; \
-    node /opt/patches/patch-omnigent-settings.mjs /opt/piweb/lib/node_modules/@agegr/pi-web
+# Settings › Omnigent, Agent Connect and AI 帳號 are part of the source build
+# (pi-web-0.25.0-settings-tabs.patch, checked in the chunks above); nothing in
+# the compiled output is patched any more.
 
 
 # Omnigent is built once per architecture, never downloaded on first activation.
@@ -372,7 +372,8 @@ ENV \
     npm_config_cache=/tmp/npm-cache \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
     PI_TELEMETRY=0 \
-    PI_SKIP_VERSION_CHECK=1
+    PI_SKIP_VERSION_CHECK=1 \
+    PI_WEB_SKIP_VERSION_CHECK=1
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -442,9 +443,11 @@ RUN mkdir -p /etc/apt/keyrings \
 # is a transitive dep, so no separate agent daemon is needed.
 #
 # Copied from the builder stage rather than installed here, so the compiler
-# node-pty needs never lands in the shipped image. `npm install -g --prefix`
-# put the tree under /opt/piweb/{lib,bin}, so it maps onto /usr/local unchanged
-# and the `pi-web` bin stays a working relative symlink into lib/node_modules.
+# node-pty needs never lands in the shipped image. The tree sits under
+# /opt/piweb/{lib,bin}, so it maps onto /usr/local unchanged. `pi-web` is the
+# wrapper from patches/pi-web-wrapper.sh: it finds the package from its own
+# location, refuses `pi-web update` (Pi Web is pinned into the image) and sets
+# PI_WEB_SKIP_VERSION_CHECK=1 unless the environment already chose a value.
 COPY --from=piweb-builder /opt/piweb/lib/node_modules /usr/local/lib/node_modules
 COPY --from=piweb-builder /opt/piweb-source           /opt/piweb-source
 COPY --from=piweb-builder /opt/piweb/bin              /usr/local/bin
@@ -508,7 +511,9 @@ RUN PINS=/usr/local/share/woow-ha-pi-agent/versions.json \
 #
 # The preview-mode secrets live in TWO files and both move to the private, runtime-owned
 # /var/cache/pi-agent-preview behind links, so the launcher can rotate them on every start
-# although .next stays root-owned and read-only. Next 16.4 compares the x-prerender-revalidate
+# although .next stays root-owned and read-only (Pi Web 0.25.0 rotates both and refuses to start
+# when it cannot; pi-web-0.25.0-preview-symlink-rotation.patch writes through the links instead of
+# next to them). Next 16.4 and later (16.5.1 here) compare the x-prerender-revalidate
 # header with server/preview-props.json, not with prerender-manifest.json; leaving that file
 # at its build-time (published) values would keep the proxy's password, Host, Origin and
 # Fetch-Metadata checks bypassable. `test -f` fails the build if a Next upgrade moves the file.

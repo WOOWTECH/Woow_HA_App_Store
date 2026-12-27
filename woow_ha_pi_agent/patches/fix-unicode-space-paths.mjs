@@ -41,10 +41,26 @@
  * Patching compiled output inside node_modules is not something to do lightly.
  * It is done here because the alternative is shipping known silent data
  * corruption to zh-TW customers while waiting on upstream.
+ *
+ * UPSTREAM FIXED IT (Pi SDK 1.11.0, Pi Web 0.25.0)
+ *
+ * @earendil-works/pi-coding-agent 1.11.0 rewrote dist/core/tools/path-utils.js:
+ * resolveToCwd() and expandPath() no longer fold anything, and readCandidates()
+ * tries the path as written first and the folded spelling only after it -- the
+ * same contract as the fix above (its CHANGELOG: normalizeUnicodeSpaces was
+ * removed). pi-agent-core 1.11.0 has no harness path-utils.js any more. Such a
+ * file is recognised (SHAPE_FIXED below), left as it is and reported with one
+ * "upstream already fixed" line; it counts as done, so the installer goes on.
+ * Before native 0.2.25 the installer ran this with `&& log`, so the old
+ * "unrecognised shape" exit on that file would have been silent; the installer
+ * now stops on any failure of this script. tests/pi-sdk-cjk-paths.mjs checks
+ * the behaviour on the installed SDK itself (a U+3000 write lands at the path
+ * as written; two names that differ only in the kind of space do not
+ * cross-read).
  */
 import { readFileSync, writeFileSync } from "node:fs";
 
-const MARK = "PATCHED (Woow pi-agent image)";
+const MARK = "PATCHED (Woow k3s image)";
 
 /** Shape A — @earendil-works/pi-agent-core/dist/harness/tools/path-utils.js */
 const SHAPE_A = {
@@ -145,6 +161,21 @@ function tryUnicodeSpaceFold(filePath) {
 
 const SHAPES = [SHAPE_A, SHAPE_B];
 
+/**
+ * Upstream's own fix: @earendil-works/pi-coding-agent >= 1.11.0 dist/core/tools/path-utils.js. Writes resolve the
+ * path as written (resolveToCwd has no folding option left) and reads try the written path before the folded one
+ * (readCandidates -> forms: variants(path) first, then variants(path folded)). Nothing to patch; all four parts must
+ * be there, so a later refactor that drops any of them is an unrecognised shape again.
+ */
+const SHAPE_FIXED = {
+  name: "pi-coding-agent core tools, upstream fix (SDK >= 1.11)",
+  detect: (s) =>
+    s.includes("export function resolveToCwd(filePath, cwd) {\n    return resolvePath(filePath, cwd);\n}") &&
+    s.includes("export function readCandidates(filePath, cwd) {") &&
+    s.includes('return [...variants(path), ...variants(path.replace(UNICODE_SPACES, " "))];') &&
+    !s.includes("normalizeUnicodeSpaces"),
+};
+
 const files = process.argv.slice(2);
 if (files.length === 0) {
   console.error("[patch] FAIL: no path-utils.js files given.");
@@ -154,6 +185,7 @@ if (files.length === 0) {
 
 let patched = 0;
 let already = 0;
+let upstream = 0;
 
 for (const file of files) {
   let src = readFileSync(file, "utf8");
@@ -161,6 +193,12 @@ for (const file of files) {
   if (src.includes(MARK)) {
     console.log("[patch] already patched:", file);
     already++;
+    continue;
+  }
+
+  if (SHAPE_FIXED.detect(src)) {
+    console.log(`[patch] upstream already fixed (${SHAPE_FIXED.name}), left as it is:`, file);
+    upstream++;
     continue;
   }
 
@@ -185,5 +223,5 @@ for (const file of files) {
   patched++;
 }
 
-console.log(`[patch] done — ${patched} patched, ${already} already patched`);
-if (patched + already === 0) process.exit(1);
+console.log(`[patch] done — ${patched} patched, ${already} already patched, ${upstream} upstream already fixed`);
+if (patched + already + upstream === 0) process.exit(1);

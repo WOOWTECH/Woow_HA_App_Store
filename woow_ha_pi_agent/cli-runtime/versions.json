@@ -1,21 +1,21 @@
 {
   "_note": "The only place these bundled versions are written, beside the vendored archives and their record in candidate-packages/manifest.json. The Dockerfile (stage pins), the CI test job and the tests read this file; claude/ and codex/ package locks, omnigent/requirements.* and the manifest must pin the same versions (tests/versions.test.mjs). agentConnect is the @woowtech/pi-paseo archive: paseoVersion is the Paseo daemon it installs and runtimeRevision is derived from its runtime lockfile. Pi Web stays pinned with its settings patch. The paired Agent Connect / Omnigent GitHub Release archives, source revisions and adapter digests are pinned here and recorded in candidate-packages/manifest.json.",
   "omnigentPlugin": {
-    "version": "0.3.44",
-    "archive": "candidate-packages/woowtech-pi-omnigent-plugin-0.3.44.tgz",
-    "sha256": "bcad5ea3d032240f943c1b55266c3e0c110785efe61b1ac11757f5e442bb7091",
-    "sourceCommit": "22fd01dd5ba51f884ed5ed6b56374444231432ab",
+    "version": "0.3.45",
+    "archive": "candidate-packages/woowtech-pi-omnigent-plugin-0.3.45.tgz",
+    "sha256": "89b69e8fe989d240cd2522bd3462f245e7d7da37a1dd2523885120ceeee25ccc",
+    "sourceCommit": "c4176e0c8b26e64b77fb48cc33e1f6568b1a2adc",
     "combinedPatchSha256": "5762db121641d8c686003d57c45a0b31264022d9357f1bcbcf35e0246e7356b6"
   },
   "agentConnect": {
-    "version": "0.1.29",
-    "archive": "candidate-packages/woowtech-pi-paseo-0.1.29.tgz",
-    "sha256": "49ac82a60d8ef0bcd71acb1ca822bcec83e80ac7a34f13e37ae1f0582715adb7",
-    "sourceCommit": "d6952702252477412e26e3ab7f3ee6bd8d892b7f",
+    "version": "0.1.30",
+    "archive": "candidate-packages/woowtech-pi-paseo-0.1.30.tgz",
+    "sha256": "1d2b00f4aa04c59b09e81d797a78e2679c0a7ce0d8931b498834d8582d7816f8",
+    "sourceCommit": "0cf022b7d4e17eea8e84e220e6fb7075eabbfe16",
     "paseoVersion": "0.18.1",
     "runtimeRevision": "0.18.1-r1-650ff47586d4",
     "adapterSha256": "22d3a604d0c3ddc9305afe07f9f68524bec906fddb16636c08ac2783b4442a6c",
-    "archiveBuildCommit": "d6952702252477412e26e3ab7f3ee6bd8d892b7f"
+    "archiveBuildCommit": "0cf022b7d4e17eea8e84e220e6fb7075eabbfe16"
   },
   "omnigent": {
     "version": "0.16.0"

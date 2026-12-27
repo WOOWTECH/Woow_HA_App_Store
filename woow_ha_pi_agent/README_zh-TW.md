@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/arch-amd64%20%7C%20aarch64-lightgrey" alt="Architectures"/>
   <img src="https://img.shields.io/badge/base-debian--base%209.1.0-red?logo=debian&logoColor=white" alt="Base image"/>
   <img src="https://img.shields.io/badge/node-22.x-339933?logo=node.js&logoColor=white" alt="Node 22"/>
-  <img src="https://img.shields.io/badge/pi--web-0.12.0-8A2BE2" alt="pi-web version"/>
+  <img src="https://img.shields.io/badge/pi--web-0.25.0-8A2BE2" alt="pi-web version"/>
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT"/>
 </p>
 
@@ -47,6 +47,7 @@
 - **內建 Smart Tasks（0.15.26）。** Agent Connect 內建 Better Paseo 1.7.0，搭配官方 Paseo 0.17.4 daemon。Tasks 預設開啟；聊天增強與外掛自動更新檢查預設關閉，外掛自行更新入口停用。升級沿用原 Paseo 資料目錄，保留配對、主機身分、對話與 Tasks 設定和紀錄。
 - **AI 帳號分頁（0.15.38）。** 設定 → AI 帳號 可在網頁登入 Claude Code（官方登入頁，授權碼貼回來）與 Codex（一次性裝置碼），每個 CLI 可存多個帳號、一鍵切換。只管這台主機；細節見 DOCS。
 - **Agent Connect 啟動回饋（0.15.42）。** 按「啟動服務」後設定頁每秒查一次狀態；啟動失敗時依外掛的錯誤代碼白話說明原因；外掛沒有開始啟動時立刻告知。內建 Agent Connect 0.1.29（先停止再啟動不再卡住、語音聽寫預設關閉）與 Omnigent 0.3.44。
+- **Pi Web 0.25（0.16.0）。** Pi Web 0.25.0（Pi SDK 1.11）照舊從固定的上游原始碼建置，三支原始碼補丁與 PaaS k3s、Podman 相同；`pi-web update` 一律拒絕。內建 Agent Connect 0.1.30（Pi SDK 改列在 `peerDependencies`，新對話不再跳「Host-provided extension packages…」警告）與 Omnigent 0.3.45（[配對說明](docs/AGENT_CONNECT_0.1.30_PAIR.md)）。
 
 > HA `0.15.42` 內建 Agent Connect `0.1.29`（GitHub Release 封存檔 SHA-256 `49ac82a60d8ef0bcd71acb1ca822bcec83e80ac7a34f13e37ae1f0582715adb7`）與 Omnigent `0.3.44`（GitHub Release 封存檔 SHA-256 `bcad5ea3d032240f943c1b55266c3e0c110785efe61b1ac11757f5e442bb7091`，combined patch `5762db121641d8c686003d57c45a0b31264022d9357f1bcbcf35e0246e7356b6`），官方 Paseo daemon 0.18.1、runtime `0.18.1-r1-650ff47586d4`，Better Paseo Tasks 由 woowtech-smart `15153f0c` 重新編譯（不變）。Omnigent 0.3.44 接受 Agent Connect 0.1.29 與 0.1.28（[配對說明](docs/AGENT_CONNECT_0.1.29_PAIR.md)；0.15.29～0.15.41 見 [0.1.28 配對說明](docs/AGENT_CONNECT_0.1.28_PAIR.md)）。
 
@@ -238,7 +239,7 @@ Skill 預設為 user-scope —— `PI_CODING_AGENT_DIR/skills/` 下每個資料�
 
 | 套件 | 版本 | 角色 |
 |---|---|---|
-| [`@agegr/pi-web`](https://www.npmjs.com/package/@agegr/pi-web) | `0.12.0`（釘死） | Next.js 16 瀏覽器工作區 —— 走 nginx 從 port 30141 對外 |
+| [`@agegr/pi-web`](https://www.npmjs.com/package/@agegr/pi-web) | `0.25.0`（釘死，從原始碼建置並套三支共用補丁） | Next.js 16 瀏覽器工作區 —— 走 nginx 從 port 30141 對外 |
 | [`@earendil-works/pi-coding-agent`](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) | transitive | pi SDK —— pi-web 直接 in-process import，沒有獨立 daemon |
 | [`skills`](https://www.npmjs.com/package/skills) | `1.5.21` | Add-skill 用的 CLI；會 shell 出 `git` / `ssh` / `gh` |
 | `simple-git` | 隨 `skills` | 包裝 `git clone` 給 repo 型安裝 |
@@ -348,10 +349,10 @@ docker buildx build \
 編輯 `Dockerfile`：
 
 ```dockerfile
-ARG PI_WEB_VERSION=0.12.0   # ← 改這行
+ARG PI_WEB_VERSION=0.25.0   # ← 改這行，連同 PI_WEB_SOURCE_COMMIT 與 patches/pi-web-source/build-pins.json
 ```
 
-然後跑完整 e2e 再打 tag —— shim 依賴上游確切的 asset 形狀。
+`build-pins.json` 裡的三支原始碼補丁與 PaaS k3s、Podman 逐位元組相同，要三邊一起改。把新版的瀏覽器路由加進 `tests/shim-routes.mjs`，跑完整 e2e 再發版 —— shim 依賴上游確切的 asset 形狀。
 
 ## 支援
 
@@ -385,7 +386,7 @@ MIT © [WOOWTECH](https://github.com/WOOWTECH)。完整條款見 [`LICENSE`](LIC
 
 主機離線時（例如 host 程序因記憶體不足結束），設定頁會顯示 **重新連線**：以此 addon 先前完成的登入恢復同一個 host，不需輸入密碼，也不發送模型訊息。設定頁會顯示插件回報的問題原因碼；插件提供提示時，依頁面語言顯示下一步。若主機身分已被另一個 Omnigent 帳號使用（`NEEDS_RESET_ID`），在 addon 終端執行 `omnigent host reset-id --yes`，再於設定頁重新登入；server 上原本的 host 記錄不會自動刪除。背景啟動與恢復的結果會以狀態與原因碼寫入 addon 日誌。
 
-此版本保留 **Pi Web 0.12.0**，原生 Omnigent 設定分頁使用私有 bridge。切換離開分頁會卸載登入表單；在表單按 Escape 可關閉設定。Addon 內的 `pi-omnigent` 會拒絕 `install-ui`、`activate`、`install-host` 與 `launch-web`：它們會建立只支援 Pi Web 0.10 的介面副本或第二個 Pi Web 啟動器；其他指令照常交給插件。連線資料只由設定頁表單處理。
+此版本使用 **Pi Web 0.25.0**，原生 Omnigent 設定分頁使用私有 bridge。關閉設定會卸載登入表單；在表單按 Escape 可關閉設定。Addon 內的 `pi-omnigent` 會拒絕 `install-ui`、`activate`、`install-host` 與 `launch-web`：它們會建立只支援 Pi Web 0.10 的介面副本或第二個 Pi Web 啟動器；其他指令照常交給插件。連線資料只由設定頁表單處理。
 
 既有自訂插件來源、連線資料與原生 Plugins 停用狀態都保留；移除插件後重啟不會自動裝回。需要恢復時在 Plugins 新增本機來源 `/opt/woow/pi-omnigent-plugin`，或安裝公開 GitHub source。來源與首次註冊記錄位於 `/data/pi-agent/omnigent-plugin/image-seed.json`。底層套件、host 身分及設定沿用原插件路徑並包含於 HA 備份。
 
@@ -399,7 +400,7 @@ HA 0.15.26 內建 Agent Connect 0.1.25 與 Better Paseo 1.7.0，執行在官方 
 
 ## Agent Connect（Paseo）
 
-內建 Agent Connect 0.1.29（Paseo daemon 0.18.1）與 Omnigent 0.3.44，在設定中將 Agent Connect 放在 Omnigent 右側，並保留 Pi Web 0.12.0。兩者不建立或自動開啟設定對話，也沒有首頁或右上角快捷入口；只有使用者在 **Settings → Agent Connect** 按下配對按鈕時才開始配對。[HA Ingress、升級與驗證說明](docs/PASEO_HA.md)。
+內建 Agent Connect 0.1.30（Paseo daemon 0.18.1）與 Omnigent 0.3.45，在設定中將 Agent Connect 放在 Omnigent 右側，Pi Web 為 0.25.0。兩者不建立或自動開啟設定對話，也沒有首頁或右上角快捷入口；只有使用者在 **Settings → Agent Connect** 按下配對按鈕時才開始配對。[HA Ingress、升級與驗證說明](docs/PASEO_HA.md)。
 
 **Paseo 選項現在會在新分頁開啟官方網站 https://app.paseo.sh/**，與 Woowtech Smart、Apporo Smart 各自開啟自己的網站相同。Add-on 不再內建或提供 Paseo 網頁（`/paseo-web`）；設定頁對 Paseo 只接受 `https://app.paseo.sh/#offer=<base64url>` 這個固定格式的配對連結（兩個 Smart 選項則是各自官方網站的同格式連結），其他一律拒絕。
 

@@ -1,8 +1,23 @@
 # Agent Connect in Home Assistant
 
-This change retains the official Pi Web 0.12.0 npm build and its SDK 1.1
-compatibility pins. It does **not** install the plugins' Pi Web 0.10 overlay.
-The native desktop tabs and mobile picker are MCP → Omnigent → Agent Connect.
+Since 0.16.0 the add-on builds Pi Web 0.25.0 (SDK 1.11) from source with the
+three source patches it shares with the PaaS k3s and Podman packages
+(`patches/pi-web-source/build-pins.json`). It does **not** install the plugins'
+Pi Web 0.10 overlay. The native desktop tabs and the phone section list are
+MCP → Omnigent → Agent Connect → AI 帳號.
+
+## Agent Connect 0.1.30 / Omnigent 0.3.45 (0.16.0)
+
+HA `0.16.0` pins the Agent Connect 0.1.30 GitHub Release archive (source
+`0cf022b7d4e17eea8e84e220e6fb7075eabbfe16`, SHA-256 `1d2b00f4aa04c59b09e81d797a78e2679c0a7ce0d8931b498834d8582d7816f8`) and the
+Omnigent 0.3.45 archive (source `c4176e0c8b26e64b77fb48cc33e1f6568b1a2adc`, SHA-256
+`89b69e8fe989d240cd2522bd3462f245e7d7da37a1dd2523885120ceeee25ccc`; combined patch unchanged, `5762db12…`).
+Agent Connect 0.1.30 declares the Pi SDK as a peer dependency (`"*"`), so Pi Web
+0.25 (SDK 1.11) no longer shows the "Host-provided extension packages must be
+declared in peerDependencies" warning in every new chat. Adapter patch
+(`22d3a604…`), runtime `0.18.1-r1-650ff47586d4` and Better Paseo are unchanged;
+Omnigent 0.3.45 accepts Agent Connect 0.1.30, 0.1.29 and 0.1.28. Details:
+[pair note](AGENT_CONNECT_0.1.30_PAIR.md).
 
 ## Agent Connect 0.1.29 / Omnigent 0.3.44 (0.15.42)
 
@@ -303,7 +318,7 @@ that actual record; live recovery is a separate release acceptance gate.
 
 ## Validation and release scope
 
-`tests/omnigent-native-browser.mjs` runs the real compiled Pi Web 0.12 through
+`tests/omnigent-native-browser.mjs` runs the real source-built Pi Web 0.25 through
 the repository's actual nginx config. Only listener/socket/log paths are adapted
 for local isolation; a small front proxy simulates Supervisor path stripping.
 No browser JS override is used. It covers desktop/tablet/390px mobile, settings
