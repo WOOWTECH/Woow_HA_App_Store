@@ -159,7 +159,12 @@ set_env OMNIGENT_MCP_PUBLIC_BASE_URL "$(optget mcp_public_base_url '')"
 # 這裡先停下並說明哪一項不對。與 PaaS 不同：HA 沒有另外的 session_orchestration 開關，
 # 所以 session_orchestration／-session_orchestration 照常可寫。schema 維持 str?：
 # 用 match() 的話，Supervisor 會在更新後直接拒絕啟動，且不說明是哪一項。
-FEATURES="$(optget features 'usage_page,harness_install')"
+#
+# 0.1.33：只有分隔符號或空白（例如「 , ，」）的值，正規化後是空的，視同留空，用上面的預設；
+# 0.1.32 那時不設 OMNIGENT_FEATURES，usage_page 與 harness_install 就被關掉了。
+# PaaS（parse_feature_list 回 None）與 Podman（check_features 回 ""）也把這種值當成留空。
+FEATURES_DEFAULT='usage_page,harness_install'
+FEATURES="$(optget features "${FEATURES_DEFAULT}")"
 FEATURES_CHECK=$(printf '%s' "${FEATURES}" | jq -Rrs '
     gsub("\uff0c"; ",") | split(",")
     | map(gsub("\\A\\s+|\\s+\\z"; "")) | map(select(length > 0))
@@ -172,7 +177,8 @@ FEATURES_CHECK=$(printf '%s' "${FEATURES}" | jq -Rrs '
 case "${FEATURES_CHECK}" in
     "ok	"*)
         FEATURES="${FEATURES_CHECK#ok	}"
-        if [ -n "${FEATURES}" ]; then set_env OMNIGENT_FEATURES "${FEATURES}"; fi
+        [ -n "${FEATURES}" ] || FEATURES="${FEATURES_DEFAULT}"
+        set_env OMNIGENT_FEATURES "${FEATURES}"
         ;;
     "bad	"*)
         log "FATAL: features 的「${FEATURES_CHECK#bad	}」寫法不對：名稱只能用小寫英文、數字與底線，以英文字母開頭（最長 64 字），要關閉預設開啟的功能就在名稱前加 -，多個名稱用逗號分隔（例如 usage_page,-claude_osc_status）。請到設定頁改正後重新啟動 add-on。"

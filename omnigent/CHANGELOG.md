@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.33
+
+- A `features` value made only of commas or blanks (for example ` , ，`)
+  now gets the default `usage_page,harness_install`, the same as an empty
+  value. In 0.1.32 such a value left `OMNIGENT_FEATURES` unset, so Omnigent
+  started with `usage_page` and `harness_install` turned off. The WOOW PaaS
+  and the Podman package also treat such a value like an empty one.
+- The HAOS acceptance now updates from the latest Release, 0.1.32, to 0.1.33.
+
 ## 0.1.32
 
 - The `features` option is checked and normalized like the PaaS

@@ -151,8 +151,11 @@ class ConfigTests(unittest.TestCase):
             (root / "options.json").write_text(json.dumps({"admin_username": "fixture", "admin_password": "synthetic-password-12345", **options}))
             result = subprocess.run(["sh"], input=script, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            exports = subprocess.run(["sh", "-c", '. "$1"; python3 -c \'import os,json; print(json.dumps({k:os.environ.get(k) for k in ["OMNIGENT_MCP_PUBLIC_BASE_URL","OMNIGENT_ACCOUNTS_BASE_URL"]}))\'', "sh", str(root / "config.env")], capture_output=True, text=True, check=True)
-            return json.loads(exports.stdout), (root / "s6/OMNIGENT_MCP_PUBLIC_BASE_URL").read_text(), result.stderr
+            exports = subprocess.run(["sh", "-c", '. "$1"; python3 -c \'import os,json; print(json.dumps({k:os.environ.get(k) for k in ["OMNIGENT_MCP_PUBLIC_BASE_URL","OMNIGENT_ACCOUNTS_BASE_URL","OMNIGENT_FEATURES"]}))\'', "sh", str(root / "config.env")], capture_output=True, text=True, check=True)
+            env = json.loads(exports.stdout)
+            features = root / "s6/OMNIGENT_FEATURES"
+            env["s6:OMNIGENT_FEATURES"] = features.read_text() if features.exists() else None
+            return env, (root / "s6/OMNIGENT_MCP_PUBLIC_BASE_URL").read_text(), result.stderr
 
     def test_explicit_base_is_unchanged(self):
         url = "https://mcp.example.test/external"
@@ -173,6 +176,22 @@ class ConfigTests(unittest.TestCase):
             {"key": "OMNIGENT_MCP_PUBLIC_BASE_URL", "value": value}]})
         self.assertEqual(env["OMNIGENT_MCP_PUBLIC_BASE_URL"], value)
         self.assertEqual(s6, value)
+
+    def test_empty_features_get_the_default(self):
+        # 0.1.33: a value of only separators or blanks is the same as empty (as on PaaS and Podman):
+        # the add-on default, never an unset OMNIGENT_FEATURES that turns usage_page off.
+        default = "usage_page,harness_install"
+        for label, options in (("missing", {}), ("null", {"features": None}), ("empty", {"features": ""}),
+                               ("separators", {"features": " , \uff0c"}), ("blanks", {"features": "  \t "})):
+            with self.subTest(label):
+                env, _, _ = self.render(options)
+                self.assertEqual(env["OMNIGENT_FEATURES"], default)
+                self.assertEqual(env["s6:OMNIGENT_FEATURES"], default)
+
+    def test_features_are_normalised(self):
+        env, _, _ = self.render({"features": " Usage_Page \uff0c-claude_osc_status,usage_page,"})
+        self.assertEqual(env["OMNIGENT_FEATURES"], "usage_page,-claude_osc_status")
+        self.assertEqual(env["s6:OMNIGENT_FEATURES"], "usage_page,-claude_osc_status")
 
     def test_versioned_assets_match_addon_version(self):
         import re
