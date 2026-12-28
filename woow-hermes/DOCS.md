@@ -152,6 +152,22 @@ Home Assistant cannot limit an add-on's memory. Hermes with a browser session ca
 the log warns when less than 4 GiB is available at start.
 
 
+## Upgrading to add-on 0.1.23
+
+Hermes core, base image, options, ports and Agent Connect (plugin `v0.1.5-rc.6`, Paseo runtime
+`0.11.2-r5-fbfb05455059`, commit in
+[`vendor/paseo/PROVENANCE.json`](https://github.com/WOOWTECH/Woow_ha_hermes_add_on/blob/v0.1.23/hermes/vendor/paseo/PROVENANCE.json))
+stay as in 0.1.22. What changes:
+
+- **Web search packages are fixed.** ddgs 9.16.0 and its HTTP client primp 2.0.2 are the
+  versions of the published 0.1.21 image, installed by hash from `deps/ddgs.txt`; up to 0.1.22 primp
+  was picked at build time. What they need besides each other comes from the base image and is
+  checked against `deps/ddgs-base.txt`. A different version fails the build.
+- **No uv download cache in the image** (`/root/.cache/uv`, about 1.7 MB in 0.1.21).
+- **Backups end about 30-90 s later (since 0.1.22).** A cold backup stops the add-on and starts it
+  again; with the 0.1.22 health check the Supervisor waits until the dashboard answers (at most
+  120 s) before it finishes the backup.
+
 ## Upgrading to add-on 0.1.22
 
 Hermes core, base image, options, ports and the four Agent Connect host files stay

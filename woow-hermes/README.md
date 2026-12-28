@@ -4,6 +4,22 @@
 
 儀表板與聊天終端機放進 HA 側邊欄，功能與區網 port 完全一致；OpenAI 相容 API 與 Webhook 開在區網 port，可由同一台 HA 上的 Cloudflared add-on 建立 HTTPS 對外網址。
 
+## 升級至 0.1.23（Hermes 0.23.6）
+
+這版只整理映像內容，功能、選項、port 都沒變：
+
+- **網頁搜尋用的套件固定版本。** 0.1.22 起預設的網頁搜尋 ddgs 本來只固定了 ddgs 自己，
+  它用來連網的 `primp` 是建置時才挑版本，重建一次就可能換掉（0.1.21 是 2.0.2，重建拿到 2.0.3）。
+  現在 ddgs 9.16.0、primp 2.0.2 都照已發布 0.1.21 映像裡的版本固定，並核對安裝檔的雜湊；
+  版本一變，建置和 CI 就會失敗。搜尋用的套件跟 0.1.21 完全相同。
+- **映像裡不再留 uv 的下載暫存**（`/root/.cache/uv`，約 1.7 MB，沒有程式會用到）。
+- **補充說明（0.1.22 起就是這樣）：每次備份會多等約 30–90 秒。** 備份時附加元件會先停下、
+  備份完再啟動；0.1.22 加了健康檢查後，Supervisor 會等 Dashboard 真的起來才結束備份。
+
+Agent Connect 插件仍建議 `v0.1.5-rc.6`（commit 見
+[`vendor/paseo/PROVENANCE.json`](vendor/paseo/PROVENANCE.json)），Paseo runtime
+`0.11.2-r5-fbfb05455059`，跟 0.1.22 相同。
+
 ## 升級至 0.1.22（Hermes 0.23.6）
 
 此版建議的 Agent Connect 插件改為 `v0.1.5-rc.6`，Paseo runtime 改為

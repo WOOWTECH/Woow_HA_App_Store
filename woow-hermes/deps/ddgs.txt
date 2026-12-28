@@ -1,0 +1,9 @@
+# Installed by the Dockerfile (uv pip install --no-deps --require-hashes --no-cache): ddgs, the web
+# search backend the add-on sets by default since 0.1.22, and primp, its HTTP client (native wheel).
+# Versions and wheels are those of the published 0.1.21 image (amd64 sha256:5c974ec6...), read from
+# its ddgs install layer on 2026-12-28; the image's primp RECORD equals this wheel's file for file.
+# Up to 0.1.22 only ddgs was pinned and a rebuild took primp 2.0.3 (0.1.21 has 2.0.2).
+# Changing a line is a dependency upgrade: take the version and the sha256 of the wheel from
+# https://pypi.org/pypi/<name>/<version>/json (amd64 only: cp310-abi3 manylinux x86_64 for primp).
+ddgs==9.16.0 --hash=sha256:175d9198c958a263f51a06a54368ba0b41294942c0cd29f4aa71be03dbcd5f4a
+primp==2.0.2 --hash=sha256:d75d6151f131ce33da6fc141a27f533796dfcbe93d3a2cb28e9a5c4b489cf9e2

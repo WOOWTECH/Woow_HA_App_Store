@@ -12,7 +12,6 @@ USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # ---- vendored from Woow_podman_hermes container/Containerfile (slim) ----
-ARG DDGS_VERSION=9.16.0
 ARG OFFICECLI_VERSION=v1.0.135
 ARG OFFICECLI_SHA256=00028af3db48678fc9ff6c8f9e70fa4c150dcee2b43ed85254afc8f4a48e13eb
 ARG SUPERPOWERS_REF=b36e0829c6d0140e93cfef2ca599b1b07d4a7797
@@ -27,10 +26,19 @@ RUN apt-get update \
            /opt/hermes/skills/media/songsee /opt/hermes/skills/media/spotify \
            /opt/hermes/skills/media/youtube-content /opt/hermes/skills/smart-home/openhue
 
+# 0.1.23: ddgs (the default web search since 0.1.22) and primp, its HTTP client, at the versions and
+# wheels of the published 0.1.21 image, hash-checked and without dependency resolution (up to 0.1.22
+# only ddgs was pinned, so a rebuild took a newer primp). What else they need comes from the base
+# image; check-deps.py fails the build when any of them, or a requirement, differs from deps/.
+# No uv cache: it left about 1.7 MB in /root/.cache/uv (0.1.21) that nothing reads.
+COPY deps/ /tmp/woow-deps/
 RUN SITE="$(/opt/hermes/.venv/bin/python3 -c 'import site; print(site.getsitepackages()[0])')" \
  && UV="$(/opt/hermes/.venv/bin/python3 -c 'from pm import uv_launcher; print(uv_launcher("uv"))')" \
- && "$UV" pip install --python /opt/hermes/.venv/bin/python3 --target="$SITE" "ddgs==${DDGS_VERSION}" \
- && /opt/hermes/.venv/bin/python3 -c 'from ddgs import DDGS'
+ && "$UV" pip install --no-cache --no-deps --require-hashes --python /opt/hermes/.venv/bin/python3 \
+      --target="$SITE" -r /tmp/woow-deps/ddgs.txt \
+ && /opt/hermes/.venv/bin/python3 -I /tmp/woow-deps/check-deps.py --forbid /root/.cache/uv \
+ && /opt/hermes/.venv/bin/python3 -c 'from ddgs import DDGS' \
+ && rm -rf /tmp/woow-deps
 
 RUN curl -fsSL --retry 5 -o /usr/local/bin/officecli \
       "https://github.com/iOfficeAI/OfficeCLI/releases/download/${OFFICECLI_VERSION}/officecli-linux-x64" \
@@ -126,6 +134,7 @@ RUN set -e; \
     /opt/hermes/.venv/bin/python3 -I -c 'import sqlite3; assert hasattr(sqlite3.Connection, "setconfig") and sqlite3.SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE'; \
     /opt/hermes/.venv/bin/python3 -I /opt/woow/state_checkpoint.py --help >/dev/null; \
     test -x /usr/local/bin/hermes; \
+    test ! -e /root/.cache/uv; \
     test -f /opt/woow/seed/skills/brainstorming/SKILL.md
 
 ARG BUILD_VERSION=dev
