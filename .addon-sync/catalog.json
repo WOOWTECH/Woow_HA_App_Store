@@ -3485,7 +3485,95 @@
       "publisher_run_id": "50278647589",
       "channel": "stable",
       "store_path": "woowtechbot"
+    },
+    "woow-litellm": {
+      "id": "woow-litellm",
+      "name": "Woow LiteLLM",
+      "version": "0.1.18",
+      "repository": "WOOWTECH/Woow_ha_litellm",
+      "source_sha": "5dcf433cecbb2d3577c9871337b415fb03a3edb2",
+      "source_path": "litellm",
+      "config_file": "config.yaml",
+      "config_sha256": "sha256:532a91909a04455cf022d21fde4d5f3faad80a62deeb796c9b7515bdb8925058",
+      "archive_sha256": "sha256:5be4a1670f95d2d24cc5e178a223349db0da4bdab2d4b4569c019b7004e7ef9c",
+      "context_fingerprint": "sha256:47bb7c850d755177b4611f62686a2a42978662d46ce47c16243264a87db65e9c",
+      "material_fingerprint": "sha256:a5e2aea3ea921cf4b8b7eaa67f2f0bc9b89aa8465b4ce04decdf528449fab787",
+      "architectures": [
+        "amd64"
+      ],
+      "config": {
+        "name": "Woow LiteLLM",
+        "version": "0.1.18",
+        "slug": "woow-litellm",
+        "description": "LiteLLM AI gateway (OpenAI-compatible) with built-in PostgreSQL",
+        "url": "https://github.com/WOOWTECH/Woow_ha_litellm",
+        "image": "ghcr.io/woowtech/woow-ha-litellm-{arch}",
+        "arch": [
+          "amd64"
+        ],
+        "stage": "experimental",
+        "homeassistant": "2026.5.0",
+        "init": false,
+        "timeout": 120,
+        "ingress": true,
+        "ingress_stream": true,
+        "panel_icon": "mdi:transit-connection-variant",
+        "panel_title": "LiteLLM",
+        "ports": {
+          "4000/tcp": null
+        },
+        "ports_description": {
+          "4000/tcp": "LiteLLM API and admin UI (HTTP for LAN; use Cloudflare Tunnel for HTTPS)"
+        },
+        "backup": "cold",
+        "backup_exclude": [
+          "**/pre-upgrade-dumps"
+        ],
+        "options": {
+          "ui_username": "admin",
+          "ui_session_duration": "4h",
+          "log_level": "warning",
+          "spend_logs_retention": "30d",
+          "spend_logs_cleanup_cron": "30 3 * * *",
+          "password_breach_check": true,
+          "chatgpt_subscription": true,
+          "api_docs": false,
+          "env_vars": []
+        },
+        "schema": {
+          "master_key": "password?",
+          "ui_username": "match(^[A-Za-z0-9_.@-]{1,64}$)",
+          "ui_password": "password?",
+          "ui_session_duration": "list(1h|2h|3h|4h|5h|6h|7h|8h|9h|10h|11h|12h|13h|14h|15h|16h|17h|18h|19h|20h|21h|22h|23h|24h)",
+          "log_level": "list(error|warning)",
+          "spend_logs_retention": "match(^[1-9][0-9]{0,3}[dh]$)",
+          "spend_logs_cleanup_cron": "match(^[0-9a-z*/,-]+( [0-9a-z*/,-]+){4}$)",
+          "password_breach_check": "bool",
+          "chatgpt_subscription": "bool",
+          "api_docs": "bool",
+          "env_vars": [
+            {
+              "key": "match(^[A-Z][A-Z0-9_]*$)",
+              "value": "str"
+            }
+          ]
+        }
+      },
+      "source_build_supported": true,
+      "images": {
+        "amd64": {
+          "reference": "ghcr.io/woowtech/woow-ha-litellm-amd64:0.1.18",
+          "index_digest": "sha256:d88ac729e06dd350a081b89672d95dc58533ac6aa0ab19f8d585173f2f6012a7",
+          "digest": "sha256:d88ac729e06dd350a081b89672d95dc58533ac6aa0ab19f8d585173f2f6012a7",
+          "source_revision": "5dcf433cecbb2d3577c9871337b415fb03a3edb2"
+        }
+      },
+      "delivery": "published-image",
+      "validation": "manifest+architecture-images+configured-CI",
+      "publisher_run_id": "52221368248",
+      "channel": "stable",
+      "store_path": "woow-litellm"
     }
   },
-  "catalog_id": "sha256:726f302d56f08fddf7cb62e5d023d8d06071709b94e614c3146d69852f8eaac2"
+  "catalog_id": "sha256:6a60652fdd496d8d162085cf3291b95a14b4461501e32c31506331cf9e56bc1d"
 }

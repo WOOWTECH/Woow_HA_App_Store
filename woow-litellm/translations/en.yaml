@@ -1,0 +1,69 @@
+configuration:
+  master_key:
+    name: Master key
+    description: >-
+      Leave empty to keep the stored key (generated on the first start and, on Home Assistant
+      2026.5.0+ with Supervisor 2026.07.0+, written back here once). Clearing this field after the
+      write-back does not change the key and it is not written back again. To change it, enter a new
+      sk-… value and restart: every admin UI session is signed out. Give other add-ons on this Home
+      Assistant a LiteLLM virtual key, never this one.
+  ui_username:
+    name: Admin UI username
+    description: Username for the LiteLLM admin UI sign-in.
+  ui_password:
+    name: Admin UI password
+    description: >-
+      Leave empty to keep the stored password (generated on the first start and written back here
+      once, like the master key). At least 12 characters. Changing it and restarting signs out every
+      admin UI session. No leading or trailing whitespace.
+  ui_session_duration:
+    name: Admin UI session length
+    description: Choose how long an admin UI session lasts, from 1h to 24h in one-hour steps. The default is 4h.
+  log_level:
+    name: Log level
+    description: >-
+      error or warning. Request URLs are never logged. For debugging, set LITELLM_LOG in env_vars at
+      your own risk.
+  spend_logs_retention:
+    name: Usage log retention
+    description: How long request usage (spend) logs are kept, e.g. 30d or 12h (default 30d).
+  spend_logs_cleanup_cron:
+    name: Usage log cleanup time
+    description: >-
+      Cron schedule of the usage log cleanup, in the Home Assistant time zone (default 03:30 every day).
+      Keep it away from the time of the automatic Home Assistant backups. For weekdays use mon, sun, …
+      (not numbers).
+  password_breach_check:
+    name: Check passwords against known breaches
+    description: >-
+      LiteLLM checks the passwords of admin UI database users against Have I Been Pwned (k-anonymity:
+      only a hash prefix leaves Home Assistant). The env sign-in above is never checked.
+  chatgpt_subscription:
+    name: ChatGPT subscription
+    description: >-
+      Let LiteLLM use the allowance of ChatGPT Plus / Pro subscriptions (the same feature as on WOOW
+      PaaS). Turning it off does not delete connected accounts; disconnect them on the ChatGPT
+      subscription page first. The same ChatGPT account may be signed in to several LiteLLMs (PaaS included), but
+      each LiteLLM must sign in on its own; do not copy sign-in files. Never restore a backup or dump onto another active host: it shares rotating tokens.
+      An account whose weekly quota is used up (429 usage_limit_reached) is kept out of the rotation for up to 15 minutes;
+      env_vars WOOW_USAGE_LIMIT_COOLDOWN_MAX_SECONDS changes it (0 = off).
+  api_docs:
+    name: API docs
+    description: >-
+      Serve /docs and the other API documentation pages. Off by default: every add-on on this Home
+      Assistant can reach port 4000, and the pages make the API easier to probe.
+  env_vars:
+    name: Environment variables
+    description: >-
+      Extra environment variables for LiteLLM. Variables the add-on sets itself (keys, database,
+      paths, login throttling, the ChatGPT plugin, S6_, PRISMA_ …) are refused at startup.
+      Values are never logged by init, but remain in options and backups; use encrypted backups.
+    fields:
+      key:
+        name: Variable name
+        description: Upper-case environment name; add-on managed settings cannot be overridden.
+      value:
+        name: Value
+        description: Nonempty, single line, at most 4095 bytes, no trailing space or tab. Remove the row to unset.
+network:
+  4000/tcp: LiteLLM API and admin UI (HTTP on the LAN; use Cloudflare Tunnel for HTTPS). Off by default.
