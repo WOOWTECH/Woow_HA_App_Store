@@ -2,8 +2,10 @@
 """Assemble an offline vendor bundle from pinned public sources and verify every file.
 
 Both offline bundles can be rebuilt from public sources. The sources.json next to each SHA256SUMS
-maps every bundle path to a URL, to a list of URLs that serve the same bytes, or to a file in this
-repository (written local:<path relative to toolchain/>). The SHA256SUMS pins its bytes: amd64 uses
+maps every bundle path to a URL, to a list of URLs that serve the same bytes, to a file in this
+repository (written local:<path relative to toolchain/>), or to one member of a pinned tar archive
+(written {"url": ..., "sha256": <the archive's>, "member": <path in it>}), for a file whose own address
+no longer serves the pinned bytes. The SHA256SUMS pins its bytes: amd64 uses
 toolchain/locks/ and writes toolchain/vendor/, aarch64 uses toolchain/aarch64/locks/ and writes
 toolchain/vendor-aarch64/.
 A downloaded file whose hash differs from the manifest is deleted and the run fails; nothing
@@ -19,6 +21,7 @@ import json
 import re
 import shutil
 import sys
+import tarfile
 import time
 import urllib.request
 from pathlib import Path
@@ -93,6 +96,43 @@ def download(urls, target, expected, attempts=4):
     raise RuntimeError(f'{url}: {last}')
 
 
+def download_member(archive, target, expected, attempts=4):
+    """Fetch the pinned archive and keep only its one member, if the archive and the member both match their pins."""
+    holder = target.with_name(target.name + '.archive')
+    try:
+        download([archive['url']], holder, archive['sha256'], attempts)
+        try:
+            with tarfile.open(holder) as tar:
+                member = tar.getmember(archive['member'])
+                if not member.isfile():
+                    raise ValueError('not a regular file')
+                data = tar.extractfile(member).read()
+        except (tarfile.TarError, KeyError, ValueError) as error:
+            raise ValueError(f'{target.name}: {archive["url"]}: member {archive["member"]}: {error}') from None
+        if sha256(data) != expected:
+            raise ValueError(f'{target.name}: {archive["url"]}: member {archive["member"]} sha256 {sha256(data)} does not match the manifest ({expected})')
+        partial = target.with_name(target.name + '.part')
+        partial.write_bytes(data)
+        partial.replace(target)
+    finally:
+        holder.unlink(missing_ok=True)
+
+
+def archive_source(name, source):
+    """The archive form of a source, checked: an HTTPS URL, the archive's sha256 and a plain relative member path."""
+    if set(source) != {'url', 'sha256', 'member'} or not all(isinstance(value, str) for value in source.values()):
+        raise ValueError(f'{name}: an archive source names exactly url, sha256 and member')
+    member = Path(source['member'])
+    if (not source['url'].startswith(('https://', 'http://127.0.0.1:')) or not re.fullmatch(r'[0-9a-f]{64}', source['sha256'])
+            or member.is_absolute() or '..' in member.parts or member.as_posix() != source['member']):
+        raise ValueError(f'{name}: refusing an archive source that is not HTTPS, pinned and a plain member path')
+    return source
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
 def fetch(manifest_path, sources_path, dest, repo_base, jobs=6, only=None):
     manifest = read_manifest(manifest_path)
     sources = json.loads(sources_path.read_text(encoding='utf-8'))
@@ -115,13 +155,15 @@ def fetch(manifest_path, sources_path, dest, repo_base, jobs=6, only=None):
             if sha256_file(origin) != expected:
                 raise ValueError(f'{name}: {source} does not match the manifest')
             shutil.copyfile(origin, target)
+        elif isinstance(source, dict):
+            todo.append((name, download_member, archive_source(name, source), target, expected))
         else:
             urls = [source] if isinstance(source, str) else source
             if not urls or not all(url.startswith(('https://', 'http://127.0.0.1:')) for url in urls):
                 raise ValueError(f'{name}: refusing a non-HTTPS source')
-            todo.append((name, urls, target, expected))
+            todo.append((name, download, urls, target, expected))
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-        futures = {pool.submit(download, urls, target, expected): name for name, urls, target, expected in todo}
+        futures = {pool.submit(get, where, target, expected): name for name, get, where, target, expected in todo}
         failures = []
         for future in concurrent.futures.as_completed(futures):
             try:

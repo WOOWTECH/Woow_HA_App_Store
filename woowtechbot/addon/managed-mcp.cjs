@@ -55,8 +55,16 @@ const expectedBody = definition => ({ type: 'http', url: definition.url, headers
   resultBudget: 16000, apps: true });
 
 async function syncManagedMcp(target, definitions) {
-  const listed = await request(target, 'GET', '/api/mcp/servers');
-  if (listed.status !== 200 || !Array.isArray(listed.body.servers)) throw new Error(`cannot list MCP servers (${listed.status})`);
+  // Errors of this first, read-only step are tagged so a server that is still
+  // starting can be told apart from a refused change (see isNotReady).
+  let listed;
+  try { listed = await request(target, 'GET', '/api/mcp/servers'); }
+  catch (error) { error.managedMcpStage = 'list'; throw error; }
+  if (listed.status !== 200 || !Array.isArray(listed.body.servers)) {
+    const error = new Error(`cannot list MCP servers (${listed.status})`);
+    error.managedMcpStage = 'list';
+    throw error;
+  }
   const byName = new Map(listed.body.servers.map(server => [server.name, server]));
   const changed = [];
   for (const definition of definitions) {
@@ -91,20 +99,110 @@ async function syncManagedMcp(target, definitions) {
   return changed;
 }
 
+// The server is not ready yet (or not reachable): nothing was changed, so the
+// same sync can simply run again later. A connection that never reached the
+// server (ECONNREFUSED, ENOENT) is safe at any step; a slow or dropped answer
+// is only treated this way while listing, which changes nothing. Every other
+// error (a name conflict, a refused add/enable/update/remove, an answer that is
+// not the MCP list) is a real problem and keeps its original meaning: the
+// add-on stops with exit 1.
+function isNotReady(error) {
+  const message = String(error?.message);
+  if (/ENOENT|ECONNREFUSED/i.test(message)) return true;
+  if (error?.managedMcpStage !== 'list') return false;
+  return /did not become ready|socket hang up|ECONNRESET|EPIPE|ETIMEDOUT|request timed out|cannot list MCP servers \((?:0|404|500|502|503|504)\)/i.test(message);
+}
+
+const sleepUnref = ms => new Promise(resolve => { const timer = setTimeout(resolve, ms); timer.unref?.(); });
+
 async function syncManagedMcpWhenReady(target, definitions, options = {}) {
   const timeoutMs = options.timeoutMs ?? 30000;
   const intervalMs = options.intervalMs ?? 100;
-  const end = Date.now() + timeoutMs;
+  const sync = options.sync ?? syncManagedMcp;
+  const sleep = options.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)));
+  const now = options.now ?? Date.now;
+  const end = now() + timeoutMs;
   let last;
-  while (Date.now() < end) {
-    try { return await syncManagedMcp(target, definitions); }
+  while (now() < end) {
+    try { return await sync(target, definitions); }
     catch (error) {
       last = error;
-      if (!/ENOENT|ECONNREFUSED|socket hang up|cannot list MCP servers \((?:0|404|502|503)\)/i.test(String(error?.message))) throw error;
-      await new Promise(resolve => setTimeout(resolve, intervalMs));
+      if (!isNotReady(error)) throw error;
+      await sleep(intervalMs);
     }
   }
-  throw last || new Error('managed MCP server did not become ready');
+  throw last || Object.assign(new Error('managed MCP server did not become ready'), { managedMcpStage: 'list' });
 }
 
-module.exports = { MANAGED_TARGETS, parseManagedMcp, request, syncManagedMcp, syncManagedMcpWhenReady };
+// Background retries after the first window: 5 s, 10 s, 20 s, 40 s, 80 s, then
+// every 160 s, eight in all (about 15 minutes) before giving up until the next
+// start. The add-on keeps running the whole time.
+const RETRY_DELAYS_MS = Object.freeze([5000, 10000, 20000, 40000, 80000, 160000, 160000, 160000]);
+
+const reasonOf = error => String(error?.message || error).slice(0, 200);
+
+// startManagedMcpSync(target, definitions, options): apply the protected Odoo
+// connections without letting a slow start stop the add-on.
+//  - No connection turned on: nothing to wait for. Startup goes on at once and
+//    only the clean-up of an entry left from an earlier setting runs later in
+//    the background.
+//  - Connections turned on: try for options.firstWindowMs (60 s in the
+//    launcher). If the server is still not ready, log a warning, keep the MCP
+//    connections the server already has, and retry in the background with the
+//    delays above.
+//  - A real problem (isNotReady false) rejects `done`, as before: the launcher
+//    reports it and exits 1. An invalid WOOWTECHBOT_MANAGED_MCP_JSON never gets
+//    here: parseManagedMcp already stops the start.
+// Returns { done, cancel }: `done` resolves to { status, changes, retries }
+// with status applied, applied-after-retry, gave-up or cancelled.
+function startManagedMcpSync(target, definitions, options = {}) {
+  const log = options.log ?? (message => console.log(message));
+  const warn = options.warn ?? (message => console.warn(message));
+  const firstWindowMs = options.firstWindowMs ?? 60000;
+  const intervalMs = options.intervalMs ?? 100;
+  const retryDelaysMs = options.retryDelaysMs ?? RETRY_DELAYS_MS;
+  const sync = options.sync ?? syncManagedMcp;
+  const sleep = options.sleep ?? sleepUnref;
+  const anyEnabled = definitions.some(definition => definition.enabled);
+  let cancelled = false;
+
+  async function run() {
+    if (anyEnabled) {
+      try {
+        const changes = await syncManagedMcpWhenReady(target, definitions, { timeoutMs: firstWindowMs, intervalMs, sync,
+          sleep: options.sleep, now: options.now });
+        return { status: 'applied', changes, retries: 0 };
+      } catch (error) {
+        if (!isNotReady(error)) throw error;
+        warn(`managed MCP: the server was not ready within ${Math.round(firstWindowMs / 1000)} s (${reasonOf(error)}); ` +
+          'the add-on keeps running with the MCP connections it already has and retries in the background');
+      }
+    } else {
+      log('managed MCP: no protected Odoo connection is turned on; startup does not wait for the MCP sync');
+    }
+    for (let attempt = 1; attempt <= retryDelaysMs.length; attempt += 1) {
+      await sleep(retryDelaysMs[attempt - 1]);
+      if (cancelled) return { status: 'cancelled', changes: [], retries: attempt - 1 };
+      try {
+        const changes = await sync(target, definitions);
+        if (anyEnabled) log(`managed MCP: applied the protected Odoo connections on background retry ${attempt}`);
+        return { status: 'applied-after-retry', changes, retries: attempt };
+      } catch (error) {
+        if (!isNotReady(error)) throw error;
+        if (cancelled) return { status: 'cancelled', changes: [], retries: attempt };
+        if (anyEnabled && attempt < retryDelaysMs.length) {
+          warn(`managed MCP: background retry ${attempt}/${retryDelaysMs.length} failed (${reasonOf(error)}); ` +
+            `next in ${Math.round(retryDelaysMs[attempt] / 1000)} s`);
+        }
+      }
+    }
+    warn(`managed MCP: gave up after ${retryDelaysMs.length} background retries; the add-on keeps running with the ` +
+      'MCP connections it already has; restart the add-on to try again');
+    return { status: 'gave-up', changes: [], retries: retryDelaysMs.length };
+  }
+
+  return { done: run(), cancel() { cancelled = true; } };
+}
+
+module.exports = { MANAGED_TARGETS, RETRY_DELAYS_MS, parseManagedMcp, request, syncManagedMcp, syncManagedMcpWhenReady,
+  isNotReady, startManagedMcpSync };

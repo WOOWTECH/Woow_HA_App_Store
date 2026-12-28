@@ -44,7 +44,24 @@ node --test addon/test-mail-settings.cjs addon/test-hosting-settings.cjs addon/t
 node --test addon/test-odoo-mcp-readonly.mjs
 node addon/test-hosting-relay.mjs
 node addon/test-proxy.cjs
-node --test addon/test-ingress-path.cjs addon/test-gateway.mjs addon/test-admin-email.cjs addon/test-ha-admin.cjs addon/test-pairing-portal.cjs addon/test-pairing-ui.cjs addon/test-pairing-transport.cjs frontend/test-transform.mjs
+node --test addon/test-ingress-path.cjs addon/test-gateway.mjs addon/test-admin-email.cjs addon/test-ha-admin.cjs addon/test-pairing-portal.cjs addon/test-pairing-ui.cjs addon/test-pairing-transport.cjs
+# The Ingress transformation runs after the patch series (prepare-source.py), and since 0.1.219 some of its anchors exist
+# only in the patched tree (0006 keeps the brand icon where upstream now shows its tile), so it is tested on a patched copy.
+patched=$(mktemp -d "${TMPDIR:-/tmp}/woowtechbot-patched.XXXXXX")
+trap 'rm -rf "$patched"' EXIT
+python3 -B - "$OMB_TEST_SOURCE" "$patched/source" <<'PY'
+import importlib.util, shutil, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("prepare_source", "scripts/prepare-source.py")
+prepare = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(prepare)
+source, copy = Path(sys.argv[1]), Path(sys.argv[2])
+top = lambda folder, names: {".git", "node_modules", "enterprise"} & set(names) if Path(folder) == source else set()
+shutil.copytree(source, copy, symlinks=True, ignore=top)
+prepare.check_series(prepare.ROOT / "patches", prepare.SERIES)
+prepare.apply_series(copy, prepare.ROOT / "patches", prepare.SERIES)
+PY
+OMB_TEST_SOURCE="$patched/source" node --test frontend/test-transform.mjs
 node --experimental-strip-types --test frontend/test-runtime.mjs
 node --test branding/test-branding.mjs
 python3 -m py_compile scripts/prepare-source.py scripts/patch-test-files.py scripts/check-ghcr-write.py
@@ -58,6 +75,7 @@ python3 -B scripts/test-commercial30-harness.py
 bash -n scripts/build.sh
 bash -n scripts/verify-image.sh
 node --check scripts/file-delivery-smoke.mjs
+FILE_DELIVERY_SELF_TEST=1 node --input-type=module < scripts/file-delivery-smoke.mjs
 python3 -m py_compile scripts/file-generation-smoke.py
 bash -n scripts/test-candidate-browser.sh
 bash -n scripts/test-candidate-lifecycle.sh

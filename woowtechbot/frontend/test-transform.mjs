@@ -34,6 +34,15 @@ test("the transformation names the upstream version the lock pins", async () => 
   }
 });
 
+test("patch 0006's icon test follows the settings and about icons below the Ingress path", async () => {
+  const test = await read("src/lib/brand.test.ts");
+  assert.match(test, /expect\(source\)\.toContain\('src=\{appPath\("\/app-icon\.svg'\);/);
+  assert.doesNotMatch(test, /toContain\('src="\/app-icon\.svg"'\)/);
+  for (const file of ["src/components/settings/SettingsNav.tsx", "src/components/AboutDialog.tsx"]) {
+    assert.match(await read(file), /src=\{appPath\("\/app-icon\.svg"\)\}/);
+  }
+});
+
 test("pages load their assets relative to the Ingress path", async () => {
   assert.match(await read("vite.config.ts"), /base: "\.\/"/);
   const html = await read("index.html");
@@ -54,7 +63,8 @@ test("page routes are read below the Ingress path and every page that sends the 
   assert.doesNotMatch(main, /location\.pathname/);
   assert.doesNotMatch(main, /\bappPath\b/);
   const pair = await read("src/pair/PairPage.tsx");
-  assert.equal([...pair.matchAll(/const next = appRoute\(pairedDestination\(location\.search\)\);/g)].length, 1);
+  assert.equal([...pair.matchAll(/const next = appRoute\(customers \? CUSTOMERS_LINK : asked\);/g)].length, 1);
+  assert.equal([...pair.matchAll(/const asked = pairedDestination\(location\.search\);/g)].length, 1);
   assert.equal([...pair.matchAll(/location\.replace\(appRoute\(pairedDestination\(location\.search\)\)\)/g)].length, 1);
   assert.match(pair, /<a href=\{appRoute\("\/"\)\}/);
   for (const file of ["src/rail.tsx", "src/point.tsx"]) {

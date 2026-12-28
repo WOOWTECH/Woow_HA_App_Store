@@ -1,18 +1,18 @@
 {
-  "upstream_version": "0.1.207",
-  "upstream_commit": "9bb446bd024cec72cb7fc635a034b8de3aa86ae6",
-  "port_base_commit": "6c3a1e2f8266aaac7ec0361abd7f2266df915f06",
-  "port_commit": "83e0125bf1a1d9a4ec693f1cb0a368f784474637",
-  "port_tree": "f07e0063a713dba7db1cc4f3de0b0307f9ea6690",
-  "port_listing_sha256": "127837e93e818ed52a1530e1c128b65ac21d7140f1938180e56bf3f336e305e3",
+  "upstream_version": "0.1.219",
+  "upstream_commit": "134287231845c07d3a8129e413a1346f06d968f6",
+  "port_base_commit": "8272d0db8a60989348767f5546c5df16beae98b3",
+  "port_commit": "8e23677caa180b26574b544a12b94f7ff94a6f83",
+  "port_tree": "c0ff74dfca67cf9263d92a6932ba4cc8caba2977",
+  "port_listing_sha256": "cdb30fca91cfdc9c9f3987faf349b7961da445c3afa5223eaabbaf68044d2105",
   "patches": {
-    "0006-brand-code.patch": "74b29eb7c0d300b341d8cf780a7b4d9af6540f809e0089eb3b2ca72e1822bdbc",
-    "0007-about-attribution.patch": "c75655a5a3ea1e632543c79de6e7b985b467a0d04f49a4582039d4e0ed67e4e0",
-    "0020-zh-tw-translations.patch": "bb3ab298e22db98d4568b17ff77bda1cf5554cc663a1c8bf6064ae3c11dc98e3",
-    "0021-207-integration.patch": "41c5c846652deca5eb97dea32d87412f0f6c8ac0ab4fce6adfcf95267f0b88bc",
-    "0032-rich-file-generation-and-previews.patch": "0d3a2579620ef1fdc24dcf8ec748e00cf4b6dc2e9f5f6484bab59a986ffde006",
-    "0037-workspace-cli-temp.patch": "91a7fb6b388c1162204ca43fb8cd6dece2bd9d6282ac4def8ad59bf03c9317cc",
-    "0038-message-download-sandbox.patch": "0ca3f8330ea33f0152f567c5364fee33d5b2f5ab020474585fa3b6b7f24dfa8e"
+    "0006-brand-code.patch": "62cc0da5bea5dc7beddde6fbc4a9fcd4f13fae55261f9fe2fdbec7acb6689f91",
+    "0007-about-attribution.patch": "9b16d46196ecbb0807f46b2c06229b79bedee5f2b1f9be4a01566d4372a2d26c",
+    "0020-zh-tw-translations.patch": "54b0a29efb2ced187c755a1480d7f6fdd9514e1a78ac68b84d9c8e5527486a5f",
+    "0021-219-integration.patch": "475810e627d6a1dbdb1d9bbc9da1a36257e45317f1076727e165d03ce3c25c91",
+    "0032-rich-file-generation-and-previews.patch": "3cb451bbd2870e137245e1fb9627beee6c8fee78a91fb9342dc773b4d3621e26",
+    "0037-workspace-cli-temp.patch": "67407d3e84adf4c084ed7e5ca73045df201cd8cf49c0f18a0f004ca79df26995",
+    "0038-message-download-sandbox.patch": "6a33b88fa89b0758569d2653e1042cb55ae24a6f77543a358e1087b860453d93"
   },
   "branding": {
     "assets/app-icon-192.png": "d9fbee8920207bb7785c687f420206e6d16f07d71cf8f0c583c336a2f51eb7a3",
@@ -24,13 +24,13 @@
     "assets/woowtechbot-icon.svg": "4a991ddc765b7965f9a8ce2b5fd4ccaaf72af25e431a9fa1a20e0437d66d0d60",
     "rebrand/literals.mjs": "2b77e4c12e8ca01724916de5cd10a09ecb1911b7c235347e9286b96744051de3",
     "rebrand/rebrand.mjs": "19a71c5a6625a61e833910b2ff80c8365b1d0cf88a6b9ce99cdf2de0d720fef4",
-    "rebrand/rules.mjs": "bb459191a5d873c4e3d983d476ec4e0e8b4fa774ff5a176a783974915a52d75b",
+    "rebrand/rules.mjs": "37c3147fa5b64bc4d8ab89de8487cc7e92a814dc3dda0dc4360741449b49c05f",
     "rebrand.sh": "c4659f447414827005f8e1d166976ab09ae65e93e46fa472e5ed127b94f60ebf",
-    "scan-brand.mjs": "dc905b4a004243327b5be8c04162bf8905b9fd9f75389488965c2449bcd06f1d"
+    "scan-brand.mjs": "a8e7c151c0f0b8602de52c7d9b7ec9680f27ea5502183507ec79863892d86dd8"
   },
   "notices": {
     "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-    "NOTICE": "149a3f10c492b84993c71c1a95bc20581b63a055318726a98a5c1e4266b005cf"
+    "NOTICE": "2aaed3f198bbbe394acb4369e7b2fc0c52e93b82b0f2aa2378e3217ad17ed501"
   },
   "engines": "@anthropic-ai/claude-code@2.1.337 @openai/codex@0.172.0",
   "runtime": {

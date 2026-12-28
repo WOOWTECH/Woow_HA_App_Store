@@ -22,7 +22,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { join, relative, resolve } from "node:path";
 
 import { isShipped, isTestFile, loadTypescript, notShippedFiles, scanShipped } from "./rebrand/literals.mjs";
-import { catalogCopies, CODE_TOKEN, KEEP_GROUPS, keepGroup, keepKey, NOT_SHIPPED, rebrandValue, SHIPPED_FILES, UPSTREAM_APP_KEYS } from "./rebrand/rules.mjs";
+import { catalogCopies, CODE_TOKEN, KEEP_GROUPS, keepGroup, keepKey, NOT_SHIPPED, phoneAppSentenceMissed, rebrandValue, SHIPPED_FILES, UPSTREAM_APP_KEYS } from "./rebrand/rules.mjs";
 
 const args = process.argv.slice(2);
 const positional = args.filter((arg, i) => !arg.startsWith("--") && !["--details", "--json"].includes(args[i - 1]));
@@ -49,6 +49,9 @@ for (const name of readdirSync(localesDir).filter((file) => file.endsWith(".json
   const area = name === "en.json" ? "catalog en" : "catalog other languages";
   const catalog = JSON.parse(readFileSync(join(localesDir, name), "utf8"));
   for (const [key, value] of Object.entries(catalog)) {
+    if (name === "en.json" && phoneAppSentenceMissed(key, value)) {
+      note(area, "to-fix", "a sentence about upstream's phone app whose {app} the app fills with this product's name: add the key to UPSTREAM_APP_KEYS", 1, `src/locales/${name}:${key}`, value);
+    }
     const n = tokens(value);
     if (!n) continue;
     const where = `src/locales/${name}:${key}`;

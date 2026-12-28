@@ -1,7 +1,78 @@
 # Distribution changes
 
-Derived from OpenMausBot v0.1.207, commit 9bb446bd024cec72cb7fc635a034b8de3aa86ae6. The release
-candidates before 0.1.7 were built on v0.1.169, commit b832de78c43c8d76e92d6f50fb1a8d33be364480.
+Derived from OpenMausBot v0.1.219, commit 134287231845c07d3a8129e413a1346f06d968f6. 0.1.7 was built on
+v0.1.207, commit 9bb446bd024cec72cb7fc635a034b8de3aa86ae6, and the release candidates before 0.1.7 on v0.1.169,
+commit b832de78c43c8d76e92d6f50fb1a8d33be364480.
+
+- 0.1.8: the base moves from OpenMausBot v0.1.207 to v0.1.219. Unlike 0.1.7, upstream's data format stays the
+  same (format 2), so the first start does not convert /data/.openmausbot and logs no data format notice. Taking a
+  Home Assistant backup before the update is still advised; going back from 0.1.8 to 0.1.7 has not been tried on a
+  real installation, and restoring the pre-update backup remains the reliable way back. Upstream's changes in
+  between include: attachments refuse symbolic links; attachment contents and external research tool output are
+  marked as untrusted data; the safety floor blocks piping a download into a shell; MCP and connector redirects no
+  longer carry the key; three dependencies with published advisories are upgraded; secret redaction fixes, also
+  for speech; published page ids are bound to their bot; long commands and replies no longer stall the server;
+  smoother typing and streaming in long chats; faster start with many conversations; replies kept across a
+  reconnect; Claude Opus 5.6 and Sonnet 5.6 with a 1M context; a notice when a model is retired; automatic
+  shortening for vLLM, OpenRouter and DeepSeek; a team inbox, team usage limits and a spending page, department
+  note review (the new team layout of 0.1.219 can be switched back in Settings); page-layout Word previews; a
+  larger attachment store: the total space all stored attachments may take on this installation (not the size of
+  one file) is 4 GB by default instead of 512 MB, and Settings, Data, Storage (shown once Advanced mode, at the
+  bottom of the Settings list, is on) offers Default (4 GB) or 1, 2, 4,
+  8, 16, 32 or 64 GB; at that ceiling a new upload is refused and nothing is deleted automatically (the same page
+  can clear attachments). The store lives in /data, so it is part of the
+  add-on's backup; and several Antigravity fixes. Some of these only appear in particular deployments. The seven patches of 0.1.7 were ported to this upstream version in the same order and
+  are shared with the PaaS, Podman and desktop editions (core.lock.json). Clicking a Word file name opens upstream's
+  page-layout preview; the plain-text preview stays as a second button. Behind Ingress, 0.1.219's new pairing
+  destination (a signed-in browser changing customers goes to the customers page) stays below the Ingress path.
+  Claude Code (2.1.337) and Codex (0.172.0) are unchanged. The candidate image verification also runs the
+  document_read smoke (a PDF, an XLSX and a CSV through a real upload, tool call and parser, driven by a scripted
+  loopback model) next to the file generation and file delivery smokes.
+  Branding: the account page's title is "Your woowtechbot account" (was "Your MausBot account"; signing in to
+  upstream's account service still names MausBot, whose service it is). "What's new", "Send feedback" and the
+  release notes in About open this add-on's repository (github.com/WOOWTECH/Woow_ha_woowtechbot_add_on: its
+  releases and its issues) instead of upstream's releases and Discord. About's GitHub link opens this add-on's
+  repository too, and a separate OpenMausBot link opens upstream's; documentation and licence still link upstream,
+  and the attribution to OpenMausBot under the Apache License 2.0 stays. About's first line reads "woowtechbot 0.1.8
+  (core OpenMausBot 0.1.219)". The image sets OMB_PRODUCT_REPOSITORY and OMB_EDITION_VERSION (the add-on version)
+  for this, and the candidate verification checks that the server reports both.
+  Supply chain: the file that the release of micromamba 2.10.0-0 on GitHub served was replaced with different bytes
+  on 2026-12-18, so the tool bundles (amd64 and aarch64) now take the same micromamba executable from conda-forge's
+  build of that version (micromamba-2.10.0-0.tar.bz2, member bin/micromamba). Both the archive's SHA-256 (pinned in
+  toolchain/locks/sources.json and toolchain/aarch64/locks/sources.json) and the executable's (pinned in the audited
+  manifest and SHA256SUMS, unchanged) are checked before the bundle is built, so the image carries the same
+  executable as 0.1.7; the replaced GitHub file is not used.
+  The phone card of Add a device names upstream's phone app: "Scan a code with the MausBot phone app", made by the
+  upstream open-source project (never "the woowtechbot phone app"); the brand scan stops a build with another
+  such sentence that is not on the list of upstream app keys. These two sentences show in English in the 18
+  languages other than English, Simplified and Traditional Chinese for now. The remaining 143 Traditional Chinese
+  strings (devices, customers, skill scan warnings and a few more) are translated, so every interface string has
+  one. Where the host has no file renderer, generate_file is left out of the bots' tool list: both full images
+  have one and behave as before, while the aarch64 Lite image, which listed the tool and answered 503 to it, no
+  longer lists it.
+  document_read likewise describes only the formats the host can read: the full images read PDF, XLSX and the text
+  formats as before, while the Lite image, which has no PDF or Excel reader, says it reads CSV, TSV, TXT, MD and
+  JSON and cannot read PDF or XLSX, and answers a PDF or XLSX request with that explanation instead of failing.
+  The file delivery smoke now recognises every incident report the server sends to the Chief bot after the expected
+  missing-file refusal (from the harness itself or relayed by a bot), so it no longer depends on the Chief's turn
+  stopping early for another reason; a self-test of that filter runs in scripts/check.sh.
+  A slow start no longer stops the add-on (present since the protected Odoo connections were added, so also in
+  0.1.7). The launcher used to give the server 60 seconds to answer the protected Odoo MCP sync and then exit with
+  code 1, even with no Odoo connection turned on; on a slow machine (seen twice on an emulated aarch64 Home
+  Assistant OS, possible on a Raspberry Pi's first start) the Supervisor then marked the add-on as failed. Now, with
+  no connection turned on, startup does not wait at all (an entry left from an earlier setting is still removed in
+  the background); with connections turned on and the server not ready after 60 seconds, the launcher logs a warning,
+  keeps the MCP connections the server already has and retries in the background (5, 10, 20, 40 and 80 seconds, then
+  every 160 seconds, eight retries, about 15 minutes) before giving up until the next start, without stopping. A
+  real problem still stops the start as before: an invalid WOOWTECHBOT_MANAGED_MCP_JSON, a name conflict with an MCP
+  server the add-on does not manage, or a change the server refuses.
+  Validation: the code review and the tests of this release were done by AI agents, not by a human reviewer. The
+  tests ran on GitHub runners: the official Home Assistant OS 18.4 image in QEMU with its real Supervisor and HA Core
+  covered, on amd64, a fresh install, the sidebar (Ingress), file generation and reading, a backup and restore,
+  uninstalling, and the update from 0.1.7 to 0.1.8 with the data kept; on aarch64 the same official HAOS ran emulated
+  (the runner has no hardware virtualisation) and covered the Lite image's install, first start and tool list; the
+  full aarch64 image was tested as a container on a native arm64 runner (tools, file generation, reading, About).
+  Real hardware such as a Raspberry Pi has not been tested yet; that follows after the release.
 
 - 0.1.7: the base moves from OpenMausBot v0.1.169 to v0.1.207, so everything upstream changed in between reaches the
   add-on. Update only after taking a Home Assistant backup: the first start of this version converts the data folder

@@ -1,3 +1,59 @@
+diff --git a/electron/app-version-preload.node-test.mjs b/electron/app-version-preload.node-test.mjs
+index b649f6c49b1a0a8c20c594d9e8de92df2fb98c78..c903498b4a245ae97a6ac44662d0d9e5910d9885 100644
+--- a/electron/app-version-preload.node-test.mjs
++++ b/electron/app-version-preload.node-test.mjs
+@@ -19,12 +19,20 @@ function app(origin, argv = [`--omb-local-origin=${LOCAL}`, "--omb-company-deskt
+ }
+ 
+ test("every page in the window learns this app's own version, and only this computer's page counts as this app's own", () => {
+-  assert.deepEqual(app(LOCAL), { version: "0.1.127", ownPage: true, ownHomePage: false });
+-  assert.deepEqual(app("https://bots.example.test"), { version: "0.1.127", ownPage: false, ownHomePage: false }, "a server added in the Server menu");
+-  assert.deepEqual(app("https://home-7f3k2.fly.dev"), { version: "0.1.127", ownPage: false, ownHomePage: false }, "My Cloud");
++  assert.deepEqual(app(LOCAL), { version: "0.1.127", edition: "", ownPage: true, ownHomePage: false });
++  assert.deepEqual(app("https://bots.example.test"), { version: "0.1.127", edition: "", ownPage: false, ownHomePage: false }, "a server added in the Server menu");
++  assert.deepEqual(app("https://home-7f3k2.fly.dev"), { version: "0.1.127", edition: "", ownPage: false, ownHomePage: false }, "My Cloud");
+   assert.equal(app(LOCAL, [`--omb-local-origin=${LOCAL}`]).version, "", "no version passed: About keeps the page's own");
+ });
+ 
++test("woowtechbot: a desktop edition's own release number reaches every page in its window, and only a version number does", () => {
++  const edition = (origin, value) => app(origin, [`--omb-local-origin=${LOCAL}`, "--omb-app-version=0.1.219", `--omb-edition-version=${value}`]);
++  assert.deepEqual(edition(LOCAL, "0.1.8"), { version: "0.1.219", edition: "0.1.8", ownPage: true, ownHomePage: false });
++  assert.equal(edition("https://bots.example.test", "0.1.8").edition, "0.1.8", "a self-hosted server's page in the desktop window");
++  assert.equal(edition(LOCAL, "0.1.8-beta.2").edition, "0.1.8-beta.2");
++  for (const bad of ["", "latest", "0.1", "0.1.8<script>", `0.1.${"9".repeat(70)}`]) assert.equal(edition(LOCAL, bad).edition, "", bad);
++});
++
+ test("main passes the app's version to the window it opens", () => {
+   const start = MAIN.indexOf("additionalArguments: [");
+   assert.ok(start >= 0);
+diff --git a/electron/preload.cjs b/electron/preload.cjs
+index 8abd2fe4ccd24581a1faf108f3668adc511be735..ce18bc55f89dc4897833d8c5399feea52b59577e 100644
+--- a/electron/preload.cjs
++++ b/electron/preload.cjs
+@@ -185,6 +185,11 @@ if (isLocalPage && !desktopRemoteClient && process.argv.includes("--omb-company-
+ 
+ // main passes app.getVersion(): a server's page carries that server's version, so About asks this for the app's own.
+ const appVersion = (process.argv.find((arg) => arg.startsWith("--omb-app-version="))?.slice("--omb-app-version=".length) ?? "").slice(0, 64);
++// woowtechbot: a desktop edition's main also passes its own release number (app.getVersion(), for example 0.1.8) as
++// --omb-edition-version, so About and Settings name that release on every page this window shows, a server's too. Only a
++// version number passes; without one (a server's own page in a browser, an app that does not say) it is "".
++const editionArg = process.argv.find((arg) => arg.startsWith("--omb-edition-version="))?.slice("--omb-edition-version=".length) ?? "";
++const editionVersion = editionArg.length <= 64 && /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(editionArg) ? editionArg : "";
+ 
+ /** ipcRenderer wraps a main-process throw in "Error invoking remote method"; the page shows the text verbatim. */
+ function invokeWithPlainError(channel, ...args) {
+@@ -214,8 +219,9 @@ const bridge = {
+   retryDelay: (ms) => ipcRenderer.invoke("desktop:retry-delay", ms),
+   /** Linux without a GPU (electron/linux-gpu.mjs): the page drops its backdrop blurs. */
+   softwareRendering: process.argv.includes("--omb-software-rendering=1"),
+-  /** This app's version, and whether this page is this app's own (served by this computer, not a server from the Server menu). */
+-  app: { version: appVersion, ownPage: isLocalPage, ownHomePage: onOwnHomePage },
++  /** This app's version, and whether this page is this app's own (served by this computer, not a server from the Server menu).
++   * woowtechbot: `edition` is a desktop edition's own release number ("" when main does not pass one). */
++  app: { version: appVersion, edition: editionVersion, ownPage: isLocalPage, ownHomePage: onOwnHomePage },
+   // Safe on a cloud page: the person chooses in a native menu, or a circle of the rail main listed (only for this app's
+   // page and a hosted Cloud's, never addresses), and only from their click; no saved-list reads, host files or secrets.
+   workspaces: {
 diff --git a/src/components/AboutDialog.attribution.test.ts b/src/components/AboutDialog.attribution.test.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..4feb5a685e800f72b1d322e3beadfcb1387db412
@@ -33,11 +89,301 @@ index 0000000000000000000000000000000000000000..4feb5a685e800f72b1d322e3beadfcb1
 +  expect(f.APP_REPOSITORY).toBe("https://github.com/milind-soni/OpenMausBot");
 +  expect(f.LICENSE_URL).toBe("https://github.com/milind-soni/OpenMausBot/blob/main/LICENSE");
 +});
+diff --git a/src/components/AboutDialog.edition-version.test.ts b/src/components/AboutDialog.edition-version.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a95adbd9aa70f2870388cc62b4881fd2a3e03203
+--- /dev/null
++++ b/src/components/AboutDialog.edition-version.test.ts
+@@ -0,0 +1,47 @@
++// woowtechbot: in a desktop edition's window About names the edition's release with the OpenMausBot release inside it,
++// on whichever server's page it opens; without the edition (a server edition, a browser) it reads as before.
++import { createElement } from "react";
++import { renderToStaticMarkup } from "react-dom/server";
++import { afterEach, describe, expect, it, vi } from "vitest";
++
++import { appVersion } from "@/lib/app-links";
++import { setLocale } from "@/lib/i18n";
++import { AboutDialog, editionVersionLine } from "./AboutDialog";
++
++function about(page: object): string {
++  vi.stubGlobal("window", page);
++  return renderToStaticMarkup(createElement(AboutDialog, { open: true, onClose: () => {} }));
++}
++
++afterEach(() => {
++  vi.unstubAllGlobals();
++  setLocale("en");
++});
++
++describe("woowtechbot: About in a desktop edition's window", () => {
++  it("names the edition's release and the core's on this computer's page", () => {
++    setLocale("zh-tw");
++    const html = about({ ogb: { platform: "linux", app: { version: "0.1.219", edition: "0.1.8", ownPage: true } }, location: { host: "127.0.0.1:8799" } });
++    expect(html).toContain(">woowtechbot 0.1.8（核心 OpenMausBot 0.1.219） · Linux</p>");
++  });
++
++  it("names them on a self-hosted server's page too, with the server and the version its page runs below", () => {
++    const html = about({ ogb: { platform: "darwin", app: { version: "0.1.219", edition: "0.1.8", ownPage: false } }, location: { host: "bots.example.test" } });
++    expect(html).toContain(">woowtechbot 0.1.8 (core OpenMausBot 0.1.219) · macOS</p>");
++    expect(html).toContain(`>Connected to bots.example.test · version ${appVersion()}</p>`);
++  });
++
++  it("reads as before without an edition: a server edition's page in a browser, or an app that does not say", () => {
++    expect(about({ location: { host: "bots.example.test" } })).toContain(`>Version ${appVersion()}</p>`);
++    const html = about({ ogb: { platform: "darwin", app: { version: "0.1.219", edition: "", ownPage: true } }, location: { host: "127.0.0.1:8799" } });
++    expect(html).toContain(">Version 0.1.219 · macOS</p>");
++    expect(html).not.toContain("core OpenMausBot");
++  });
++
++  it("formats the line in Chinese and otherwise, and has none without both numbers", () => {
++    expect(editionVersionLine({ edition: "0.1.8", core: "0.1.219", product: "woowtechbot", locale: "zh-tw" })).toBe("woowtechbot 0.1.8（核心 OpenMausBot 0.1.219）");
++    expect(editionVersionLine({ edition: "0.1.8", core: "0.1.219", product: "woowtechbot", locale: "en" })).toBe("woowtechbot 0.1.8 (core OpenMausBot 0.1.219)");
++    expect(editionVersionLine({ edition: "", core: "0.1.219", product: "woowtechbot", locale: "zh-tw" })).toBeNull();
++    expect(editionVersionLine({ edition: "0.1.8", core: undefined, product: "woowtechbot", locale: "zh-tw" })).toBeNull();
++  });
++});
+diff --git a/src/components/AboutDialog.product-links.test.ts b/src/components/AboutDialog.product-links.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b80f3a5946ae9dd4472d2c866f70f47c66363cce
+--- /dev/null
++++ b/src/components/AboutDialog.product-links.test.ts
+@@ -0,0 +1,31 @@
++import { createElement } from "react";
++import { renderToStaticMarkup } from "react-dom/server";
++import { afterEach, expect, it, vi } from "vitest";
++
++async function fixture() {
++  const location = { pathname: "/", origin: "https://bots.example.test", host: "bots.example.test", protocol: "https:" };
++  vi.stubGlobal("location", location);
++  vi.stubGlobal("window", { location });
++  const [{ applyBrand, DEFAULT_BRAND }, { setLocale }, { AboutDialog }] = await Promise.all([import("@/lib/brand"), import("@/lib/i18n"), import("./AboutDialog")]);
++  setLocale("zh-tw");
++  return { applyBrand, DEFAULT_BRAND, about: () => renderToStaticMarkup(createElement(AboutDialog, { open: true, onClose: () => {} })) };
++}
++
++afterEach(async () => {
++  const [{ applyBrand, DEFAULT_BRAND }, { setLocale }] = await Promise.all([import("@/lib/brand"), import("@/lib/i18n")]);
++  applyBrand({ brand: DEFAULT_BRAND, source: "default", file: "" });
++  setLocale("en");
++  vi.unstubAllGlobals();
++});
++
++it("offers the edition's own releases and feedback beside upstream's GitHub, docs and licence, and hides both without a repository", async () => {
++  const f = await fixture();
++  f.applyBrand({ brand: f.DEFAULT_BRAND, source: "default", file: "", repository: "https://github.com/WOOWTECH/Woow_desktop_woowtechbot" });
++  const linked = f.about();
++  for (const label of ["GitHub", "文件", "版本發布", "傳送意見回饋", "授權"]) expect(linked).toContain(`>${label}</button>`);
++  expect(linked).toContain("以 OpenMausBot 開放原始碼專案為基礎打造（Apache License 2.0）");
++  f.applyBrand({ brand: f.DEFAULT_BRAND, source: "default", file: "" });
++  const plain = f.about();
++  for (const label of ["GitHub", "文件", "授權"]) expect(plain).toContain(`>${label}</button>`);
++  for (const label of ["版本發布", "傳送意見回饋"]) expect(plain).not.toContain(`>${label}</button>`);
++});
+diff --git a/src/components/AboutDialog.rev3.test.ts b/src/components/AboutDialog.rev3.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7cfeaa8b2c46b1e86a67a060d4ecdc0ca4128215
+--- /dev/null
++++ b/src/components/AboutDialog.rev3.test.ts
+@@ -0,0 +1,110 @@
++// woowtechbot rev3: About names a server edition's own release (OMB_EDITION_VERSION) the way the desktop edition does, and
++// its GitHub link opens the edition's own repository (OMB_PRODUCT_REPOSITORY) while Docs and License stay upstream's.
++// Without either setting (PaaS sets neither) the dialog is byte for byte what rev2 rendered.
++import { createElement } from "react";
++import { renderToStaticMarkup } from "react-dom/server";
++import { afterEach, describe, expect, it, vi } from "vitest";
++
++import { APP_REPOSITORY, DOCS_URL, LICENSE_URL, appVersion } from "@/lib/app-links";
++import { applyBrand, DEFAULT_BRAND, type BrandStatus } from "@/lib/brand";
++import { setLocale } from "@/lib/i18n";
++import { AboutDialog, aboutLinks } from "./AboutDialog";
++
++/** rev2's markup (core 4d8c99964), captured before rev3: a server edition's page in a browser, and a desktop app's own
++ * page without an edition, in English and Traditional Chinese. */
++const REV2: Record<string, string> = {
++  "browser-en": "<link rel=\"preload\" as=\"image\" href=\"/app-icon.svg\"/><div class=\"fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6\"><div role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"about-dialog-title\" class=\"w-full max-w-[360px] rounded-2xl border border-hairline/50 bg-panel p-6 text-center shadow-2xl\"><img src=\"/app-icon.svg\" alt=\"\" width=\"56\" height=\"56\" class=\"mx-auto size-14\"/><h2 id=\"about-dialog-title\" class=\"mt-3 text-[17px] font-semibold text-ink\">woowtechbot</h2><p class=\"mt-1 text-[13px] text-ink-secondary\">Version 0.1.219</p><p class=\"mt-3 text-[13px] leading-relaxed text-ink-secondary\">woowtechbot is built on the OpenMausBot open-source project (Apache License 2.0).</p><div class=\"mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[13px]\"><button type=\"button\" class=\"text-accent hover:underline\">GitHub</button><button type=\"button\" class=\"text-accent hover:underline\">Docs</button><button type=\"button\" class=\"text-accent hover:underline\">License</button></div><button type=\"button\" class=\"mt-5 w-full rounded-xl bg-raised px-4 py-2 text-[13px] font-medium text-ink hover:brightness-110\">Close</button></div></div>",
++  "app-en": "<link rel=\"preload\" as=\"image\" href=\"/app-icon.svg\"/><div class=\"fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6\"><div role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"about-dialog-title\" class=\"w-full max-w-[360px] rounded-2xl border border-hairline/50 bg-panel p-6 text-center shadow-2xl\"><img src=\"/app-icon.svg\" alt=\"\" width=\"56\" height=\"56\" class=\"mx-auto size-14\"/><h2 id=\"about-dialog-title\" class=\"mt-3 text-[17px] font-semibold text-ink\">woowtechbot</h2><p class=\"mt-1 text-[13px] text-ink-secondary\">Version 0.1.219 · macOS</p><p class=\"mt-3 text-[13px] leading-relaxed text-ink-secondary\">woowtechbot is built on the OpenMausBot open-source project (Apache License 2.0).</p><div class=\"mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[13px]\"><button type=\"button\" class=\"text-accent hover:underline\">GitHub</button><button type=\"button\" class=\"text-accent hover:underline\">Docs</button><button type=\"button\" class=\"text-accent hover:underline\">License</button></div><button type=\"button\" class=\"mt-5 w-full rounded-xl bg-raised px-4 py-2 text-[13px] font-medium text-ink hover:brightness-110\">Close</button></div></div>",
++  "browser-zh-tw": "<link rel=\"preload\" as=\"image\" href=\"/app-icon.svg\"/><div class=\"fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6\"><div role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"about-dialog-title\" class=\"w-full max-w-[360px] rounded-2xl border border-hairline/50 bg-panel p-6 text-center shadow-2xl\"><img src=\"/app-icon.svg\" alt=\"\" width=\"56\" height=\"56\" class=\"mx-auto size-14\"/><h2 id=\"about-dialog-title\" class=\"mt-3 text-[17px] font-semibold text-ink\">woowtechbot</h2><p class=\"mt-1 text-[13px] text-ink-secondary\">版本 0.1.219</p><p class=\"mt-3 text-[13px] leading-relaxed text-ink-secondary\">woowtechbot 以 OpenMausBot 開放原始碼專案為基礎打造（Apache License 2.0）。</p><div class=\"mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[13px]\"><button type=\"button\" class=\"text-accent hover:underline\">GitHub</button><button type=\"button\" class=\"text-accent hover:underline\">文件</button><button type=\"button\" class=\"text-accent hover:underline\">授權</button></div><button type=\"button\" class=\"mt-5 w-full rounded-xl bg-raised px-4 py-2 text-[13px] font-medium text-ink hover:brightness-110\">關閉</button></div></div>",
++  "app-zh-tw": "<link rel=\"preload\" as=\"image\" href=\"/app-icon.svg\"/><div class=\"fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6\"><div role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"about-dialog-title\" class=\"w-full max-w-[360px] rounded-2xl border border-hairline/50 bg-panel p-6 text-center shadow-2xl\"><img src=\"/app-icon.svg\" alt=\"\" width=\"56\" height=\"56\" class=\"mx-auto size-14\"/><h2 id=\"about-dialog-title\" class=\"mt-3 text-[17px] font-semibold text-ink\">woowtechbot</h2><p class=\"mt-1 text-[13px] text-ink-secondary\">版本 0.1.219 · macOS</p><p class=\"mt-3 text-[13px] leading-relaxed text-ink-secondary\">woowtechbot 以 OpenMausBot 開放原始碼專案為基礎打造（Apache License 2.0）。</p><div class=\"mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[13px]\"><button type=\"button\" class=\"text-accent hover:underline\">GitHub</button><button type=\"button\" class=\"text-accent hover:underline\">文件</button><button type=\"button\" class=\"text-accent hover:underline\">授權</button></div><button type=\"button\" class=\"mt-5 w-full rounded-xl bg-raised px-4 py-2 text-[13px] font-medium text-ink hover:brightness-110\">關閉</button></div></div>"
++};
++
++const BROWSER = { location: { host: "bots.example.test" } };
++const APP = { ogb: { platform: "darwin", app: { version: "0.1.219", edition: "", ownPage: true } }, location: { host: "127.0.0.1:8799" } };
++const REPO = "https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on";
++
++/** The icon's address is the one thing an edition's own page transformation rewrites (the Home Assistant app puts it below
++ * its Ingress path, with the artwork's version): it is compared as a placeholder, everything else byte for byte. */
++const sameMarkup = (html: string) => html.replace(/"[^"]*app-icon\.svg[^"]*"/g, '"(app icon)"');
++
++function about(page: object, status: Pick<BrandStatus, "repository" | "editionVersion"> = {}): string {
++  applyBrand({ brand: DEFAULT_BRAND, source: "default", file: "", ...status });
++  vi.stubGlobal("window", page);
++  return renderToStaticMarkup(createElement(AboutDialog, { open: true, onClose: () => {} }));
++}
++
++afterEach(() => {
++  applyBrand({ brand: DEFAULT_BRAND, source: "default", file: "" });
++  vi.unstubAllGlobals();
++  setLocale("en");
++});
++
++describe("woowtechbot rev3: without OMB_EDITION_VERSION or OMB_PRODUCT_REPOSITORY, About is rev2's", () => {
++  it("renders the same markup in a browser and in an app window, in English and Traditional Chinese", () => {
++    expect(appVersion()).toBe("0.1.219");
++    expect(sameMarkup(REV2["browser-en"]!).match(/\(app icon\)/g)).toHaveLength(2);
++    for (const locale of ["en", "zh-tw"]) {
++      setLocale(locale);
++      expect(sameMarkup(about(BROWSER)), locale).toBe(sameMarkup(REV2[`browser-${locale}`]!));
++      expect(sameMarkup(about(APP)), locale).toBe(sameMarkup(REV2[`app-${locale}`]!));
++    }
++  });
++
++  it("ignores an edition number that is not a plain version, and links upstream's project", () => {
++    setLocale("zh-tw");
++    for (const editionVersion of ["", "latest", "0.1", "0.1.8<b>", "v0.1.8"]) expect(sameMarkup(about(BROWSER, { editionVersion })), editionVersion).toBe(sameMarkup(REV2["browser-zh-tw"]!));
++    expect(aboutLinks({ repository: null, releases: null, feedback: null })).toEqual([
++      { href: APP_REPOSITORY, label: "GitHub" }, { href: DOCS_URL, label: "文件" }, { href: LICENSE_URL, label: "授權" },
++    ]);
++  });
++});
++
++describe("woowtechbot rev3: a server edition's release in About", () => {
++  it("names the edition's release with the OpenMausBot core, as the desktop edition does", () => {
++    setLocale("zh-tw");
++    const zh = about(BROWSER, { editionVersion: "0.1.8" });
++    expect(zh).toContain('<p class="mt-1 text-[13px] text-ink-secondary">woowtechbot 0.1.8（核心 OpenMausBot 0.1.219）</p>');
++    expect(zh).toContain("woowtechbot 以 OpenMausBot 開放原始碼專案為基礎打造（Apache License 2.0）。");
++    expect(zh).not.toContain(">版本 0.1.219</p>");
++    setLocale("en");
++    expect(about(BROWSER, { editionVersion: "0.1.8-1" })).toContain(">woowtechbot 0.1.8-1 (core OpenMausBot 0.1.219)</p>");
++  });
++
++  it("leaves another app's window alone: its first line is that app's version, and the server shows below it", () => {
++    const html = about({ ogb: { platform: "darwin", app: { version: "0.1.230", ownPage: false } }, location: { host: "bots.example.test" } }, { editionVersion: "0.1.8" });
++    expect(html).toContain(">Version 0.1.230 · macOS</p>");
++    expect(html).not.toContain("woowtechbot 0.1.8");
++  });
++
++  it("lets a desktop edition's window name its own release over the server's", () => {
++    setLocale("zh-tw");
++    const html = about({ ogb: { platform: "linux", app: { version: "0.1.219", edition: "0.1.9", ownPage: false } }, location: { host: "bots.example.test" } }, { editionVersion: "0.1.8" });
++    expect(html).toContain(">woowtechbot 0.1.9（核心 OpenMausBot 0.1.219） · Linux</p>");
++    expect(html).not.toContain("woowtechbot 0.1.8");
++  });
++});
++
++describe("woowtechbot rev3: About's GitHub link", () => {
++  it("opens the edition's repository, keeps an OpenMausBot link to the core's, and leaves Docs and License upstream's", () => {
++    setLocale("zh-tw");
++    expect(aboutLinks({ repository: REPO, releases: `${REPO}/releases`, feedback: `${REPO}/issues` })).toEqual([
++      { href: REPO, label: "GitHub" },
++      { href: DOCS_URL, label: "文件" },
++      { href: `${REPO}/releases`, label: "版本發布" },
++      { href: `${REPO}/issues`, label: "傳送意見回饋" },
++      { href: APP_REPOSITORY, label: "OpenMausBot" },
++      { href: LICENSE_URL, label: "授權" },
++    ]);
++    expect(DOCS_URL).toBe(`${APP_REPOSITORY}/tree/main/docs`);
++    expect(LICENSE_URL).toBe(`${APP_REPOSITORY}/blob/main/LICENSE`);
++    const html = about(BROWSER, { repository: REPO, editionVersion: "0.1.8" });
++    const labels = [...html.matchAll(/<button type="button" class="text-accent hover:underline">([^<]+)<\/button>/g)].map((m) => m[1]);
++    expect(labels).toEqual(["GitHub", "文件", "版本發布", "傳送意見回饋", "OpenMausBot", "授權"]);
++    expect(html).toContain("以 OpenMausBot 開放原始碼專案為基礎打造（Apache License 2.0）");
++  });
++
++  it("ignores a repository that is not a plain GitHub address", () => {
++    setLocale("zh-tw");
++    expect(sameMarkup(about(BROWSER, { repository: "https://example.test/a/b" }))).toBe(sameMarkup(REV2["browser-zh-tw"]!));
++  });
++});
 diff --git a/src/components/AboutDialog.tsx b/src/components/AboutDialog.tsx
-index 3a6c8cb6671d4de490002b5650ba68d883c7342c..07e6a4699f87ef507a705bf0237eb463d5f15d65 100644
+index 3a6c8cb6671d4de490002b5650ba68d883c7342c..4e38bea43f8c1c52aeadaa1f7875748b8ae207b9 100644
 --- a/src/components/AboutDialog.tsx
 +++ b/src/components/AboutDialog.tsx
-@@ -66,7 +66,7 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
+@@ -5,15 +5,19 @@ import {
+   APP_REPOSITORY,
+   DOCS_URL,
+   LICENSE_URL,
+-  RELEASES_URL,
++  aboutProductRepository,
++  aboutServerEditionVersion,
+   appVersion,
++  desktopEditionVersion,
+   openExternalLink,
+   platformLabel,
+ } from "@/lib/app-links";
+-import { productName } from "@/lib/brand";
+-import { t } from "@/lib/i18n";
++import { productLinks, productName } from "@/lib/brand";
++import { activeLocale, t } from "@/lib/i18n";
+ import { useOtherServerName } from "@/lib/other-server";
+ 
++export { desktopEditionVersion };
++
+ /** The app's own version first; `server` (useOtherServerName: set only when the app's window shows another server) adds a
+  * line naming it with the version its page runs. A browser, or an app too old to say, keeps the page's version on one line. */
+ export function aboutVersionLines({ app, bundle, platform, server }: {
+@@ -27,6 +31,45 @@ export function aboutVersionLines({ app, bundle, platform, server }: {
+   return server ? [line(app.version), t("about.connectedTo", { name: server, version: bundle })] : [line(app.version)];
+ }
+ 
++/** woowtechbot: "woowtechbot 0.1.8（核心 OpenMausBot 0.1.219）" in Chinese, "woowtechbot 0.1.8 (core OpenMausBot 0.1.219)"
++ * otherwise: a desktop edition's own release with the OpenMausBot release inside it. Null without the edition's number
++ * (a server's page in a browser, the app of another edition) or without the core's (an app too old to say). */
++export function editionVersionLine({ edition, core, product, locale }: { edition: string; core: string | null | undefined; product: string; locale: string }): string | null {
++  if (!edition || !core) return null;
++  return locale.startsWith("zh") ? `${product} ${edition}（核心 ${APP_NAME} ${core}）` : `${product} ${edition} (core ${APP_NAME} ${core})`;
++}
++
++/** woowtechbot: the edition's release line About shows first. A desktop edition's window names its own release on every
++ * page (`app.edition`, with the core the app carries); a server edition's page in a browser names the release its server
++ * reports (OMB_EDITION_VERSION, with this page's core). Null otherwise, and About keeps the core's version line as before:
++ * a server that names no release (PaaS), or another app's window, whose first line is that app's own version. */
++export function aboutEditionLine({ app, bundle, serverEdition, product, locale }: {
++  app?: { version: string; edition?: string } | null;
++  bundle: string;
++  serverEdition: string;
++  product: string;
++  locale: string;
++}): string | null {
++  const appEdition = desktopEditionVersion();
++  if (appEdition) return editionVersionLine({ edition: appEdition, core: app?.version, product, locale });
++  if (app?.version) return null;
++  return editionVersionLine({ edition: serverEdition, core: bundle, product, locale });
++}
++
++/** woowtechbot: About's links. GitHub opens this edition's own repository when its server names one (OMB_PRODUCT_REPOSITORY)
++ * and then an OpenMausBot link keeps the core's own repository one click away; Docs and License always stay upstream's,
++ * as its Apache License 2.0 notice asks. Without a repository the list is the same as before. */
++export function aboutLinks({ repository, releases, feedback }: { repository: string | null; releases: string | null; feedback: string | null }): Array<{ href: string; label: string }> {
++  return [
++    { href: repository ?? APP_REPOSITORY, label: "GitHub" },
++    { href: DOCS_URL, label: t("about.docs") },
++    ...(releases ? [{ href: releases, label: t("about.releases") }] : []),
++    ...(feedback ? [{ href: feedback, label: t("sidebar.menu.feedback") }] : []),
++    ...(repository ? [{ href: APP_REPOSITORY, label: APP_NAME }] : []),
++    { href: LICENSE_URL, label: t("about.license") },
++  ];
++}
++
+ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+   const closeRef = useRef<HTMLButtonElement>(null);
+   const server = useOtherServerName(open);
+@@ -46,7 +89,13 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
+ 
+   if (!open) return null;
+ 
+-  const [version, connected] = aboutVersionLines({ app: window.ogb?.app, bundle: appVersion(), platform: platformLabel(window.ogb?.platform), server });
++  const { releases, feedback } = productLinks();
++  const platform = platformLabel(window.ogb?.platform);
++  const [coreLine, connected] = aboutVersionLines({ app: window.ogb?.app, bundle: appVersion(), platform, server });
++  // woowtechbot: in a desktop edition's window the first line names its own release, whichever server's page this is; in a
++  // browser, the release of the server edition the page comes from, when it names one.
++  const edition = aboutEditionLine({ app: window.ogb?.app, bundle: appVersion(), serverEdition: aboutServerEditionVersion(), product: productName(), locale: activeLocale() });
++  const version = edition ? `${edition}${platform ? ` · ${platform}` : ""}` : coreLine;
+ 
+   return (
+     <div
+@@ -66,13 +115,10 @@ export function AboutDialog({ open, onClose }: { open: boolean; onClose: () => v
          <p className="mt-1 text-[13px] text-ink-secondary">{version}</p>
          {connected && <p className="mt-0.5 text-[13px] text-ink-secondary">{connected}</p>}
          <p className="mt-3 text-[13px] leading-relaxed text-ink-secondary">
@@ -45,12 +391,187 @@ index 3a6c8cb6671d4de490002b5650ba68d883c7342c..07e6a4699f87ef507a705bf0237eb463
 +          {t("about.builtOn", { product: productName(), project: APP_NAME })}
          </p>
          <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[13px]">
-           <AboutLink href={APP_REPOSITORY} label="GitHub" />
+-          <AboutLink href={APP_REPOSITORY} label="GitHub" />
+-          <AboutLink href={DOCS_URL} label={t("about.docs")} />
+-          <AboutLink href={RELEASES_URL} label={t("about.releases")} />
+-          <AboutLink href={LICENSE_URL} label={t("about.license")} />
++          {aboutLinks({ repository: aboutProductRepository(), releases, feedback }).map((link) => <AboutLink key={link.label} href={link.href} label={link.label} />)}
+         </div>
+         <button
+           ref={closeRef}
+diff --git a/src/components/UpdateIndicator.tsx b/src/components/UpdateIndicator.tsx
+index a6b04eae1f2cab1ea4f733b57249fa288805c4cd..3d5ea51e9ae62e9b5cc4fad4f01125fda1faa578 100644
+--- a/src/components/UpdateIndicator.tsx
++++ b/src/components/UpdateIndicator.tsx
+@@ -4,7 +4,7 @@ import { ArrowDown, ArrowDownToLine, Loader2, PackageOpen, RefreshCw, X } from "
+ 
+ import { updaterMessage, useUpdaterState, type UpdaterState } from "@/lib/updater";
+ import { releaseHighlights } from "@/lib/release-highlights";
+-import { desktopAppVersion, openExternalLink } from "@/lib/app-links";
++import { desktopAppVersionLabel, openExternalLink } from "@/lib/app-links";
+ import { productLinks, productName } from "../lib/brand";
+ import { BOT_BUTTON, botButtonStyle } from "@/lib/bot-button";
+ import { cn } from "@/lib/cn";
+@@ -234,7 +234,7 @@ export function UpdateCard({
+               {t("update.card.title")}
+             </h2>
+             <p className="text-[13px] leading-5 text-ink-secondary">
+-              {[state.version ? `${productName()} ${state.version}` : productName(), t("update.card.current", { version: desktopAppVersion() })].join(" · ")}
++              {[state.version ? `${productName()} ${state.version}` : productName(), t("update.card.current", { version: desktopAppVersionLabel() })].join(" · ")}
+             </p>
+           </div>
+         </div>
+diff --git a/src/components/settings/SettingsNav.tsx b/src/components/settings/SettingsNav.tsx
+index 89288521e29038eb4a37c4fbf6502ed6c89a8c8a..a3da0ec87c12aaaa8cfd05a0baaa3cc7265faae0 100644
+--- a/src/components/settings/SettingsNav.tsx
++++ b/src/components/settings/SettingsNav.tsx
+@@ -24,7 +24,7 @@ import { useUpdaterState } from "@/lib/updater";
+ import { imeComposing } from "@/lib/send-key";
+ import { isMacPlatform } from "@/lib/keyboard-shortcuts";
+ import { keySection, type KeyEntry } from "../keys/key-catalog";
+-import { HELP_CENTER_URL, desktopAppVersion } from "@/lib/app-links";
++import { HELP_CENTER_URL, desktopAppVersionLabel } from "@/lib/app-links";
+ import { preloadSettingsPage } from "./pages/SettingsPageBody";
+ 
+ export const NAV_ITEM = "relative flex h-8 touch:h-10 w-full shrink-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-start text-[13px] leading-5 text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
+@@ -79,8 +79,8 @@ export function usePlaceSubLine(place: SettingsPlace): string {
+ export function useAppSubLine(desktop: boolean): string {
+   const update = useUpdaterState();
+   if (!desktop) return t("settings.scope.browser");
+-  if (update?.status === "downloaded") return t("settings.app.updateReadyLine", { version: desktopAppVersion() });
+-  return t("settings.app.upToDateLine", { version: desktopAppVersion() });
++  if (update?.status === "downloaded") return t("settings.app.updateReadyLine", { version: desktopAppVersionLabel() });
++  return t("settings.app.upToDateLine", { version: desktopAppVersionLabel() });
+ }
+ 
+ type Naming = Pick<SettingsContext, "desktop" | "teamLayout">;
+diff --git a/src/components/settings/SettingsPageHeader.tsx b/src/components/settings/SettingsPageHeader.tsx
+index 8ec5a86722753e3e4312bc6e91beef1495d64dae..1903c26d7148daa685a5078fc2b405b382507fa0 100644
+--- a/src/components/settings/SettingsPageHeader.tsx
++++ b/src/components/settings/SettingsPageHeader.tsx
+@@ -3,7 +3,7 @@ import { ChevronLeft } from "lucide-react";
+ import { cn } from "@/lib/cn";
+ import { t } from "@/lib/i18n";
+ import { productName } from "@/lib/brand";
+-import { desktopAppVersion } from "@/lib/app-links";
++import { desktopAppVersionLabel } from "@/lib/app-links";
+ import { versionLine, type SettingsPlace } from "./settings-context";
+ import type { SettingsContext, SettingsPage } from "./settings-index";
+ import type { SettingsSub } from "./settings-shell";
+@@ -29,7 +29,7 @@ function everyPlace(ctx: SettingsContext): ReactNode {
+ }
+ 
+ export function overviewStatus(place: SettingsPlace): string {
+-  if (place.kind === "computer") return `${versionLine(desktopAppVersion())} · ${t("settings.overview.updatesWithApp")}`;
++  if (place.kind === "computer") return `${versionLine(desktopAppVersionLabel())} · ${t("settings.overview.updatesWithApp")}`;
+   return `${place.kind === "server" ? t("settings.place.running") : t("settings.place.alwaysOn")} · ${versionLine()}`;
+ }
+ 
+diff --git a/src/components/settings/pages/AppPages.tsx b/src/components/settings/pages/AppPages.tsx
+index a160a697a61f0285dbad5fd77dc540eb47c677a8..f86dfa01cb92e15b0597d7a1c81064a87264132f 100644
+--- a/src/components/settings/pages/AppPages.tsx
++++ b/src/components/settings/pages/AppPages.tsx
+@@ -2,7 +2,7 @@ import { useState } from "react";
+ import { Plus } from "lucide-react";
+ import { productLinks, productName } from "@/lib/brand";
+ import { setAdvancedMode } from "@/lib/interface-mode";
+-import { HELP_CENTER_URL, desktopAppVersion, openExternalLink } from "@/lib/app-links";
++import { HELP_CENTER_URL, desktopAppVersionLabel, openExternalLink } from "@/lib/app-links";
+ import { t } from "@/lib/i18n";
+ import { useStoreDispatch } from "@/state/store-select";
+ import { AboutDialog } from "../../AboutDialog";
+@@ -47,7 +47,7 @@ export function AppPage() {
+   const desk = ctx.desktop && !ctx.client;
+   const { feedback } = productLinks();
+   const computer = useSwitchToComputer();
+-  const appVersionLine = versionLine(desktopAppVersion());
++  const appVersionLine = versionLine(desktopAppVersionLabel());
+   return <>
+     {ctx.desktop && (
+       <SettingsGroup label={t("settings.updates.title")} block="updates">
+diff --git a/src/lib/app-links.edition.test.ts b/src/lib/app-links.edition.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7b3fffb1e6dd09b2021cb4b3049942ce306a0257
+--- /dev/null
++++ b/src/lib/app-links.edition.test.ts
+@@ -0,0 +1,39 @@
++// woowtechbot: a desktop edition's own release number, which Settings and the update card show in its window.
++import { afterEach, describe, expect, it, vi } from "vitest";
++
++import { appVersion, desktopAppVersion, desktopAppVersionLabel, desktopEditionVersion } from "./app-links";
++
++afterEach(() => vi.unstubAllGlobals());
++
++describe("woowtechbot: the desktop edition's version", () => {
++  it("is the edition's release in its window, on this computer's page and a server's alike, while the core's stays for comparisons", () => {
++    for (const ownPage of [true, false]) {
++      vi.stubGlobal("window", { ogb: { app: { version: "0.1.219", edition: "0.1.8", ownPage } } });
++      expect(desktopEditionVersion()).toBe("0.1.8");
++      expect(desktopAppVersionLabel()).toBe("0.1.8");
++      expect(desktopAppVersion()).toBe("0.1.219");
++    }
++  });
++
++  it("falls back to the app's own version without an edition, as a server edition and upstream's app do", () => {
++    vi.stubGlobal("window", { ogb: { app: { version: "0.1.219", ownPage: true } } });
++    expect(desktopEditionVersion()).toBe("");
++    expect(desktopAppVersionLabel()).toBe("0.1.219");
++    vi.stubGlobal("window", { ogb: { app: { version: "0.1.219", edition: "", ownPage: true } } });
++    expect(desktopAppVersionLabel()).toBe("0.1.219");
++  });
++
++  it("in a browser is the page's own version", () => {
++    vi.stubGlobal("window", {});
++    expect(desktopEditionVersion()).toBe("");
++    expect(desktopAppVersionLabel()).toBe(appVersion());
++  });
++
++  it("takes only a version number", () => {
++    for (const edition of ["latest", "0.1", "0.1.8 <b>", 18, `0.1.${"9".repeat(70)}`]) {
++      vi.stubGlobal("window", { ogb: { app: { version: "0.1.219", edition, ownPage: true } } });
++      expect(desktopEditionVersion()).toBe("");
++      expect(desktopAppVersionLabel()).toBe("0.1.219");
++    }
++  });
++});
+diff --git a/src/lib/app-links.ts b/src/lib/app-links.ts
+index 69b286cd871eef829235bb273d5b509e31524dc0..c4ee9fa3fcfcb8687524c6363b6d9bdc1e19f57f 100644
+--- a/src/lib/app-links.ts
++++ b/src/lib/app-links.ts
+@@ -46,6 +46,28 @@ export function desktopAppVersion(): string {
+   return (typeof window !== "undefined" && window.ogb?.app?.version) || appVersion();
+ }
+ 
++const EDITION_VERSION = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
++
++/** woowtechbot: a desktop edition's own release number (for example 0.1.8) when this page shows in its window, on this
++ * computer's page and on any server's page alike (main passes --omb-edition-version, preload.cjs hands it over as
++ * window.ogb.app.edition); "" in a browser or an app that does not say. desktopAppVersion() stays the OpenMausBot core's,
++ * which the app compares with servers, phones and release notes. */
++export function desktopEditionVersion(): string {
++  const edition = typeof window !== "undefined" ? window.ogb?.app?.edition : undefined;
++  return typeof edition === "string" && edition.length <= 64 && EDITION_VERSION.test(edition) ? edition : "";
++}
++
++/** woowtechbot: the app version a person reads in Settings and the update card: a desktop edition's own release, the
++ * number on its installers, Releases and updates; else desktopAppVersion(), as before. */
++export function desktopAppVersionLabel(): string {
++  return desktopEditionVersion() || desktopAppVersion();
++}
++
++/** woowtechbot: what About reads from the server's brand answer (lib/brand.ts): this edition's own repository
++ * (OMB_PRODUCT_REPOSITORY) for its GitHub link, and the server edition's release (OMB_EDITION_VERSION). Kept beside About's
++ * other links, so About imports them with those. */
++export { productRepositoryLink as aboutProductRepository, serverEditionVersion as aboutServerEditionVersion } from "./brand";
++
+ const PLATFORM_NAMES: Record<string, string> = {
+   darwin: "macOS",
+   win32: "Windows",
 diff --git a/src/locales/en.json b/src/locales/en.json
-index f7c0f777f1911c84765687f5613666e9425dc116..714d4ddd50acf83b6576bdb93ea0daf07e8e8f7c 100644
+index 1a1344a0c5f72517c06a713138b5e90dbd0e5e52..041a97179950e1269c735a189dfd2104b06edae8 100644
 --- a/src/locales/en.json
 +++ b/src/locales/en.json
-@@ -9970,6 +9970,7 @@
+@@ -10586,6 +10586,7 @@
    "botIdentity.uploadUnusable": "The uploaded image could not be used as an avatar",
    "app.openBotList": "Open bot list",
    "about.tagline": "A desktop home for your agents, built on {app}: open source, Apache 2.0 licensed.",
@@ -59,10 +580,10 @@ index f7c0f777f1911c84765687f5613666e9425dc116..714d4ddd50acf83b6576bdb93ea0daf0
    "about.releases": "Releases",
    "about.license": "License",
 diff --git a/src/locales/zh-tw.json b/src/locales/zh-tw.json
-index e630f3347756aacadcb4a50d37b1d40ffafc3b2e..22a8ec406f85d2aa3c62383f3a5b02de70f5a09e 100644
+index cc48cdb9f030b042a5d312ac4c5a52ab6a1c17cd..08b0bf363d77b7c0c0922598f437af5737f5851f 100644
 --- a/src/locales/zh-tw.json
 +++ b/src/locales/zh-tw.json
-@@ -8208,6 +8208,7 @@
+@@ -8304,6 +8304,7 @@
    "botIdentity.uploadUnusable": "上傳的圖片無法用作頭像",
    "app.openBotList": "開啟機器人清單",
    "about.tagline": "為你的代理程式打造的桌面家園，以 {app} 為基礎：開放原始碼，採用 Apache 2.0 授權。",
@@ -71,10 +592,10 @@ index e630f3347756aacadcb4a50d37b1d40ffafc3b2e..22a8ec406f85d2aa3c62383f3a5b02de
    "about.releases": "版本發布",
    "about.license": "授權",
 diff --git a/src/locales/zh.json b/src/locales/zh.json
-index 5c7a9b6b1983a1f6511bd7dc0bf5fcf2111fe872..6121d4f37419dec5f021fd0561e8a9babe699a6e 100644
+index 485590d9c1a13e8f65b9ded15fcfbd6ed38c8deb..67246f4980c23ff2363330d7a3c06bcecbb8a767 100644
 --- a/src/locales/zh.json
 +++ b/src/locales/zh.json
-@@ -9210,6 +9210,7 @@
+@@ -9583,6 +9583,7 @@
    "botIdentity.uploadUnusable": "上传的图片无法用作头像",
    "app.openBotList": "打开机器人列表",
    "about.tagline": "基于 {app} 构建的桌面代理之家：开源，Apache 2.0 许可。",
@@ -82,3 +603,19 @@ index 5c7a9b6b1983a1f6511bd7dc0bf5fcf2111fe872..6121d4f37419dec5f021fd0561e8a9ba
    "about.docs": "文档",
    "about.releases": "发行版",
    "about.license": "许可证",
+diff --git a/src/types/ogb.d.ts b/src/types/ogb.d.ts
+index 188da49a102f080b905fea155c71e5de24851f7a..4e3d1d6aa00052fdb4c9dca33d2b78f273aba544 100644
+--- a/src/types/ogb.d.ts
++++ b/src/types/ogb.d.ts
+@@ -154,8 +154,9 @@ const __APP_VERSION__: string;
+       /** Main-process alarm for reconnects while Chromium throttles hidden windows. */
+       retryDelay?(ms: number): Promise<void>;
+       /** This app's own version, and whether this page is this app's own: false on a server added in the Server menu,
+-       * whose page carries that server's version. Absent in desktop builds before it. */
+-      app?: { version: string; ownPage: boolean; ownHomePage?: boolean };
++       * whose page carries that server's version. Absent in desktop builds before it. woowtechbot: `edition` is a desktop
++       * edition's own release number (main's --omb-edition-version), "" or absent outside one. */
++      app?: { version: string; edition?: string; ownPage: boolean; ownHomePage?: boolean };
+       organization?: import("../../electron/managed-desktop.mjs").ManagedDesktopBridge;
+       cloudAccount?: import("../../electron/cloud-account.mjs").CloudAccountBridge;
+       accounts?: import("../../electron/cloud-account.mjs").AccountsBridge;

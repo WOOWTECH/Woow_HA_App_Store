@@ -1,16 +1,16 @@
 {
-  "version": "0.1.7",
-  "upstream_version": "0.1.207",
+  "version": "0.1.8",
+  "upstream_version": "0.1.219",
   "upstream_repository": "https://github.com/milind-soni/OpenMausBot.git",
-  "upstream_commit": "9bb446bd024cec72cb7fc635a034b8de3aa86ae6",
+  "upstream_commit": "134287231845c07d3a8129e413a1346f06d968f6",
   "node_base": "node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54",
   "engines": "@anthropic-ai/claude-code@2.1.337 @openai/codex@0.172.0",
   "arch": [
     "amd64",
     "aarch64"
   ],
-  "port_base_commit": "6c3a1e2f8266aaac7ec0361abd7f2266df915f06",
-  "port_commit": "83e0125bf1a1d9a4ec693f1cb0a368f784474637",
-  "port_tree": "f07e0063a713dba7db1cc4f3de0b0307f9ea6690",
-  "port_listing_sha256": "127837e93e818ed52a1530e1c128b65ac21d7140f1938180e56bf3f336e305e3"
+  "port_base_commit": "8272d0db8a60989348767f5546c5df16beae98b3",
+  "port_commit": "8e23677caa180b26574b544a12b94f7ff94a6f83",
+  "port_tree": "c0ff74dfca67cf9263d92a6932ba4cc8caba2977",
+  "port_listing_sha256": "cdb30fca91cfdc9c9f3987faf349b7961da445c3afa5223eaabbaf68044d2105"
 }

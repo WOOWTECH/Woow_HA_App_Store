@@ -158,7 +158,7 @@ fetch(${JSON.stringify(origins.bot + '/api/canary')},{credentials:'include'}).th
   const fakeRequire = id => {
     if (id === 'node:fs') return fakeFs;
     if (id === 'node:child_process') return { spawn: fakeSpawn, execFileSync() { throw new Error('unexpected fixture ownership repair'); } };
-    if (id === './managed-mcp.cjs') return { parseManagedMcp: () => [], syncManagedMcpWhenReady: async () => [] };
+    if (id === './managed-mcp.cjs') return { parseManagedMcp: () => [], startManagedMcpSync: () => ({ done: Promise.resolve({ changes: [] }), cancel() {} }) };
     if (id === './admin-email.cjs') return { seedAdminEmail: () => ({ status: 'not_configured' }) };
     if (id === './published-edge.cjs') return { createPublishedEdge: settings => addonRequire(id).createPublishedEdge(settings, { host: '127.0.0.1', port: relayPort }) };
     return addonRequire(id);

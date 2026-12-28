@@ -6,6 +6,7 @@ import http.server
 import importlib.util
 import io
 import json
+import tarfile
 import tempfile
 import threading
 import time
@@ -231,6 +232,57 @@ class FetchVendor(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, 'extra'):
             self.run_fetch()
 
+    def archive(self, members):
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode='w:bz2') as tar:
+            for name, data in members.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+        return buffer.getvalue()
+
+    def use_archive(self, members, member='bin/tool', pinned=None):
+        packed = self.archive(members)
+        self.files['/pkg.tar.bz2'] = packed
+        self.manifest['tool'] = sha(b'the tool')
+        self.sources['tool'] = {'url': self.server.url + '/pkg.tar.bz2', 'sha256': pinned or sha(packed), 'member': member}
+        self.write()
+
+    def test_one_member_of_a_pinned_archive_is_kept(self):
+        self.use_archive({'info/index.json': b'{}', 'bin/tool': b'the tool'})
+        self.assertEqual(self.run_fetch(), (4, 3))
+        self.assertEqual((self.tmp / 'bundle/tool').read_bytes(), b'the tool')
+        self.assertEqual(sorted(p.name for p in (self.tmp / 'bundle').iterdir()), ['SHA256SUMS', 'a.bin', 'local.json', 'sub', 'tool'])
+
+    def test_an_archive_with_another_hash_is_refused(self):
+        self.use_archive({'bin/tool': b'the tool'}, pinned=sha(b'another archive'))
+        with self.assertRaisesRegex(SystemExit, 'does not match the manifest'):
+            self.run_fetch()
+        self.assertEqual(sorted(p.name for p in (self.tmp / 'bundle').iterdir()), ['a.bin', 'local.json', 'sub'])
+
+    def test_a_member_with_another_hash_is_refused(self):
+        self.use_archive({'bin/tool': b'a changed tool'})
+        with self.assertRaisesRegex(SystemExit, 'member bin/tool sha256'):
+            self.run_fetch()
+        self.assertFalse((self.tmp / 'bundle/tool').exists())
+
+    def test_a_missing_member_is_refused(self):
+        self.use_archive({'bin/other': b'the tool'})
+        with self.assertRaisesRegex(SystemExit, 'member bin/tool'):
+            self.run_fetch()
+
+    def test_an_archive_source_must_be_https_pinned_and_a_plain_member(self):
+        for source in ({'url': 'http://example.invalid/p.tar.bz2', 'sha256': '0' * 64, 'member': 'bin/tool'},
+                       {'url': 'https://example.invalid/p.tar.bz2', 'sha256': 'abc', 'member': 'bin/tool'},
+                       {'url': 'https://example.invalid/p.tar.bz2', 'sha256': '0' * 64, 'member': '../tool'},
+                       {'url': 'https://example.invalid/p.tar.bz2', 'sha256': '0' * 64, 'member': '/bin/tool'},
+                       {'url': 'https://example.invalid/p.tar.bz2', 'sha256': '0' * 64}):
+            self.manifest['tool'] = sha(b'the tool')
+            self.sources['tool'] = source
+            self.write()
+            with self.assertRaises(ValueError, msg=str(source)):
+                self.run_fetch()
+
     def test_unsafe_manifest_paths_are_rejected(self):
         for name in ('../x', '/x', 'a//b'):
             (self.tmp / 'SHA256SUMS').write_text(f'{sha(b"x")}  {name}\n')
@@ -256,10 +308,21 @@ class RealAarch64Locks(unittest.TestCase):
             if isinstance(source, str) and source.startswith('local:'):
                 origin = ROOT / 'toolchain' / source[len('local:'):]
                 self.assertEqual(fv.sha256_file(origin), manifest[name], name)
+            elif isinstance(source, dict):
+                self.assertEqual(set(source), {'url', 'sha256', 'member'}, name)
+                self.assertTrue(source['url'].startswith('https://'), name)
+                self.assertRegex(source['sha256'], r'^[0-9a-f]{64}$', name)
             else:
                 for url in [source] if isinstance(source, str) else source:
                     self.assertTrue(url.startswith('https://'), name)
                     self.assertNotIn('/main/', url, f'{name}: pin a commit or release, not a branch')
+
+    def test_micromamba_comes_from_its_conda_forge_build(self):
+        # The release asset at micromamba-releases 2.10.0-0 was replaced on 2026-12-18 with other bytes; conda-forge's
+        # build 0 of the same version still holds the pinned executable.
+        subdir = self.platform
+        self.assertEqual(json.loads((self.locks / 'sources.json').read_text())['micromamba']['url'],
+                         f'https://conda.anaconda.org/conda-forge/{subdir}/micromamba-2.10.0-0.tar.bz2')
 
     def test_libreoffice_has_a_place_that_outlives_its_release(self):
         # The stable folder drops a version once it is old, and each request there goes to another mirror.

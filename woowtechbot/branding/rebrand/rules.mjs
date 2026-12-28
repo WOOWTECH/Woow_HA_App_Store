@@ -39,6 +39,8 @@ export const UPSTREAM_APP_KEYS = new Set([
   "phone.code.installAndScan", "phone.code.notCamera", "phone.code.typeIntro", "phone.code.typeThis", "phone.pair.forPhones",
   "phone.pair.installLine", "phone.pair.stepLine", "phone.pair.stepLineCloud", "phone.pair.rowLine", "pair.openInApp",
   "remote.serverPairing.subtitle", "remote.serverPairing.sameWifiOnly", "teamPhone.subtitle", "remote.devices.retiredShort",
+  // The phone card of Add a device: 0021 says it is upstream's phone app, so {app} must read MausBot, not this product.
+  "devicesPage.add.phoneLine", "devicesPage.addFlow.phoneLede",
   // MausBot Relay.
   "remote.notice.relay", "remote.diagnosis.step.relay", "remote.diagnosis.relay.needsAccount", "remote.diagnosis.relay.unavailable",
   "remote.diagnosis.relay.busy", "remote.diagnosis.relay.noAnswer", "remote.diagnosis.relay.unreachable", "remote.diagnosis.next.vpn",
@@ -49,8 +51,13 @@ export const UPSTREAM_APP_KEYS = new Set([
   "phone.pair.needsSignIn", "phone.pair.needsSignInLine", "remote.diagnosis.step.account", "remote.diagnosis.account.unreachable",
   "remote.diagnosis.account.busy", "devices.route.httpsDetail", "devices.route.httpsAccount", "devices.reach.https",
   "remote.notice.https", "settings.account.mausbot", "settings.account.signInTitle", "settings.account.signOut",
-  "settings.scope.account", "settings.account.emails", "settings.account.getUpdates",
+  "settings.account.emails", "settings.account.getUpdates",
 ]);
+
+/** Wording that says a sentence's {app} is upstream's phone app (0021 writes it so). Such a sentence must be in
+ * UPSTREAM_APP_KEYS: anywhere else the app fills {app} with this product's name. scan-brand.mjs counts a miss as to fix. */
+const PHONE_APP_WORDING = /\{app\} phone app|\{app\} app, made by the upstream open-source project/;
+export const phoneAppSentenceMissed = (key, value) => PHONE_APP_WORDING.test(value) && !UPSTREAM_APP_KEYS.has(key) && !keepKey(key);
 
 /** A catalog string that is only upstream's product name: no language translates it, so every language gets this text. */
 export const PRODUCT_NAMES = { "devicesPage.route.cloud": "MausBot Cloud" };

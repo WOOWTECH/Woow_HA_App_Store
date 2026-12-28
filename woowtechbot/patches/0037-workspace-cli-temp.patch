@@ -1,8 +1,8 @@
 diff --git a/server/workspace-backup.test.ts b/server/workspace-backup.test.ts
-index 4d451fa..7b55e42 100644
+index 6fe964ba75290abea1fbe89608996248ba9b82b4..48a2dabd955a0ac1e28f2395fd6f9674052b6665 100644
 --- a/server/workspace-backup.test.ts
 +++ b/server/workspace-backup.test.ts
-@@ -122,6 +122,34 @@ function caseSensitiveTempFolder(): boolean {
+@@ -124,6 +124,34 @@ function caseSensitiveTempFolder(): boolean {
  afterEach(() => { for (const root of scratch.splice(0)) rmSync(root, { recursive: true, force: true }); });
  
  describe("encrypted full workspace backups", () => {
@@ -34,14 +34,14 @@ index 4d451fa..7b55e42 100644
 +    await expect(createWorkspaceBackup(source, { password: PASSWORD })).rejects.toThrow(/outside the workspace/);
 +  });
 +
-   it("leaves waits out of backups and Cloud sends", () => expect(omittedFromWorkspaceBackup("waits.json")).toBe(true));
-   it("leaves the Grok Bot connector's key out of backups and Cloud sends", () => expect(omittedFromWorkspaceBackup("grok-connector-key")).toBe(true));
- 
+   it("keeps private messages and SQLite sidecars out of portable backups", () => {
+     for (const suffix of ["", "-wal", "-shm", "-journal"]) expect(omittedFromWorkspaceBackup("team-direct/messages.sqlite" + suffix)).toBe(true);
+   });
 diff --git a/server/workspace-backup.ts b/server/workspace-backup.ts
-index d5dd510..5b114da 100644
+index af8872b874de614cda9ebf0d45844cc02f867173..8f441eff7d7024c5a3bcfa14f26164fe2aaf5ded 100644
 --- a/server/workspace-backup.ts
 +++ b/server/workspace-backup.ts
-@@ -105,6 +105,12 @@ export interface WorkspaceRestoreResult {
+@@ -65,6 +65,12 @@ export interface WorkspaceRestoreResult {
  /** `pathsRewritten`: the source data folder was rewritten in text too, by the restore or by repairMovedWorkspacePaths. */
  export type LastWorkspaceRestore = WorkspaceRestoreResult & { restored: true; id: string; pathsRewritten?: true };
  
@@ -51,22 +51,22 @@ index d5dd510..5b114da 100644
 +  return path === ".codex/tmp" || path.startsWith(".codex/tmp/");
 +}
 +
- function excluded(name: string): boolean {
-   return EXCLUDED.has(name) || setAsideRegistryCopy(name) || excludedWorkspaceAuthPath(name) || name.startsWith("openmausbot-server.lease.") || name.startsWith("box-create-requests.lock.") || /^perm-[A-Za-z0-9_-]+\.sock$/.test(name);
- }
-@@ -346,7 +352,7 @@ export async function createWorkspaceBackupSnapshot(dataDir: string, options: Cr
+ function newJob(dataDir: string, id: string = randomUUID()): { id: string; directory: string } {
+   const directory = jobPath(dataDir, id);
+   mkdirSync(directory, { mode: 0o700 });
+@@ -148,7 +154,7 @@ export async function createWorkspaceBackupSnapshot(dataDir: string, options: Cr
        for (const name of readdirSync(directory).sort()) {
          if (!prefix && (excluded(name) || LEGACY_SIDECARS.has(name))) continue;
-         const path = prefix ? `${prefix}/${name}` : name;
--        if (excludedWorkspaceAuthPath(path) || ephemeralWorkspaceTokenPath(path) || redownloadedOrgLibraryPath(path) || dataEngineSpillPath(path)) continue;
-+        if (codexRuntimeTemp(path) || excludedWorkspaceAuthPath(path) || ephemeralWorkspaceTokenPath(path) || redownloadedOrgLibraryPath(path) || dataEngineSpillPath(path)) continue;
+         const path = prefix ? `${prefix}/${name}` : name, sourcePath = sourcePrefix ? `${sourcePrefix}/${name}` : name;
+-        if (excludedWalkPath(path, options.coreOnly) || (sourcePath !== path && excludedWalkPath(sourcePath, options.coreOnly))) continue;
++        if (codexRuntimeTemp(path) || excludedWalkPath(path, options.coreOnly) || (sourcePath !== path && excludedWalkPath(sourcePath, options.coreOnly))) continue;
          if (privacy && omittedAsTeamPrivate(path, privacy)) continue;
          // Reject noncanonical spellings: a case-sensitive host must not export auth paths active on Windows/Mac.
-         if (forbiddenArchivePath(path)) throw new Error("A workspace filename conflicts with a protected authentication or runtime path.");
-@@ -996,5 +1002,5 @@ export function removeWorkspaceBackupJob(dataDir: string, id: string): void {
+         if (forbiddenArchivePath(path) || (sourcePath !== path && forbiddenArchivePath(sourcePath))) throw new Error("A workspace filename conflicts with a protected authentication or runtime path.");
+@@ -814,5 +820,5 @@ export function removeWorkspaceBackupJob(dataDir: string, id: string): void {
  }
  
  export function omittedFromWorkspaceBackup(path: string): boolean {
--  return excluded(path.split("/")[0]) || excludedWorkspaceAuthPath(path) || ephemeralWorkspaceTokenPath(path) || redownloadedOrgLibraryPath(path) || dataEngineSpillPath(path);
-+  return codexRuntimeTemp(path) || excluded(path.split("/")[0]) || excludedWorkspaceAuthPath(path) || ephemeralWorkspaceTokenPath(path) || redownloadedOrgLibraryPath(path) || dataEngineSpillPath(path);
+-  return excluded(path.split("/")[0]) || excludedWorkspaceAuthPath(path) || excludedVmHomeRuntimePath(path) || ephemeralWorkspaceTokenPath(path) || redownloadedOrgLibraryPath(path) || dataEngineSpillPath(path);
++  return codexRuntimeTemp(path) || excluded(path.split("/")[0]) || excludedWorkspaceAuthPath(path) || excludedVmHomeRuntimePath(path) || ephemeralWorkspaceTokenPath(path) || redownloadedOrgLibraryPath(path) || dataEngineSpillPath(path);
  }

@@ -43,8 +43,13 @@ COPY LICENSE NOTICE CHANGES.md /usr/share/doc/woowtechbot/
 # in registry.db (a data folder that already holds one ignores the setting).
 # OMB_IMAGE_ENGINES=1 makes claude and codex the copies in this image, at the locked versions, unless the data folder
 # holds a newer one.
+# OMB_PRODUCT_REPOSITORY points "What's new", "Send feedback" and About's release notes at this add-on's own repository;
+# upstream's GitHub, documentation and licence links and its attribution stay as they are.
+# OMB_EDITION_VERSION is this add-on's version: About reads "woowtechbot <version> (core OpenMausBot <core version>)".
 ENV OMB_COMPOSIO_BROKER=off OMB_DISABLE_ANNOUNCEMENTS=1 DISABLE_AUTOUPDATER=1 \
-    OMB_BROWSER_SANDBOX=0 OMB_BOT_BOX=0 OMB_THREAD_ROWS=off OMB_IMAGE_ENGINES=1
+    OMB_BROWSER_SANDBOX=0 OMB_BOT_BOX=0 OMB_THREAD_ROWS=off OMB_IMAGE_ENGINES=1 \
+    OMB_PRODUCT_REPOSITORY=https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on \
+    OMB_EDITION_VERSION="${BUILD_VERSION}"
 LABEL io.hass.type="addon" io.hass.arch="amd64" io.hass.name="woowtechbot" \
       io.hass.version="${BUILD_VERSION}" org.opencontainers.image.version="${BUILD_VERSION}" \
       org.opencontainers.image.licenses="Apache-2.0"

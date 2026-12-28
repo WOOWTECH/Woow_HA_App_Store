@@ -5,7 +5,11 @@
   "https://download.documentfoundation.org/libreoffice/stable/26.2.7/deb/aarch64/LibreOffice_26.2.7_Linux_aarch64_deb.tar.gz",
   "https://downloadarchive.documentfoundation.org/libreoffice/old/26.2.7.3/deb/aarch64/LibreOffice_26.2.7.3_Linux_aarch64_deb.tar.gz"
  ],
- "micromamba": "https://github.com/mamba-org/micromamba-releases/releases/download/2.10.0-0/micromamba-linux-aarch64",
+ "micromamba": {
+  "url": "https://conda.anaconda.org/conda-forge/linux-aarch64/micromamba-2.10.0-0.tar.bz2",
+  "sha256": "890bc4906e6ab17f1b393f0da21547f75e000078e573a156316ec925b92a4a4c",
+  "member": "bin/micromamba"
+ },
  "package-lock.json": "local:locks/package-lock.json",
  "package.json": "local:locks/package.json",
  "requirements-hashed.txt": "local:aarch64/locks/requirements-hashed.txt",

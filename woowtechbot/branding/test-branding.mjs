@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
 import test from "node:test";
 
-import { fixArticle, keepKey, keepReason, rebrandValue, UPSTREAM_APP_KEYS } from "./rebrand/rules.mjs";
+import { fixArticle, keepKey, keepReason, phoneAppSentenceMissed, rebrandValue, UPSTREAM_APP_KEYS } from "./rebrand/rules.mjs";
 
 const root = resolve(process.env.OMB_TEST_ROOT ?? resolve(import.meta.dirname, ".."));
 const source = resolve(process.env.OMB_TEST_SOURCE ?? "../build-context");
@@ -23,9 +23,9 @@ const packages = process.env.OMB_TEST_NODE_MODULES ? resolve(process.env.OMB_TES
 const PAAS_FILES = {
   "branding/rebrand.sh": "c4659f447414827005f8e1d166976ab09ae65e93e46fa472e5ed127b94f60ebf",
   "branding/rebrand/rebrand.mjs": "19a71c5a6625a61e833910b2ff80c8365b1d0cf88a6b9ce99cdf2de0d720fef4",
-  "branding/rebrand/rules.mjs": "bb459191a5d873c4e3d983d476ec4e0e8b4fa774ff5a176a783974915a52d75b",
+  "branding/rebrand/rules.mjs": "37c3147fa5b64bc4d8ab89de8487cc7e92a814dc3dda0dc4360741449b49c05f",
   "branding/rebrand/literals.mjs": "2b77e4c12e8ca01724916de5cd10a09ecb1911b7c235347e9286b96744051de3",
-  "branding/scan-brand.mjs": "dc905b4a004243327b5be8c04162bf8905b9fd9f75389488965c2449bcd06f1d",
+  "branding/scan-brand.mjs": "a8e7c151c0f0b8602de52c7d9b7ec9680f27ea5502183507ec79863892d86dd8",
   "branding/assets/src/render-icons.sh": "dba6021d80126bdf33ee8fb19bb8ed810f0cbe0beeed9eb893cf6b7e7b296a58",
 };
 // The bubble helmet icons (owner 2026-11-29), which all three editions ship: byte for byte the files of
@@ -105,6 +105,23 @@ test("a catalog string takes the product name, keeps the phone app's, and says a
   assert.equal(fixArticle("an account"), "an account");
 });
 
+test("the phone card of Add a device names the MausBot phone app, never this product", () => {
+  // AddDevicePanel fills {app} with productName(); only a key in UPSTREAM_APP_KEYS gets MausBot written in instead.
+  for (const key of ["devicesPage.add.phoneLine", "devicesPage.addFlow.phoneLede"]) assert.ok(UPSTREAM_APP_KEYS.has(key), key);
+  assert.equal(rebrandValue("devicesPage.add.phoneLine", "Scan a code with the {app} phone app"), "Scan a code with the MausBot phone app");
+  assert.equal(rebrandValue("devicesPage.add.phoneLine", "用 {app} 手機 App 掃描 QR 碼", "zh-tw"), "用 MausBot 手機 App 掃描 QR 碼");
+  assert.equal(rebrandValue("devicesPage.addFlow.phoneLede", "Your phone gets the {app} app, made by the upstream open-source project, and talks to the bots here."),
+    "Your phone gets the MausBot app, made by the upstream open-source project, and talks to the bots here.");
+  assert.equal(rebrandValue("devicesPage.addFlow.phoneLede", "你的手機安裝 {app} App（由上游開源專案提供）後，即可與這裡的機器人對話。", "zh-tw"),
+    "你的手機安裝 MausBot App（由上游開源專案提供）後，即可與這裡的機器人對話。");
+  // scan-brand.mjs counts a phone-app sentence left out of UPSTREAM_APP_KEYS as to fix, so a new one stops the build.
+  assert.equal(phoneAppSentenceMissed("devicesPage.add.phoneLine", "Scan a code with the {app} phone app"), false);
+  assert.equal(phoneAppSentenceMissed("x.new", "Scan a code with the {app} phone app"), true);
+  assert.equal(phoneAppSentenceMissed("x.new", "Your phone gets the {app} app, made by the upstream open-source project."), true);
+  assert.equal(phoneAppSentenceMissed("x.new", "Updates come from the {app} app on the computer these bots run on"), false);
+  assert.equal(phoneAppSentenceMissed("x.new", "Scan a code with the MausBot phone app"), false);
+});
+
 test("a name in code is kept where it is upstream's, another service's or technical, and rewritten where a person reads it", () => {
   const verdict = (line, token, extra = {}) => keepReason({ file: "server/example.ts", line, column: line.indexOf(token), token, ...extra });
   assert.equal(verdict('const m = "OpenMausBot restarted while this routine was running";', "OpenMausBot"), null);
@@ -144,6 +161,12 @@ test("0006, 0007, 0020 and rebrand.sh rename the product, keep the credit and th
     assert.equal(en["phone.pair.installLine"], "On your phone, install MausBot from the {appStore}, or download it for {android}.");
     assert.equal(zhTw["phone.pair.installLine"], "在手機上從 {appStore} 安裝 MausBot，或下載 {android} 版。");
     assert.equal(zhTw["pair.team.open"], "用 MausBot Cloud 開啟 {team}");
+    for (const key of ["devicesPage.add.phoneLine", "devicesPage.addFlow.phoneLede"]) {
+      for (const [language, catalog] of [["en", en], ["zh-tw", zhTw]]) {
+        assert.match(catalog[key], /MausBot/, `${language} ${key}`);
+        assert.doesNotMatch(catalog[key], /\{app\}|woowtechbot/, `${language} ${key}`);
+      }
+    }
     // The owner's Traditional Chinese (0020) reads as approved, and every translation still matches its English hash.
     assert.equal(zhTw["chat.startFresh.hint"], "為這個對話開啟新的工作階段。所有訊息都會保留顯示，機器人的指示、技能和記憶都不會改變。");
     const locales = spawnSync(process.execPath, ["scripts/generate-locale.mjs", "--check"], { cwd: temp, encoding: "utf8" });

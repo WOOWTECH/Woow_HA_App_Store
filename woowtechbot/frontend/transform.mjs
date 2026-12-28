@@ -3,7 +3,7 @@ import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SOURCE_VERSION = "0.1.207";
+const SOURCE_VERSION = "0.1.219";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(process.argv[2] ?? "");
 if (!process.argv[2]) throw new Error(`usage: node transform.mjs /path/to/OpenMausBot-${SOURCE_VERSION}`);
@@ -57,19 +57,30 @@ for (const file of ["src/rail.tsx", "src/point.tsx"]) {
   ]);
 }
 // React can assign image.src directly, bypassing setAttribute in the adapter.
-for (const file of ["src/components/settings/SettingsNav.tsx", "src/components/AboutDialog.tsx"]) {
+// AboutDialog also imports productLinks (patch 0006: the edition's own releases and issues).
+for (const [file, brandImport] of [
+  ["src/components/settings/SettingsNav.tsx", 'import { productName } from "@/lib/brand";\n'],
+  ["src/components/AboutDialog.tsx", 'import { productLinks, productName } from "@/lib/brand";\n'],
+]) {
   await replace(file, [
-    ['import { productName } from "@/lib/brand";\n', 'import { productName } from "@/lib/brand";\nimport { appPath } from "@/lib/ingress-runtime";\n'],
+    [brandImport, `${brandImport}import { appPath } from "@/lib/ingress-runtime";\n`],
     ['src="/app-icon.svg"', 'src={appPath("/app-icon.svg")}'],
   ]);
 }
+// Patch 0006's test reads both files for the icon the rebrand replaces; behind Ingress the page asks for it through appPath
+// (version-brand-assets.mjs then adds the artwork's version to the address).
+await replace("src/lib/brand.test.ts", [
+  [`expect(source).toContain('src="/app-icon.svg"');`, `expect(source).toContain('src={appPath("/app-icon.svg');`],
+]);
 await replace("src/lib/brand.ts", [
   ['export interface Brand {', 'import { appUrl } from "./ingress-runtime";\n\nexport interface Brand {'],
   ['touch.href = favicon;', 'touch.href = String(appUrl(favicon));'],
 ]);
 await replace("src/pair/PairPage.tsx", [
   ['import { productName } from "../lib/brand";\n', 'import { productName } from "../lib/brand";\nimport { appRoute } from "../lib/ingress-runtime";\n'],
-  ['const next = pairedDestination(location.search);', 'const next = appRoute(pairedDestination(location.search));'],
+  // 0.1.219 picks the destination in two steps (a browser changing customers lands on CUSTOMERS_LINK); the comparison
+  // with "/" reads the plain route, so only the final destination is put below the Ingress path.
+  ['const next = customers ? CUSTOMERS_LINK : asked;', 'const next = appRoute(customers ? CUSTOMERS_LINK : asked);'],
   ['location.replace(pairedDestination(location.search))', 'location.replace(appRoute(pairedDestination(location.search)))'],
   ['<a href="/" className="text-accent underline">', '<a href={appRoute("/")} className="text-accent underline">'],
 ]);

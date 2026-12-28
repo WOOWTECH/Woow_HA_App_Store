@@ -7,7 +7,7 @@ const { ingressOrigin, rewriteHeaders, trustedIngressRequest } = require('./ingr
 const { PORTAL, createPortal } = require('./pairing-portal.cjs');
 const { seedAdminEmail } = require('./admin-email.cjs');
 const { mailSettings } = require('./mail-settings.cjs');
-const { parseManagedMcp, syncManagedMcpWhenReady } = require('./managed-mcp.cjs');
+const { parseManagedMcp, startManagedMcpSync } = require('./managed-mcp.cjs');
 const { rewriteAuthCacheHeaders } = require('./auth-cache.cjs');
 const { publicationSettings, managementOriginAllowed } = require('./publication-settings.cjs');
 const { createPublishedEdge } = require('./published-edge.cjs');
@@ -156,9 +156,11 @@ function start() {
   ingress.listen(8099, '0.0.0.0');
   if (published) published.listen(8081, '0.0.0.0');
   let stopping = false;
+  let managedSync = null;
   function stop(signal) {
     if (stopping) return;
     stopping = true;
+    if (managedSync) managedSync.cancel();
     edge.close();
     ingress.close();
     if (published) published.close();
@@ -169,10 +171,15 @@ function start() {
   process.on('SIGINT', () => stop('SIGINT'));
   // The upstream explicitly treats its Unix tunnel socket as a remote proxy, so
   // management requests use the fixed loopback owner API instead.
-  void syncManagedMcpWhenReady({ host: '127.0.0.1', port: 8799 }, managedMcp, { timeoutMs: 60000 }).then(changes => {
-    if (changes.length) console.log(`managed MCP: ${changes.join(', ')}`);
-  }).catch(() => {
-    console.error('managed MCP: failed to apply the protected Odoo connections');
+  // A slow start (first boot, a busy or emulated machine) is not a failure:
+  // startManagedMcpSync logs a warning and retries in the background, and does
+  // not wait at all when no protected Odoo connection is turned on. Only a real
+  // problem (for example a name conflict or a refused change) stops the add-on.
+  managedSync = startManagedMcpSync({ host: '127.0.0.1', port: 8799 }, managedMcp, { firstWindowMs: 60000 });
+  void managedSync.done.then(result => {
+    if (result.changes.length) console.log(`managed MCP: ${result.changes.join(', ')}`);
+  }).catch(error => {
+    console.error(`managed MCP: failed to apply the protected Odoo connections (${String(error?.message || error).slice(0, 200)})`);
     process.exitCode = 1;
     stop('SIGTERM');
   });

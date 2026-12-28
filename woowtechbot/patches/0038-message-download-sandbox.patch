@@ -1,5 +1,5 @@
 diff --git a/server/routes/threads-file-handle.test.ts b/server/routes/threads-file-handle.test.ts
-index c8adcd196..3a0d7fba4 100644
+index c8adcd1961e81ec45127798fb03cc1cefd2dc15a..3a0d7fba44c072826d33946f9c94a70ddc716b41 100644
 --- a/server/routes/threads-file-handle.test.ts
 +++ b/server/routes/threads-file-handle.test.ts
 @@ -75,12 +75,12 @@ function response(onHead?: () => void): ServerResponse {
@@ -38,10 +38,10 @@ index c8adcd196..3a0d7fba4 100644
      const { call } = await fixture();
      const sentinel = new Error("writeHead failed");
 diff --git a/server/routes/threads.ts b/server/routes/threads.ts
-index f77a5b533..8d48d6873 100644
+index d49f3c65537e90a617052be00071d2bfeefdfb54..842b85499daf842af4fc0d9bc3d8ebed5c6b9e3a 100644
 --- a/server/routes/threads.ts
 +++ b/server/routes/threads.ts
-@@ -464,6 +464,10 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
+@@ -481,6 +481,10 @@ export function createThreadRoutes(deps: ThreadRouteDeps): RouteHandler {
            pragma: "no-cache",
            vary: "Authorization",
            "x-content-type-options": "nosniff",

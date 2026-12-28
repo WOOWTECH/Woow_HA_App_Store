@@ -27,7 +27,7 @@ if [ "$tools" = 1 ]; then
 fi
 runtime=$(mktemp -d "${TMPDIR:-/tmp}/woowtechbot-runtime.XXXXXX")
 name="woowtechbot-verify-${runtime##*.}"
-cleanup() { docker rm -f "$name" >/dev/null 2>&1 || :; rm -rf "$runtime"; }
+cleanup() { docker rm -f "$name" "$name-plain" >/dev/null 2>&1 || :; rm -rf "$runtime"; }
 trap cleanup EXIT
 # The two allow-listed Odoo MCP hosts are read from the module inside the image under test, so no host name is repeated here.
 docker run --rm --network none --entrypoint node "$image" -e '
@@ -35,6 +35,12 @@ const { DEFINITIONS: [first, second] } = require("/opt/omb-addon/odoo-mcp-settin
 console.log(JSON.stringify({ public_url: "", ingress_origin: "https://ha.example.invalid", llm_gw_enabled: false,
   [first.option]: `https://${first.host}/private_fixture_a/mcp`, [second.option]: `https://${second.host}/private_fixture_b/mcp` }));
 ' > "$runtime/options.json"
+# A fresh installation's settings: no Odoo MCP address, so nothing stops the Chief bot's turns early (see below).
+docker run --rm --network none --entrypoint node "$image" -e '
+const { DEFINITIONS: [first, second] } = require("/opt/omb-addon/odoo-mcp-settings.cjs");
+console.log(JSON.stringify({ public_url: "", ingress_origin: "https://ha.example.invalid", llm_gw_enabled: false,
+  [first.option]: "", [second.option]: "" }));
+' > "$runtime/options-plain.json"
 # The data directory is ephemeral and contains no user's state or logins.
 docker run -d --name "$name" --network none --cpus 2 --memory "$memory" \
   --tmpfs /data:uid=1001,gid=1001,mode=700,size=256m \
@@ -51,7 +57,8 @@ specs = [spec.rsplit('@', 1) for spec in json.load(open(sys.argv[1]))['engines']
 print(json.dumps({names[name]: version for name, version in specs}))
 PY
 )
-docker exec -i -e "EXPECTED_ENGINES=$expected_engines" "$name" node --input-type=module <<'NODE'
+expected_edition=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$root/source.lock.json")
+docker exec -i -e "EXPECTED_ENGINES=$expected_engines" -e "EXPECTED_EDITION=$expected_edition" "$name" node --input-type=module <<'NODE'
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { setTimeout } from 'node:timers/promises';
@@ -102,6 +109,11 @@ for (const server of managed.servers.filter(server=>expected.has(server.name))) 
 assert.equal(expected.size,0,'managed MCP entries were not installed');
 const edition=await (await fetch(base+'/api/edition')).json();
 assert.equal(edition.edition,'oss');
+// What's new, Send feedback and About's release notes open this add-on's repository (OMB_PRODUCT_REPOSITORY in the image).
+const brand=await (await fetch(base+'/api/brand')).json();
+assert.equal(brand.repository,'https://github.com/WOOWTECH/Woow_ha_woowtechbot_add_on','the server does not name the add-on repository');
+// About's first line names this add-on's version (OMB_EDITION_VERSION, the image's BUILD_VERSION) with the core's.
+assert.equal(brand.editionVersion,process.env.EXPECTED_EDITION,'the server does not report the add-on version');
 // The Claude engine's SDK is part of /app/duckdb. Grok Build's is Cursor's and proprietary: it is not in the image,
 // and the engine then says it is unavailable instead of failing.
 const claudeSdk='/app/duckdb/node_modules/@anthropic-ai/claude-agent-sdk/sdk.mjs';
@@ -126,7 +138,7 @@ for(const command of ['claude','codex']) {
   versions[command]=execFileSync(command,['--version'],{encoding:'utf8',timeout:15000}).trim();
   assert(versions[command].includes(expectedEngines[command]),`${command} is not the locked version ${expectedEngines[command]}`);
 }
-console.log(JSON.stringify({healthy,edition:edition.edition,unpaired:unpaired.status,forgedIngress:forged.status,engines:versions,grokBuild:grokBuild?.snapshot.state??'not listed'}));
+console.log(JSON.stringify({healthy,edition:edition.edition,repository:brand.repository,editionVersion:brand.editionVersion,unpaired:unpaired.status,forgedIngress:forged.status,engines:versions,grokBuild:grokBuild?.snapshot.state??'not listed'}));
 NODE
 # Supervisor credentials are for the add-on's own (root) processes: nothing running as the app user (the upstream server and every
 # command the AI runs) may inherit them. Run as that user: it can read only its own processes' environment, which is the point.
@@ -152,5 +164,34 @@ if [ "$tools" = 1 ]; then
   timeout 10 docker exec -i --user 1001:1001 "$name" /bin/bash -c 'umask 077; cat > /tmp/generate.py' < "$root/scripts/file-generation-smoke.py"
   timeout 250 docker exec -i --user 1001:1001 -e HOME=/data -e OMB_DATA_DIR=/data/.openmausbot "$name" node --input-type=module < "$root/scripts/file-delivery-smoke.mjs"
   timeout 510 docker exec -i --user 1001:1001 -e HOME=/data -e OMB_DATA_DIR=/data/.openmausbot -e FILE_DELIVERY_CREATE=1 -e FILE_DELIVERY_RICH=1 "$name" node --input-type=module < "$root/scripts/file-delivery-smoke.mjs"
+  # document_read on a PDF, an XLSX and a CSV: real upload, tool call and parser, scripted loopback model (the same file as PaaS's smoke).
+  timeout 240 docker exec -i --user 1001:1001 -e HOME=/data -e OMB_DATA_DIR=/data/.openmausbot "$name" node --input-type=module < "$root/scripts/test-candidate-document-read.mjs"
 fi
 docker inspect --format 'Runtime state={{.State.Status}} oom={{.State.OOMKilled}}' "$name"
+if [ "$tools" = 1 ]; then
+  # The attach-file smoke again, on a fresh installation without Odoo MCP addresses. With the fixture addresses above, the
+  # unreachable Odoo MCP servers end the Chief bot's turn before its model is asked; here the Chief does reach the model
+  # with the server's incident report about the expected missing-file refusal, so the smoke must tell that report apart
+  # from the turn it checks.
+  docker rm -f "$name" >/dev/null
+  docker run -d --name "$name-plain" --network none --cpus 2 --memory "$memory" \
+    --tmpfs /data:uid=1001,gid=1001,mode=700,size=256m \
+    --mount "type=bind,src=$runtime/options-plain.json,dst=/data/options.json,readonly" \
+    -e OMB_CONTROL_PLANE_URL= -e OMB_DISABLE_MODEL_MANIFEST_FETCH=1 \
+    -e OMB_DISABLE_MODEL_CATALOG_FETCH=1 \
+    -e SUPERVISOR_TOKEN=verify-placeholder -e HASSIO_TOKEN=verify-placeholder -e SUPERVISOR_SOCKET=/run/verify-placeholder.sock \
+    "$image" >/dev/null
+  docker exec -i "$name-plain" node --input-type=module <<'NODE'
+import assert from 'node:assert/strict';
+import { setTimeout } from 'node:timers/promises';
+let healthy=false;
+for(let n=0;n<120&&!healthy;n++) { try { healthy=(await fetch('http://127.0.0.1:8799/api/health')).ok; } catch {} if(!healthy) await setTimeout(250); }
+assert(healthy,'server without Odoo MCP settings did not become healthy');
+const { servers }=await (await fetch('http://127.0.0.1:8799/api/mcp/servers')).json();
+assert(!servers.some(server=>/odoo/i.test(server.name)),'an Odoo MCP server is installed without its setting');
+console.log(JSON.stringify({plainInstallationHealthy:true,odooMcpServers:0}));
+NODE
+  timeout 10 docker exec -i --user 1001:1001 "$name-plain" /bin/bash -c 'umask 077; cat > /tmp/generate.py' < "$root/scripts/file-generation-smoke.py"
+  timeout 250 docker exec -i --user 1001:1001 -e HOME=/data -e OMB_DATA_DIR=/data/.openmausbot "$name-plain" node --input-type=module < "$root/scripts/file-delivery-smoke.mjs"
+  docker inspect --format 'Runtime state (no Odoo MCP)={{.State.Status}} oom={{.State.OOMKilled}}' "$name-plain"
+fi
