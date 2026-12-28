@@ -14,10 +14,14 @@ fi
 # Defaults the add-on needs, written only while a key has no value, so a value
 # set later in the dashboard is kept. `config get` prints "" for a key with an
 # empty default and "Config key not set: ..." on stderr for an unknown one.
+# Read stdout only: stderr also carries notices ("install out of sync (pnpm ...)"),
+# which up to 0.1.21 read as a value, so these were never written on Hermes 0.23.6. Since 0.1.22
+# cont-init.d/035-woow-first-config writes them once before the services start;
+# this is the fallback when that step failed.
 hermes_cli() { s6-setuidgid hermes /opt/hermes/.venv/bin/hermes "$@"; }
 set_default() {
     local current
-    current=$(hermes_cli config get "$1" 2>&1)
+    current=$(hermes_cli config get "$1" 2>/dev/null)
     if [[ -z $current || $current == "Config key not set"* ]]; then
         hermes_cli config set "$1" "$2" >/dev/null && echo "[woow-provision] set $1 = $2"
     fi
@@ -30,8 +34,7 @@ set_default platforms.webhook.extra.port "${WEBHOOK_PORT:-8644}"
 # only search. Keyless parallel extracts; keyless firecrawl search is refused.
 set_default web.search_backend ddgs
 set_default web.extract_backend parallel
-# Unset means the browser-use CLI, which needs a running Chrome. "off" is the
-# built-in agent-browser, driving the image's Chromium through
-# AGENT_BROWSER_EXECUTABLE_PATH (set by upstream's stage2).
-set_default browser.backend off
+# 0.1.22: no browser.backend default any more. Hermes config v52 (0.23.x) removed the key with
+# agent-browser and the built-in browser_* tools; browser_exec is the only browser and nothing reads
+# it (`config set ... off` would store YAML false). It was never written on 0.23.6 anyway.
 exec sleep infinity

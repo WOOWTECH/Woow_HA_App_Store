@@ -12,8 +12,25 @@
 # as hermes. It skips when anything still holds the database, when Hermes logged a quarantine
 # during this run, or when the database with its WAL fails quick_check; it copies state.db, -wal
 # and -shm to /opt/data/.woow-wal-rescue first. It never deletes -wal/-shm itself. Only logs.
-[ -s /opt/data/state.db-wal ] || exit 0
-timeout -k 0.5 3.5 /opt/hermes/.venv/bin/python3 -I /opt/woow/state_checkpoint.py run
+# 0.1.22: every stop also appends one line to /opt/data/logs/woow-state-checkpoint.log (time, image
+# version, exit code, the script's last line), written as hermes, so it can be checked afterwards
+# that the hook ran (the container output is gone once the add-on restarts). The file is moved to
+# .1 past 256 KiB; logs/ is not in backups. Writing the line never fails the stop.
+record() {
+    /command/s6-setuidgid hermes sh -c 'umask 077; d=/opt/data/logs; f=$d/woow-state-checkpoint.log
+        mkdir -p "$d" || exit 0
+        if [ -f "$f" ] && [ "$(wc -c <"$f")" -ge 262144 ]; then mv -f "$f" "$f.1"; fi
+        printf "%s\n" "$1" >>"$f"' record "$(date -u +%Y-%m-%dT%H:%M:%SZ) ${WOOW_IMAGE_VERSION:-unknown} $1" \
+        >/dev/null 2>&1 || true
+}
+if [ ! -s /opt/data/state.db-wal ]; then
+    record "exit 0: no WAL with content, nothing to write back"
+    exit 0
+fi
+out=$(timeout -k 0.5 3.5 /opt/hermes/.venv/bin/python3 -I /opt/woow/state_checkpoint.py run)
 rc=$?
+[ -z "$out" ] || printf '%s\n' "$out"
 [ "$rc" -eq 0 ] || echo "[woow-state-checkpoint] not written back (exit $rc)" >&2
+last=$(printf '%s\n' "$out" | tail -n 1 | sed 's/^\[woow-state-checkpoint\] //')
+record "exit $rc: ${last:-nothing to write back}"
 exit 0

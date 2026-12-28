@@ -1,0 +1,109 @@
+#!/command/with-contenv bash
+# shellcheck shell=bash
+# One-time config writes, done before any service starts (0.1.22).
+#
+# Why here and not only in the woow-provision service: `hermes tools enable` and
+# `hermes config set` load the whole config.yaml, change one branch and write the
+# whole file back, with no check that nobody wrote it in between. A Dashboard
+# plugin install or enable commits plugins.enabled with such a check, but the
+# CLI writer does not look at it. On a brand-new add-on the woow-provision
+# service ran these writers 20-50 s after the Dashboard came up, so a member who
+# installed a plugin in that window got "200, enabled" and a config.yaml without
+# the plugin (r18/r19 F6: hermes-paseo then PLUGIN_DISABLED, plugin API 404).
+# Before the services the only other writer is the default plugins pass that
+# 01-hermes-setup may leave running in the background; this hook waits for it.
+#
+# Two steps, each once, each with its own stamp:
+#   * tools/plugins: same commands and the same stamp as /usr/local/bin/woow-provision
+#     (first start of a new add-on only);
+#   * the four defaults of s6-rc.d/woow-provision/run, written only while a key has no
+#     value. Up to 0.1.21 they were never written: `config get` prints an "install out
+#     of sync (pnpm ...)" notice on stderr and the check read it as a value. The first
+#     start of 0.1.22 writes them for members who already have the add-on, too.
+# test-first-config.py keeps both in step with the service. The service still runs
+# after the start, finds the stamp and the values, and writes nothing. A failure here
+# never stops the add-on: it is logged and the service does the step after the start.
+set -uo pipefail
+DATA=${WOOW_FIRST_CONFIG_DATA:-/opt/data}   # overrides only for test/test-first-config.py
+HERMES_BIN=${WOOW_FIRST_CONFIG_HERMES:-/opt/hermes/.venv/bin/hermes}
+PYTHON=${WOOW_FIRST_CONFIG_PYTHON:-/opt/hermes/.venv/bin/python3}
+WAIT_S=${WOOW_FIRST_CONFIG_WAIT:-180}
+POLICY_STAMP="$DATA/.woow-policy-v1"
+DEFAULTS_STAMP="$DATA/.woow-defaults-v1"
+export HOME="$DATA"
+cd "$DATA" || exit 0
+hermes_cli() { s6-setuidgid hermes "$HERMES_BIN" "$@"; }
+
+# Each `config get` costs about 3 s here, so later starts (both stamps there) skip the
+# hook entirely; the service still checks the defaults after the start.
+[[ -f $POLICY_STAMP && -f $DEFAULTS_STAMP ]] && exit 0
+
+# 01-hermes-setup can leave the default plugins pass installing in the background
+# (hermes-mobile-app-connector). It commits plugins.enabled when it is done, and the
+# writers below would undo that the same way, so wait until it is gone: first until no
+# installer child is alive (it answers the start before it takes the lock, and its pass
+# record is only written under the lock, so the lock or installing_in_background() alone
+# can miss it for a moment), then for the installer lock itself (every unattended
+# installer holds it). Nothing else can start one before the services. Still busy after
+# WAIT_S seconds: leave it all to woow-provision, as before.
+# shellcheck disable=SC2016
+if ! s6-setuidgid hermes "$PYTHON" -c 'import os, re, sys, time
+deadline = time.monotonic() + float(sys.argv[1])
+child = re.compile(r"hermes_cli\.default_plugins(?![\w.])")
+def installer_alive():
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as f:
+                argv = f.read().decode(errors="replace").split("\0")
+        except OSError:
+            continue
+        if int(pid) != os.getpid() and "ensure" not in argv and any(child.search(a) for a in argv):
+            return True
+    return False
+while installer_alive():
+    if time.monotonic() >= deadline:
+        sys.exit(1)
+    time.sleep(1)
+from hermes_cli.default_plugins import installer_lock
+with installer_lock(max(1.0, deadline - time.monotonic())):
+    pass' "$WAIT_S"; then
+    echo "[woow-first-config] a default plugin install is still running; woow-provision does this after the start" >&2
+    exit 0
+fi
+
+if [[ ! -f $POLICY_STAMP ]]; then
+    ok=1
+    for t in video context_engine; do hermes_cli tools enable "$t" >/dev/null || ok=0; done
+    for p in disk-cleanup security-guidance; do hermes_cli plugins enable "$p" >/dev/null || ok=0; done
+    if [[ $ok == 1 ]]; then
+        s6-setuidgid hermes touch "$POLICY_STAMP"
+        echo "[woow-first-config] tools and plugins enabled before the services start"
+    else
+        echo "[woow-first-config] tools/plugins step failed; woow-provision does it after the start" >&2
+    fi
+fi
+
+[[ -f $DEFAULTS_STAMP ]] && exit 0
+defaults_ok=1
+set_default() {
+    local current
+    # stdout only: stderr carries notices such as "install out of sync (pnpm ...)". An unknown
+    # key prints nothing on stdout ("Config key not set" goes to stderr), an empty default "".
+    current=$(hermes_cli config get "$1" 2>/dev/null)
+    if [[ -z $current || $current == "Config key not set"* ]]; then
+        if hermes_cli config set "$1" "$2" >/dev/null; then
+            echo "[woow-first-config] set $1 = $2"
+        else
+            defaults_ok=0
+            echo "[woow-first-config] could not set $1; woow-provision tries after the start" >&2
+        fi
+    fi
+}
+set_default platforms.webhook.enabled true
+set_default platforms.webhook.extra.port "${WEBHOOK_PORT:-8644}"
+set_default web.search_backend ddgs
+set_default web.extract_backend parallel
+if [[ $defaults_ok == 1 ]]; then
+    s6-setuidgid hermes touch "$DEFAULTS_STAMP"
+fi
+exit 0

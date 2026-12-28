@@ -10,9 +10,11 @@ root=Path(__file__).resolve().parents[1]
 vendor=root/'vendor/paseo'
 pin=json.loads((vendor/'PROVENANCE.json').read_text())
 assert pin['repository']=='https://github.com/WOOWTECH/hermes-paseo-plugin'
-assert pin['commit']=='862c154e49e3f43efbfc339aca8b348eb0c3d09e'
-assert pin['version']=='0.1.5-rc.5'
-assert set(pin)=={'repository','commit','version','source_directory','sha256'},'no local patch'
+# The commit is written once, in PROVENANCE.json; test-paseo-pin.py checks it against GitHub
+# (the v0.1.5-rc.6 tag once it exists, else the reviewed candidate marked pre_tag_candidate).
+assert re.fullmatch(r'[0-9a-f]{40}',pin['commit']),'full 40-hex commit'
+assert pin['version']=='0.1.5-rc.6'
+assert set(pin)-{'pre_tag_candidate'}=={'repository','commit','version','source_directory','sha256'},'no local patch'
 assert set(pin['sha256'])=={'dashboard_control.py','profile_lifecycle.py','resource_limits.py','hermes'}
 assert pin['sha256']=={
  'hermes':'5f21791f51db6a44233e4817cf7cfe733b7851e08dcc6c99dddcfc59918e8bf1',
@@ -20,9 +22,9 @@ assert pin['sha256']=={
  'profile_lifecycle.py':'3768bc96572512eb8040231641fe16d39611dd9e8b16153c79d31584c0ab1b55',
  'resource_limits.py':'2195c5b2c5a88f6ddc81c24fe606b6a1911b1d7a2be6f48cc7eb86350f37512d',
 }
-# 0.1.19: published v0.1.5-rc.5 host files, byte-identical to tag 862c154e
-# (no local patch). dashboard_control.py carries the HA Ingress proof check upstream;
-# the other three are byte-identical to rc.4.
+# 0.1.22: the host files of v0.1.5-rc.6, byte-identical to rc.5 (add-on 0.1.19-0.1.21; no local
+# patch). dashboard_control.py carries the HA Ingress proof check upstream; the other three are
+# byte-identical to rc.4.
 for name,digest in pin['sha256'].items():
  data=(vendor/name).read_bytes()
  assert hashlib.sha256(data).hexdigest()==digest,name+' differs from reviewed source'

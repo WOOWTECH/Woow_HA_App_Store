@@ -15,6 +15,7 @@ import pwd
 import re
 import shutil
 import sqlite3
+import stat
 import subprocess
 import sys
 import tempfile
@@ -509,17 +510,69 @@ class HookFiles(unittest.TestCase):
         text = HOOK.read_text()
         code = [l for l in text.splitlines() if l.strip() and not l.lstrip().startswith("#")]
         self.assertTrue(text.startswith("#!/command/with-contenv sh\n"))
-        self.assertEqual(code, [
-            "[ -s /opt/data/state.db-wal ] || exit 0",
-            "timeout -k 0.5 3.5 /opt/hermes/.venv/bin/python3 -I /opt/woow/state_checkpoint.py run",
-            "rc=$?",
-            '[ "$rc" -eq 0 ] || echo "[woow-state-checkpoint] not written back (exit $rc)" >&2',
-            "exit 0",
-        ])
-        # The scan runs as root; only the Python drops to hermes, for the files and SQLite.
-        self.assertNotIn("s6-setuidgid", "\n".join(code))
-        self.assertNotIn("rm ", "\n".join(code))
+        body = "\n".join(code)
+        # The scan runs as root: the Python is not started through s6-setuidgid (it drops to hermes
+        # itself, for the files and SQLite); only the one-line log record is written as hermes.
+        self.assertIn("\nout=$(timeout -k 0.5 3.5 /opt/hermes/.venv/bin/python3 -I /opt/woow/state_checkpoint.py run)\n", body)
+        self.assertEqual(body.count("s6-setuidgid"), 1)
+        self.assertIn("/command/s6-setuidgid hermes sh -c", body)
+        self.assertEqual(code[-1], "exit 0")
+        self.assertNotIn("rm ", body)
+        self.assertNotIn("set -e", body)
         self.assertIn("S6_KILL_FINISH_MAXTIME", text)
+
+    def test_stop_hook_writes_one_line_per_stop(self):
+        """The wrapper itself, on this runner: real /opt paths swapped for a temp dir, the Python for a stub."""
+        tmp = pathlib.Path(tempfile.mkdtemp(prefix="woow-hook-", dir=os.environ.get("TEST_TMP")))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        data, bindir = tmp / "data", tmp / "bin"
+        data.mkdir(); bindir.mkdir()
+        (bindir / "s6-setuidgid").write_text('#!/bin/sh\nshift\nexec "$@"\n')
+        (bindir / "python3").write_text('#!/bin/sh\n[ -n "$STUB_LINE" ] && echo "$STUB_LINE"\nexit "${STUB_RC:-0}"\n')
+        for f in bindir.iterdir():
+            f.chmod(0o755)
+        hook = tmp / "hook"
+        hook.write_text(HOOK.read_text().replace("/command/s6-setuidgid", str(bindir / "s6-setuidgid"))
+                        .replace("/opt/hermes/.venv/bin/python3", str(bindir / "python3"))
+                        .replace("/opt/data", str(data)))
+        log = data / "logs" / "woow-state-checkpoint.log"
+
+        def stop(**env):
+            return subprocess.run(["sh", str(hook)], capture_output=True, text=True, timeout=30,
+                                  env={"PATH": "/usr/bin:/bin", "WOOW_IMAGE_VERSION": "0.1.22", **env})
+
+        r = stop()  # no WAL: the Python is not run, the line says so
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, "")
+        (data / "state.db-wal").write_bytes(b"x" * 10)
+        r = stop(STUB_LINE="[woow-state-checkpoint] done: WAL 10 bytes -> removed by SQLite; copy in x; 0.20 s")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("[woow-state-checkpoint] done: WAL 10 bytes", r.stdout)  # still on the container output
+        r = stop(STUB_LINE="[woow-state-checkpoint] skipped: still open by pid [7]", STUB_RC="3")
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("not written back (exit 3)", r.stderr)
+        r = stop(STUB_RC="124")  # cut by timeout, nothing printed: still a line, and the stop goes on
+        self.assertEqual(r.returncode, 0)
+        lines = log.read_text().splitlines()
+        self.assertEqual(len(lines), 4, lines)
+        pattern = r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ 0\.1\.22 exit "
+        for line in lines:
+            self.assertRegex(line, pattern)
+        self.assertTrue(lines[0].endswith("exit 0: no WAL with content, nothing to write back"), lines[0])
+        self.assertTrue(lines[1].endswith("exit 0: done: WAL 10 bytes -> removed by SQLite; copy in x; 0.20 s"), lines[1])
+        self.assertTrue(lines[2].endswith("exit 3: skipped: still open by pid [7]"), lines[2])
+        self.assertTrue(lines[3].endswith("exit 124: nothing to write back"), lines[3])
+        self.assertEqual(stat.S_IMODE(log.stat().st_mode), 0o600)
+        # Rotation past 256 KiB keeps one older file.
+        log.write_text("y" * 262144)
+        stop()
+        self.assertEqual(len(log.read_text().splitlines()), 1)
+        self.assertEqual(os.path.getsize(str(log) + ".1"), 262144)
+        # A logs dir that cannot be written does not fail the stop.
+        shutil.rmtree(data / "logs")
+        (data / "logs").write_text("not a directory")
+        r = stop()
+        self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_mark_hook_never_fails_the_start(self):
         code = [l for l in MARK_HOOK.read_text().splitlines() if l.strip() and not l.lstrip().startswith("#")]
@@ -571,6 +624,12 @@ class InstalledHook(unittest.TestCase):
         self.assertEqual(r.returncode, 0)
         self.assertIn("done: WAL", r.stdout)
         self.assertLess(elapsed, 4.0)
+        # 0.1.22: the one-line record in logs/, written as hermes.
+        record = "/opt/data/logs/woow-state-checkpoint.log"
+        lines = pathlib.Path(record).read_text().splitlines()
+        self.assertEqual(len(lines), 1, lines)
+        self.assertRegex(lines[0], r" exit 0: done: WAL \d+ bytes -> removed by SQLite")
+        self.assertEqual(os.stat(record).st_uid, HERMES.pw_uid)
         self.assertFalse(os.path.exists(db + "-wal"))
         self.assertEqual(immutable_rows(db), 550)
         latest = "/opt/data/.woow-wal-rescue/routine/latest"

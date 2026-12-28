@@ -65,9 +65,9 @@ echo "openapi servers: direct ${servers_direct}, ingress ${servers_ingress}"
 # The approval gate refuses dangerous commands in unattended runs.
 podman run --rm -v "$HERE:/t:ro,Z" --entrypoint /opt/hermes/.venv/bin/python "$IMAGE" /t/test-approval-gate.py
 
-# Web and browser backends the add-on defaults to.
-for pair in web.search_backend=ddgs web.extract_backend=parallel browser.backend=off; do
-    value=$(podman exec -u hermes woow-hermes-test-addon /opt/hermes/.venv/bin/hermes config get "${pair%%=*}" 2>&1 || true)
+# Defaults the add-on writes (stdout only: stderr carries notices such as "install out of sync").
+for pair in web.search_backend=ddgs web.extract_backend=parallel platforms.webhook.enabled=true; do
+    value=$(podman exec -u hermes woow-hermes-test-addon /opt/hermes/.venv/bin/hermes config get "${pair%%=*}" 2>/dev/null || true)
     echo "${pair%%=*}: ${value}"
     [[ $value == "${pair#*=}" ]]
 done

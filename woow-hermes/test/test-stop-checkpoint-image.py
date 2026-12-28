@@ -13,7 +13,8 @@ printed; other container output is withheld.
 
 Pass: every stop ends before the 60 s KILL; no cycle leaves a WAL with content; the reader sees
 every row written so far; quick_check ok; the hook never reports an error; it wrote back at
-least once (otherwise this test did not exercise it).
+least once (otherwise this test did not exercise it); logs/woow-state-checkpoint.log has one line
+per stop (0.1.22).
 
 Run: python3 test/test-stop-checkpoint-image.py IMAGE [--cycles 20]
 """
@@ -91,6 +92,13 @@ try:
 except Exception:
     out["copy_wal"] = None
 out["held"] = os.path.exists(d + "/.woow-wal-rescue/held")
+try:  # 0.1.22: one line per stop in logs/
+    lines = open(d + "/logs/woow-state-checkpoint.log").read().splitlines()
+    out["record_lines"] = len(lines)
+    out["record_last"] = lines[-1].split(" ", 2)[-1][:120] if lines else None
+except OSError:
+    out["record_lines"] = 0
+    out["record_last"] = None
 print(json.dumps(out))
 '''
 
@@ -175,7 +183,8 @@ def main():
                             "reader_rows": after.get("reader_rows"), "rows_written": written,
                             "quick_check": after.get("quick_check"), "copy_wal": after.get("copy_wal"),
                             "held": after.get("held"), "reader_error": after.get("reader_error"),
-                            "copy_created": after.get("copy_created")})
+                            "copy_created": after.get("copy_created"),
+                            "record_lines": after.get("record_lines"), "record_last": after.get("record_last")})
                 print("CYCLE " + json.dumps(row, sort_keys=True), flush=True)
                 results.append(row)
                 problems = []
@@ -191,6 +200,8 @@ def main():
                     problems.append("hook error")
                 if row["writer"] != "ok":
                     problems.append(f"writer {row['writer']}")
+                if row["record_lines"] != cycle or not str(row["record_last"]).startswith("exit "):
+                    problems.append(f"logs/woow-state-checkpoint.log has {row['record_lines']} lines after {cycle} stops")
                 if problems:
                     failures.append(f"cycle {cycle}: " + "; ".join(problems))
         finally:

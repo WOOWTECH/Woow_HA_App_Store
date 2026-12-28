@@ -200,7 +200,9 @@ assert "iss-permissive.py" not in dockerfile
 # Defaults the add-on writes while the keys are empty.
 provision_run = (ADDON / "rootfs/etc/s6-overlay/s6-rc.d/woow-provision/run").read_text()
 for default in ("set_default web.search_backend ddgs", "set_default web.extract_backend parallel",
-                "set_default browser.backend off", "set_default platforms.webhook.enabled true"):
+                "set_default platforms.webhook.enabled true"):
     assert default in provision_run, default
+# 0.1.22: Hermes config v52 removed browser.backend; the add-on no longer writes it.
+assert "set_default browser.backend" not in provision_run
 
 print("config contract: ok")

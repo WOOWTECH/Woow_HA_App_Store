@@ -83,7 +83,7 @@ COPY rootfs/ /
 # native privilege-drop shim and all non-Dashboard CLI behavior.
 COPY --chmod=0555 vendor/paseo/dashboard_control.py vendor/paseo/profile_lifecycle.py vendor/paseo/resource_limits.py /opt/hermes-paseo-dashboard-control/
 COPY --chmod=0555 vendor/paseo/hermes /opt/hermes/.venv/bin/hermes
-RUN chmod 0755 /etc/cont-init.d/00-woow-options /etc/cont-init.d/020-woow-provision \
+RUN chmod 0755 /etc/cont-init.d/00-woow-options /etc/cont-init.d/020-woow-provision /etc/cont-init.d/035-woow-first-config \
                /etc/cont-init.d/03-woow-dotenv /etc/cont-init.d/04-woow-state-checkpoint-mark \
                /etc/cont-finish.d/99-woow-state-checkpoint /usr/local/bin/woow-provision \
                /etc/s6-overlay/s6-rc.d/woow-nginx/run /etc/s6-overlay/s6-rc.d/woow-provision/run
@@ -139,6 +139,19 @@ LABEL io.hass.name="Woow Hermes Agent" \
       io.hass.version="${BUILD_VERSION}" \
       io.woowtech.hermes.base="${HERMES_BASE}" \
       org.opencontainers.image.source="https://github.com/WOOWTECH/Woow_ha_hermes_add_on"
+
+# 0.1.22: start-up grace for the Supervisor watchdog (config.yaml `watchdog: tcp://...:9119`).
+# Without a health check the Supervisor marks the add-on "started" as soon as the container runs
+# and checks 9119 every 120 s, restarting it at the second miss in a row, so a start that takes
+# 120-240 s (a slow first start on a machine short of memory) can be restarted mid-way. With a
+# health check the add-on stays in "startup" until Docker reports it healthy, and the TCP watchdog
+# skips it until then. The probe is the same check as the watchdog's (a TCP connect to the
+# Dashboard on 9119), so once started nothing changes. A start that never opens 9119 turns
+# "unhealthy" after the 600 s start period plus 6 failed probes 30 s apart (13 min), and the
+# Supervisor restarts an unhealthy add-on whose watchdog is on. test/test-watchdog-health.py
+# checks these numbers; the candidate job checks the image's health states.
+HEALTHCHECK --start-period=600s --start-interval=5s --interval=30s --timeout=10s --retries=6 \
+    CMD ["/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9119"]
 
 # Keep upstream's dispatcher (it execs s6-overlay's /init as PID 1). Under s6,
 # `gateway run` registers the gateway as the supervised gateway-default service
