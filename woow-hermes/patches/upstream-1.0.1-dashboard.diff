@@ -1,0 +1,118 @@
+diff --git a/hermes_cli/dashboard_auth/middleware.py b/hermes_cli/dashboard_auth/middleware.py
+index 87a225ba..99284150 100644
+--- a/hermes_cli/dashboard_auth/middleware.py
++++ b/hermes_cli/dashboard_auth/middleware.py
+@@ -92,6 +92,9 @@ _OTHER_PAGE_WRITE_DETAIL = "Cookie-authenticated writes must come from this dash
+ #: ``Sec-Fetch-Site`` verdicts naming a request another page made. ``same-site`` is a sibling
+ #: (another port or subdomain) that ``SameSite=Lax`` still sends the session cookies from.
+ _OTHER_PAGE_FETCH_SITES = frozenset({"same-site", "cross-site"})
++#: GET routes that run git with revisions taken from the query string: a cookie request to them
++#: that the browser says another page made is refused like a write.
++_OTHER_PAGE_REFUSED_READS = frozenset({"/api/git/review/list", "/api/git/review/diff", "/api/git/review/rev-parse"})
+ 
+ 
+ def _own_origin_writes(request: Request) -> bool:
+@@ -253,7 +256,11 @@ def _cookie_write_refusal(
+     listener's own origin, any other origin is refused. Elsewhere main's rule stands (a
+     Host-rewriting plain-HTTP proxy's page sends no Fetch Metadata and still writes), but a write
+     the browser itself says another page made is refused."""
+-    if not has_cookies or request.method in _SAFE_METHODS:
++    if not has_cookies:
++        return None
++    if request.method in _SAFE_METHODS:
++        if request.url.path in _OTHER_PAGE_REFUSED_READS and _browser_says_other_page(request):
++            return JSONResponse(status_code=403, content={"detail": _OTHER_PAGE_WRITE_DETAIL})
+         return None
+     if own_origin and not cookie_origin_is_allowed(request):
+         return JSONResponse(status_code=403, content={"detail": _CROSS_ORIGIN_WRITE_DETAIL})
+diff --git a/hermes_cli/web_git.py b/hermes_cli/web_git.py
+index bd1b99fc..8788763a 100644
+--- a/hermes_cli/web_git.py
++++ b/hermes_cli/web_git.py
+@@ -173,6 +173,13 @@ def _untracked_insertions(cwd: str, rel: str) -> int:
+         return 0
+ 
+ 
++def _revision_arg(ref: str) -> str:
++    """A caller-supplied revision; one starting with ``-`` would be read as a git option."""
++    if ref.startswith("-"):
++        raise RuntimeError(f"Invalid revision: {ref}")
++    return ref
++
++
+ def _branch_base(cwd: str) -> str | None:
+     """Merge-base with the remote default branch for "all branch changes"."""
+     head = _origin_head_abbrev(cwd)
+@@ -291,10 +298,10 @@ def review_list(cwd: str, scope: str, base_ref: str | None) -> dict:
+         base = _branch_base(cwd) if scope == "branch" else base_ref
+         if not base:
+             return {"files": [], "base": None}
+-        rng = f"{base}...HEAD" if scope == "branch" else base
++        rng = f"{base}...HEAD" if scope == "branch" else _revision_arg(base)
+         files = [
+             {"path": path, "added": a, "removed": r, "status": "M", "staged": False}
+-            for path, (a, r) in _numstat(cwd, [rng]).items()
++            for path, (a, r) in _numstat(cwd, ["--end-of-options", rng, "--"]).items()
+         ]
+         if scope == "lastTurn":
+             seen = {f["path"] for f in files}
+@@ -329,14 +336,14 @@ def _all_add_diff(cwd: str, file_path: str) -> str:
+ def _single_file_diff(cwd: str, args: list[str], file_path: str) -> str:
+     """Literal Git pathspecs still expand directories, including deleted ones."""
+     literal = f":(literal){file_path}"
+-    names = _git_out(cwd, ["diff", *args, "--no-renames", "--name-only", "-z", "--", literal])
++    names = _git_out(cwd, ["diff", "--no-renames", "--name-only", "-z", *args, "--", literal])
+     if not names:
+         return ""
+     root = Path(_git_line(cwd, ["rev-parse", "--show-toplevel"]))
+     target = (Path(cwd) / file_path).resolve()
+     if any((root / name).resolve() != target for name in names.split("\0") if name):
+         raise RuntimeError("Expected a single file, not a directory")
+-    return _git_out(cwd, ["diff", *args, "--no-renames", "--", literal])
++    return _git_out(cwd, ["diff", "--no-renames", *args, "--", literal])
+ 
+ 
+ def review_diff(cwd: str, file_path: str, scope: str, base_ref: str | None, staged: bool) -> str:
+@@ -344,9 +351,9 @@ def review_diff(cwd: str, file_path: str, scope: str, base_ref: str | None, stag
+         return ""
+     if scope == "branch":
+         base = _branch_base(cwd)
+-        return _single_file_diff(cwd, [f"{base}...HEAD"], file_path) if base else ""
++        return _single_file_diff(cwd, ["--end-of-options", f"{base}...HEAD"], file_path) if base else ""
+     if scope == "lastTurn":
+-        return _single_file_diff(cwd, [base_ref], file_path) if base_ref else ""
++        return _single_file_diff(cwd, ["--end-of-options", _revision_arg(base_ref)], file_path) if base_ref else ""
+     if staged:
+         return _single_file_diff(cwd, ["--cached"], file_path)
+     worktree = _single_file_diff(cwd, [], file_path)
+@@ -387,7 +394,7 @@ def review_revert(cwd: str, file_path: str | None) -> dict:
+ 
+ 
+ def review_rev_parse(cwd: str, ref: str | None) -> str | None:
+-    return _git_line(cwd, ["rev-parse", ref or "HEAD"]) or None
++    return _git_line(cwd, ["rev-parse", "--verify", "--end-of-options", _revision_arg(ref or "HEAD")]) or None
+ 
+ 
+ def _has_staged(raw: str) -> bool:
+@@ -763,9 +770,11 @@ def _worktree_for_existing(root: str, raw_name: str) -> dict:
+ 
+ 
+ def worktree_add(cwd: str, options: dict) -> dict:
++    options = options or {}
++    if not options.get("existingBranch") and options.get("base"):
++        _revision_arg(str(options["base"]))  # before _ensure_repo may init a plain folder
+     _ensure_repo(cwd)
+     root = _main_root(cwd)
+-    options = options or {}
+     if options.get("existingBranch"):
+         result = _worktree_for_existing(root, options["existingBranch"])
+         if result.get("path") != root:  # a new checkout, not a switch of the main tree
+@@ -791,7 +800,7 @@ def worktree_add(cwd: str, options: dict) -> dict:
+             # Branching off a remote-tracking ref auto-wires upstream tracking; the user wants
+             # a standalone local branch (Electron-op parity).
+             args.append("--no-track")
+-        args.append(base)
++        args += ["--end-of-options", base]
+     code, _, err = _git_write(root, args)
+     if code != 0:
+         if "already exists" not in (err or "").lower():

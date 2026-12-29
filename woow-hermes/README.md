@@ -4,6 +4,18 @@
 
 儀表板與聊天終端機放進 HA 側邊欄，功能與區網 port 完全一致；OpenAI 相容 API 與 Webhook 開在區網 port，可由同一台 HA 上的 Cloudflared add-on 建立 HTTPS 對外網址。
 
+## 升級至 0.1.24（Hermes 0.23.6）
+
+這版只帶一個安全修正，功能、選項、port 都沒變：
+
+- **套用上游 hermes-agent 1.0.1 的安全修正（Dashboard）。** 上游的修改原樣放在
+  `patches/upstream-1.0.1-dashboard.diff`，建置時套到 Hermes 0.23.6；套用前後的檔案都核對
+  SHA-256，對不上建置就失敗。Hermes 本身仍是 0.23.6。建議更新，不用另外設定或搬資料。
+
+Agent Connect 插件仍建議 `v0.1.5-rc.6`（commit 見
+[`vendor/paseo/PROVENANCE.json`](vendor/paseo/PROVENANCE.json)），Paseo runtime
+`0.11.2-r5-fbfb05455059`，跟 0.1.23 相同。
+
 ## 升級至 0.1.23（Hermes 0.23.6）
 
 這版只整理映像內容，功能、選項、port 都沒變：

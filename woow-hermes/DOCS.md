@@ -152,6 +152,18 @@ Home Assistant cannot limit an add-on's memory. Hermes with a browser session ca
 the log warns when less than 4 GiB is available at start.
 
 
+## Upgrading to add-on 0.1.24
+
+Options, ports, base image and Agent Connect (plugin `v0.1.5-rc.6`, Paseo runtime
+`0.11.2-r5-fbfb05455059`, commit in
+[`vendor/paseo/PROVENANCE.json`](https://github.com/WOOWTECH/Woow_ha_hermes_add_on/blob/v0.1.24/hermes/vendor/paseo/PROVENANCE.json))
+stay as in 0.1.23. What changes:
+
+- **Upstream security fix (Dashboard).** The image applies the upstream hermes-agent 1.0.1
+  security fix for the Dashboard to Hermes 0.23.6 (`patches/upstream-1.0.1-dashboard.diff`, the
+  upstream change unchanged). Hermes itself stays 0.23.6. Updating is recommended; nothing needs
+  to be set or migrated.
+
 ## Upgrading to add-on 0.1.23
 
 Hermes core, base image, options, ports and Agent Connect (plugin `v0.1.5-rc.6`, Paseo runtime

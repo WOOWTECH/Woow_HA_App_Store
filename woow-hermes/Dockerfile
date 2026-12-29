@@ -58,8 +58,12 @@ RUN BROWSER="$(/opt/hermes/.venv/bin/python -c 'from hermes_cli.browser_runtime 
  && /command/s6-setuidgid hermes "$BROWSER" --version
 
 # Own patches to upstream code. They exit 1 when an anchor is missing.
+# 0.1.24: upstream-1.0.1-dashboard.py applies the upstream hermes-agent 1.0.1 security fix
+# (Dashboard) from upstream-1.0.1-dashboard.diff; input and output files are SHA-256 pinned.
 COPY patches/ /tmp/woow-own-patches/
 RUN python3 /tmp/woow-own-patches/upstream-contract.py \
+ && python3 /tmp/woow-own-patches/upstream-1.0.1-dashboard.py \
+ && python3 /tmp/woow-own-patches/upstream-1.0.1-dashboard.py --check \
  && python3 /tmp/woow-own-patches/ha-restore-ownership.py \
  && python3 /tmp/woow-own-patches/ha-restore-ownership.py --check \
  && /bin/sh -n /opt/hermes/docker/stage2-hook.sh \
