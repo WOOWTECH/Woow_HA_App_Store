@@ -146,3 +146,4 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: va
   *, *::before, *::after { transition: none !important; }
   .button:active, .nav-button:active { transform: none !important; }
 }
+.notice-list { white-space: pre-line; margin: 0; }

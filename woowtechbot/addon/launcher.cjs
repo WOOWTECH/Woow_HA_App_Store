@@ -3,36 +3,46 @@ const fs = require('node:fs');
 const http = require('node:http');
 const { spawn, execFileSync } = require('node:child_process');
 const path = require('node:path');
-const { ingressOrigin, rewriteHeaders, trustedIngressRequest } = require('./ingress-path.cjs');
+const { ingressOriginOption, requestIngressOrigin, rewriteHeaders, trustedIngressRequest } = require('./ingress-path.cjs');
 const { PORTAL, createPortal } = require('./pairing-portal.cjs');
 const { seedAdminEmail } = require('./admin-email.cjs');
 const { mailSettings } = require('./mail-settings.cjs');
 const { parseManagedMcp, startManagedMcpSync } = require('./managed-mcp.cjs');
 const { rewriteAuthCacheHeaders } = require('./auth-cache.cjs');
-const { publicationSettings, managementOriginAllowed } = require('./publication-settings.cjs');
+const { publicationOption, managementOriginAllowed } = require('./publication-settings.cjs');
 const { createPublishedEdge } = require('./published-edge.cjs');
 const { androidPushSettings } = require('./android-push-settings.cjs');
 const { serverName } = require('./server-name.cjs');
 const { withoutSupervisorAccess } = require('./child-env.cjs');
 const { dataFormatNotice } = require('./data-format-notice.cjs');
+const { publicUrlOption } = require('./hosting-settings.cjs');
+const { llmGatewaySettings } = require('./llm-gw-settings.cjs');
+const { ENV: OPTION_NOTICES, decodeNotices, logLine, mergeNotices, notice } = require('./option-notices.cjs');
 
 function start() {
-  const options = JSON.parse(fs.readFileSync('/data/options.json', 'utf8'));
-  const publication = publicationSettings(options);
+  // Every option is optional (0.1.9); options.json can even be {}. A feature that is on but not
+  // filled in, or filled in wrongly, stays off: one log line and a notice on the HA pairing page.
+  // Only a broken image or data directory (no maus user, a symlinked data directory) stops here.
+  const options = JSON.parse(fs.readFileSync('/data/options.json', 'utf8')) || {};
+  const publicUrlSetting = publicUrlOption(options.public_url);
+  const publicUrl = publicUrlSetting.url;
+  const ingressSetting = ingressOriginOption(options.ingress_origin);
+  const configuredIngressOrigin = ingressSetting.origin;
+  const publicationSetting = publicationOption({ ...options, public_url: publicUrl });
+  const publication = publicationSetting.settings;
   const managedMcp = parseManagedMcp(process.env.WOOWTECHBOT_MANAGED_MCP_JSON);
   const mail = mailSettings(options, process.env);
   const androidPush = androidPushSettings(options);
-  const configuredIngressOrigin = ingressOrigin(options.ingress_origin);
+  const llmGateway = llmGatewaySettings(options);
   const hostingInternal = process.env.WOOWTECHBOT_HOSTING_INTERNAL_URL || '';
   if (hostingInternal && hostingInternal !== 'http://127.0.0.1:8788') throw new Error('invalid internal hosting relay URL');
-  let publicUrl = options.public_url || '';
-  if (publicUrl) {
-    const u = new URL(publicUrl);
-    if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password || u.pathname !== '/' || u.search || u.hash) {
-      throw new Error('public_url must be an http(s) origin without credentials, path, query or fragment');
-    }
-    publicUrl = u.origin;
-  }
+  // supervisor.cjs has logged its own notices already; log only the ones found here.
+  const inherited = decodeNotices(process.env[OPTION_NOTICES]);
+  const local = [publicUrlSetting.notice, ingressSetting.notice, publicationSetting.notice, mail.notice, androidPush.notice,
+    ...llmGateway.notices].filter(Boolean);
+  const known = new Set(inherited.map(item => item.key));
+  for (const item of mergeNotices(local)) if (!known.has(item.key)) console.warn(logLine(item));
+  if (!configuredIngressOrigin) console.log('settings: ingress_origin is empty; the HA address is taken from each Ingress request');
   const user = fs.readFileSync('/etc/passwd', 'utf8').split('\n').find(line => line.startsWith('maus:'));
   if (!user) throw new Error('upstream maus user not found');
   const [, , uid, gid] = user.split(':');
@@ -52,11 +62,24 @@ function start() {
   process.setgid(Number(gid));
   process.setuid(Number(uid));
   for (const line of dataFormatNotice(statePath)) console.log(line);
-  const seedStatus = seedAdminEmail({ dataDir: statePath, email: options.first_admin_email }).status;
+  // An address that is not one plain email is skipped (nobody is seeded): the first HA
+  // administrator who pairs through the HA pairing page signs in as an administrator anyway.
+  let seedStatus;
+  let seedNotice = null;
+  try { seedStatus = seedAdminEmail({ dataDir: statePath, email: options.first_admin_email }).status; }
+  catch (error) {
+    if (error?.code !== 'ERR_ADMIN_EMAIL_EMAIL') throw error;
+    seedStatus = 'invalid-email';
+    seedNotice = notice('first_admin_email', '首位管理員 email', '格式不對，已略過；從 HA 配對頁登入的管理員仍是管理員',
+      'first_admin_email is not one plain email address; skipped');
+    console.warn(logLine(seedNotice));
+  }
+  const notices = mergeNotices(inherited, local, [seedNotice].filter(Boolean));
   const mainSocket = path.join(run, 'http.sock');
   const hookSocket = path.join(run, 'hooks.sock');
   const childEnvironment = withoutSupervisorAccess(process.env);
   delete childEnvironment.WOOWTECHBOT_MANAGED_MCP_JSON;
+  delete childEnvironment[OPTION_NOTICES];
   delete childEnvironment.WOOWTECH_ANDROID_PUSH;
   delete childEnvironment.WOOWTECH_ANDROID_PUSH_RELAY;
   delete childEnvironment.WOOWTECH_ANDROID_PUSH_CREDENTIAL;
@@ -64,17 +87,18 @@ function start() {
     OMB_TUNNEL_SOCKET: mainSocket, OMB_WEBHOOK_SOCKET: hookSocket,
     OMB_PUBLIC_URL: publicUrl, OMB_WEBHOOK_PUBLIC_URL: publicUrl, OMB_CONTROL_PLANE_URL: '',
     OMB_SERVER_NAME: serverName(process.env),
-    OMB_OPENAI_COMPAT_MAX_TOKENS: String(options.llm_gw_max_tokens ?? 32000) };
+    OMB_OPENAI_COMPAT_MAX_TOKENS: String(llmGateway.maxTokens) };
   const emailReady = mail.enabled;
-  const portal = createPortal({ origin: configuredIngressOrigin.origin, publicUrl,
-    adminEmailConfigured: Boolean(options.first_admin_email), seedStatus, emailReady });
+  const portal = createPortal({ origin: configuredIngressOrigin?.origin || null, publicUrl,
+    adminEmailConfigured: seedStatus !== 'invalid-email' && Boolean(String(options.first_admin_email || '').trim()), seedStatus, emailReady, notices });
   const child = spawn('node', ['/app/dist-server/server-launcher.js'], { cwd: '/app', env, stdio: 'inherit' });
   const headers = (req, isIngress) => {
+    const site = isIngress ? requestIngressOrigin(req, configuredIngressOrigin) : null;
     const h = { ...req.headers };
     for (const k of Object.keys(h)) if (k === 'forwarded' || k.startsWith('x-forwarded-') || k === 'x-real-ip' || k === 'x-ingress-path' || k.startsWith('x-hass-') || k.startsWith('x-remote-user-') || k.startsWith('x-woow-')) delete h[k];
     h['x-forwarded-for'] = req.socket.remoteAddress || 'unknown';
-    h['x-forwarded-proto'] = isIngress ? configuredIngressOrigin.scheme : (publicUrl ? new URL(publicUrl).protocol.slice(0, -1) : 'http');
-    h['x-forwarded-host'] = isIngress ? configuredIngressOrigin.host : (req.headers.host || '');
+    h['x-forwarded-proto'] = isIngress ? site.scheme : (publicUrl ? new URL(publicUrl).protocol.slice(0, -1) : 'http');
+    h['x-forwarded-host'] = isIngress ? site.host : (req.headers.host || '');
     return h;
   };
   const upstream = (req, isIngress) => {
@@ -116,7 +140,7 @@ function start() {
     forward();
     function forward() {
     const proxy = http.request(upstream(req, isIngress), response => {
-      const frame = isIngress ? { origin: configuredIngressOrigin.origin, method: req.method, path: req.url.split('?')[0], status: response.statusCode } : null;
+      const frame = isIngress ? { origin: requestIngressOrigin(req, configuredIngressOrigin).frame, method: req.method, path: req.url.split('?')[0], status: response.statusCode } : null;
       res.writeHead(response.statusCode, response.statusMessage,
         rewriteAuthCacheHeaders(rewriteHeaders(response.headers, prefix, frame), req.url));
       response.pipe(res);
@@ -174,8 +198,15 @@ function start() {
   // A slow start (first boot, a busy or emulated machine) is not a failure:
   // startManagedMcpSync logs a warning and retries in the background, and does
   // not wait at all when no protected Odoo connection is turned on. Only a real
-  // problem (for example a name conflict or a refused change) stops the add-on.
-  managedSync = startManagedMcpSync({ host: '127.0.0.1', port: 8799 }, managedMcp, { firstWindowMs: 60000 });
+  // problem (for example a name conflict or a refused change) stops the add-on,
+  // and only while a protected Odoo connection is turned on: with none turned
+  // on, a failed clean-up of an earlier entry is a warning and the next start
+  // tries again. The pending file (written as the maus user, so it lives in the
+  // add-on's /data and its backup) remembers an entry the add-on created but has
+  // not enabled yet, so the next start finishes it instead of treating it as
+  // turned off by the owner.
+  managedSync = startManagedMcpSync({ host: '127.0.0.1', port: 8799 }, managedMcp,
+    { firstWindowMs: 60000, pendingPath: '/data/.woowtechbot-managed-mcp-pending.json' });
   void managedSync.done.then(result => {
     if (result.changes.length) console.log(`managed MCP: ${result.changes.join(', ')}`);
   }).catch(error => {

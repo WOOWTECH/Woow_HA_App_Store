@@ -35,3 +35,17 @@ test('Odoo MCP endpoints are exact HTTPS private routes on their assigned hosts'
     'not a URL',
   ]) assert.throws(() => parseEndpoint(value, definition), /invalid URL|dedicated HTTPS/);
 });
+
+test('a malformed private URL turns only that connection off with a notice and never throws', () => {
+  const [first, second] = DEFINITIONS;
+  const settings = odooMcpSettings({
+    [first.option]: 'https://evil.example/private_secret_value/mcp',
+    [second.option]: `https://${second.host}/private_fixture_b/mcp`,
+  });
+  assert.deepEqual(settings.managed.map(item => item.enabled), [false, true]);
+  assert.deepEqual(settings.gateways.map(item => item.option), [second.option]);
+  assert.deepEqual(settings.notices.map(item => item.key), [first.option]);
+  assert.equal(JSON.stringify(settings.notices).includes('private_secret_value'), false);
+  assert.deepEqual(odooMcpSettings({}).notices, []);
+  assert.deepEqual(odooMcpSettings({ [first.option]: '', [second.option]: '' }).notices, []);
+});

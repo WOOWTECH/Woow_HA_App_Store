@@ -339,3 +339,100 @@ test('QR SVG treats URL-like and markup input as encoded data, never SVG markup'
   assert.doesNotMatch(svg, /<script|<image|onload=|evil\.test|xlink:href/i);
   assert.throws(() => qrSvg('x'.repeat(2049)), /invalid QR value/);
 });
+
+// 0.1.9: ingress_origin and first_admin_email are optional.
+async function automaticHarness({ verify, notices = [] } = {}) {
+  const service = pairingService();
+  const handler = createPortal({
+    origin: null, publicUrl: '', adminEmailConfigured: false, seedStatus: 'empty-email', emailReady: false, notices,
+    verify: verify || (async token => ({ id: token })), call: service.call,
+  });
+  const server = http.createServer((req, res) => handler(req, res, PREFIX));
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const here = `http://127.0.0.1:${server.address().port}`;
+  const request = ({ method = 'GET', route = '/api/status', headers = {}, body } = {}) => new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port: server.address().port, path: PORTAL + route, method, headers }, res => {
+      const chunks = [];
+      res.on('data', chunk => chunks.push(chunk));
+      res.on('end', () => {
+        const text = Buffer.concat(chunks).toString();
+        let parsed = text;
+        try { parsed = text ? JSON.parse(text) : null; } catch { /* asset */ }
+        resolve({ status: res.statusCode, headers: res.headers, body: parsed });
+      });
+    });
+    req.on('error', reject);
+    req.end(body === undefined ? undefined : JSON.stringify(body));
+  });
+  return { service, here, request, close: () => new Promise(resolve => server.close(resolve)) };
+}
+
+test('without ingress_origin or first_admin_email the first HA administrator who pairs gets an administrator pairing', async () => {
+  const notice = { key: 'android_push', feature: 'Android 遠端推播', reason: '缺少中繼網址', log: 'Android push needs its HTTPS relay URL' };
+  const h = await automaticHarness({ notices: [notice] });
+  try {
+    const status = await h.request({ headers: authHeaders() });
+    assert.equal(status.status, 200);
+    assert.equal(status.body.haOrigin, 'automatic');
+    assert.equal(status.body.adminEmailConfigured, false);
+    assert.deepEqual(status.body.notices, [{ feature: 'Android 遠端推播', reason: '缺少中繼網址' }]);
+    const minted = await h.request({ method: 'POST', route: '/api/pairing', headers: {
+      ...authHeaders('first-ha-admin'), origin: h.here, 'content-type': 'application/json' }, body: { kind: 'browser' } });
+    assert.equal(minted.status, 200);
+    // The link is relative to the Ingress page, so it keeps the browser's own HA address.
+    assert.equal(minted.body.pairing.url, `${PREFIX}/pair#code=code-1`);
+    assert.deepEqual(h.service.calls.at(-1), { method: 'POST', route: '/api/auth/pairing',
+      body: { label: 'HA browser', ttlMs: 600_000, scopes: ['admin', 'client'] } });
+    const phone = await h.request({ method: 'POST', route: '/api/pairing', headers: {
+      ...authHeaders('first-ha-admin'), origin: h.here, 'content-type': 'application/json' }, body: { kind: 'phone' } });
+    assert.equal(phone.status, 409);
+    assert.match(phone.body.error, /public_url/);
+  } finally { await h.close(); }
+});
+
+test('automatic HA origin keeps the same-origin rule: another Origin, or none on a change, is refused', async () => {
+  const h = await automaticHarness();
+  try {
+    const json = { ...authHeaders(), 'content-type': 'application/json' };
+    assert.equal((await h.request({ method: 'POST', route: '/api/pairing', headers: { ...json, origin: 'https://evil.example' }, body: { kind: 'browser' } })).status, 403);
+    assert.equal((await h.request({ method: 'POST', route: '/api/pairing', headers: json, body: { kind: 'browser' } })).status, 403);
+    assert.equal((await h.request({ headers: { ...authHeaders(), origin: 'http://127.0.0.1:1' } })).status, 403);
+    assert.equal(h.service.calls.length, 0);
+    const page = await h.request({ route: '/' });
+    assert.equal(page.status, 200);
+    assert.match(page.headers['content-security-policy'], /frame-ancestors 'self'$/);
+  } finally { await h.close(); }
+});
+
+test('automatic HA origin: an unreachable internal Core says which option fixes it', async () => {
+  const { AccessError } = require('./ha-admin.cjs');
+  const h = await automaticHarness({ verify: async () => { throw new AccessError(503, '暫時無法向 Home Assistant 確認身分，請稍後重試。'); } });
+  try {
+    const response = await h.request({ headers: authHeaders() });
+    assert.equal(response.status, 503);
+    assert.match(response.body.error, /Home Assistant 網址/);
+  } finally { await h.close(); }
+});
+
+test('automatic HA origin: Core is asked at its internal addresses in order; only unreachable moves on', async () => {
+  const { verifyAtInternalCore } = require('./pairing-portal.cjs');
+  const { AccessError } = require('./ha-admin.cjs');
+  const { INTERNAL_CORES } = require('./ingress-path.cjs');
+  assert.deepEqual([...INTERNAL_CORES], ['http://homeassistant:8123', 'http://homeassistant']);
+  const asked = [];
+  const redirecting = async (core, token) => {
+    asked.push(core);
+    if (core.endsWith(':8123')) throw new AccessError(503, 'unreachable');
+    return { id: token };
+  };
+  assert.deepEqual(await verifyAtInternalCore('t1', redirecting), { id: 't1' });
+  assert.deepEqual(asked, ['http://homeassistant:8123', 'http://homeassistant']);
+  asked.length = 0;
+  await verifyAtInternalCore('t2', redirecting);
+  assert.deepEqual(asked, ['http://homeassistant'], 'the address that answered is asked first next time');
+  asked.length = 0;
+  const notAdmin = async core => { asked.push(core); throw new AccessError(403, 'not admin'); };
+  await assert.rejects(verifyAtInternalCore('t3', notAdmin), error => error.status === 403);
+  assert.equal(asked.length, 1, 'an answer from Core is final');
+  await assert.rejects(verifyAtInternalCore('t4', async () => { throw new AccessError(503, 'down'); }), error => error.status === 503);
+});

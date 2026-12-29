@@ -1,4 +1,5 @@
 'use strict';
+const { notice } = require('./option-notices.cjs');
 
 const DEFINITIONS = Object.freeze([
   Object.freeze({ option: 'apporo_odoo_mcp_url', name: 'ha_apporo_odoo_ro', port: 8093,
@@ -19,15 +20,24 @@ function parseEndpoint(raw, definition) {
   return url.href;
 }
 
+// A private URL that is not the dedicated /private_.../mcp endpoint turns only that connection off
+// (its managed entry is disabled like an empty option) and leaves a notice; the add-on still starts.
+// The notice never contains the URL.
 function odooMcpSettings(options) {
   const gateways = [];
   const managed = [];
+  const notices = [];
   for (const definition of DEFINITIONS) {
-    const upstream = parseEndpoint(options?.[definition.option], definition);
+    let upstream = null;
+    try { upstream = parseEndpoint(options?.[definition.option], definition); }
+    catch (error) {
+      notices.push(notice(definition.option, `${definition.label} MCP`,
+        '私密網址格式不對（要專用的 HTTPS /private_…/mcp 網址），這個連線先不啟用', String(error.message).slice(0, 200)));
+    }
     managed.push({ name: definition.name, url: `http://127.0.0.1:${definition.port}/mcp`, enabled: Boolean(upstream) });
     if (upstream) gateways.push({ ...definition, upstream });
   }
-  return { gateways, managed };
+  return { gateways, managed, notices };
 }
 
 module.exports = { DEFINITIONS, odooMcpSettings, parseEndpoint };

@@ -35,12 +35,9 @@ const { DEFINITIONS: [first, second] } = require("/opt/omb-addon/odoo-mcp-settin
 console.log(JSON.stringify({ public_url: "", ingress_origin: "https://ha.example.invalid", llm_gw_enabled: false,
   [first.option]: `https://${first.host}/private_fixture_a/mcp`, [second.option]: `https://${second.host}/private_fixture_b/mcp` }));
 ' > "$runtime/options.json"
-# A fresh installation's settings: no Odoo MCP address, so nothing stops the Chief bot's turns early (see below).
-docker run --rm --network none --entrypoint node "$image" -e '
-const { DEFINITIONS: [first, second] } = require("/opt/omb-addon/odoo-mcp-settings.cjs");
-console.log(JSON.stringify({ public_url: "", ingress_origin: "https://ha.example.invalid", llm_gw_enabled: false,
-  [first.option]: "", [second.option]: "" }));
-' > "$runtime/options-plain.json"
+# A fresh installation's settings: every option is optional (0.1.9), so options.json is {} -- no HA address, no phone
+# address, no Odoo MCP address (so nothing stops the Chief bot's turns early, see below).
+printf '%s\n' '{}' > "$runtime/options-plain.json"
 # The data directory is ephemeral and contains no user's state or logins.
 docker run -d --name "$name" --network none --cpus 2 --memory "$memory" \
   --tmpfs /data:uid=1001,gid=1001,mode=700,size=256m \
@@ -168,29 +165,34 @@ if [ "$tools" = 1 ]; then
   timeout 240 docker exec -i --user 1001:1001 -e HOME=/data -e OMB_DATA_DIR=/data/.openmausbot "$name" node --input-type=module < "$root/scripts/test-candidate-document-read.mjs"
 fi
 docker inspect --format 'Runtime state={{.State.Status}} oom={{.State.OOMKilled}}' "$name"
-if [ "$tools" = 1 ]; then
-  # The attach-file smoke again, on a fresh installation without Odoo MCP addresses. With the fixture addresses above, the
-  # unreachable Odoo MCP servers end the Chief bot's turn before its model is asked; here the Chief does reach the model
-  # with the server's incident report about the expected missing-file refusal, so the smoke must tell that report apart
-  # from the turn it checks.
-  docker rm -f "$name" >/dev/null
-  docker run -d --name "$name-plain" --network none --cpus 2 --memory "$memory" \
-    --tmpfs /data:uid=1001,gid=1001,mode=700,size=256m \
-    --mount "type=bind,src=$runtime/options-plain.json,dst=/data/options.json,readonly" \
-    -e OMB_CONTROL_PLANE_URL= -e OMB_DISABLE_MODEL_MANIFEST_FETCH=1 \
-    -e OMB_DISABLE_MODEL_CATALOG_FETCH=1 \
-    -e SUPERVISOR_TOKEN=verify-placeholder -e HASSIO_TOKEN=verify-placeholder -e SUPERVISOR_SOCKET=/run/verify-placeholder.sock \
-    "$image" >/dev/null
-  docker exec -i "$name-plain" node --input-type=module <<'NODE'
+# A fresh installation with options.json {} (every image variant). With the fixture addresses above, the unreachable Odoo
+# MCP servers end the Chief bot's turn before its model is asked; here the Chief does reach the model with the server's
+# incident report about the expected missing-file refusal, so the attach-file smoke below must tell that report apart
+# from the turn it checks.
+docker rm -f "$name" >/dev/null
+docker run -d --name "$name-plain" --network none --cpus 2 --memory "$memory" \
+  --tmpfs /data:uid=1001,gid=1001,mode=700,size=256m \
+  --mount "type=bind,src=$runtime/options-plain.json,dst=/data/options.json,readonly" \
+  -e OMB_CONTROL_PLANE_URL= -e OMB_DISABLE_MODEL_MANIFEST_FETCH=1 \
+  -e OMB_DISABLE_MODEL_CATALOG_FETCH=1 \
+  -e SUPERVISOR_TOKEN=verify-placeholder -e HASSIO_TOKEN=verify-placeholder -e SUPERVISOR_SOCKET=/run/verify-placeholder.sock \
+  "$image" >/dev/null
+docker exec -i "$name-plain" node --input-type=module <<'NODE'
 import assert from 'node:assert/strict';
 import { setTimeout } from 'node:timers/promises';
 let healthy=false;
 for(let n=0;n<120&&!healthy;n++) { try { healthy=(await fetch('http://127.0.0.1:8799/api/health')).ok; } catch {} if(!healthy) await setTimeout(250); }
-assert(healthy,'server without Odoo MCP settings did not become healthy');
+assert(healthy,'server with options.json {} did not become healthy');
 const { servers }=await (await fetch('http://127.0.0.1:8799/api/mcp/servers')).json();
 assert(!servers.some(server=>/odoo/i.test(server.name)),'an Odoo MCP server is installed without its setting');
-console.log(JSON.stringify({plainInstallationHealthy:true,odooMcpServers:0}));
+// The add-on's own edge (phone/browser port) answers too, so the launcher started with no options at all.
+const edge=await fetch('http://127.0.0.1:8080/api/health');
+assert.equal(edge.status,200,'the add-on edge did not start with options.json {}');
+console.log(JSON.stringify({emptyOptionsHealthy:true,odooMcpServers:0}));
 NODE
+docker logs "$name-plain" 2>&1 | grep -F 'settings: ingress_origin is empty' >/dev/null
+if docker logs "$name-plain" 2>&1 | grep -E '^startup:|is off:' >/dev/null; then echo 'options.json {} logged a startup error or a notice' >&2; exit 1; fi
+if [ "$tools" = 1 ]; then
   timeout 10 docker exec -i --user 1001:1001 "$name-plain" /bin/bash -c 'umask 077; cat > /tmp/generate.py' < "$root/scripts/file-generation-smoke.py"
   timeout 250 docker exec -i --user 1001:1001 -e HOME=/data -e OMB_DATA_DIR=/data/.openmausbot "$name-plain" node --input-type=module < "$root/scripts/file-delivery-smoke.mjs"
   docker inspect --format 'Runtime state (no Odoo MCP)={{.State.Status}} oom={{.State.OOMKilled}}' "$name-plain"

@@ -2,6 +2,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { parseManagedMcp, syncManagedMcp, startManagedMcpSync, isNotReady, RETRY_DELAYS_MS } = require('./managed-mcp.cjs');
 
 const definitions = enabled => [
@@ -211,4 +214,144 @@ test('the default real clock: a server that answers after the window is applied 
   assert.deepEqual(result.changes, ['added ha_apporo_odoo_ro']);
   assert.equal(state.get('ha_apporo_odoo_ro').enabled, true);
   assert.match(out.lines.warn[0], /not ready within 0 s \(cannot list MCP servers \(503\)\)/);
+});
+
+// A real owner API whose individual steps can be made to hang (no answer, so
+// the client's request timeout fires) or to refuse, for the edge cases below.
+async function ownerApi(t, initial = []) {
+  const state = new Map(initial);
+  const behaviour = { hang: new Set(), refuse: new Set(), applyThenHang: new Set() };
+  const calls = [];
+  const held = [];
+  const server = http.createServer(async (req, res) => {
+    const chunks = []; for await (const chunk of req) chunks.push(chunk);
+    const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : undefined;
+    calls.push(req.method);
+    const send = (status, value) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(value)); };
+    const name = decodeURIComponent((req.url || '').split('/').pop());
+    const apply = () => {
+      if (req.method === 'POST') { const { name: entryName, ...value } = body; state.set(entryName, { ...value, enabled: false }); }
+      if (req.method === 'PATCH') state.set(name, { ...state.get(name), ...body });
+      if (req.method === 'DELETE') state.delete(name);
+    };
+    if (behaviour.hang.has(req.method)) { held.push(res); return; }
+    if (behaviour.applyThenHang.has(req.method)) { apply(); held.push(res); return; }
+    if (behaviour.refuse.has(req.method)) return send(403, { error: 'refused' });
+    if (req.method === 'GET') return send(200, { servers: [...state.entries()].map(([entryName, value]) => ({ name: entryName, ...value })) });
+    apply();
+    send(req.method === 'POST' ? 201 : 200, {});
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  t.after(async () => {
+    for (const res of held) res.destroy();
+    server.closeAllConnections?.();
+    await new Promise(resolve => server.close(resolve));
+  });
+  return { state, behaviour, calls, target: { host: '127.0.0.1', port: server.address().port } };
+}
+const tempFile = t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'managed-mcp-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return path.join(dir, 'pending.json');
+};
+const leftover = ['ha_apporo_odoo_ro', { type: 'http', url: 'http://127.0.0.1:8093/mcp', headers: {}, enabled: true, resultBudget: 16000, apps: true }];
+const allOff = definitions(false);
+
+test('no connection turned on: a clean-up DELETE that times out is a warning, the entry is kept and removed on the next start', async t => {
+  const api = await ownerApi(t, [leftover]);
+  api.behaviour.hang.add('DELETE');
+  const out = collect();
+  const result = await startManagedMcpSync(api.target, allOff, { ...out, retryDelaysMs: [10, 10], requestTimeoutMs: 150 }).done;
+  assert.equal(result.status, 'cleanup-deferred');
+  assert.equal(api.state.has('ha_apporo_odoo_ro'), true, 'the entry is kept');
+  assert.match(out.lines.warn.at(-1), /could not remove .*request timed out.*keeps running, keeps that entry and removes it on a later start/);
+  assert.equal(api.calls.filter(method => method === 'DELETE').length, 1, 'no retry loop on a change that may have been applied');
+
+  api.behaviour.hang.clear();
+  const next = await startManagedMcpSync(api.target, allOff, { ...collect(), retryDelaysMs: [10], requestTimeoutMs: 150 }).done;
+  assert.deepEqual(next, { status: 'applied-after-retry', changes: ['removed ha_apporo_odoo_ro'], retries: 1 });
+  assert.equal(api.state.has('ha_apporo_odoo_ro'), false);
+});
+
+test('no connection turned on: a refused clean-up or a foreign entry with the same name does not stop the add-on', async t => {
+  const api = await ownerApi(t, [leftover]);
+  api.behaviour.refuse.add('DELETE');
+  const out = collect();
+  const refused = await startManagedMcpSync(api.target, allOff, { ...out, retryDelaysMs: [10] }).done;
+  assert.equal(refused.status, 'cleanup-deferred');
+  assert.match(out.lines.warn.at(-1), /cannot remove MCP server ha_apporo_odoo_ro \(403\)/);
+  assert.equal(api.state.has('ha_apporo_odoo_ro'), true);
+
+  api.state.set('ha_apporo_odoo_ro', { ...leftover[1], url: 'https://other.example/mcp' });
+  const foreign = await startManagedMcpSync(api.target, allOff, { ...collect(), retryDelaysMs: [10] }).done;
+  assert.equal(foreign.status, 'cleanup-deferred');
+  assert.equal(api.state.get('ha_apporo_odoo_ro').url, 'https://other.example/mcp', 'an entry the add-on does not manage is left alone');
+});
+
+test('connection turned on: POST 201 but the PATCH times out, the next start enables the entry the add-on created', async t => {
+  const api = await ownerApi(t);
+  const pendingPath = tempFile(t);
+  api.behaviour.hang.add('PATCH');
+  await assert.rejects(startManagedMcpSync(api.target, definitions(true), { ...collect(), firstWindowMs: 2000, pendingPath,
+    requestTimeoutMs: 150 }).done, /request timed out/);
+  assert.equal(api.state.get('ha_apporo_odoo_ro').enabled, false, 'created disabled, never enabled');
+  assert.deepEqual(JSON.parse(fs.readFileSync(pendingPath, 'utf8')), { pending: ['ha_apporo_odoo_ro'] });
+
+  api.behaviour.hang.clear();
+  const out = collect();
+  const next = await startManagedMcpSync(api.target, definitions(true), { ...out, firstWindowMs: 2000, pendingPath,
+    requestTimeoutMs: 150 }).done;
+  assert.deepEqual(next, { status: 'applied', changes: ['enabled ha_apporo_odoo_ro'], retries: 0 });
+  assert.equal(api.state.get('ha_apporo_odoo_ro').enabled, true);
+  assert.deepEqual(JSON.parse(fs.readFileSync(pendingPath, 'utf8')), { pending: [] });
+  assert.equal(api.calls.filter(method => method === 'POST').length, 1, 'not created twice');
+
+  // From now on a disabled entry is the owner's decision again.
+  api.state.set('ha_apporo_odoo_ro', { ...api.state.get('ha_apporo_odoo_ro'), enabled: false });
+  const owner = await startManagedMcpSync(api.target, definitions(true), { ...collect(), pendingPath }).done;
+  assert.deepEqual(owner.changes, []);
+  assert.equal(api.state.get('ha_apporo_odoo_ro').enabled, false);
+});
+
+test('connection turned on: a PATCH applied but answered too late clears the record, so a later owner switch-off is kept', async t => {
+  const api = await ownerApi(t);
+  const pendingPath = tempFile(t);
+  api.behaviour.applyThenHang.add('PATCH');
+  await assert.rejects(startManagedMcpSync(api.target, definitions(true), { ...collect(), pendingPath, requestTimeoutMs: 150 }).done,
+    /request timed out/);
+  assert.equal(api.state.get('ha_apporo_odoo_ro').enabled, true);
+  api.behaviour.applyThenHang.clear();
+  const seen = await startManagedMcpSync(api.target, definitions(true), { ...collect(), pendingPath }).done;
+  assert.deepEqual(seen.changes, []);
+  assert.deepEqual(JSON.parse(fs.readFileSync(pendingPath, 'utf8')), { pending: [] });
+  api.state.set('ha_apporo_odoo_ro', { ...api.state.get('ha_apporo_odoo_ro'), enabled: false });
+  assert.deepEqual((await startManagedMcpSync(api.target, definitions(true), { ...collect(), pendingPath }).done).changes, []);
+  assert.equal(api.state.get('ha_apporo_odoo_ro').enabled, false);
+});
+
+test('the pending record: an owner-disabled entry without it stays off; an unreadable or foreign record is ignored', async t => {
+  const pendingPath = tempFile(t);
+  const disabled = ['ha_apporo_odoo_ro', { ...leftover[1], enabled: false }];
+  for (const content of [null, 'not json', JSON.stringify({ pending: ['someone_else'] }), JSON.stringify({ pending: 'x' })]) {
+    const api = await ownerApi(t, [disabled]);
+    if (content === null) fs.rmSync(pendingPath, { force: true }); else fs.writeFileSync(pendingPath, content);
+    const result = await startManagedMcpSync(api.target, definitions(true), { ...collect(), pendingPath }).done;
+    assert.deepEqual(result.changes, [], `record ${content}`);
+    assert.equal(api.state.get('ha_apporo_odoo_ro').enabled, false);
+    assert.deepEqual(api.calls, ['GET']);
+  }
+  // Turning the connection off removes the entry and the record with it.
+  const api = await ownerApi(t, [disabled]);
+  fs.writeFileSync(pendingPath, JSON.stringify({ pending: ['ha_apporo_odoo_ro'] }));
+  const removed = await startManagedMcpSync(api.target, allOff, { ...collect(), retryDelaysMs: [10], pendingPath }).done;
+  assert.deepEqual(removed.changes, ['removed ha_apporo_odoo_ro']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(pendingPath, 'utf8')), { pending: [] });
+});
+
+test('the pending record cannot be written: the add still works as before', async t => {
+  const api = await ownerApi(t);
+  const pendingPath = path.join(tempFile(t), 'missing-dir', 'pending.json');
+  const result = await startManagedMcpSync(api.target, definitions(true), { ...collect(), pendingPath }).done;
+  assert.deepEqual(result.changes, ['added ha_apporo_odoo_ro']);
+  assert.equal(api.state.get('ha_apporo_odoo_ro').enabled, true);
 });

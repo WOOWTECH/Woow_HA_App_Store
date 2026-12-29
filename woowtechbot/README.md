@@ -59,7 +59,7 @@ PaaS 已驗證的 Published Apps、安全文件附件下載、OpenAI 相容模�
 
 ## 設定
 
-`ingress_origin` 填入 HA 的完整 origin，例如 `https://ha.example.com`，不含路徑或結尾斜線；首次從 HA 側邊欄開啟會進入管理員配對頁，取得應用登入狀態後則直接開啟 woowtechbot。`public_url` 是手機 App 可連線的獨立入口，不能填 HA Ingress 的臨時路徑。HTTP 入口限可信區網或 VPN。
+所有選項都是選填（0.1.9 起），什麼都不填也能啟動。`ingress_origin` 可填 HA 的完整 origin，例如 `https://ha.example.com`，不含路徑或結尾斜線；留空時自動使用瀏覽器目前的 HA 網址，並向同一台 HA 的內部位址確認管理員身分。首次從 HA 側邊欄開啟會進入管理員配對頁，取得應用登入狀態後則直接開啟 woowtechbot。`public_url` 是手機 App 可連線的獨立入口，不能填 HA Ingress 的臨時路徑。HTTP 入口限可信區網或 VPN。
 
 `public_url` 使用 HTTPS 時，rc.9 會啟用 Published Apps：bot 可用原生 `publish_app` 發表靜態頁面，成品及索引保存在 `/data/.woowtechbot-hosting`，可由獨立網址的 `/published/…` 開啟，也可經 HA Ingress 相同路徑顯示；冷備份會一併保存。發表 API 只聽 `127.0.0.1`，每次啟動產生強隨機權杖，外部入口只代理已公開的成品。狀態與檔案採序列化、原子寫入及孤兒回收；公開內容只接受 GET／HEAD；預設同網址模式以不含 `allow-same-origin` 的 CSP sandbox 隔離，rc.13 選填獨立發布網址時才允許作品自己的來源，兩種模式都不能沿用 woowtechbot 登入 session。沒有獨立網址或只使用 HTTP 時不啟用發表，避免產生不安全或無法分享的成品網址。PDF、Word、Excel、PowerPoint、文字及壓縮附件可由對話安全下載；HTML、可執行檔與未知格式仍拒絕。
 

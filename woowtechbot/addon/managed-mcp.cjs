@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('node:fs');
 const http = require('node:http');
 
 const MANAGED_TARGETS = Object.freeze(new Map([
@@ -25,7 +26,7 @@ function parseManagedMcp(raw) {
   return definitions;
 }
 
-function request(target, method, path, body) {
+function request(target, method, path, body, timeoutMs = 5000) {
   return new Promise((resolve, reject) => {
     const data = body === undefined ? null : Buffer.from(JSON.stringify(body));
     const req = http.request({ ...target, method, path, headers: data ? {
@@ -46,7 +47,7 @@ function request(target, method, path, body) {
       });
     });
     req.on('error', reject);
-    req.setTimeout(5000, () => req.destroy(new Error('managed MCP request timed out')));
+    req.setTimeout(timeoutMs, () => req.destroy(new Error('managed MCP request timed out')));
     req.end(data || undefined);
   });
 }
@@ -54,11 +55,46 @@ function request(target, method, path, body) {
 const expectedBody = definition => ({ type: 'http', url: definition.url, headers: {}, enabled: true,
   resultBudget: 16000, apps: true });
 
-async function syncManagedMcp(target, definitions) {
+// Entries this add-on created but has not enabled yet. OpenMausBot creates every
+// new MCP server disabled, so adding is POST then PATCH. If the PATCH times out
+// or is refused, the next start would otherwise see a disabled entry and keep it
+// that way as an owner decision. The name is recorded before the POST and
+// cleared once the entry is seen enabled (or removed), so a later start can tell
+// "created by the add-on, never enabled" apart from "turned off by the owner".
+// With no file (unit tests) the record only lives for one sync.
+function pendingStore(file) {
+  let names = new Set();
+  if (file) {
+    try {
+      const value = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (Array.isArray(value?.pending)) names = new Set(value.pending.filter(name => MANAGED_TARGETS.has(name)));
+    } catch { /* missing or unreadable: nothing pending */ }
+  }
+  const save = () => {
+    if (!file) return;
+    // Best effort: a marker that cannot be written must not stop the add-on;
+    // the only cost is the old behaviour (a half-added entry stays disabled).
+    try {
+      const temporary = `${file}.tmp`;
+      fs.writeFileSync(temporary, `${JSON.stringify({ pending: [...names].sort() })}\n`, { mode: 0o600 });
+      fs.renameSync(temporary, file);
+    } catch { /* see above */ }
+  };
+  return {
+    has: name => names.has(name),
+    add(name) { if (!names.has(name)) { names.add(name); save(); } },
+    delete(name) { if (names.delete(name)) save(); },
+  };
+}
+
+async function syncManagedMcp(target, definitions, options = {}) {
+  const timeoutMs = options.requestTimeoutMs ?? 5000;
+  const call = (method, path, body) => request(target, method, path, body, timeoutMs);
+  const pending = pendingStore(options.pendingPath);
   // Errors of this first, read-only step are tagged so a server that is still
   // starting can be told apart from a refused change (see isNotReady).
   let listed;
-  try { listed = await request(target, 'GET', '/api/mcp/servers'); }
+  try { listed = await call('GET', '/api/mcp/servers'); }
   catch (error) { error.managedMcpStage = 'list'; throw error; }
   if (listed.status !== 200 || !Array.isArray(listed.body.servers)) {
     const error = new Error(`cannot list MCP servers (${listed.status})`);
@@ -69,30 +105,44 @@ async function syncManagedMcp(target, definitions) {
   const changed = [];
   for (const definition of definitions) {
     const current = byName.get(definition.name);
+    const entryPath = `/api/mcp/servers/${encodeURIComponent(definition.name)}`;
     if (!definition.enabled) {
-      if (!current) continue;
+      if (!current) { pending.delete(definition.name); continue; }
       if (current.url !== definition.url) throw new Error(`MCP server ${definition.name} is not managed by this add-on`);
-      const removed = await request(target, 'DELETE', `/api/mcp/servers/${encodeURIComponent(definition.name)}`);
+      const removed = await call('DELETE', entryPath);
       if (removed.status !== 200) throw new Error(`cannot remove MCP server ${definition.name} (${removed.status})`);
+      pending.delete(definition.name);
       changed.push(`removed ${definition.name}`);
       continue;
     }
     if (!current) {
-      const added = await request(target, 'POST', '/api/mcp/servers', { name: definition.name, ...expectedBody(definition) });
+      pending.add(definition.name);
+      const added = await call('POST', '/api/mcp/servers', { name: definition.name, ...expectedBody(definition) });
       if (added.status !== 201) throw new Error(`cannot add MCP server ${definition.name} (${added.status})`);
       // OpenMausBot intentionally creates every new MCP server disabled, even
       // when the POST body says enabled. Enabling is a separate public API step.
-      const enabled = await request(target, 'PATCH', `/api/mcp/servers/${encodeURIComponent(definition.name)}`, { enabled: true });
+      const enabled = await call('PATCH', entryPath, { enabled: true });
       if (enabled.status !== 200) throw new Error(`cannot enable MCP server ${definition.name} (${enabled.status})`);
+      pending.delete(definition.name);
       changed.push(`added ${definition.name}`);
       continue;
     }
     if (current.url !== definition.url) throw new Error(`MCP server ${definition.name} conflicts with an existing server`);
-    // An existing disabled entry is an owner decision; startup must not re-enable it.
-    if (current.enabled === false) continue;
+    if (current.enabled === false) {
+      // An existing disabled entry is an owner decision; startup must not
+      // re-enable it. The exception is an entry this add-on created and never
+      // managed to enable (see pendingStore): that one is finished now.
+      if (!pending.has(definition.name)) continue;
+      const enabled = await call('PATCH', entryPath, { enabled: true });
+      if (enabled.status !== 200) throw new Error(`cannot enable MCP server ${definition.name} (${enabled.status})`);
+      pending.delete(definition.name);
+      changed.push(`enabled ${definition.name}`);
+      continue;
+    }
+    pending.delete(definition.name);
     if (current.enabled === true && current.resultBudget === 16000 && current.apps !== false &&
         (!Array.isArray(current.headerKeys) || current.headerKeys.length === 0)) continue;
-    const updated = await request(target, 'PUT', `/api/mcp/servers/${encodeURIComponent(definition.name)}`, expectedBody(definition));
+    const updated = await call('PUT', entryPath, expectedBody(definition));
     if (updated.status !== 200) throw new Error(`cannot update MCP server ${definition.name} (${updated.status})`);
     changed.push(`updated ${definition.name}`);
   }
@@ -150,18 +200,26 @@ const reasonOf = error => String(error?.message || error).slice(0, 200);
 //    launcher). If the server is still not ready, log a warning, keep the MCP
 //    connections the server already has, and retry in the background with the
 //    delays above.
-//  - A real problem (isNotReady false) rejects `done`, as before: the launcher
-//    reports it and exits 1. An invalid WOOWTECHBOT_MANAGED_MCP_JSON never gets
-//    here: parseManagedMcp already stops the start.
+//  - Connections turned on and a real problem (isNotReady false): `done`
+//    rejects, as before: the launcher reports it and exits 1. An invalid
+//    WOOWTECHBOT_MANAGED_MCP_JSON never gets here: parseManagedMcp already
+//    stops the start.
+//  - No connection turned on and the clean-up fails for any other reason (the
+//    DELETE timed out or was refused): only a warning. The entry is kept and
+//    the next start tries again; nothing the owner turned on depends on it.
+// options.pendingPath: file for the "created, not enabled yet" record (see
+// pendingStore); options.requestTimeoutMs: per-request limit (5 s).
 // Returns { done, cancel }: `done` resolves to { status, changes, retries }
-// with status applied, applied-after-retry, gave-up or cancelled.
+// with status applied, applied-after-retry, cleanup-deferred, gave-up or
+// cancelled.
 function startManagedMcpSync(target, definitions, options = {}) {
   const log = options.log ?? (message => console.log(message));
   const warn = options.warn ?? (message => console.warn(message));
   const firstWindowMs = options.firstWindowMs ?? 60000;
   const intervalMs = options.intervalMs ?? 100;
   const retryDelaysMs = options.retryDelaysMs ?? RETRY_DELAYS_MS;
-  const sync = options.sync ?? syncManagedMcp;
+  const sync = options.sync ?? ((syncTarget, syncDefinitions) => syncManagedMcp(syncTarget, syncDefinitions,
+    { pendingPath: options.pendingPath, requestTimeoutMs: options.requestTimeoutMs }));
   const sleep = options.sleep ?? sleepUnref;
   const anyEnabled = definitions.some(definition => definition.enabled);
   let cancelled = false;
@@ -188,7 +246,12 @@ function startManagedMcpSync(target, definitions, options = {}) {
         if (anyEnabled) log(`managed MCP: applied the protected Odoo connections on background retry ${attempt}`);
         return { status: 'applied-after-retry', changes, retries: attempt };
       } catch (error) {
-        if (!isNotReady(error)) throw error;
+        if (!isNotReady(error)) {
+          if (anyEnabled) throw error;
+          warn(`managed MCP: could not remove a protected Odoo connection left from an earlier setting (${reasonOf(error)}); ` +
+            'the add-on keeps running, keeps that entry and removes it on a later start');
+          return { status: 'cleanup-deferred', changes: [], retries: attempt };
+        }
         if (cancelled) return { status: 'cancelled', changes: [], retries: attempt };
         if (anyEnabled && attempt < retryDelaysMs.length) {
           warn(`managed MCP: background retry ${attempt}/${retryDelaysMs.length} failed (${reasonOf(error)}); ` +
@@ -196,8 +259,13 @@ function startManagedMcpSync(target, definitions, options = {}) {
         }
       }
     }
-    warn(`managed MCP: gave up after ${retryDelaysMs.length} background retries; the add-on keeps running with the ` +
-      'MCP connections it already has; restart the add-on to try again');
+    if (anyEnabled) {
+      warn(`managed MCP: gave up after ${retryDelaysMs.length} background retries; the add-on keeps running with the ` +
+        'MCP connections it already has; restart the add-on to try again');
+    } else {
+      warn(`managed MCP: the server did not answer the clean-up of earlier protected Odoo connections after ` +
+        `${retryDelaysMs.length} background retries; nothing is turned on, so the add-on runs normally and the next start tries again`);
+    }
     return { status: 'gave-up', changes: [], retries: retryDelaysMs.length };
   }
 

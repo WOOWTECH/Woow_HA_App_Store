@@ -3,6 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const { AccessError, verifyHaAdmin } = require('./ha-admin.cjs');
+const { INTERNAL_CORES, requestIngressOrigin } = require('./ingress-path.cjs');
+const { publicNotices } = require('./option-notices.cjs');
 
 const PORTAL = '/_woowtechbot';
 const TTL = 10 * 60 * 1000;
@@ -52,6 +54,26 @@ function localPairing(method, route, body) {
   });
 }
 
+// Without ingress_origin: ask Core at its internal addresses in order and remember the one that
+// answered. Only "Core could not be reached" (503) moves on; an answer (admin, not admin, token
+// invalid) is final.
+let internalCore = 0;
+async function verifyAtInternalCore(token, verifyAt = verifyHaAdmin, cores = INTERNAL_CORES) {
+  let last;
+  for (let n = 0; n < cores.length; n++) {
+    const index = (internalCore + n) % cores.length;
+    try {
+      const user = await verifyAt(cores[index], token);
+      internalCore = index;
+      return user;
+    } catch (error) {
+      if (!(error instanceof AccessError) || error.status !== 503) { internalCore = index; throw error; }
+      last = error;
+    }
+  }
+  throw last;
+}
+
 function send(res, status, data) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store',
     'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' });
@@ -70,8 +92,12 @@ async function jsonBody(req) {
   catch { throw new AccessError(400, '請求格式有誤。'); }
 }
 
-function createPortal({ origin, publicUrl, adminEmailConfigured, seedStatus, emailReady,
-  verify = token => verifyHaAdmin(origin, token), call = localPairing,
+// origin is ingress_origin, or null when it is empty ("automatic"): then each request's own HA
+// origin is used (requestIngressOrigin), the pairing link is relative to the Ingress page, and the
+// HA administrator check asks Core on the internal hassio network (INTERNAL_CORE).
+// notices are the optional features that are off because their options are incomplete.
+function createPortal({ origin, publicUrl, adminEmailConfigured, seedStatus, emailReady, notices = [],
+  verify = token => (origin ? verifyHaAdmin(origin, token) : verifyAtInternalCore(token)), call = localPairing,
   renderQr = require('./qr.cjs').qrSvg, assetRoot = path.join(__dirname, 'pairing-ui'), now = Date.now }) {
   const pending = new Map();
   const locks = new Map();
@@ -102,13 +128,14 @@ function createPortal({ origin, publicUrl, adminEmailConfigured, seedStatus, ema
     if (![200, 404].includes(result.status)) throw new AccessError(502, '舊配對碼尚未取消，請重試。');
     pending.delete(key);
   }
+  const shownNotices = publicNotices(notices);
   function view(entry, prefix) {
     if (!entry) return null;
     // The native scanner accepts an HTTP(S) /pair#code link. Keep the legacy
     // invite for the explicit "Open App" action, not for the camera QR.
     const externalUrl = publicUrl ? publicUrl + '/pair#code=' + encodeURIComponent(entry.code) : null;
     return { id: entry.id, code: entry.code, kind: entry.kind, expiresAt: entry.expiresAt,
-      url: origin + prefix + '/pair#code=' + encodeURIComponent(entry.code),
+      url: (origin || '') + prefix + '/pair#code=' + encodeURIComponent(entry.code),
       externalUrl,
       inviteUrl: entry.kind === 'phone' ? entry.inviteUrl : null,
       qrSvg: entry.kind === 'phone' ? renderQr(externalUrl) : null };
@@ -116,7 +143,10 @@ function createPortal({ origin, publicUrl, adminEmailConfigured, seedStatus, ema
   return async function handle(req, res, prefix) {
     try {
       if (!prefix) return send(res, 404, { error: '此功能僅提供 Home Assistant 管理入口使用。' });
-      const url = new URL(req.url, origin);
+      const here = origin || requestIngressOrigin(req, null)?.origin;
+      if (!here) return send(res, 403, { error: '請從 HA 管理頁操作。' });
+      const frame = origin || "'self'";
+      const url = new URL(req.url, here);
       const route = url.pathname.slice(PORTAL.length);
       if (route === '' && req.method === 'GET') {
         res.writeHead(302, { location: prefix + PORTAL + '/', 'cache-control': 'no-store' }); res.end(); return;
@@ -124,14 +154,14 @@ function createPortal({ origin, publicUrl, adminEmailConfigured, seedStatus, ema
       if (ASSETS.has(route) && ['GET', 'HEAD'].includes(req.method)) {
         const [name, type] = ASSETS.get(route);
         res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer',
-          'x-content-type-options': 'nosniff', 'content-security-policy': `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors ${origin}` });
+          'x-content-type-options': 'nosniff', 'content-security-policy': `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors ${frame}` });
         res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(path.join(assetRoot, name))); return;
       }
       if (!route.startsWith('/api/')) return send(res, 404, { error: '找不到頁面。' });
       if (req.headers['x-woow-action'] !== 'pairing' ||
-          (req.headers.origin !== undefined && req.headers.origin !== origin) ||
+          (req.headers.origin !== undefined && req.headers.origin !== here) ||
           (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') ||
-          (['POST', 'DELETE'].includes(req.method) && req.headers.origin !== origin)) {
+          (['POST', 'DELETE'].includes(req.method) && req.headers.origin !== here)) {
         return send(res, 403, { error: '請從 HA 管理頁操作。' });
       }
       const authorization = req.headers['x-woow-ha-authorization'];
@@ -139,10 +169,18 @@ function createPortal({ origin, publicUrl, adminEmailConfigured, seedStatus, ema
       if (verifying >= 8) throw new AccessError(429, '請稍後再試。');
       let user;
       verifying++;
-      try { user = await verify(authorization.slice(7)); } finally { verifying--; }
+      try { user = await verify(authorization.slice(7)); }
+      catch (error) {
+        // Without ingress_origin the check goes to Core's internal address. If Core serves only
+        // TLS or listens elsewhere, say which option fixes it.
+        if (!origin && error instanceof AccessError && error.status === 503) {
+          throw new AccessError(503, error.message + '若一直出現，請在外掛設定填入「Home Assistant 網址」。');
+        }
+        throw error;
+      } finally { verifying--; }
       if (!user || typeof user.id !== 'string' || !user.id) throw new AccessError(403, '無法確認管理員身分。');
       if (route === '/api/status' && req.method === 'GET') return send(res, 200, {
-        adminEmailConfigured, emailReady, publicUrl, seedStatus });
+        adminEmailConfigured, emailReady, publicUrl, seedStatus, haOrigin: origin ? 'configured' : 'automatic', notices: shownNotices });
       if (route !== '/api/pairing' || !['GET', 'POST', 'DELETE'].includes(req.method)) return send(res, 404, { error: '找不到操作。' });
       const body = req.method === 'POST' ? await jsonBody(req) : null;
       const kind = body?.kind ?? url.searchParams.get('kind');
@@ -177,4 +215,4 @@ function createPortal({ origin, publicUrl, adminEmailConfigured, seedStatus, ema
   };
 }
 
-module.exports = { PORTAL, createPortal, localPairing };
+module.exports = { PORTAL, createPortal, localPairing, verifyAtInternalCore };

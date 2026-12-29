@@ -44,6 +44,10 @@ node --test addon/test-mail-settings.cjs addon/test-hosting-settings.cjs addon/t
 node --test addon/test-odoo-mcp-readonly.mjs
 node addon/test-hosting-relay.mjs
 node addon/test-proxy.cjs
+# 0.1.9: every option is optional; options.json {} and half-filled features must still start.
+node --check addon/option-notices.cjs
+node --check addon/llm-gw-settings.cjs
+node --test addon/test-option-notices.cjs addon/test-llm-gw-settings.cjs addon/test-launcher-options.cjs
 node --test addon/test-ingress-path.cjs addon/test-gateway.mjs addon/test-admin-email.cjs addon/test-ha-admin.cjs addon/test-pairing-portal.cjs addon/test-pairing-ui.cjs addon/test-pairing-transport.cjs
 # The Ingress transformation runs after the patch series (prepare-source.py), and since 0.1.219 some of its anchors exist
 # only in the patched tree (0006 keeps the brand icon where upstream now shows its tile), so it is tested on a patched copy.

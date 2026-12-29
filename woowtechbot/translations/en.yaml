@@ -1,28 +1,28 @@
 configuration:
   published_url:
     name: Separate URL for published sites
-    description: Optional HTTPS URL on a host name other than woowtechbot's and Home Assistant's. Forward it to port 8081 of this add-on to serve published apps with full web modules, data files and browser drafts; it offers no sign-in or management API.
+    description: "Optional. An HTTPS URL on a host name other than woowtechbot's and Home Assistant's; it also needs an HTTPS \"Service URL phones can reach\" and the \"Home Assistant URL\". Forward it to port 8081 of this add-on to serve published apps with full web modules, data files and browser drafts; it offers no sign-in or management API. Empty: no separate published-sites URL. Missing fields or a wrong format leave this feature off; the add-on still starts and the HA pairing page shows why."
   first_admin_email:
     name: First administrator email
-    description: Used only once, while there is no administrator yet; manage members in woowtechbot afterwards. Entering an address sends no mail; without a mail service you can pair from the HA admin page.
+    description: "Optional. Used only once, while there is no administrator yet; manage members in woowtechbot afterwards. Entering an address sends no mail. Empty: the HA administrator who makes a one-time pairing code on the HA sidebar pairing page and signs in with it is a woowtechbot administrator."
   signin_relay_url:
     name: Company sign-in mail relay URL
-    description: Always HTTPS, and the path must be /api/woowtechbot/signin-mail. Set it together with the dedicated relay token.
+    description: "Optional. Always HTTPS, and the path must be /api/woowtechbot/signin-mail. Set it together with the dedicated relay token. Empty: no sign-in mail; use the one-time pairing on the HA pairing page. Half filled or a wrong format leaves this feature off; the add-on still starts and the HA pairing page shows why."
   signin_relay_token:
     name: Company sign-in mail relay token
-    description: The dedicated Bearer token of the Odoo relay API; not an SMTP password or a Cloudflare Access credential.
+    description: Optional. The dedicated Bearer token of the Odoo relay API; not an SMTP password or a Cloudflare Access credential. Set it together with the relay URL.
   signin_access_client_id:
     name: Cloudflare Access Client ID
-    description: Only when the relay URL is protected by Cloudflare Access Service Auth; set it together with the Client Secret.
+    description: Optional. Only when the relay URL is protected by Cloudflare Access Service Auth; set it together with the Client Secret. With only one of the two, company sign-in mail stays off.
   signin_access_client_secret:
     name: Cloudflare Access Client Secret
-    description: Lets the add-on server pass Service Auth for the relay path only; it does not replace the Odoo relay token.
+    description: Optional. Lets the add-on server pass Service Auth for the relay path only; it does not replace the Odoo relay token. Set it together with the Client ID.
   public_url:
     name: Service URL phones can reach
-    description: The LAN, VPN or separate HTTPS address of this woowtechbot. Do not use the temporary HA Ingress address.
+    description: "Optional. The LAN, VPN or separate HTTPS address of this woowtechbot, e.g. http://192.168.1.10:18799 or https://bot.example.com. Do not use the temporary HA Ingress address. Empty: the browser through the HA sidebar still works, and phone app pairing asks you to fill this in first. A wrong format counts as empty and the HA pairing page shows why."
   ingress_origin:
     name: Home Assistant URL
-    description: The full origin you open Home Assistant with, without a path, e.g. https://ha.example.com. Used for Ingress and to verify the administrator.
+    description: "Optional. The full origin you open Home Assistant with, without a path or trailing slash, e.g. https://ha.example.com. Empty: automatic. Opened from the HA sidebar, the add-on uses the browser's current HA address and checks the administrator with this Home Assistant internally. Fill it in only when HA itself serves TLS with its own certificate, or a reverse proxy in front of HA rewrites the host name. A wrong format falls back to automatic."
   server_name:
     name: Server name
     description: Optional. The name of this server in the phone apps and on the sign-in page (up to 64 characters); it tells this server apart when you also use PaaS, Podman or another HA. Empty uses woowtechbot. Takes effect when the add-on restarts.
@@ -34,28 +34,28 @@ configuration:
     description: Optional. The server's time zone as an IANA name, used for schedules and times, e.g. Asia/Taipei, Asia/Tokyo, Asia/Shanghai, Asia/Hong_Kong, America/New_York, America/Los_Angeles, Europe/London, UTC. Empty follows Home Assistant's system time zone; a name that is not valid is ignored and logged. Takes effect when the add-on restarts.
   llm_gw_enabled:
     name: Enable the model output limit gateway
-    description: Optional. Only when the model service needs its requests normalized. Starts the local OpenAI-compatible gateway at http://127.0.0.1:8092/v1, which forwards to the model service URL below and adds the output limit; then select that gateway address in the app's model settings.
+    description: Optional, off by default. Only when the model service needs its requests normalized. Starts the local OpenAI-compatible gateway at http://127.0.0.1:8092/v1, which forwards to the model service URL below and adds the output limit; then select that gateway address in the app's model settings. Switched on without a usable model service URL, the gateway stays off; the add-on still starts and the HA pairing page shows why.
   llm_gw_upstream:
     name: Model service URL
-    description: The OpenAI-compatible model service the gateway forwards to, e.g. https://models.example.com/v1; required when the gateway is enabled. Set API keys in the app, not in this URL.
+    description: Optional. The OpenAI-compatible model service the gateway forwards to, e.g. https://models.example.com/v1; used only when the gateway is enabled. Set API keys in the app, not in this URL.
   llm_gw_max_tokens:
     name: OpenAI-compatible output limit
-    description: Used by direct model connections and by the optional gateway. Default 32000, so long replies and large tool calls are not cut off at 4096 tokens.
+    description: "Optional. Used by direct model connections and by the optional gateway. Empty, or not a whole number from 1 to 1000000: the default 32000, so long replies and large tool calls are not cut off at 4096 tokens."
   android_push_enabled:
     name: Enable remote push for the Android direct app
-    description: Off by default. Needs a matching Firebase relay with a dedicated HTTPS URL and installation token; the usual notifications over an open connection work without it.
+    description: Optional, off by default. Needs a matching Firebase relay with a dedicated HTTPS URL and installation token; the usual notifications over an open connection work without it. Switched on with the URL or token missing or malformed, remote push stays off; the add-on still starts and the HA pairing page shows why.
   android_push_relay_url:
     name: Android push relay URL
-    description: Only a dedicated HTTPS /v1/android-push URL, without credentials or query parameters.
+    description: Optional. Only a dedicated HTTPS /v1/android-push URL, without credentials or query parameters. Used only when Android remote push is enabled.
   android_push_credential:
     name: Android push installation token
-    description: Issued by the relay for this HA installation only and never shared with another service; the server uses it only to authenticate to the relay.
+    description: Optional. Issued by the relay for this HA installation only and never shared with another service; the server uses it only to authenticate to the relay. Used only when Android remote push is enabled.
   apporo_odoo_mcp_url:
     name: Apporo Odoo MCP private URL
-    description: Optional. Only the dedicated Apporo HTTPS /private_…/mcp URL. The add-on creates a local read-only gateway for it, and the bot never receives the private URL itself.
+    description: Optional. Only the dedicated Apporo HTTPS /private_…/mcp URL. The add-on creates a local read-only gateway for it, and the bot never receives the private URL itself. A wrong format leaves this connection off; the add-on still starts.
   woow_prod_odoo_mcp_url:
     name: WOOWTECH Odoo production MCP private URL
-    description: Optional. Only the dedicated WOOWTECH production HTTPS /private_…/mcp URL. The add-on creates a local read-only gateway; writes and arbitrary methods are refused before they are sent.
+    description: Optional. Only the dedicated WOOWTECH production HTTPS /private_…/mcp URL. The add-on creates a local read-only gateway; writes and arbitrary methods are refused before they are sent. A wrong format leaves this connection off; the add-on still starts.
 network:
   8080/tcp: HTTP entrance for the phone apps and browsers; use it on a trusted LAN or VPN
   8081/tcp: Read-only entrance of the separate published-sites URL; no sign-in or management API

@@ -1,28 +1,28 @@
 configuration:
   published_url:
     name: 發布網站的獨立網址
-    description: 選填 HTTPS 網址，須與 woowtechbot 及 HA 使用不同主機名稱。將此網址轉送至外掛 8081 後，可使用完整網頁模組、資料檔與瀏覽器草稿儲存；不提供登入或管理 API。
+    description: 選填。HTTPS 網址，須與 woowtechbot 及 HA 使用不同主機名稱，且要同時填 HTTPS 的「手機可連線的服務網址」與「Home Assistant 網址」。將此網址轉送至外掛 8081 後，可使用完整網頁模組、資料檔與瀏覽器草稿儲存；不提供登入或管理 API。留空時不開放獨立發布網址；缺欄位或格式不對時此功能不啟用，外掛照常啟動，並在 HA 配對頁顯示原因。
   first_admin_email:
     name: 首位管理員 email
-    description: 只在首次尚無管理員時初始化；之後請在 woowtechbot 管理成員。填入信箱不會自動寄信，尚未設定寄信服務時可從 HA 管理入口配對。
+    description: 選填。只在首次尚無管理員時初始化；之後請在 woowtechbot 管理成員。填入信箱不會自動寄信。留空時，從 HA 側邊欄配對頁產生一次性配對碼並登入的 HA 管理員就是 woowtechbot 管理員。
   signin_relay_url:
     name: 公司登入信代寄網址
-    description: 固定使用 HTTPS 且路徑必須是 /api/woowtechbot/signin-mail；須與專用代寄權杖一起設定。
+    description: 選填。固定使用 HTTPS 且路徑必須是 /api/woowtechbot/signin-mail；須與專用代寄權杖一起設定。留空時不寄登入信，改用 HA 配對頁的一次性配對；只填一半或格式不對時此功能不啟用，外掛照常啟動，並在 HA 配對頁顯示原因。
   signin_relay_token:
     name: 公司登入信專用權杖
-    description: Odoo 代寄 API 的專用 Bearer；不是 SMTP 密碼或 Cloudflare Access 憑證。
+    description: 選填。Odoo 代寄 API 的專用 Bearer；不是 SMTP 密碼或 Cloudflare Access 憑證。須與代寄網址一起設定。
   signin_access_client_id:
     name: Cloudflare Access Client ID
-    description: 只有代寄網址受 Cloudflare Access Service Auth 保護時才填；須與 Client Secret 成對設定。
+    description: 選填。只有代寄網址受 Cloudflare Access Service Auth 保護時才填；須與 Client Secret 成對設定，只填一個時公司登入信代寄不啟用。
   signin_access_client_secret:
     name: Cloudflare Access Client Secret
-    description: 只供外掛伺服器通過限定代寄路徑的 Service Auth；不會取代 Odoo 專用權杖。
+    description: 選填。只供外掛伺服器通過限定代寄路徑的 Service Auth；不會取代 Odoo 專用權杖。須與 Client ID 成對設定。
   public_url:
     name: 手機可連線的服務網址
-    description: 填入此 woowtechbot 的區網、VPN 或 HTTPS 獨立入口；不要使用 HA Ingress 的臨時網址。
+    description: 選填。填入此 woowtechbot 的區網、VPN 或 HTTPS 獨立入口，例如 http://192.168.1.10:18799 或 https://bot.example.com；不要使用 HA Ingress 的臨時網址。留空時仍可從 HA 側邊欄用瀏覽器使用，手機 App 配對會提示先填這一欄；格式不對時當作沒填，並在 HA 配對頁顯示原因。
   ingress_origin:
     name: Home Assistant 網址
-    description: 填入你目前開啟 HA 的完整來源網址，不含路徑，例如 https://ha.example.com。用於 Ingress 與管理員身分驗證。
+    description: 選填。你開啟 HA 的完整來源網址，不含路徑與結尾斜線，例如 https://ha.example.com。留空時自動判斷：從 HA 側邊欄開啟時使用瀏覽器目前的 HA 網址，管理員身分向同一台 HA 內部確認。只有 HA 設有 SSL 憑證直接加密、或前面有會改寫主機名稱的反向代理時才需要填。格式不對時改用自動判斷。
   server_name:
     name: 伺服器名稱
     description: 選填。手機 App 與登入頁顯示的這台伺服器名稱（最多 64 字）；同時使用 PaaS、Podman 或多台 HA 時，可用它分辨是哪一台。留空時用 woowtechbot。重新啟動外掛後生效。
@@ -34,28 +34,28 @@ configuration:
     description: 選填。伺服器使用的時區（IANA 名稱），影響排程與時間顯示，例如 Asia/Taipei、Asia/Tokyo、Asia/Shanghai、Asia/Hong_Kong、America/New_York、America/Los_Angeles、Europe/London、UTC。留空時跟隨 Home Assistant 的系統時區；格式不對時忽略並寫入日誌。重新啟動外掛後生效。
   llm_gw_enabled:
     name: 啟用模型輸出上限閘道
-    description: 選用。只有模型服務需要請求正規化時才開：啟用本機 OpenAI 相容閘道 http://127.0.0.1:8092/v1，轉送到下方「模型服務網址」並補上輸出上限；再到應用的模型設定改用這個閘道網址。
+    description: 選填，預設關閉。只有模型服務需要請求正規化時才開：啟用本機 OpenAI 相容閘道 http://127.0.0.1:8092/v1，轉送到下方「模型服務網址」並補上輸出上限；再到應用的模型設定改用這個閘道網址。打開但沒填或填錯模型服務網址時，閘道不啟用，外掛照常啟動，並在 HA 配對頁顯示原因。
   llm_gw_upstream:
     name: 模型服務網址
-    description: 閘道轉送的 OpenAI 相容模型服務網址，例如 https://models.example.com/v1；啟用閘道時必填。金鑰請在應用中設定，不要寫在網址裡。
+    description: 選填。閘道轉送的 OpenAI 相容模型服務網址，例如 https://models.example.com/v1；只有啟用閘道時才用到。金鑰請在應用中設定，不要寫在網址裡。
   llm_gw_max_tokens:
     name: OpenAI 相容模型輸出上限
-    description: 直接模型連線與選用輸出閘道都會使用；預設 32000，避免長回覆或大型工具呼叫在 4096 tokens 被截斷。
+    description: 選填。直接模型連線與選用輸出閘道都會使用；留空或不是 1–1000000 的整數時用預設 32000，避免長回覆或大型工具呼叫在 4096 tokens 被截斷。
   android_push_enabled:
     name: 啟用 Android 直裝版遠端推播
-    description: 預設關閉。需先部署相符的 Firebase 中繼，設定專用 HTTPS 網址與安裝權杖；一般持續連線通知不受影響。
+    description: 選填，預設關閉。需先部署相符的 Firebase 中繼，設定專用 HTTPS 網址與安裝權杖；一般持續連線通知不受影響。打開但網址或權杖沒填、格式不對時，遠端推播不啟用，外掛照常啟動，並在 HA 配對頁顯示原因。
   android_push_relay_url:
     name: Android 推播中繼網址
-    description: 僅接受專用 HTTPS /v1/android-push 網址；不得包含帳密或查詢參數。
+    description: 選填。僅接受專用 HTTPS /v1/android-push 網址；不得包含帳密或查詢參數。只有啟用 Android 遠端推播時才用到。
   android_push_credential:
     name: Android 推播安裝權杖
-    description: 由中繼為這個 HA 安裝獨立核發，與其他服務不得共用；只供伺服器對中繼驗證。
+    description: 選填。由中繼為這個 HA 安裝獨立核發，與其他服務不得共用；只供伺服器對中繼驗證。只有啟用 Android 遠端推播時才用到。
   apporo_odoo_mcp_url:
     name: Apporo Odoo MCP 私密網址
-    description: 選填。只接受 Apporo 專用 HTTPS /private_…/mcp 網址；外掛會自動建立本機唯讀閘道，bot 不會取得原始私密網址。
+    description: 選填。只接受 Apporo 專用 HTTPS /private_…/mcp 網址；外掛會自動建立本機唯讀閘道，bot 不會取得原始私密網址。格式不對時這個連線不啟用，外掛照常啟動。
   woow_prod_odoo_mcp_url:
     name: WOOWTECH Odoo 正式站 MCP 私密網址
-    description: 選填。只接受 WOOWTECH 正式站專用 HTTPS /private_…/mcp 網址；外掛會自動建立本機唯讀閘道，寫入與任意方法會在送出前被拒絕。
+    description: 選填。只接受 WOOWTECH 正式站專用 HTTPS /private_…/mcp 網址；外掛會自動建立本機唯讀閘道，寫入與任意方法會在送出前被拒絕。格式不對時這個連線不啟用，外掛照常啟動。
 network:
   8080/tcp: 手機 App／瀏覽器 HTTP 入口，使用可信區網或 VPN
   8081/tcp: 獨立發布網址的唯讀網站入口；不提供登入或管理 API

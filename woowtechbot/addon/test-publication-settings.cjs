@@ -2,7 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { publicationSettings, managementOriginAllowed } = require('./publication-settings.cjs');
+const { publicationOption, publicationSettings, managementOriginAllowed } = require('./publication-settings.cjs');
 
 const options = (published_url, public_url = 'https://bot.example.test', ingress_origin = 'https://ha.home.test') => ({
   published_url, public_url, ingress_origin,
@@ -67,4 +67,23 @@ test('rejects invalid DNS labels, IP literals, and invalid management origins', 
   assert.throws(() => publicationSettings(options('https://apps.published.test', 'https://user@bot.example.test')), /public_url/);
   assert.throws(() => publicationSettings(options('https://apps.published.test', 'https://bot.example.test/path')), /public_url/);
   assert.throws(() => publicationSettings(options('https://apps.published.test', 'https://bot.example.test', 'https://ha.home.test/path')), /ingress_origin/);
+});
+
+test('publicationOption: empty is off, half-filled or malformed is off with a notice and never throws', () => {
+  for (const config of [{}, { published_url: '' }, { published_url: null }]) assert.deepEqual(publicationOption(config), { settings: null, notice: null });
+  assert.equal(publicationOption(options('https://apps.published.test')).settings.origin, 'https://apps.published.test');
+  const cases = [
+    [{ published_url: 'https://apps.published.test' }, '需要同時填「手機可連線的服務網址」（HTTPS）'],
+    [options('https://apps.published.test', 'http://bot.example.test'), '「手機可連線的服務網址」要是 HTTPS 網址（不含路徑）'],
+    [{ published_url: 'https://apps.published.test', public_url: 'https://bot.example.test' }, '需要同時填「Home Assistant 網址」'],
+    [options('https://apps.published.test', 'https://bot.example.test', 'ha.home.test'), '「Home Assistant 網址」格式不對'],
+    [options('https://apps.bot.example.test'), '發布網址要用與 woowtechbot、HA 都不同的主機名稱'],
+    [options('http://apps.published.test'), '發布網址格式不對（要 HTTPS 網址，不含路徑與結尾斜線）'],
+  ];
+  for (const [config, reason] of cases) {
+    const result = publicationOption(config);
+    assert.equal(result.settings, null);
+    assert.equal(result.notice.key, 'published_url');
+    assert.equal(result.notice.reason, reason);
+  }
 });

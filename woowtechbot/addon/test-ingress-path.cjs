@@ -3,15 +3,53 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { ingressOrigin, ingressPath, rewriteHeaders, trustedIngressRequest } = require('./ingress-path.cjs');
+const { ingressOrigin, ingressOriginOption, ingressPath, requestIngressOrigin, rewriteHeaders, trustedIngressRequest } = require('./ingress-path.cjs');
 
-test('published HA manifest requires a configured ingress origin', () => {
+test('published HA manifest: ingress_origin is optional (0.1.9), shown empty, never null', () => {
   for (const name of ['../config.yaml']) {
     const manifest = fs.readFileSync(path.join(__dirname, name), 'utf8');
-    assert.match(manifest, /options:\n(?:.|\n)*?  ingress_origin: null\n/);
-    assert.match(manifest, /schema:\n(?:.|\n)*?  ingress_origin: url(?:\n|$)/);
-    assert.doesNotMatch(manifest, /ingress_origin:\s*["']{2}/);
+    // Supervisor rejects a null option value even with "?" ("Missing required option") and a
+    // url? type rejects "", so the optional field is str? with an empty default.
+    assert.match(manifest, /options:\n(?:.|\n)*?  ingress_origin: ""\n/);
+    assert.match(manifest, /schema:\n(?:.|\n)*?  ingress_origin: str\?(?:\n|$)/);
+    assert.doesNotMatch(manifest, /ingress_origin: null/);
   }
+});
+
+test('ingress_origin option: empty is automatic, malformed is automatic with a notice', () => {
+  for (const value of [undefined, null, '', '  ']) assert.deepEqual(ingressOriginOption(value), { origin: null, notice: null });
+  assert.equal(ingressOriginOption('https://ha.example.test').origin.host, 'ha.example.test');
+  for (const value of ['ha.example.test', 'https://ha.example.test/', 'https://u:secret@ha.example.test']) {
+    const result = ingressOriginOption(value);
+    assert.equal(result.origin, null);
+    assert.equal(result.notice.key, 'ingress_origin');
+    assert.equal(JSON.stringify(result.notice).includes('secret'), false);
+  }
+});
+
+test('automatic HA origin: the request Host names it and a browser Origin must be that same host', () => {
+  const request = headers => ({ headers });
+  const prefix = '/api/hassio_ingress/token';
+  assert.deepEqual(requestIngressOrigin(request({ host: 'ha.local:8123', origin: 'http://ha.local:8123' }), null),
+    { origin: 'http://ha.local:8123', host: 'ha.local:8123', scheme: 'http', frame: "'self'" });
+  assert.equal(requestIngressOrigin(request({ host: 'ha.example.test', origin: 'https://ha.example.test' }), null).scheme, 'https');
+  assert.equal(requestIngressOrigin(request({ host: 'ha.example.test', 'x-forwarded-proto': 'https' }), null).origin, 'https://ha.example.test');
+  assert.equal(requestIngressOrigin(request({ host: 'ha.example.test' }), null).origin, 'http://ha.example.test');
+  assert.equal(trustedIngressRequest(request({ host: 'ha.example.test', 'x-ingress-path': prefix }), null), prefix);
+  assert.equal(trustedIngressRequest(request({ host: 'ha.example.test', origin: 'https://ha.example.test', 'x-ingress-path': prefix }), null), prefix);
+  for (const headers of [
+    { host: 'ha.example.test', origin: 'https://evil.test', 'x-ingress-path': prefix },
+    { host: 'ha.example.test', origin: 'https://ha.example.test:8443', 'x-ingress-path': prefix },
+    { host: 'ha.example.test', origin: 'null', 'x-ingress-path': prefix },
+    { host: 'ha.example.test', origin: 'https://ha.example.test/', 'x-ingress-path': prefix },
+    { origin: 'https://ha.example.test', 'x-ingress-path': prefix },
+    { host: 'bad host/x', 'x-ingress-path': prefix },
+    { host: 'ha.example.test', 'x-ingress-path': '/fake' },
+  ]) assert.equal(trustedIngressRequest(request(headers), null), null, JSON.stringify(headers));
+  // A configured origin still wins over the request.
+  const configured = ingressOrigin('https://ha.example.test');
+  assert.equal(requestIngressOrigin(request({ host: 'evil.test' }), configured).origin, 'https://ha.example.test');
+  assert.equal(requestIngressOrigin(request({}), configured).frame, 'https://ha.example.test');
 });
 
 test('require one exact canonical HA origin', () => {

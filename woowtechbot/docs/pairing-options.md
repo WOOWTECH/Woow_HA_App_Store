@@ -4,7 +4,7 @@
 
 ## 第一次使用
 
-1. 在 HA 外掛設定填入 `ingress_origin`，與你開啟 HA 的網址相同，只含 scheme、host、port。
+1. 可選填 `ingress_origin`，與你開啟 HA 的網址相同，只含 scheme、host、port。0.1.9 起留空即可：外掛從每個 Ingress 請求的 Host（及瀏覽器送出的 Origin，必須同一主機）判斷 HA 網址，並向 hassio 內部網路上的 HA Core（先試 `http://homeassistant:8123`，不通再試 `http://homeassistant`）確認管理員身分。HA 自己以 SSL 憑證直接加密，或前面的反向代理會改寫主機名稱時，才需要填。
 2. 可選填 `first_admin_email`。它只在首次尚無管理員時初始化，並記錄完成狀態；之後請在 woowtechbot 管理成員。清空 App 內的管理員名單或修改 HA 的初始信箱都不會再次套用。
 3. 從 HA 側邊欄開啟外掛，進入「管理設定」。後端向 HA Core 查驗目前登入者是否為管理員。
 4. 選「瀏覽器配對」→「產生配對碼」→「開啟並配對」。應用會顯示配對確認，完成後即進入 woowtechbot。
@@ -36,7 +36,7 @@ QR、deep link 與手動欄位共用同一次配對，只能兌換一次。到�
 
 ## 管理員授權
 
-Ingress 只接收 Supervisor 位址的流量，並驗證設定的 Host／Origin／Ingress prefix。取碼 API 另要求同源請求、自訂操作標頭及目前 HA 使用者的短效 access token；後端連到固定 `ingress_origin` 的 Core WebSocket，以 `auth/current_user.is_admin` 判斷，每次請求重新查驗。
+Ingress 只接收 Supervisor 位址的流量，並驗證設定的 Host／Origin／Ingress prefix。取碼 API 另要求同源請求、自訂操作標頭及目前 HA 使用者的短效 access token；後端連到固定 `ingress_origin`（留空時依序是內部固定的 `http://homeassistant:8123`、`http://homeassistant`，絕不取自請求）的 Core WebSocket，以 `auth/current_user.is_admin` 判斷，每次請求重新查驗。沒有 `ingress_origin` 時，Host 與 Origin 不需事先設定，但 Origin 仍必須與 Host 同一主機，寫入類請求一定要帶 Origin，Ingress 頁面的 frame-ancestors 改為 `'self'`。
 
 不依據 `panel_admin`、前端 `hass.user` 或外來 `X-Remote-User-*` 標頭授予權限。獨立 8080 入口不能使用管理員取碼 API；HA 權杖也不會轉送進 OpenMausBot。沒有新增 Supervisor／Home Assistant API 服務權杖權限。HA 無法連線、權杖已撤銷或非管理員皆拒絕取碼。
 

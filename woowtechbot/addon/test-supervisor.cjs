@@ -145,3 +145,78 @@ test('Supervisor hands server_name, turns_max_running and timezone to the launch
   assert.equal(edition.warnings.length, 1);
   assert.match(edition.warnings[0], /^settings: timezone "Mars\/Base"/);
 });
+
+// 0.1.9: every option is optional. Start with options.json {} or with half-filled features and
+// check that the add-on still reaches the launcher, with the features off and their notices passed on.
+function startSupervisor(options, env = {}) {
+  const spawns = [], warnings = [], requests = [];
+  const fakeFs = { readFileSync(file) {
+    if (file === '/data/options.json') return JSON.stringify(options);
+    if (file === '/etc/passwd') return 'maus:x:1001:1001::/data:/bin/bash\nwoow-mcp:x:991:991::/nonexistent:/usr/sbin/nologin\n';
+    throw new Error(`unexpected file ${file}`);
+  }, chownSync() {}, existsSync: () => false };
+  const fakeSpawn = (command, args, spawnOptions) => {
+    const child = new EventEmitter();
+    child.exitCode = null; child.signalCode = null; child.kill = () => {};
+    spawns.push({ args, env: spawnOptions.env });
+    return child;
+  };
+  const fakeHttp = { get(request, callback) {
+    requests.push(request);
+    callback({ statusCode: 200, resume() {} });
+    return { on() { return this; }, setTimeout() { return this; }, destroy() {} };
+  } };
+  const fakeRequire = id => {
+    if (id === 'node:fs') return fakeFs;
+    if (id === 'node:http') return fakeHttp;
+    if (id === 'node:child_process') return { spawn: fakeSpawn, execFileSync() { throw new Error('unexpected chown'); } };
+    return require(id);
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'supervisor.cjs'), 'utf8'), {
+    require: fakeRequire, process: { execPath: '/usr/local/bin/node', env, on() {}, exit() { throw new Error('unexpected process.exit'); } },
+    console: { ...console, warn: message => warnings.push(message) }, setTimeout, clearTimeout,
+  });
+  const launcher = spawns.find(call => call.args[0] === '/opt/omb-addon/launcher.cjs');
+  return { spawns: spawns.map(call => call.args[0]), launcher, warnings, notices: JSON.parse(launcher.env.WOOWTECHBOT_OPTION_NOTICES) };
+}
+
+test('options.json {} and the shipped defaults both reach the launcher with nothing turned on', () => {
+  const manifest = fs.readFileSync(path.join(__dirname, '..', 'config.yaml'), 'utf8');
+  const defaults = {};
+  for (const line of manifest.slice(manifest.indexOf('\noptions:\n') + 10, manifest.indexOf('\nschema:\n')).split('\n')) {
+    const match = /^  ([a-z_]+): (.*)$/.exec(line);
+    if (match) defaults[match[1]] = JSON.parse(match[2]);
+  }
+  assert.equal(defaults.ingress_origin, '');
+  for (const options of [{}, defaults]) {
+    const run = startSupervisor(options);
+    assert.deepEqual(run.spawns, ['/opt/omb-addon/launcher.cjs']);
+    assert.deepEqual(run.notices, []);
+    assert.deepEqual(run.warnings, []);
+    assert.deepEqual(JSON.parse(run.launcher.env.WOOWTECHBOT_MANAGED_MCP_JSON).map(item => item.enabled), [false, false]);
+    assert.equal(Object.hasOwn(run.launcher.env, 'OMB_CLOUD_HOSTING_TOKEN'), false);
+  }
+});
+
+test('half-filled features stay off with one log line each; the add-on still starts and no value is logged', () => {
+  const run = startSupervisor({
+    llm_gw_enabled: true, llm_gw_upstream: '', llm_gw_max_tokens: 0,
+    public_url: 'https://bot.example.test/path?key=sk-secret',
+    published_url: 'https://apps.published.test',
+    [apporo.option]: 'https://evil.example/private_secret_value/mcp',
+  });
+  assert.deepEqual(run.spawns, ['/opt/omb-addon/launcher.cjs']);
+  assert.deepEqual(run.notices.map(item => item.key).sort(),
+    ['apporo_odoo_mcp_url', 'llm_gw', 'llm_gw_max_tokens', 'public_url', 'published_url'].sort());
+  assert.equal(run.warnings.length, 5);
+  for (const line of run.warnings) assert.match(line, /^settings: [a-z_]+ is off: /);
+  const shown = JSON.stringify([run.warnings, run.notices]);
+  for (const secret of ['sk-secret', 'private_secret_value', 'evil.example']) assert.equal(shown.includes(secret), false, secret);
+  assert.deepEqual(JSON.parse(run.launcher.env.WOOWTECHBOT_MANAGED_MCP_JSON).map(item => item.enabled), [false, false]);
+});
+
+test('the model gateway gets the default output limit when llm_gw_max_tokens is left out', () => {
+  const run = startSupervisor({ llm_gw_enabled: true, llm_gw_upstream: 'https://models.example.test/v1' });
+  assert.deepEqual(run.spawns, ['/opt/omb-addon/llm-gw.mjs', '/opt/omb-addon/launcher.cjs']);
+  assert.deepEqual(run.notices, []);
+});

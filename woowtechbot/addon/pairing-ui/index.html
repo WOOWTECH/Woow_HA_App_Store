@@ -45,6 +45,11 @@
 
           <section id="panel-settings" data-panel="settings" aria-labelledby="heading-settings">
             <div class="section-heading"><p class="eyebrow">管理設定</p><h2 id="heading-settings" tabindex="-1">從這裡開始使用</h2><p class="muted">確認服務設定，再選擇你想連接的裝置。</p></div>
+            <article class="card" id="notices-card" aria-labelledby="notices-heading" hidden>
+              <div class="card-heading"><h3 id="notices-heading">未啟用的選用功能</h3><span class="badge">外掛仍可使用</span></div>
+              <p>下列功能的開關已打開，但欄位沒填或格式不對，所以先不啟用；其他功能照常運作。補好 HA 外掛設定後重新啟動外掛即可。</p>
+              <p id="notices-list" class="notice-list"></p>
+            </article>
             <article class="card" aria-labelledby="admin-heading">
               <div class="card-heading"><h3 id="admin-heading">首位管理員信箱</h3><span class="badge">在 HA 選項中設定</span></div>
               <p>首位 Email 只在服務尚無管理員時初始化。這裡僅顯示 HA 初始化欄位是否已設定，不代表目前的管理員清單。</p>
@@ -52,7 +57,7 @@
                 <div><dt>首次初始化信箱</dt><dd id="admin-status">確認中</dd></div>
                 <div><dt>Email 登入服務</dt><dd id="email-status">確認中</dd></div>
               </dl>
-              <p id="admin-help" class="small muted">首次設定請前往 Home Assistant「設定 → 附加元件 → woowtechbot → 設定」。日後請在 woowtechbot 中修改管理員清單；變更 HA 的初始化信箱欄位不會覆寫既有管理員。</p>
+              <p id="admin-help" class="small muted">首位管理員信箱是選填。沒填時，從這個配對頁產生配對碼並登入的 HA 管理員就是 woowtechbot 管理員。要設定請前往 Home Assistant「設定 → 附加元件 → woowtechbot → 設定」；日後請在 woowtechbot 中修改管理員清單，變更 HA 的初始化信箱欄位不會覆寫既有管理員。</p>
               <p id="email-help" class="small muted">正在確認 Email 登入服務是否就緒。</p>
             </article>
             <article class="card" aria-labelledby="pair-heading">

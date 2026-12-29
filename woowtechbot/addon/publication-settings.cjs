@@ -1,4 +1,5 @@
 'use strict';
+const { emptyOption, notice } = require('./option-notices.cjs');
 
 function origin(value, name, https = false) {
   let url;
@@ -30,6 +31,26 @@ function publicationSettings(options = {}) {
     managementOrigins: Object.freeze([...new Set([app.origin, ha.origin])]) });
 }
 
+// The add-on's view of published_url (0.1.9: every option is optional). Empty is off. Filled in but
+// unusable (wrong format, or the HTTPS public_url / ingress_origin it needs is missing) is also
+// off, with a notice for the log and the pairing page instead of stopping the add-on.
+function publicationOption(options = {}) {
+  if (emptyOption(options.published_url)) return { settings: null, notice: null };
+  try { return { settings: publicationSettings(options), notice: null }; }
+  catch (error) {
+    const message = String(error?.message || '');
+    let reason;
+    if (message.startsWith('public_url')) {
+      reason = emptyOption(options.public_url) ? '需要同時填「手機可連線的服務網址」（HTTPS）' : '「手機可連線的服務網址」要是 HTTPS 網址（不含路徑）';
+    } else if (message.startsWith('ingress_origin')) {
+      reason = emptyOption(options.ingress_origin) ? '需要同時填「Home Assistant 網址」' : '「Home Assistant 網址」格式不對';
+    } else if (message.startsWith('published_url needs')) {
+      reason = '發布網址要用與 woowtechbot、HA 都不同的主機名稱';
+    } else reason = '發布網址格式不對（要 HTTPS 網址，不含路徑與結尾斜線）';
+    return { settings: null, notice: notice('published_url', '獨立發布網址', reason, message.slice(0, 200)) };
+  }
+}
+
 function managementOriginAllowed(headers, settings) {
   if (!settings || headers.origin === undefined) return true;
   // Browser scripts cannot choose Origin. Block the published site and opaque
@@ -38,4 +59,4 @@ function managementOriginAllowed(headers, settings) {
   return typeof headers.origin === 'string' && headers.origin !== settings.origin && headers.origin !== 'null';
 }
 
-module.exports = { publicationSettings, managementOriginAllowed };
+module.exports = { publicationOption, publicationSettings, managementOriginAllowed };

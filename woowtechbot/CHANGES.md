@@ -4,6 +4,31 @@ Derived from OpenMausBot v0.1.219, commit 134287231845c07d3a8129e413a1346f06d968
 v0.1.207, commit 9bb446bd024cec72cb7fc635a034b8de3aa86ae6, and the release candidates before 0.1.7 on v0.1.169,
 commit b832de78c43c8d76e92d6f50fb1a8d33be364480.
 
+- 0.1.9: two edge cases of the protected Odoo MCP sync. With no protected Odoo connection
+  turned on, a clean-up of an entry left from an earlier setting that times out or is refused (or finds a server of
+  the same name that the add-on does not manage) is now a warning: the add-on keeps running, keeps the entry and tries
+  again on the next start, instead of exiting with code 1. With a connection turned on, the add-on records an entry it
+  created but has not enabled yet in /data/.woowtechbot-managed-mcp-pending.json (OpenMausBot creates new MCP servers
+  disabled, so adding takes a second request); if that second request timed out or was refused, the next start
+  enables the entry instead of keeping it off as if the owner had turned it off. An entry the owner turns off stays off.
+- 0.1.9: every add-on option is optional, so a fresh installation starts with nothing filled
+  in (options.json can be {}). ingress_origin, public_url, llm_gw_enabled, llm_gw_upstream, llm_gw_max_tokens,
+  android_push_enabled and android_push_relay_url are now optional in the schema (str?, bool?, int(...)?; no null
+  defaults, which Supervisor rejects even for optional options). Without ingress_origin the HA address is automatic:
+  each Ingress request's Host names it, a browser Origin must be that same host, writes must carry an Origin, Ingress
+  pages are framed with frame-ancestors 'self', the pairing link is relative to the Ingress page and the HA
+  administrator check asks Core at the fixed internal http://homeassistant:8123, then http://homeassistant
+  (HA Core 2026.12 on HAOS 18.4 redirects 8123 to port 80, which a WebSocket does not follow; never an address from the request);
+  a malformed ingress_origin falls back to automatic. Without public_url the browser works and only phone pairing
+  asks for it (unchanged); a malformed one counts as empty. A feature that is switched on, or partly filled in, but
+  misses a field or has a malformed one no longer stops the add-on with exit code 1 (Android push, company sign-in
+  mail relay with or without Cloudflare Access, the model output limit gateway, an out-of-range output limit, an Odoo
+  MCP private URL, the separate published-sites URL, a malformed first administrator email): that feature stays off,
+  the log gets one line "settings: <option> is off: <reason>" and the HA pairing page lists "XX 未啟用：<reason>". The
+  reasons are fixed text and never contain a token, password or private URL. Without first_admin_email the HA
+  administrator who signs in with a one-time code from the HA pairing page gets an administrator session (this was
+  already the case; it is now tested and documented). An internal problem (no maus user, a symlinked data directory,
+  a broken config.json) still stops the add-on. verify-image.sh now starts every image variant with options.json {}.
 - 0.1.8: the base moves from OpenMausBot v0.1.207 to v0.1.219. Unlike 0.1.7, upstream's data format stays the
   same (format 2), so the first start does not convert /data/.openmausbot and logs no data format notice. Taking a
   Home Assistant backup before the update is still advised; going back from 0.1.8 to 0.1.7 has not been tried on a

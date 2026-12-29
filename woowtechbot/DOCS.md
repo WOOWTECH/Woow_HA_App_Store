@@ -4,8 +4,8 @@ woowtechbot 基於 OpenMausBot 開源專案，把 AI 團隊、Claude Code／Code
 
 ## 第一次使用
 
-1. 在「設定」分頁填 **Home Assistant 網址**（`ingress_origin`）：你目前開啟 Home Assistant 的完整來源網址，不含路徑與結尾斜線，例如 `https://ha.example.com`。沒填外掛不會啟動。
-2. 啟動外掛，從側邊欄開啟 woowtechbot。第一次會進入管理員配對頁：外掛先用你目前的 Home Assistant 登入向 HA Core 確認是管理員，再產生一次性的瀏覽器配對碼，也可以顯示手機 QR。
+1. 安裝後直接按「啟動」。所有欄位都是選填（0.1.9 起），什麼都不填也能啟動並從側邊欄使用。
+2. 從側邊欄開啟 woowtechbot。第一次會進入管理員配對頁：外掛先用你目前的 Home Assistant 登入向 HA 確認是管理員，再產生一次性的瀏覽器配對碼。沒填首位管理員 email 時，用這個配對碼登入的 HA 管理員就是 woowtechbot 管理員。
 3. 進入 woowtechbot 後，在畫面上用你自己的 Claude 或 ChatGPT 帳號登入。登入在官方網站完成，外掛看不到密碼。
 4. 要讓手機 App 連線，填 **手機可連線的服務網址**（`public_url`）：這台外掛的區網、VPN 或 HTTPS 獨立入口，例如經 Cloudflare Tunnel 轉到 8080/tcp 的網址。不能用 Home Assistant 側邊欄（Ingress）的臨時網址。
 
@@ -15,9 +15,13 @@ woowtechbot 基於 OpenMausBot 開源專案，把 AI 團隊、Claude Code／Code
 
 ### 基本
 
-- **Home Assistant 網址**（`ingress_origin`，必填）：見上方第 1 步。
-- **手機可連線的服務網址**（`public_url`）：見上方第 4 步。使用 HTTPS 時會啟用「發布網站」（bot 發表的靜態頁面）。
-- **首位管理員 email**（`first_admin_email`，選填）：只在還沒有管理員時建立第一位管理員，之後請在 woowtechbot 裡管理成員。填信箱不會自動寄信。
+- **Home Assistant 網址**（`ingress_origin`，選填）：你開啟 Home Assistant 的完整來源網址，不含路徑與結尾斜線，例如 `https://ha.example.com`。留空時自動判斷：使用瀏覽器目前開啟的 HA 網址，管理員身分向同一台 HA 的內部位址確認。只有 HA 自己設了 SSL 憑證直接加密、前面有會改寫主機名稱的反向代理，或要用「發布網站的獨立網址」時才需要填。格式不對時改用自動判斷。
+- **手機可連線的服務網址**（`public_url`，選填）：見上方第 4 步。沒填時瀏覽器照樣可用，手機 App 配對會提示先填。使用 HTTPS 時會啟用「發布網站」（bot 發表的靜態頁面）。
+- **首位管理員 email**（`first_admin_email`，選填）：只在還沒有管理員時建立第一位管理員，之後請在 woowtechbot 裡管理成員。填信箱不會自動寄信。沒填時，從 HA 配對頁用一次性配對碼登入的 HA 管理員就是管理員。
+
+### 開關打開但欄位沒填或填錯
+
+Android 推播、公司登入信代寄（含 Cloudflare Access）、模型輸出上限閘道、Odoo MCP 私密網址、發布網站的獨立網址等功能，開關打開或填了一部分、但必要欄位沒填或格式不對時，外掛照樣啟動，只是那一項先不啟用：日誌寫一行 `settings: <欄位> is off: …`，HA 側邊欄的配對頁會顯示「XX 未啟用：缺少／格式不對 …」。日誌與頁面都不會出現權杖、密碼或私密網址的內容。補好設定後重新啟動外掛即可。
 
 ### 伺服器（與 PaaS、Podman 版相同的設定）
 
@@ -61,6 +65,10 @@ Home Assistant 側邊欄經 Ingress 連到外掛，不需要開對外埠。
 ## 資料與備份
 
 `/data` 保存應用資料、對話與模型登入狀態。Supervisor 使用冷備份（備份時外掛會先停止），備份的內容就是整個 `/data` 加上外掛選項；外掛沒有掛載其他資料夾。備份內含登入憑證與外掛選項裡的秘密，請妥善保護。還原時 Supervisor 會把外掛連同備份當時的版本與資料一起放回；請使用對應的版本，不要用舊映像直接開新資料。
+
+### 從 0.1.8 更新到 0.1.9
+
+核心仍是 OpenMausBot 0.1.219，資料不會轉換。0.1.9 起所有選項都是選填：原本填好的值照舊有效；沒填或填錯的選項不會再讓外掛停止：開關類的設定（例如 Android 推播、模型輸出上限閘道）會關掉那一項，並在日誌與 HA 配對頁寫明原因；Home Assistant 網址填錯改用自動判斷，手機可連線的服務網址填錯當作沒填。仍建議更新前建立備份。
 
 ### 從 0.1.7 更新到 0.1.8（OpenMausBot 0.1.219）
 

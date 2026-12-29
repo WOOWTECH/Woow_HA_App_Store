@@ -1,5 +1,5 @@
 name: woowtechbot
-version: "0.1.8"
+version: "0.1.9"
 slug: woowtechbot
 description: "AI 團隊與完整文件工具，基於 OpenMausBot 開源專案"
 arch: [amd64, aarch64]
@@ -24,7 +24,7 @@ ports_description:
 webui: http://[HOST]:[PORT:8080]/
 options:
   public_url: ""
-  ingress_origin: null
+  ingress_origin: ""
   server_name: ""
   timezone: ""
   llm_gw_enabled: false
@@ -41,16 +41,16 @@ schema:
   signin_relay_token: password?
   signin_access_client_id: str?
   signin_access_client_secret: password?
-  public_url: str
-  ingress_origin: url
+  public_url: str?
+  ingress_origin: str?
   server_name: str(,64)?
   turns_max_running: int(1,64)?
   timezone: str?
-  llm_gw_enabled: bool
-  llm_gw_upstream: str
-  llm_gw_max_tokens: int(1,1000000)
-  android_push_enabled: bool
-  android_push_relay_url: str
+  llm_gw_enabled: bool?
+  llm_gw_upstream: str?
+  llm_gw_max_tokens: int(1,1000000)?
+  android_push_enabled: bool?
+  android_push_relay_url: str?
   android_push_credential: password?
   apporo_odoo_mcp_url: password?
   woow_prod_odoo_mcp_url: password?

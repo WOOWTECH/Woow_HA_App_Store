@@ -243,6 +243,14 @@
     if (!active) byId(`${kind}-countdown`).textContent = '';
   }
 
+  // Optional features that are switched on but whose options are missing or malformed
+  // ("XX 未啟用：…"). Fixed text from the add-on; shown with textContent only.
+  function optionNotices(value) {
+    if (!Array.isArray(value)) return [];
+    return value.slice(0, 16).filter((item) => typeof item?.feature === 'string' && typeof item?.reason === 'string')
+      .map((item) => `${item.feature.slice(0, 80)} 未啟用：${item.reason.slice(0, 200)}`);
+  }
+
   function render() {
     const ready = connection === 'ready';
     byId('connection').hidden = ready;
@@ -252,7 +260,10 @@
     byId('retry').hidden = connection !== 'failed';
     byId('retry').disabled = connection === 'checking';
     const unavailable = connection === 'failed' ? '無法確認' : '確認中';
-    byId('admin-status').textContent = ready ? service.adminEmailConfigured ? '已設定初始化信箱' : '尚未設定初始化信箱' : unavailable;
+    byId('admin-status').textContent = ready ? service.adminEmailConfigured ? '已設定初始化信箱' : '未填（從此頁配對的 HA 管理員就是管理員）' : unavailable;
+    const notices = ready ? service.notices : [];
+    byId('notices-card').hidden = !notices.length;
+    byId('notices-list').textContent = notices.join('\n');
     byId('email-status').textContent = ready ? service.emailReady ? '已設定寄信連線' : '尚未設定寄信連線' : unavailable;
     byId('email-help').textContent = ready ? service.emailReady
       ? '寄信連線已設定，請在 woowtechbot 登入頁申請驗證碼；寄送結果以實際收信為準。'
@@ -328,7 +339,7 @@
       // seedStatus may be structured. Do not expose it or an administrator email.
       const publicUrl = result.publicUrl?.trim() || '';
       service = { adminEmailConfigured: result.adminEmailConfigured, emailReady: result.emailReady,
-        publicUrl: publicUrl ? httpOrigin(publicUrl) : '' };
+        publicUrl: publicUrl ? httpOrigin(publicUrl) : '', notices: optionNotices(result.notices) };
       connection = 'ready';
       render();
       await Promise.all(kinds.map((kind) => readPairing(kind, cycle)));

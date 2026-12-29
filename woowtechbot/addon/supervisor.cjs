@@ -6,11 +6,18 @@ const { hostingSettings } = require('./hosting-settings.cjs');
 const { odooMcpSettings } = require('./odoo-mcp-settings.cjs');
 const { withoutSupervisorAccess } = require('./child-env.cjs');
 const { serverOptionsEnv } = require('./server-name.cjs');
+const { llmGatewaySettings } = require('./llm-gw-settings.cjs');
+const { ENV: OPTION_NOTICES, encodeNotices, logLine, mergeNotices } = require('./option-notices.cjs');
 
+// Every option is optional (0.1.9). A feature that is on but not filled in, or filled in wrongly,
+// stays off with one log line and a notice on the HA pairing page; the add-on still starts.
 const options = JSON.parse(fs.readFileSync('/data/options.json', 'utf8'));
-const enabled = options.llm_gw_enabled === true;
+const llmGateway = llmGatewaySettings(options);
+const enabled = llmGateway.enabled;
 const hostingConfig = hostingSettings(options);
 const odooMcp = odooMcpSettings(options);
+const notices = mergeNotices(hostingConfig.notices, llmGateway.notices, odooMcp.notices);
+for (const item of notices) console.warn(logLine(item));
 // server_name, turns_max_running and timezone for the server, through launcher.cjs (server-name.cjs).
 const serverOptions = serverOptionsEnv(process.env, options);
 for (const warning of serverOptions.warnings) console.warn(`settings: ${warning}`);
@@ -49,7 +56,8 @@ process.on('SIGINT', () => stop(0));
 function startApp() {
   if (stopping) return;
   app = spawn('node', ['/opt/omb-addon/launcher.cjs'], { stdio: 'inherit', env: { ...withoutSupervisorAccess(process.env),
-    ...serverOptions.env, ...(hostingConfig.appEnv || {}), WOOWTECHBOT_MANAGED_MCP_JSON: JSON.stringify(odooMcp.managed) } });
+    ...serverOptions.env, ...(hostingConfig.appEnv || {}), WOOWTECHBOT_MANAGED_MCP_JSON: JSON.stringify(odooMcp.managed),
+    [OPTION_NOTICES]: encodeNotices(notices) } });
   app.on('error', () => stop(1));
   app.on('exit', code => stop(code || 1));
 }
@@ -96,8 +104,7 @@ function waitUntilReady(request, next) {
 }
 function startGateway() {
   if (!enabled) { startMcpGateways(); return; }
-  if (typeof options.llm_gw_upstream !== 'string' || !options.llm_gw_upstream) throw new Error('llm_gw_upstream is required');
-  gateway = spawn('node', ['/opt/omb-addon/llm-gw.mjs'], { stdio: 'inherit', uid: Number(uid), gid: Number(gid), env: { ...withoutSupervisorAccess(process.env), UPSTREAM_BASE: options.llm_gw_upstream, DEFAULT_MAX_TOKENS: String(options.llm_gw_max_tokens ?? 32000), PORT: '8092' } });
+  gateway = spawn('node', ['/opt/omb-addon/llm-gw.mjs'], { stdio: 'inherit', uid: Number(uid), gid: Number(gid), env: { ...withoutSupervisorAccess(process.env), UPSTREAM_BASE: llmGateway.upstream, DEFAULT_MAX_TOKENS: String(llmGateway.maxTokens), PORT: '8092' } });
   gateway.on('error', () => stop(1));
   gateway.on('exit', () => stop(1));
   waitUntilReady('http://127.0.0.1:8092/healthz', startMcpGateways);

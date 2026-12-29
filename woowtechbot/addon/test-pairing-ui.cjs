@@ -15,7 +15,7 @@ const INVITE = 'openmausbot://pair?address=https%3A%2F%2Funtrusted.example.test&
 
 // Execute the shipped UI with synthetic DOM/auth/HTTP/clock/clipboard boundaries.
 // No browser, physical phone, HA, or external network is used by these tests.
-async function uiHarness({ publicUrl = PUBLIC_URL, phoneCode = 'ABCD-EFGH-JKLM', active = false, clipboard } = {}) {
+async function uiHarness({ publicUrl = PUBLIC_URL, phoneCode = 'ABCD-EFGH-JKLM', active = false, clipboard, notices, adminEmailConfigured = true } = {}) {
   const elements = new Map();
   const windowEvents = new Map();
   const documentEvents = new Map();
@@ -105,7 +105,7 @@ async function uiHarness({ publicUrl = PUBLIC_URL, phoneCode = 'ABCD-EFGH-JKLM',
       requests.push({ path: url.pathname, kind: body?.kind ?? url.searchParams.get('kind'), method: options.method });
       let result;
       if (url.pathname.endsWith('/api/status')) {
-        result = { adminEmailConfigured: true, emailReady: true, publicUrl };
+        result = { adminEmailConfigured, emailReady: true, publicUrl, ...(notices === undefined ? {} : { notices }) };
       } else {
         assert.ok(url.pathname.endsWith('/api/pairing'), 'only portal endpoints are allowed');
         const kind = body?.kind ?? url.searchParams.get('kind');
@@ -337,4 +337,20 @@ test('without a public URL, the phone controls remain disabled and reveal no man
   await h.click('phone-generate');
   assert.equal(h.element('phone-generate').disabled, true);
   assert.equal(h.requests.some((request) => request.method === 'POST'), false);
+});
+
+test('options that are on but incomplete are listed as "XX 未啟用：…"; none means the card stays hidden', async () => {
+  const quiet = await uiHarness();
+  assert.equal(quiet.element('notices-card').hidden, true);
+  assert.equal(quiet.element('notices-list').textContent, '');
+  const h = await uiHarness({ publicUrl: '', adminEmailConfigured: false, notices: [
+    { feature: 'Android 遠端推播', reason: '缺少中繼網址' },
+    { feature: '模型輸出上限閘道', reason: '缺少模型服務網址' },
+    { feature: 42, reason: 'ignored' },
+  ] });
+  assert.equal(h.element('notices-card').hidden, false);
+  assert.equal(h.element('notices-list').textContent, 'Android 遠端推播 未啟用：缺少中繼網址\n模型輸出上限閘道 未啟用：缺少模型服務網址');
+  assert.match(h.element('admin-status').textContent, /HA 管理員就是管理員/);
+  // Without public_url only the phone asks for it.
+  assert.match(h.element('phone-summary').textContent, /public_url/);
 });
