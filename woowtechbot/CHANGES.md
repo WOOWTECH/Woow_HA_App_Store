@@ -4,6 +4,19 @@ Derived from OpenMausBot v0.1.219, commit 134287231845c07d3a8129e413a1346f06d968
 v0.1.207, commit 9bb446bd024cec72cb7fc635a034b8de3aa86ae6, and the release candidates before 0.1.7 on v0.1.169,
 commit b832de78c43c8d76e92d6f50fb1a8d33be364480.
 
+- 0.1.11: LINE channel follow-up (shared patch 0039 v4). Fixed: a customer who blocks the account, or a channel that
+  is disconnected, while an answer is on its way is no longer counted, pushed to or given a new turn. Push limits
+  count by the connecting person's time zone (a channel connected under 0.1.10 takes the zone of whoever next
+  presses "Check again"), one per push call as LINE bills them, are reserved before sending, and a customer who
+  leaves and returns keeps today's count. The card: buttons no longer wrap, visible field labels, the "another
+  service has this account" notice stands under the account with "Not stored at LINE yet", the time of the last
+  check is shown and signed deliveries update the status, the disconnect confirmation explains a plain disconnect,
+  counters reload twice a minute. Customers' messages are captioned "Sent through LINE" (an optional message field;
+  messages stored earlier keep the Bot API caption). Reconnecting the same account no longer takes this server's
+  own earlier address for another service. Webhook ownership is stricter: checks of one channel run one at a time,
+  the check a delivery starts only reads, the service given back is the one replaced last and LINE's address is read
+  first (an address the owner has since pointed elsewhere is left alone), and no give-back is offered while another
+  service holds the account. The card's reloads are background reads, and "ready" is said only of a checked account. The core is still OpenMausBot 0.1.219; the data format is unchanged.
 - 0.1.10: a LINE channel. A bot can answer the customers of a LINE Official Account directly. In the bot's Connect
   page (Bot settings: Access), the LINE card takes the account's Channel ID and Channel secret, stores the webhook
   address at LINE and has LINE call it once. It needs `public_url` to be an https address LINE can reach, with
