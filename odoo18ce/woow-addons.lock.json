@@ -19,6 +19,18 @@
     {"repo": "https://github.com/WOOWTECH/Woow_odoo_line_liff.git", "commit": "3b018b5c0db92a8f2a64fde3e5d18c23346ed1b9",
      "modules": {"woow_odoo_line_liff": {"path": ".", "version": "18.0.3.5.7"}}},
     {"repo": "https://github.com/WOOWTECH/woow_odoo_livechat_line.git", "commit": "739f158d96675151d6556baf1b9acae15e39bbc4",
-     "modules": {"woow_odoo_livechat_line": {"path": ".", "version": "18.0.2.0.10"}}}
+     "modules": {"woow_odoo_livechat_line": {"path": ".", "version": "18.0.2.0.10"}}},
+    {"repo": "https://github.com/WOOWTECH/Woow_odoo_ai_livechat.git", "commit": "28bea45a37fb7951714ddd85233073b8a2a41acb",
+     "modules": {"im_livechat_ai": {"path": "im_livechat_ai", "version": "18.0.2.3.0"}}},
+    {"repo": "https://github.com/WOOWTECH/Woow_odoo_discuss_ai.git", "commit": "5425db7b868126f5723824a8505597d17c96eb4d",
+     "modules": {"woow_ai_contact": {"path": "woow_ai_contact", "version": "18.0.2.6.0"},
+                 "woow_ai_contact_portal_discuss": {"path": "woow_ai_contact_portal_discuss", "version": "18.0.1.1.2"}}},
+    {"repo": "https://github.com/WOOWTECH/Woow_odoo_project_ai.git", "commit": "e1011334fc40393add928dc7e9a7c23a5788b217",
+     "modules": {"woow_ai_task": {"path": "woow_ai_task", "version": "18.0.1.4.0"},
+                 "woow_ai_task_crm": {"path": "woow_ai_task_crm", "version": "18.0.1.0.1"},
+                 "woow_ai_task_document_management": {"path": "woow_ai_task_document_management", "version": "18.0.1.0.1"},
+                 "woow_ai_task_portal_discuss": {"path": "woow_ai_task_portal_discuss", "version": "18.0.1.0.1"},
+                 "woow_ai_task_portal_notification": {"path": "woow_ai_task_portal_notification", "version": "18.0.1.0.1"},
+                 "woow_ai_task_snailmail": {"path": "woow_ai_task_snailmail", "version": "18.0.1.0.1"}}}
   ]
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.4 — 2026-12-29
+
+### Added
+- 隨附 WoowTech 的 AI 模組，與 Woow PaaS 的 Odoo 相同：線上客服 AI（`im_livechat_ai`
+  18.0.2.3.0）、討論 AI（`woow_ai_contact` 18.0.2.6.0）、專案任務 AI（`woow_ai_task`
+  18.0.1.4.0），以及它們搭配 CRM、文件管理、入口網站討論、通知與實體信件的小模組。
+  三者都可以選 LiteLLM、n8n 或 woowtechbot／MausBot 的機器人來回答。
+- 這些模組只放在「應用程式」清單，需要時自行安裝；**既有資料庫不會自動安裝或變更**。
+
 ## 0.5.3 — 2026-12-25
 
 ### Changed

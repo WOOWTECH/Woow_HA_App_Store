@@ -121,7 +121,7 @@ def install_list(lock) -> subprocess.CompletedProcess:
 def test_the_shipped_lock_installs_only_what_odoo_itself_does() -> None:
     lock = json.loads((ROOT / "woow-addons.lock.json").read_text())
     assert lock["install"] == []
-    assert sum(len(source["modules"]) for source in lock["sources"]) == 10
+    assert sum(len(source["modules"]) for source in lock["sources"]) == 19
     done = install_list(ROOT / "woow-addons.lock.json")
     assert (done.returncode, done.stdout) == (0, "\n"), done.stderr
 
