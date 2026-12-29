@@ -28,7 +28,13 @@ export NGROK_AUTHTOKEN
 
 args=(tcp "${WOOW_EMQX_NGROK_LISTENER}" --upstream-proxy-protocol=2)
 if bashio::config.has_value 'ngrok_tcp_addr'; then
-    args+=("--remote-addr=$(bashio::config 'ngrok_tcp_addr')")
+    # Same format as PaaS (ngrok.remoteAddr): a wrong value is not handed to
+    # ngrok; the tunnel still opens, on an address ngrok picks, as on PaaS.
+    if remote_addr=$(woow_emqx::ngrok_remote_addr "$(bashio::config 'ngrok_tcp_addr')"); then
+        if [[ -n "${remote_addr}" ]]; then args+=("--remote-addr=${remote_addr}"); fi
+    else
+        bashio::log.error "'ngrok_tcp_addr' 不是「主機:埠」格式（例如 1.tcp.ngrok.io:12345，埠 1–65535，不要加路徑或空白），這次不使用；ngrok 會隨機指派位址。請改正後重新啟動 add-on。"
+    fi
 fi
 args+=(--log stdout)
 

@@ -21,10 +21,19 @@ case "$1" in
         ;;
 esac
 
+# Supervisor runs this hook with docker exec and keeps its output only when
+# the hook fails, and then only in its own debug log. The add-on log members
+# read is the output of the container's main process, so every message also
+# goes there. A broken or missing log stream never stops the hook.
+say() {
+    printf '%s\n' "$1" >&2
+    (printf '%s\n' "$1" >> /proc/1/fd/2) 2>/dev/null || :
+}
+
 work=$(mktemp -d /tmp/woow-emqx-backup-XXXXXXXX)
 staged=
 cleanup() {
-    rm -f -- "$work/policy" "$work/export"
+    rm -f -- "$work/options" "$work/policy" "$work/export"
     rmdir -- "$work"
     if [[ -n "$staged" ]]; then
         rm -f -- "$staged"
@@ -32,6 +41,28 @@ cleanup() {
 }
 trap cleanup EXIT
 [[ "$work" =~ ^/tmp/woow-emqx-backup-[A-Za-z0-9]+$ ]]
+
+# The options saved in Home Assistant, even when the add-on has not been
+# restarted since: Supervisor writes /data/options.json only at start. Every
+# add-on may read its own validated options at this path (no hassio_api
+# needed). Only portable_retained is kept; the token stays off the command line.
+saved_options() {
+    local token=${SUPERVISOR_TOKEN:-}
+    if [[ -z "$token" && -r /run/s6/container_environment/SUPERVISOR_TOKEN ]]; then
+        token=$(</run/s6/container_environment/SUPERVISOR_TOKEN)
+    fi
+    [[ -n "$token" && "$token" != *[[:space:]\"\\]* ]] || return 1
+    printf 'header = "Authorization: Bearer %s"\n' "$token" |
+        curl -fsS --config - --connect-timeout 3 --max-time 10 \
+            http://supervisor/addons/self/options/config 2>/dev/null |
+        jq -ce 'if .result == "ok" and (.data | type) == "object"
+            then .data | {portable_retained} else error("unavailable") end' 2>/dev/null
+}
+# Without the Supervisor API, the options of the last start.
+if ! saved_options > "$work/options"; then
+    say 'EMQX retained backup could not read the saved add-on options; using the options from the last start.'
+    cat /data/options.json > "$work/options" 2>/dev/null || :
+fi
 
 if ! jq -ce '
     (.portable_retained // []) as $rules
@@ -45,8 +76,8 @@ if ! jq -ce '
       then $rules | sort_by(.topic)
       else error("invalid portable_retained")
       end
-' /data/options.json > "$work/policy" 2>/dev/null; then
-    printf '%s\n' 'EMQX retained backup policy is invalid.' >&2
+' "$work/options" > "$work/policy" 2>/dev/null; then
+    say 'EMQX retained backup policy is invalid.'
     exit 1
 fi
 if jq -e 'length == 0' "$work/policy" >/dev/null; then
@@ -88,7 +119,7 @@ ERLANG
 )
 if ! timeout 30 /opt/emqx/bin/emqx eval "$expression" >/dev/null 2>&1 ||
         [[ ! -s "$work/export" || ! -f "$work/export" || -L "$work/export" ]]; then
-    printf '%s\n' 'EMQX could not verify all selected retained messages for backup.' >&2
+    say 'EMQX could not verify all selected retained messages for backup.'
     exit 1
 fi
 

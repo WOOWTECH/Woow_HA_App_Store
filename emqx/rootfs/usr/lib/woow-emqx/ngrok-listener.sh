@@ -123,3 +123,30 @@ woow_emqx::ngrok_listener_check() {
     fi
     return 0
 }
+
+# woow_emqx::ngrok_remote_addr <ngrok_tcp_addr>
+# The reserved TCP address as host:port, with the rule PaaS checks when the
+# service settings are saved (ngrok.remoteAddr, format host_port): host of at
+# least two labels (letters, digits and '-', not at either end of a label; an
+# IPv4 address has this form too), at most 253 characters; port 1-65535; no
+# path, no blanks. Lower case. Like the PaaS chart's ngrok sidecar, what people
+# paste is accepted: surrounding blanks, upper case, a leading tcp:// and one
+# trailing '/'. Prints host:port and returns 0, or prints nothing and returns 1.
+# Only blanks: prints nothing and returns 0 (not set, as an empty value on PaaS).
+# The Supervisor schema stays str?: a match() pattern would make Supervisor
+# refuse to start EMQX itself over this optional ngrok field after an update.
+woow_emqx::ngrok_remote_addr() {
+    local LC_ALL=C value="$1" label='[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?' host port
+    value="${value//[[:space:]]/}"
+    [[ -n "${value}" ]] || return 0
+    [[ "${value}" =~ ^[A-Za-z0-9.:/-]+$ ]] || return 1
+    value="${value,,}"
+    value="${value#tcp://}"
+    value="${value%/}"
+    [[ "${value}" =~ ^(${label}(\.${label})+):([0-9]{1,5})$ ]] || return 1
+    host="${value%:*}"
+    port="${value##*:}"
+    (( ${#host} <= 253 )) || return 1
+    (( 10#${port} >= 1 && 10#${port} <= 65535 )) || return 1
+    printf '%s' "${value}"
+}

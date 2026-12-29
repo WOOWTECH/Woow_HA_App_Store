@@ -26,6 +26,12 @@ export EMQX_NODE__NAME="${node_name}"
 export EMQX_PLUGINS__INSTALL_DIR="/data/emqx/plugins"
 export EMQX_RPC__PORT_DISCOVERY="manual"
 export EMQX_LOG_DIR="/config/log"
+# Keep retained messages on disk (Mnesia disc_copies under the data dir above,
+# i.e. in /data) so an add-on restart or update no longer wipes them. EMQX turns
+# the existing RAM tables into disc tables in place on the first start. Set
+# before env_vars: EMQX_RETAINER__BACKEND__STORAGE_TYPE=ram there restores the
+# RAM-only store.
+export EMQX_RETAINER__BACKEND__STORAGE_TYPE="disc"
 
 # Load custom environment variables. Values may hold passwords or tokens, so
 # only the names are logged.

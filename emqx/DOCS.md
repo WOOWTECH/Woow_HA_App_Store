@@ -166,7 +166,9 @@ ngrok_proxy_protocol: true
 
 - 主題使用英數、底線、連字號和斜線分段，最多 200 字元。每次最多 128 個不同主題。
 - 支援 QoS 1、無到期設定、無 MQTT 5 屬性的非空 payload。單筆上限 64 KiB，合計上限 1 MiB。
-- 啟動或重新啟動 Add-on 後，在 Home Assistant 建立包含 EMQX 的備份。Supervisor 會呼叫 Add-on 核對並匯出這批訊息，備份流程結束後會清除匯出暫存。缺資料或摘要變動時，該次 EMQX 備份會回報失敗。
+- 儲存設定後即可在 Home Assistant 建立包含 EMQX 的備份，不必先重新啟動 Add-on：備份時讀的是目前已儲存的清單。Supervisor 會呼叫 Add-on 核對並匯出這批訊息，備份流程結束後會清除匯出暫存。缺資料或摘要變動時，該次 EMQX 備份會回報失敗。
+- 保留訊息存在 `/data` 的磁碟上，重新啟動或更新 Add-on 後仍在（5.9.6 起）。從 5.9.5 或更早的版本更新到 5.9.6 時，舊版只放在記憶體的保留訊息不會保留，更新後要等裝置重新發佈一次才能備份。
+- 若在 `env_vars` 把 `EMQX_RETAINER__BACKEND__STORAGE_TYPE` 設成 `ram`：切換的那次重新啟動會保留現有訊息，之後再重新啟動就會清空，要等裝置重新發佈才能備份。從 `ram` 改回磁碟時，當下記憶體裡的訊息不會保留。
 - 保持清單為空可繼續一般 Home Assistant 備份。停止中的 Add-on 無法擷取執行中 broker 的保留訊息。
 
 還原到 PaaS 時，選取新的隔離 EMQX 服務。已核對的 payload 會寫入新帳號的主題下。原有 broker 認證、連線設定與節點資料保留在 Home Assistant 備份。
