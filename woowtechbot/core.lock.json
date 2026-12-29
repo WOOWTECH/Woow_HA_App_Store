@@ -2,9 +2,9 @@
   "upstream_version": "0.1.219",
   "upstream_commit": "134287231845c07d3a8129e413a1346f06d968f6",
   "port_base_commit": "8272d0db8a60989348767f5546c5df16beae98b3",
-  "port_commit": "8e23677caa180b26574b544a12b94f7ff94a6f83",
-  "port_tree": "c0ff74dfca67cf9263d92a6932ba4cc8caba2977",
-  "port_listing_sha256": "cdb30fca91cfdc9c9f3987faf349b7961da445c3afa5223eaabbaf68044d2105",
+  "port_commit": "414259325538d29caea37cdffef0fce22b9abb0a",
+  "port_tree": "1d2987c971e725c86bb0271fdf91051e1c8e5726",
+  "port_listing_sha256": "f40a7b3252afa39df545e6342ebcaadfc573f412d1069dd38c8ef4b5a55eeabc",
   "patches": {
     "0006-brand-code.patch": "62cc0da5bea5dc7beddde6fbc4a9fcd4f13fae55261f9fe2fdbec7acb6689f91",
     "0007-about-attribution.patch": "9b16d46196ecbb0807f46b2c06229b79bedee5f2b1f9be4a01566d4372a2d26c",
@@ -12,7 +12,8 @@
     "0021-219-integration.patch": "475810e627d6a1dbdb1d9bbc9da1a36257e45317f1076727e165d03ce3c25c91",
     "0032-rich-file-generation-and-previews.patch": "3cb451bbd2870e137245e1fb9627beee6c8fee78a91fb9342dc773b4d3621e26",
     "0037-workspace-cli-temp.patch": "67407d3e84adf4c084ed7e5ca73045df201cd8cf49c0f18a0f004ca79df26995",
-    "0038-message-download-sandbox.patch": "6a33b88fa89b0758569d2653e1042cb55ae24a6f77543a358e1087b860453d93"
+    "0038-message-download-sandbox.patch": "6a33b88fa89b0758569d2653e1042cb55ae24a6f77543a358e1087b860453d93",
+    "0039-line-channel.patch": "c131007a171d229cc1e5a0481cabd1965dd4f2d861eb67eae771847daf47512f"
   },
   "branding": {
     "assets/app-icon-192.png": "d9fbee8920207bb7785c687f420206e6d16f07d71cf8f0c583c336a2f51eb7a3",

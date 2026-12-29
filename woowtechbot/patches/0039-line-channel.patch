@@ -1,0 +1,2713 @@
+diff --git a/apps/docs/content/docs/connected-apps/line.mdx b/apps/docs/content/docs/connected-apps/line.mdx
+new file mode 100644
+index 0000000000000000000000000000000000000000..485319b3d099d1eb74a094c556b4d7bbe5830851
+--- /dev/null
++++ b/apps/docs/content/docs/connected-apps/line.mdx
+@@ -0,0 +1,67 @@
++---
++title: LINE
++description: Let a bot answer the customers of your LINE Official Account.
++---
++
++Connect a [LINE Official Account](https://www.linebiz.com/) to one bot. Customers write to the account in LINE, and the bot answers them there. Each customer has a conversation of their own.
++
++## Connect an account
++
++You need the account's **Channel ID** and **Channel secret**. In [LINE Official Account Manager](https://manager.line.biz/), open the account, then **Settings** → **Messaging API**. Enable the Messaging API there if it is off: both values are then on that page.
++
++<Steps>
++<Step>
++Click the bot’s picture at the top of its chat, then the gear, and open **Connect**. In Bot settings it is under **Access**.
++</Step>
++<Step>
++In the **LINE** card, paste the Channel ID and the Channel secret and press **Connect**.
++</Step>
++<Step>
++Press **Open LINE’s response settings**. Turn **Webhook** on and **Auto-response messages** off.
++</Step>
++<Step>
++Back in the card, press **Check again**. It says **LINE reaches this bot** when everything is in place.
++</Step>
++</Steps>
++
++MausBot stores the webhook address at LINE for you. LINE’s own Webhook switch can only be changed in LINE.
++
++One LINE account has one webhook address. If the account already sends its messages to another service, such as an Odoo LINE module or a help desk, the card names that service and changes nothing. Press **Use this bot instead** to move the account here: the other service then stops getting messages. When you disconnect, **Disconnect and give the webhook back** points the account at that service again.
++
++The LINE card works whether or not **Let apps talk to this bot** is on.
++
++Your server needs a public `https` address that LINE can reach. One account connects to one bot, and one bot to one account.
++
++## Know what a customer can do
++
++A customer’s message is treated like a [Bot API](/docs/developers/bot-api) call. The bot answers from its instructions and its memory. It may search the web. It can’t read your files, use your apps, your browser or your computer, or run commands. So write what it must know into its instructions.
++
++<Callout type="warn" title="Every customer can learn what the bot knows">
++Put nothing in this bot’s instructions or memory that one customer must not learn about another, or about you.
++</Callout>
++
++- **Only one-to-one chats are answered.** The bot stays silent in groups and rooms.
++- **Only words are read.** When a customer sends a photo, a sticker or a voice message, the bot says it can’t see it.
++- **Each customer’s conversation is in the app**, titled **LINE ·** and their LINE name. What you type there yourself is not sent to LINE, but the bot reads it and may repeat it to that customer.
++- **A customer who blocks the account** is forgotten: if they come back, they start a new conversation.
++
++## Answers that take long
++
++LINE lets an answer use its free reply for about a minute. After that:
++
++| **Send late answers as push messages** | What the customer gets |
++|---|---|
++| Off | A short line asking them to write again |
++| On | The answer, as a push message. It counts against your account’s monthly messages. The card shows how many were sent this month and stops at the **Monthly limit** you set (200 to begin with), and at 20 a day for one customer. |
++
++Under **What customers read when there is no answer** you can change that line, and the ones for a busy bot and for a failed answer.
++
++One customer can send ten messages a minute. What they write while the bot is still answering is read together, as one message.
++
++## Disconnect
++
++Press **Disconnect** in the card. Customers stop getting answers, and their conversations stay in the app. The Channel secret is deleted from your server.
++
++## Backups
++
++A backup never holds the Channel secret. After you restore one, or move to another server, connect the account again. Customers then start new conversations.
+diff --git a/apps/docs/content/docs/connected-apps/meta.json b/apps/docs/content/docs/connected-apps/meta.json
+index edd8c783adbd2352f0bbb607ed0c0fc617056a92..e0184838ba9003f1a5c67228b49ae0340cbe1f6a 100644
+--- a/apps/docs/content/docs/connected-apps/meta.json
++++ b/apps/docs/content/docs/connected-apps/meta.json
+@@ -5,6 +5,7 @@
+     "github-sign-in",
+     "mcp",
+     "adplug",
+-    "hindsight"
++    "hindsight",
++    "line"
+   ]
+ }
+diff --git a/packages/phone-protocol/src/wire.ts b/packages/phone-protocol/src/wire.ts
+index 957b724ff8ecbdda29a6fcbcd7988d9c6f1e359f..a699a3440019c641bf88055e4b73838baa1fb525 100644
+--- a/packages/phone-protocol/src/wire.ts
++++ b/packages/phone-protocol/src/wire.ts
+@@ -138,6 +138,7 @@ export interface WireTask extends InboxTask, HandoffStatusField, TaskCreation {
+   /** Detached routine execution, reachable through its visible results card. */ routineRunId?: string;
+   /** Read by nothing: a conversation keeps no mark of the outside work it held, and a saved one stays only so a record still loads. */ outside?: true;
+   /** An outside caller opened this thread through the bot's API, so only it may continue it; such a thread is outside too. */ botApi?: true; /** Opened with a key its owner marked as acting for them: at the bot's own level, not outside, while that key still does (server/bot-api-host.ts). */ botApiAsOwner?: true; /** Only the scoped platform API can address this thread externally. */ botApiPlatform?: true;
++  /** A messaging channel (LINE) opened this Bot API thread for one of its senders: only that channel continues it, never a key. */ botApiChannel?: "line";
+   /** Set when a bot, not a person, opened this thread. */ openedBy?: TaskOpenedBy;
+   /** Show and tell's own conversation with this bot: its turns end without a "done" notice or an unread mark. */ quiet?: true;
+   /** On a team's server: one person's conversation, seen by them alone (never by another member or an admin). */
+diff --git a/scripts/control-omb.ts b/scripts/control-omb.ts
+index 2dd722e3ec42b723fe1fac72166d6e03e4054169..6140ed3abdb9ba273484c75a148b48c6f05627fa 100644
+--- a/scripts/control-omb.ts
++++ b/scripts/control-omb.ts
+@@ -266,6 +266,8 @@ export function verificationServerEnvironment(parentEnv: NodeJS.ProcessEnv, data
+   // The memory gate runs here too, on the memory a fixture file says this machine has.
+   if (parentEnv.OMB_TEST_MEMORY_GATE === "1") childEnv.OMB_TEST_MEMORY_GATE = "1";
+   if (parentEnv.OMB_TEST_TELEGRAM === "1") childEnv.OMB_TEST_TELEGRAM = "1";
++  // LINE's Messaging API answered in the fixture (server/testing/fake-line.mjs); its webhook address is this machine's, over http.
++  if (parentEnv.OMB_TEST_LINE === "1") childEnv.OMB_TEST_LINE = "1";
+   // Gemini's, OpenAI's and OpenRouter's image and clip addresses answered in the fixture (server/testing/fake-media-hooks.mjs).
+   if (parentEnv.OMB_TEST_FAKE_MEDIA === "1") childEnv.OMB_TEST_FAKE_MEDIA = "1";
+   // A limit-reset automation starts a second after the reset, and a due routine is retried every 250 ms
+@@ -316,6 +318,7 @@ export function verificationServerArgs(childEnv: NodeJS.ProcessEnv): string[] {
+     ...(childEnv.OMB_TEST_CHECK_BACK_CLOCK === "1" ? hook("check-back-clock-hooks.mjs") : []),
+     ...(childEnv.OMB_TEST_MEMORY_GATE === "1" ? hook("memory-gate-hooks.mjs") : []),
+     ...(childEnv.OMB_TEST_TELEGRAM === "1" ? hook("fake-telegram.mjs") : []),
++    ...(childEnv.OMB_TEST_LINE === "1" ? hook("fake-line.mjs") : []),
+     ...(childEnv.OMB_TEST_FAKE_MEDIA === "1" ? hook("fake-media-hooks.mjs") : []),
+     join(ROOT, "server", "index.ts"),
+   ];
+diff --git a/server/bot-api-host.ts b/server/bot-api-host.ts
+index d87014ceaa9c32ae6b5d1c816cee95d1c043a6e9..4b3ef7f2c1ddbcb3efd6a735404577ea057de2b7 100644
+--- a/server/bot-api-host.ts
++++ b/server/bot-api-host.ts
+@@ -78,6 +78,17 @@ export interface BotApiTurnOptions {
+   onDispatchError: (message: string) => void;
+ }
+ 
++/** A messaging channel's own call: which channel, and the title of a conversation it opens (the sender's words never name one). */
++export interface BotApiChannelCall { name: "line"; title: string }
++
++/** What a channel's message came to. `request` names the line it wrote, for `read` once the wait is over. */
++export type BotApiChannelAnswer =
++  | { state: "replied"; thread: string; text: string }
++  | { state: "working" | "needs_approval"; thread: string; request?: string }
++  /** `written`: the bot's conversation already holds the message, so sending it again would repeat it there. */
++  | { state: "busy"; thread?: string; written?: true }
++  | { state: "gone" | "refused" | "failed"; thread?: string };
++
+ export interface BotApiHostDeps {
+   store: Pick<Store, "bot" | "botByThread" | "taskByThread" | "createTask" | "patchTask" | "appendMessage" | "messagesFor" | "onChange" | "branchMessage" | "activeLeaf" | "setActiveLeaf" | "activePath">;
+   startTurn(botId: string, text: string, opts: BotApiTurnOptions): Promise<unknown>;
+@@ -293,7 +304,7 @@ export function createBotApiHost(deps: BotApiHostDeps) {
+     }
+   }
+ 
+-  async function runCall(botId: string, call: z.output<typeof callSchema>, turnStarted: (messageId: string) => void, keyAsOwner: boolean, bind?: (thread: string, messageId: string) => void): Promise<{ status: number; body: BotApiReply }> {
++  async function runCall(botId: string, call: z.output<typeof callSchema>, turnStarted: (messageId: string, threadId: string) => void, keyAsOwner: boolean, bind?: (thread: string, messageId: string) => void, channel?: BotApiChannelCall): Promise<{ status: number; body: BotApiReply }> {
+     const store = deps.store;
+     let threadId = call.thread;
+     // A thread keeps what it was opened as: a fenced one stays fenced whatever the key does now.
+@@ -301,7 +312,7 @@ export function createBotApiHost(deps: BotApiHostDeps) {
+     if (threadId !== undefined) {
+       const task = store.taskByThread(botId, threadId);
+       // Only a thread this API opened: the caller never writes into the person's own conversations.
+-      if (!task || task.botApi !== true || (!!task.botApiPlatform !== !!bind)) fail(404, "no such thread");
++      if (!task || task.botApi !== true || (!!task.botApiPlatform !== !!bind) || task.botApiChannel !== channel?.name) fail(404, "no such thread");
+       owned = task.botApiAsOwner === true;
+       if (owned && !keyAsOwner) fail(403, NO_LONGER_OWNER);
+       if (working(botId, threadId)) return { status: 409, body: { thread: threadId, status: "working" } };
+@@ -329,11 +340,11 @@ export function createBotApiHost(deps: BotApiHostDeps) {
+       if (threadId === undefined) {
+         // Asks from the start, with none of the bot's saved allowances: nothing may answer an approval for an outside caller.
+         // A key acting as the owner opens it at the bot's own level with its saved allowances instead, as the owner's work.
+-        const task = store.createTask(botId, message.slice(0, 80), false, undefined, undefined, owned ? undefined : "ask", undefined, undefined, (created) => deps.opened?.(created.threadId));
++        const task = store.createTask(botId, channel?.title ?? message.slice(0, 80), false, undefined, undefined, owned ? undefined : "ask", undefined, undefined, (created) => deps.opened?.(created.threadId));
+         if (!task) fail(404, "no such bot");
+         threadId = task.threadId;
+         opened = true;
+-        store.patchTask(botId, threadId, owned ? { botApi: true, botApiAsOwner: true } : { botApi: true, outside: true, ...(bind ? { botApiPlatform: true } : {}) });
++        store.patchTask(botId, threadId, owned ? { botApi: true, botApiAsOwner: true } : { botApi: true, outside: true, ...(bind ? { botApiPlatform: true } : {}), ...(channel ? { botApiChannel: channel.name } : {}) });
+       }
+       userMessage = store.appendMessage(threadId, { role: "user", kind: "text", text: message + imageLine, via: "api", ...(imagePath && call.image ? { attachments: [{ kind: "image" as const, path: imagePath, mime: call.image.mime }] } : {}), ...(owned ? { apiAsOwner: true as const } : {}) });
+       recordedImagePath = imagePath;
+@@ -368,7 +379,7 @@ export function createBotApiHost(deps: BotApiHostDeps) {
+       const busy = z.object({ code: z.enum(["thread_busy", "thread_limit"]) }).safeParse(error).success;
+       fail(busy ? 409 : 502, busy ? BUSY : COULD_NOT_ANSWER, error instanceof Error ? error.message : String(error), busy ? "busy" : undefined);
+     }
+-    turnStarted(userMessage.id);
++    turnStarted(userMessage.id, threadId);
+     const deadline = Date.now() + (call.wait === undefined ? waitMs : call.wait * 1000);
+     for (;;) {
+       if (dispatchError !== undefined) fail(502, COULD_NOT_ANSWER, dispatchError);
+@@ -528,7 +539,7 @@ export function createBotApiHost(deps: BotApiHostDeps) {
+         res.setHeader("x-bot-api-handoff", "request-v1");
+         const threadId = url.searchParams.get("thread") ?? "";
+         const task = /^[\w-]{1,128}$/.test(threadId) ? deps.store.taskByThread(botId, threadId) : undefined;
+-        if (!task || task.botApi !== true || task.botApiPlatform) { json(res, 404, { error: "no such thread" }); return true; }
++        if (!task || task.botApi !== true || task.botApiPlatform || task.botApiChannel) { json(res, 404, { error: "no such thread" }); return true; }
+         if (task.botApiAsOwner === true && !keyAsOwner) { json(res, 403, { error: NO_LONGER_OWNER }); return true; }
+         const requested = url.searchParams.get("request_id");
+         const messages = deps.store.messagesFor(threadId);
+@@ -739,8 +750,67 @@ export function createBotApiHost(deps: BotApiHostDeps) {
+     }
+   };
+ 
++  /** A messaging channel that has checked its own sender (a signed LINE webhook): the turn a key's call gets, confined and
++   * outside, without a key and never as the owner. The channel keeps its own limits a sender; the bot's are kept here. */
++  const channel = {
++    /** Why this bot takes no channel message now; null when it does. */
++    refusal(botId: string): "gone" | "plan" | "engine" | "tenant" | null {
++      if (!deps.store.bot(botId)) return "gone";
++      if (manager.platform(botId)?.tenant) return "tenant";
++      if (!included()) return "plan";
++      return deps.canConfine(botId) ? null : "engine";
++    },
++    async send(botId: string, via: BotApiChannelCall, call: { message: string; thread?: string; wait: number }): Promise<BotApiChannelAnswer> {
++      if (channel.refusal(botId)) return { state: channel.refusal(botId) === "gone" ? "gone" : "refused" };
++      if (pendingFor(botId) >= BOT_API_MAX_PENDING) return { state: "busy", thread: call.thread };
++      let claim: (() => void) | undefined;
++      try { claim = deps.claimRequest?.(); } catch { return { state: "busy", thread: call.thread }; }
++      const release = () => { claim?.(); claim = undefined; };
++      let request: string | undefined, opened: string | undefined;
++      try {
++        const parsed = callSchema.safeParse({ message: call.message.slice(0, BOT_API_MAX_MESSAGE_CHARS), thread: call.thread, wait: call.wait });
++        if (!parsed.success) return { state: "failed", thread: call.thread };
++        const answer = await runCall(botId, parsed.data, (messageId, threadId) => { release(); request = messageId; opened = threadId; }, false, undefined, via);
++        if ("reply" in answer.body) return { state: "replied", thread: answer.body.thread, text: answer.body.reply };
++        return answer.status === 409 ? { state: "busy", thread: answer.body.thread } : { state: answer.body.status, thread: answer.body.thread, request };
++      } catch (error) {
++        const status = statusOf(error);
++        // A conversation the turn started in stays the customer's, whatever became of the turn.
++        const thread = opened ?? call.thread;
++        if (status === 404) return { state: "gone" };
++        // Refused before anything was written (no place free): the same message may be sent again. A turn the engine
++        // refused left the message in the conversation, and a spend cap won't lift in the minute a customer waits.
++        if (status === 409) return z.object({ code: z.literal("busy") }).safeParse(error).success ? { state: "busy", thread, written: true } : { state: "busy", thread };
++        return { state: "failed", thread };
++      } finally { release(); }
++    },
++    /** A question card in this conversation waits for the bot's owner: no customer's message can go on in it. */
++    stuck(botId: string, threadId: string): boolean {
++      const task = deps.store.taskByThread(botId, threadId);
++      if (!task?.botApiChannel) return false;
++      const messages = deps.store.messagesFor(threadId);
++      const source = messages.findLast(line => line.role === "user" && line.via === "api");
++      return !!source && pendingCard(replySegment(messages, source.id));
++    },
++    /** How a message that was still being answered stands now. */
++    read(botId: string, threadId: string, request: string): BotApiChannelAnswer {
++      const task = deps.store.taskByThread(botId, threadId);
++      if (!task || task.botApi !== true || !task.botApiChannel) return { state: "gone" };
++      const messages = deps.store.messagesFor(threadId);
++      const source = messages.find(line => line.id === request && line.role === "user" && line.via === "api");
++      const latest = currentRoot(task);
++      const root = latest?.messageId === source?.id ? latest : latest?.previous?.find(entry => entry.messageId === source?.id);
++      if (!source || !root) return { state: "failed", thread: threadId };
++      const lines = replySegment(messages, source.id);
++      if (pendingCard(lines)) return { state: "needs_approval", thread: threadId };
++      const status = outcome(root);
++      if (status === "working" || (root === latest && working(botId, threadId))) return { state: "working", thread: threadId, request };
++      return status === "completed" ? { state: "replied", thread: threadId, text: replyText(lines) } : { state: "failed", thread: threadId };
++    },
++  };
++
+   return {
+-    manager, door, routes, installation, overview: platform.overview, sendTest, retry, working,
++    manager, door, routes, installation, overview: platform.overview, sendTest, retry, working, channel,
+     /** What the coordinator still has to do in this conversation changed, or is done. */
+     workChanged(botId: string, threadId: string) {
+       rememberReply(botId, threadId);
+diff --git a/server/bot-box/env.test.ts b/server/bot-box/env.test.ts
+index ec826f3dcae173eba5120bf4ba86e3df07d80ea0..e0f81c9cb78d07eccf4e289c74e2ea5982dad02b 100644
+--- a/server/bot-box/env.test.ts
++++ b/server/bot-box/env.test.ts
+@@ -68,7 +68,7 @@ const SERVER_ONLY_OMB: ReadonlySet<string> = new Set([
+   "OMB_SIGNIN_ACCESS_CLIENT_ID", "OMB_SIGNIN_ACCESS_CLIENT_SECRET", "OMB_SIGNIN_RELAY_TOKEN", "OMB_SIGNIN_RELAY_URL",
+   "OMB_SIGNIN_SMTP_URL", "OMB_SKILLS_DIR", "OMB_SMOKE_BUNDLED_CUA", "OMB_SMOKE_CUA", "OMB_SMOKE_KEEP_OPEN",
+   "OMB_SMOKE_TEST", "OMB_SSE_HEARTBEAT_MS", "OMB_STATIC_DIR", "OMB_SYNC_ROOT", "OMB_TAILNET_ADDRESSES", "OMB_TAILNET_CUSTOM_DOMAIN", "OMB_TAILNET_NAME", "OMB_TAILNET_SERVED", "OMB_TEAM_AWAY_WINDOW_MS", "OMB_TOOL_RESULTS_SWEEP",
+-  "OMB_TEAM_PRESENCE_GRACE_MS", "OMB_TEST_APP_FILES_DISK", "OMB_TEST_COOKIE_KEY", "OMB_TEST_INTERNAL_CAPABILITY_KEY", "OMB_TEST_LOOPBACK_CLOUD", "OMB_TEST_ORG_LIBRARY_KEY",
++  "OMB_TEAM_PRESENCE_GRACE_MS", "OMB_TEST_APP_FILES_DISK", "OMB_TEST_COOKIE_KEY", "OMB_TEST_INTERNAL_CAPABILITY_KEY", "OMB_TEST_LINE", "OMB_TEST_LOOPBACK_CLOUD", "OMB_TEST_ORG_LIBRARY_KEY",
+   "OMB_TEST_PLAN_USAGE_FILE", "OMB_TEST_POST_TITLE_FAILS", "OMB_TEST_TAILNET_STAND_IN", "OMB_THREAD_CACHE_MB", "OMB_THREAD_LOG_CAP", "OMB_THREAD_LOG_CUT", "OMB_THREAD_LOG_SWEEP", "OMB_TOOL_STALL_MS", "OMB_TREG_KEY", "OMB_TREG_URL", "OMB_TTS_DEFAULT_VOICE",
+   "OMB_TTS_KEY", "OMB_TUNNEL_ORIGIN_PORT", "OMB_TUNNEL_SOCKET", "OMB_TURNS_MAX_RUNNING", "OMB_TURN_STALL_MS", "OMB_UNATTENDED_TURN_MAX_DENIALS", "OMB_UNATTENDED_TURN_MAX_MS", "OMB_UNATTENDED_TURN_MAX_REQUESTS", "OMB_UNDER_IMAGE_INIT", "OMB_UPDATE_CHANNEL", "OMB_UPDATE_INSTALL",
+   "OMB_USAGE_CAP_DAILY_TOKENS", "OMB_USAGE_CAP_DAILY_USD", "OMB_USAGE_CAP_MONTHLY_TOKENS", "OMB_USAGE_CAP_MONTHLY_USD",
+diff --git a/server/doctor/checks/secret-modes.ts b/server/doctor/checks/secret-modes.ts
+index d19b6a417e9060b7c23c8661fc05a7aea8d5584e..32bbcb3f23a461068d957794dd5285b1cb77f098 100644
+--- a/server/doctor/checks/secret-modes.ts
++++ b/server/doctor/checks/secret-modes.ts
+@@ -12,7 +12,7 @@ import { windowsAclCheck } from "./windows-secret-acl.ts";
+ 
+ export const SECRET_FILES = [
+   "config.json", "sessions.json", "bots.json", "groups.json", "messages.db", "registry.db", "webhooks.json", "tunnel-account.json", "browser-engine-key",
+-  "telegram-key", "telegram.json.enc",
++  "telegram-key", "telegram.json.enc", "line-key", "line.json.enc",
+   // The Vault's own files: its key unseals every saved login, secret and TOTP seed, and the two blobs are those secrets.
+   "logins-key", "logins.json.enc", "member-secrets.json.enc",
+   // The mailbox store's key unseals every saved mailbox password, and the blob is those passwords.
+diff --git a/server/host/line-host.ts b/server/host/line-host.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..ffa9be40b2a5b2b11821e2396f894907acc0b9ec
+--- /dev/null
++++ b/server/host/line-host.ts
+@@ -0,0 +1,120 @@
++// A bot's LINE channel on this server: LINE's deliveries arrive at `POST /hooks/line/<address>` on the webhook receiver,
++// and the app connects, checks and removes a channel at `/api/bots/<id>/line`, open to whoever may edit the bot.
++import { z } from "zod";
++import { LINE_NOTICE_MAX, LINE_PUSH_LIMIT_MAX } from "../../shared/line.ts";
++import type { AdminActionRow } from "../admin-activity.ts";
++import type { BotApiChannelAnswer, BotApiChannelCall } from "../bot-api-host.ts";
++import { LineError, lineApi } from "../line-api.ts";
++import { createLine, LINE_PATH } from "../line.ts";
++import { lineStore } from "../line-store.ts";
++import type { RequestAuth } from "../request-auth.ts";
++import { PASS, type RouteHandler } from "../routes/pass.ts";
++import type { Store } from "../store.ts";
++import { header, json, readRawBytes, type IngressDoor } from "../webhook-ingress.ts";
++
++const APP_PATH = /^\/api\/bots\/([\w-]{1,128})\/line$/;
++// The channel answers whether or not the bot's own API (its key, in the card above this one) is on: the two are
++// separate doors to the same kind of turn.
++/** LINE sends up to a hundred events a delivery. */
++const MAX_DELIVERY_BYTES = 1024 * 1024;
++const notice = z.string().max(LINE_NOTICE_MAX);
++const change = z.discriminatedUnion("action", [
++  z.strictObject({ action: z.literal("connect"), channelId: z.string().max(40), channelSecret: z.string().max(80), notices: z.object({ busy: notice, late: notice, failed: notice }).optional() }),
++  z.strictObject({ action: z.literal("check") }),
++  // The owner's word that this bot takes the account's webhook from the service that has it now.
++  z.strictObject({ action: z.literal("takeover") }),
++  // Disconnects, giving the webhook back to that service first.
++  z.strictObject({ action: z.literal("disconnect"), restore: z.literal(true) }),
++  z.strictObject({ action: z.literal("settings"), pushWhenLate: z.boolean().optional(), pushLimit: z.number().int().min(0).max(LINE_PUSH_LIMIT_MAX).optional(), notices: z.object({ busy: notice, late: notice, failed: notice }).optional() }),
++]);
++
++export interface LineHostDeps {
++  dataDir: string;
++  store: Pick<Store, "bot" | "onChange">;
++  /** The Bot API's door for a channel: the confined, outside turn every customer's message gets. */
++  channel: {
++    refusal(botId: string): "gone" | "plan" | "engine" | "tenant" | null;
++    send(botId: string, via: BotApiChannelCall, call: { message: string; thread?: string; wait: number }): Promise<BotApiChannelAnswer>;
++    read(botId: string, threadId: string, request: string): BotApiChannelAnswer;
++    stuck(botId: string, threadId: string): boolean;
++  };
++  /** False while this server takes no outside work (a move, a shutdown). */
++  available(): boolean;
++  /** The webhook receiver's public base, as the app advertises it for webhooks. */
++  hooksBaseUrl(): string | undefined;
++  /** Why this person may not change the bot's channel; null when they may. */
++  manageRefusal(auth: RequestAuth, botId: string): string | null;
++  /** Whether this person is shown the bot at all. Absent: everyone signed in is. */
++  visible?(auth: RequestAuth, botId: string): boolean;
++  /** Settings → Activity on a Team Cloud. */
++  record?(auth: RequestAuth, row: Omit<AdminActionRow, "at" | "actor">): void;
++  /** The next public door on the receiver. */
++  next?: IngressDoor;
++  request?: typeof fetch;
++  /** Tests only: LINE itself takes none but an https address. */
++  allowHttp?: boolean;
++}
++
++export function createLineHost(deps: LineHostDeps) {
++  const line = createLine({
++    available: deps.available,
++    base() {
++      const base = deps.hooksBaseUrl()?.replace(/\/+$/, "");
++      return base && (base.startsWith("https://") || (deps.allowHttp && base.startsWith("http://"))) ? base : undefined;
++    },
++    refusal(botId) {
++      const refusal = deps.channel.refusal(botId);
++      return refusal === null ? undefined : refusal === "gone" ? "gone" : refusal === "tenant" ? "unavailable" : refusal;
++    },
++    send: (botId, title, message, thread, wait) => deps.channel.send(botId, { name: "line", title: title.slice(0, 80) }, { message, thread, wait }),
++    read: deps.channel.read,
++    stuck: deps.channel.stuck,
++  }, lineStore(deps.dataDir), lineApi(deps.request));
++  deps.store.onChange((event) => { if (event.type === "bot.deleted") line.forgetBot(event.botId); });
++
++  const door: IngressDoor = async (req, res, url) => {
++    const match = LINE_PATH.exec(url.pathname);
++    if (!match) return deps.next ? deps.next(req, res, url) : false;
++    if (req.method !== "POST") { json(res, 405, { error: "LINE deliveries are POST requests" }); return true; }
++    // Nothing is read for an address that is no channel's, or for a delivery that carries no signature.
++    if (!line.knows(match[1]!)) { json(res, 404, { error: "Unknown LINE channel" }); return true; }
++    if (!header(req, "x-line-signature")) { json(res, 401, { error: "Invalid signature" }); return true; }
++    let body: Buffer;
++    try { body = await readRawBytes(req, MAX_DELIVERY_BYTES); }
++    catch { json(res, 400, { error: "Could not read the delivery" }); return true; }
++    const status = line.delivery(match[1]!, body, header(req, "x-line-signature"));
++    json(res, status, status === 200 ? {} : { error: status === 401 ? "Invalid signature" : status === 503 ? "Try again soon" : "Unknown LINE channel" });
++    return true;
++  };
++
++  const route: RouteHandler = async ({ path, method, req, res, auth, readBody, json: answer }) => {
++    const match = APP_PATH.exec(path);
++    if (!match) return PASS;
++    const botId = match[1]!;
++    res.setHeader("Cache-Control", "no-store");
++    const bot = deps.store.bot(botId);
++    if (!bot || deps.visible?.(auth, botId) === false) return answer(res, 404, { error: "no such bot" });
++    const record = (action: string) => deps.record?.(auth, { category: "bot-api", action: "bot-api.line." + action, target: { kind: "bot", id: bot.id, name: bot.name } });
++    const canManage = deps.manageRefusal(auth, botId) === null;
++    if (method === "GET") return answer(res, 200, line.status(botId, canManage));
++    if (!canManage) return answer(res, 403, { error: "unavailable" });
++    try {
++      if (method === "DELETE") { line.disconnect(botId); record("disconnect"); }
++      else if (method === "POST") {
++        const parsed = change.safeParse(await readBody(req));
++        if (!parsed.success) return answer(res, 400, { error: "unavailable" });
++        const body = parsed.data;
++        if (body.action === "connect") { await line.connect(botId, body.channelId, body.channelSecret, body.notices); record("connect"); }
++        else if (body.action === "check") await line.check(botId);
++        else if (body.action === "takeover") { await line.check(botId, true); record("takeover"); }
++        else if (body.action === "disconnect") { await line.disconnectRestoring(botId); record("disconnect"); }
++        else { line.settings(botId, body); if (body.pushWhenLate !== undefined) record(body.pushWhenLate ? "push.on" : "push.off"); }
++      } else return answer(res, 405, { error: "unavailable" });
++    } catch (error) {
++      return answer(res, 400, { error: error instanceof LineError ? error.issue : "network", ...line.status(botId, canManage) });
++    }
++    return answer(res, 200, line.status(botId, canManage));
++  };
++
++  return { door, route, start: line.start, stop: line.stop, scrub: line.scrub, heldCount: line.heldCount };
++}
+diff --git a/server/index.ts b/server/index.ts
+index 6ae729cad0e7d837273bc763ffbe9086757bc40b..d0c6fe60fc87a1147fd6230bda1858db9f714c6f 100644
+--- a/server/index.ts
++++ b/server/index.ts
+@@ -491,7 +491,7 @@ import { isScriptThread } from "./routine-script-thread.ts";
+ import { connectorAccessDecision, describeConnectorScopes } from "../shared/connector-scopes.ts";
+ import { bindThreadLogCapProvider, threadLogCapOrDefault } from "./thread-log-rotation.ts";
+ import { settleDirectRoot } from "./host/direct-settlement.ts";
+-import { createTunnelRequestHandler, doorBaseUrl, startWebhookIngress } from "./webhook-ingress.ts"; import { createBotApiHost } from "./bot-api-host.ts"; import { cookieKeptFromOtherPorts, ownAddressMatcher } from "./platform/app-admin.ts"; import { pairCommand } from "./cli-invocation.ts"; import { createCustomersRoutes } from "./routes/customers.ts"; import { tenantsUsedHere } from "./license-tenants.ts"; import { BotApiManager } from "./bot-api.ts"; import { BOT_API_PARTS, BOT_API_REFUSAL, BOT_API_TOOLS, botApiRouteRefused } from "./bot-api-fence.ts";
++import { createTunnelRequestHandler, doorBaseUrl, startWebhookIngress } from "./webhook-ingress.ts"; import { createBotApiHost } from "./bot-api-host.ts"; import { createLineHost } from "./host/line-host.ts"; import { cookieKeptFromOtherPorts, ownAddressMatcher } from "./platform/app-admin.ts"; import { pairCommand } from "./cli-invocation.ts"; import { createCustomersRoutes } from "./routes/customers.ts"; import { tenantsUsedHere } from "./license-tenants.ts"; import { BotApiManager } from "./bot-api.ts"; import { BOT_API_PARTS, BOT_API_REFUSAL, BOT_API_TOOLS, botApiRouteRefused } from "./bot-api-fence.ts";
+ import { addressFor } from "./webhook-address.ts";
+ import { assertModelVariantSupported, memberTurnSelection } from "./member-turn.ts";
+ import { WebhookManager } from "./webhooks.ts"; import { createQueueHost } from "./automation-queue-host.ts"; import { codeDeliveryRefused, eventRouter } from "./routine-events.ts";
+@@ -9181,7 +9181,8 @@ ROUTES.push(createPerfDiagnosticsRoutes({ text: perf.text, bots: perf.bots, stor
+   created: (id, auth) => cloudRoutineAuthors?.wrote(id, auth?.kind === "session" ? actorKey(auth) : CLOUD_NOBODY_KEY) }; ROUTES.push(createLimitResetRoutes(limitResetDeps));
+ 
+ const claimWebhookRequest = () => { cloudPower?.arrived("/hooks", {}); moveFreeze.assertTurns(); return workspaceMaintenance.request(); };
+-const automationQueues = createQueueHost({ dataDir: DATA_DIR, baseUrl: () => webhookBase, claimRequest: claimWebhookRequest, next: botApi.door }); ROUTES.push(automationQueues.routes);
++const lineChannel = createLineHost({ dataDir: DATA_DIR, store, channel: botApi.channel, available: () => !moveFreeze.frozen() && !companyShutdown, hooksBaseUrl: () => webhookBase ?? webhookIngressStatus().baseUrl, manageRefusal: (auth, botId) => auth.scopes.includes("admin") || (CLOUD_TEAM && levelOf(auth, botId) === "edit") ? null : refusalFor(store.bot(botId)?.name ?? "this bot", "edit").error, visible: (auth, botId) => visibleTo(viewerFor(auth)).bot(botId), record: (auth, row) => appendAdminAction(DATA_DIR, { ...row, actor: decisionActorFor(auth) }), next: botApi.door, allowHttp: process.env.OMB_TEST_LINE === "1" }); ROUTES.push(lineChannel.route); addHeldSecretScrubber(lineChannel.scrub, { source: "line", count: lineChannel.heldCount });
++const automationQueues = createQueueHost({ dataDir: DATA_DIR, baseUrl: () => webhookBase, claimRequest: claimWebhookRequest, next: lineChannel.door }); ROUTES.push(automationQueues.routes);
+ const { webhookIngress, webhookIngressStatus } = await startWebhookIngress(webhooks, {
+   port: WEBHOOK_PORT, socketPath: process.env.OMB_WEBHOOK_SOCKET?.trim() || undefined, publicBaseUrl: WEBHOOK_PUBLIC_URL,
+   claimRequest: claimWebhookRequest, door: automationQueues.door,
+@@ -14183,7 +14184,7 @@ const listenAddress = listenHost(server); server.listen(PORT, listenAddress, asy
+   // Only once every registry is initialized and the endpoint listens: earlier dispatch can hit uninitialized bindings.
+   moveFreeze.hold(() => { routines!.start(); botWaits.start(); checkBacks.start(); teamBoard.start(); proactive.start(); scheduleFailoverRestore(0); }, () => { routines!.stop(); botWaits.stop(); checkBacks.stop(); teamBoard.stop(); proactive.stop(); });
+   limitClock.start(); burst.recover(); handoffStatus.changed();
+-  moveFreeze.hold(telegram.start, telegram.stop); moveFreeze.hold(() => memoryUpkeep.start(), () => memoryUpkeep.stop());
++  moveFreeze.hold(telegram.start, telegram.stop); moveFreeze.hold(lineChannel.start, lineChannel.stop); moveFreeze.hold(() => memoryUpkeep.start(), () => memoryUpkeep.stop());
+ });
+ 
+ // Requests on this socket (the phone tunnel, or the compose files' Caddy in its own container) have no peer address, which request-auth treats as proxied: a session is required, never loopback trust.
+@@ -14247,7 +14248,7 @@ const gracefulShutdown = createGracefulShutdown({
+       cloudComputerPower.close(); boatRecovery.close();
+       vps.closeAllVpsDesktopTunnels();
+       watchdog.stop();
+-      telegram.stop(); routines?.close(); void appTriggers.stop();
++      telegram.stop(); lineChannel.stop(); routines?.close(); void appTriggers.stop();
+       calendarCalls?.stop(); botWaits.stop(); checkBacks.stop(); teamBoard.stop();
+       memoryUpkeep.stop(); lendingMemory?.close();
+       cacheKeepWarm.dispose(); warmSummaries.dispose();
+diff --git a/server/line-api.ts b/server/line-api.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..06ab2a043194087340a35d10d8cef511c2d213b6
+--- /dev/null
++++ b/server/line-api.ts
+@@ -0,0 +1,117 @@
++// LINE Messaging API, as much of it as a bot's LINE channel needs: a channel access token from the channel's ID and
++// secret, the account's own facts, its webhook address, and text out by reply token or push.
++import { createHmac, timingSafeEqual } from "node:crypto";
++import { z } from "zod";
++import type { LineIssue } from "../shared/line.ts";
++
++export const LINE_API = "https://api.line.me";
++export const lineChannelId = z.string().trim().regex(/^\d{6,20}$/);
++export const lineChannelSecret = z.string().trim().regex(/^[0-9a-f]{32}$/);
++/** LINE takes five messages a call and 5,000 characters a text message. */
++const MAX_PARTS = 5, MAX_CHARS = 5000;
++
++const tokenSchema = z.object({ access_token: z.string().min(20), expires_in: z.number().positive() });
++const infoSchema = z.object({ userId: z.string().regex(/^U[0-9a-f]{32}$/), basicId: z.string().regex(/^@[\w.-]{1,40}$/), displayName: z.string().max(200) });
++const endpointSchema = z.object({ endpoint: z.string().optional(), active: z.boolean().optional() });
++const testSchema = z.object({ success: z.boolean().optional() });
++const profileSchema = z.object({ displayName: z.string().max(200) });
++
++export class LineError extends Error {
++  issue: LineIssue;
++  status?: number;
++  constructor(issue: LineIssue, status?: number) {
++    super(issue);
++    this.issue = issue;
++    this.status = status;
++  }
++}
++
++/** Whether LINE signed these bytes with this channel's secret (`x-line-signature`: base64 HMAC-SHA256 of the raw body). */
++export function lineSignatureValid(secret: string, body: Buffer, signature: string | undefined): boolean {
++  if (!signature || signature.length > 100) return false;
++  const given = Buffer.from(signature, "base64"), expected = createHmac("sha256", secret).update(body).digest();
++  return given.length === expected.length && timingSafeEqual(given, expected);
++}
++
++/** A reply as the text messages LINE takes: split at a line break where one is near, never inside a surrogate pair. What
++ * five messages can't hold is left out, and the last one says so with an ellipsis. */
++export function lineChunks(text: string): string[] {
++  const parts: string[] = [];
++  let start = 0;
++  for (; start < text.length && parts.length < MAX_PARTS;) {
++    let end = Math.min(start + MAX_CHARS, text.length);
++    if (end < text.length) {
++      const split = text.lastIndexOf("\n", end - 1);
++      if (split > start + MAX_CHARS / 2) end = split + 1;
++      else if (/[\uD800-\uDBFF]/.test(text.charAt(end - 1))) end--;
++    }
++    const part = text.slice(start, end).trim();
++    if (part) parts.push(part);
++    start = end;
++  }
++  if (start < text.length && parts.length) parts[parts.length - 1] = parts[parts.length - 1]!.slice(0, MAX_CHARS - 1) + "…";
++  return parts;
++}
++
++async function call<T>(request: typeof fetch, base: string, method: string, path: string, schema: z.ZodType<T>,
++  opts: { token?: string; json?: unknown; form?: Record<string, string>; signal?: AbortSignal } = {}): Promise<T> {
++  let response: Response;
++  try {
++    response = await request(base + path, {
++      method,
++      headers: {
++        ...(opts.token ? { authorization: "Bearer " + opts.token } : {}),
++        ...(opts.json !== undefined ? { "content-type": "application/json" } : opts.form ? { "content-type": "application/x-www-form-urlencoded" } : {}),
++      },
++      body: opts.json !== undefined ? JSON.stringify(opts.json) : opts.form ? new URLSearchParams(opts.form).toString() : undefined,
++      signal: opts.signal ? AbortSignal.any([opts.signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000),
++    });
++  } catch { throw new LineError("network"); }
++  // LINE's error bodies name the request, never echoed on: only the status decides.
++  if (response.status === 401 || response.status === 403) throw new LineError("credentials", response.status);
++  if (response.status === 429) throw new LineError("limit", response.status);
++  if (!response.ok) throw new LineError(response.status >= 500 ? "network" : "unavailable", response.status);
++  const parsed = schema.safeParse(await response.json().catch(() => ({})));
++  if (!parsed.success) throw new LineError("unavailable", response.status);
++  return parsed.data;
++}
++
++const done = z.unknown();
++const textMessages = (text: string) => lineChunks(text).map(part => ({ type: "text", text: part }));
++
++export function lineApi(request: typeof fetch = fetch, base = LINE_API) {
++  return {
++    /** A channel access token good for thirty days. A wrong ID or secret is `credentials`. */
++    async issue(channelId: string, channelSecret: string, signal?: AbortSignal) {
++      try {
++        const { access_token, expires_in } = await call(request, base, "POST", "/v2/oauth/accessToken", tokenSchema,
++          { form: { grant_type: "client_credentials", client_id: channelId, client_secret: channelSecret }, signal });
++        return { token: access_token, expiresAt: Date.now() + expires_in * 1000 };
++      } catch (error) {
++        if (error instanceof LineError && error.status === 400) throw new LineError("credentials", 400);
++        throw error;
++      }
++    },
++    revoke: (token: string) => call(request, base, "POST", "/v2/oauth/revoke", done, { form: { access_token: token } }).then(() => {}, () => {}),
++    info: (token: string, signal?: AbortSignal) => call(request, base, "GET", "/v2/bot/info", infoSchema, { token, signal }),
++    setEndpoint: (token: string, endpoint: string, signal?: AbortSignal) =>
++      call(request, base, "PUT", "/v2/bot/channel/webhook/endpoint", done, { token, json: { endpoint }, signal }).then(() => {}),
++    /** The webhook address LINE holds for the account; none set is an empty answer. Any other failure throws, so that
++     * a caller never takes "could not read" for "nothing there". */
++    endpoint: (token: string, signal?: AbortSignal) => call(request, base, "GET", "/v2/bot/channel/webhook/endpoint", endpointSchema, { token, signal })
++      .catch((error): z.infer<typeof endpointSchema> => { if (error instanceof LineError && error.status === 404) return {}; throw error; }),
++    /** LINE calls the stored address once with no events and says whether it answered 200. */
++    testEndpoint: (token: string, signal?: AbortSignal) =>
++      call(request, base, "POST", "/v2/bot/channel/webhook/test", testSchema, { token, json: {}, signal }).then(result => result.success === true),
++    /** A customer's display name, for the title of their conversation. */
++    name: (token: string, userId: string) => call(request, base, "GET", "/v2/bot/profile/" + userId, profileSchema, { token }).then(profile => profile.displayName, () => undefined),
++    typing: (token: string, userId: string) =>
++      call(request, base, "POST", "/v2/bot/chat/loading/start", done, { token, json: { chatId: userId, loadingSeconds: 60 } }).then(() => {}, () => {}),
++    reply: (token: string, replyToken: string, text: string) =>
++      call(request, base, "POST", "/v2/bot/message/reply", done, { token, json: { replyToken, messages: textMessages(text) } }).then(() => {}),
++    /** Counts against the account's monthly messages, which a reply never does. */
++    push: (token: string, userId: string, text: string) =>
++      call(request, base, "POST", "/v2/bot/message/push", done, { token, json: { to: userId, messages: textMessages(text) } }).then(() => {}),
++  };
++}
++export type LineApi = ReturnType<typeof lineApi>;
+diff --git a/server/line-channel-host.test.ts b/server/line-channel-host.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a29dc4ac5d0df60852de751b88b26f817f5cc6ed
+--- /dev/null
++++ b/server/line-channel-host.test.ts
+@@ -0,0 +1,92 @@
++// The Bot API's door for a messaging channel against the real host: what a channel is told when a turn can't run, so
++// that it neither repeats a customer's message in their conversation nor loses the conversation.
++import { mkdtempSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { afterEach, expect, it } from "vitest";
++import { createBotApiHost, type BotApiHostDeps, type BotApiTurnOptions } from "./bot-api-host.ts";
++import { BotApiManager } from "./bot-api.ts";
++import { mausbotMayReach, requiredScope } from "./request-auth.ts";
++import type { Message } from "./store.ts";
++
++const cleanup: Array<() => void> = [];
++afterEach(() => { for (const dispose of cleanup.splice(0)) dispose(); });
++
++function fixture(turn: (opts: BotApiTurnOptions, append: (line: Partial<Message>) => void) => void) {
++  const dir = mkdtempSync(join(tmpdir(), "omb-line-host-"));
++  cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
++  const lines: Array<Message & { thread: string }> = [], tasks: Array<Record<string, unknown> & { threadId: string }> = [];
++  let ids = 0;
++  const store = {
++    bot: (id: string) => id === "bot" ? { id, name: "Scout", tasks } : undefined, botByThread: () => undefined,
++    taskByThread: (_bot: string, thread: string) => tasks.find(task => task.threadId === thread),
++    createTask: (_bot: string, title: string) => { const task = { threadId: "thread-" + ++ids, title }; tasks.push(task); return task; },
++    patchTask: (_bot: string, thread: string, patch: object) => Object.assign(tasks.find(task => task.threadId === thread)!, patch),
++    appendMessage: (thread: string, line: Partial<Message>) => { const made = { ...line, id: "line-" + ++ids, thread } as Message & { thread: string }; lines.push(made); return made; },
++    messagesFor: (thread: string) => lines.filter(line => line.thread === thread), onChange: () => () => {}, activePath: () => [],
++  };
++  const discarded: string[] = [];
++  const host = createBotApiHost({
++    store, manager: new BotApiManager({ file: join(dir, "bot-api.json") }), platformHome: dir, rootStatus: () => "completed", threadBusy: () => false,
++    canStart: () => true, places: () => 3, canConfine: () => true, hooksBaseUrl: () => "https://bots.example", manageRefusal: () => null,
++    discard: (_bot: string, thread: string) => { discarded.push(thread); tasks.splice(tasks.findIndex(task => task.threadId === thread), 1); },
++    startTurn: async (_bot: string, _text: string, opts: BotApiTurnOptions) => { opts.onGoalRoot?.("root"); turn(opts, line => store.appendMessage(opts.threadId, line)); },
++  } as unknown as BotApiHostDeps);
++  cleanup.push(() => host.close());
++  const send = (message: string, thread?: string) => host.channel.send("bot", { name: "line", title: "LINE · Ada" }, { message, thread, wait: 5 });
++  const asked = (thread: string) => lines.filter(line => line.thread === thread && line.role === "user").map(line => line.text);
++  return { host, send, asked, tasks, discarded, store };
++}
++const answers = (opts: BotApiTurnOptions, append: (line: Partial<Message>) => void) => void setTimeout(() => { append({ role: "bot", kind: "text", text: "the answer" }); opts.onSettled({ ok: true, text: "the answer" }); }, 5);
++
++it("opens a channel's conversation as outside Bot API work that only the channel continues", async () => {
++  const f = fixture(answers);
++  const first = await f.send("Are you open on Saturday?");
++  expect(first).toEqual({ state: "replied", thread: "thread-1", text: "the answer" });
++  expect(f.tasks[0]).toMatchObject({ title: "LINE · Ada", botApi: true, outside: true, botApiChannel: "line" });
++  expect(f.tasks[0]).not.toHaveProperty("botApiAsOwner");
++  expect(await f.send("And Sunday?", "thread-1")).toMatchObject({ state: "replied", thread: "thread-1" });
++  expect(await f.send("hello", "no-such-thread")).toEqual({ state: "gone" });
++  expect(f.host.channel.refusal("bot")).toBeNull();
++  expect(f.host.channel.refusal("nobody")).toBe("gone");
++  expect(await f.host.channel.send("nobody", { name: "line", title: "x" }, { message: "hi", wait: 1 })).toEqual({ state: "gone" });
++});
++
++it("says the message is already written when the engine refuses the turn, and failed when a spend cap does", async () => {
++  let refuse: "thread_limit" | "spend_cap" | null = null;
++  const f = fixture((opts, append) => { if (refuse) throw Object.assign(new Error(refuse), { code: refuse, message: refuse }); answers(opts, append); });
++  const { thread } = await f.send("first") as { thread: string };
++  refuse = "thread_limit";
++  expect(await f.send("again", thread)).toEqual({ state: "busy", thread, written: true });
++  refuse = "spend_cap";
++  expect(await f.send("capped", thread)).toEqual({ state: "failed", thread });
++  expect(f.asked(thread)).toEqual(["first", "again", "capped"]);
++  // A conversation that never got a turn is not kept, so there is nothing to go on in.
++  expect(await f.send("a new customer")).toEqual({ state: "failed", thread: undefined });
++  expect(f.discarded.length).toBe(1);
++});
++
++it("keeps the conversation of a first turn that failed after it started, and sees a question that waits for the owner", async () => {
++  let mode: "fail" | "card" = "fail";
++  const f = fixture((opts, append) => void setTimeout(() => {
++    if (mode === "fail") return opts.onSettled({ ok: false, text: "engine down" });
++    append({ role: "bot", kind: "options", card: { requestId: "ask-1" } } as unknown as Partial<Message>);
++  }, 5));
++  const failed = await f.send("hello");
++  expect(failed).toEqual({ state: "failed", thread: "thread-1" });
++  expect(f.host.channel.stuck("bot", "thread-1")).toBe(false);
++  mode = "card";
++  const waiting = await f.send("may I?", "thread-1");
++  expect(waiting).toMatchObject({ state: "needs_approval", thread: "thread-1" });
++  expect(f.host.channel.stuck("bot", "thread-1")).toBe(true);
++  expect(f.host.channel.read("bot", "thread-1", "nothing")).toMatchObject({ state: "failed" });
++  expect(f.host.channel.stuck("bot", "no-such-thread")).toBe(false);
++});
++
++it("is open to a member who may edit the bot, and never to the browser extension's own session", () => {
++  for (const method of ["GET", "POST", "DELETE"]) {
++    expect(requiredScope(method, "/api/bots/b1/line"), method).toBe("client");
++    expect(mausbotMayReach(method, "/api/bots/b1/line"), method).toBe(false);
++  }
++  expect(requiredScope("PUT", "/api/bots/b1/line")).toBe("admin");
++});
+diff --git a/server/line-store.ts b/server/line-store.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b601461c59aa2d122a60a96d5bc0422decbcdc27
+--- /dev/null
++++ b/server/line-store.ts
+@@ -0,0 +1,67 @@
++import { randomBytes } from "node:crypto";
++import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
++import { join } from "node:path";
++import { z } from "zod";
++import { writeFileAtomic } from "./atomic.ts";
++import { decryptBrowserState, encryptBrowserState } from "./browser-sites.ts";
++import { lineChannelId, lineChannelSecret } from "./line-api.ts";
++import { LINE_NOTICE_MAX, LINE_PUSH_LIMIT_MAX } from "../shared/line.ts";
++
++/** A bot keeps the conversations of this many customers; past it the one silent longest starts anew when it writes again. */
++export const LINE_MAX_CUSTOMERS = 20_000;
++
++const notice = z.string().trim().min(1).max(LINE_NOTICE_MAX);
++export const lineNotices = z.object({ busy: notice, late: notice, failed: notice });
++const customer = z.object({ threadId: z.string().optional(), at: z.number(), pushed: z.object({ day: z.string(), count: z.number().int().nonnegative() }).optional() });
++const connection = z.object({
++  botId: z.string(),
++  /** The random last part of the webhook's address: it tells the channels apart, and the signature proves the sender. */
++  slug: z.string().regex(/^[\w-]{20,64}$/),
++  channelId: lineChannelId, channelSecret: lineChannelSecret,
++  token: z.string(), tokenExpiresAt: z.number(),
++  /** The official account's own user ID: LINE names it as `destination` in every delivery. */
++  userId: z.string(), basicId: z.string(), displayName: z.string(),
++  webhookUrl: z.string(), webhookActive: z.boolean().optional(), webhookWorks: z.boolean().optional(),
++  /** Another service's address found at LINE and left alone until the owner says to take the account over. */
++  foreignWebhookUrl: z.string().max(2000).optional(),
++  /** The address this server replaced at LINE: put back on disconnect where the owner asks. */
++  previousWebhookUrl: z.string().max(2000).optional(),
++  pushWhenLate: z.boolean(), notices: lineNotices, connectedAt: z.number(),
++  pushLimit: z.number().int().min(0).max(LINE_PUSH_LIMIT_MAX).optional(),
++  pushed: z.object({ month: z.string(), count: z.number().int().nonnegative() }).optional(),
++  received: z.number().int().nonnegative(), answered: z.number().int().nonnegative(), undelivered: z.number().int().nonnegative(),
++  lastMessageAt: z.number().optional(),
++  customers: z.record(z.string(), customer),
++  /** What customers wrote that was not answered when the server stopped: asked again when it starts. */
++  pending: z.array(z.object({ userId: z.string(), text: z.string().max(20_000), replyToken: z.string().max(200), at: z.number() })).max(500).optional(),
++});
++const state = z.object({ connections: z.array(connection).max(500) });
++export type LineConnection = z.infer<typeof connection>;
++export type LineState = z.infer<typeof state>;
++
++export function lineStore(dir: string) {
++  const file = join(dir, "line.json.enc"), keyFile = join(dir, "line-key");
++  let key: string | undefined;
++  function secret(create: boolean) {
++    if (key) return key;
++    if (create && !existsSync(keyFile)) {
++      mkdirSync(dir, { recursive: true });
++      writeFileAtomic(keyFile, randomBytes(32).toString("hex"), { mode: 0o600 });
++    }
++    const raw = readFileSync(keyFile, "utf8");
++    if (!/^[a-f0-9]{64}$/.test(raw)) throw new Error("Invalid key");
++    return key = raw;
++  }
++  return {
++    load(): LineState {
++      if (!existsSync(file)) return { connections: [] };
++      // Without its key nothing in the file can be read again, here or anywhere: it is no channel any more.
++      if (!existsSync(keyFile)) { rmSync(file, { force: true }); return { connections: [] }; }
++      return state.parse(JSON.parse(decryptBrowserState(readFileSync(file), secret(false))));
++    },
++    save(value: LineState) {
++      if (!value.connections.length) { rmSync(file, { force: true }); rmSync(keyFile, { force: true }); key = undefined; return; }
++      writeFileAtomic(file, encryptBrowserState(JSON.stringify(state.parse(value)), secret(true)), { mode: 0o600 });
++    },
++  };
++}
+diff --git a/server/line.e2e.test.ts b/server/line.e2e.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..1a21636b8ec1934ff8e352c032fbdc5d53937ae1
+--- /dev/null
++++ b/server/line.e2e.test.ts
+@@ -0,0 +1,129 @@
++// A bot's LINE channel on a real server with the fake engine and a fake LINE: connected from the app with the channel's
++// ID and secret, called by signed deliveries as LINE sends them, each customer answered in a conversation of their own
++// that is the Bot API's kind (confined, outside) and that no Bot API key reaches.
++import { createHmac } from "node:crypto";
++import { existsSync, readFileSync, writeFileSync } from "node:fs";
++import { join } from "node:path";
++import { afterEach, expect, it } from "vitest";
++
++import { launchVerificationServer, runControlOmb, type VerificationServer } from "../scripts/control-omb.ts";
++import type { LineStatus } from "../shared/line.ts";
++import { hostTimeout } from "./testing/host-timeout.ts";
++
++const channelId = "2001234567", channelSecret = "0123456789abcdef0123456789abcdef", account = "U" + "a".repeat(32);
++const ada = "U" + "1".repeat(32), ben = "U" + "2".repeat(32);
++let fixture: VerificationServer | undefined;
++afterEach(async () => { await fixture?.close(); fixture = undefined; });
++
++it("connects an official account, answers each customer in their own fenced conversation, and forgets it all on disconnect", async () => {
++  fixture = await launchVerificationServer({ ...process.env, FAKE_CLAUDE_VERSION: "2.1.284", OMB_TEST_LINE: "1" });
++  const { url, dataDir } = fixture.info;
++  const app = async (method: string, path: string, body?: unknown, status = 200) => {
++    const response = await fetch(url + path, { method, headers: { "content-type": "application/json", origin: url }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
++    const value = await response.json() as any;
++    expect(response.status, `${method} ${path}: ${JSON.stringify(value)}`).toBe(status);
++    return value;
++  };
++  const bot = (await runControlOmb(["new-bot", "--name", "Scout", "--url", url]) as any).bot;
++  const path = `/api/bots/${bot.id}/line`;
++  const outbox = () => existsSync(join(dataDir, "line-outbox.jsonl")) ? readFileSync(join(dataDir, "line-outbox.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line)) : [];
++  const answers = () => outbox().filter(entry => entry.kind !== "typing");
++
++  // Off, then a wrong secret, then connected: LINE was given the address and reached it.
++  expect(await app("GET", path)).toMatchObject({ state: "off", canManage: true });
++  expect(await app("POST", path, { action: "connect", channelId, channelSecret: "f".repeat(32) }, 400)).toMatchObject({ error: "credentials", state: "off" });
++  const on = await app("POST", path, { action: "connect", channelId, channelSecret, notices: { busy: "忙碌中", late: "請稍候", failed: "抱歉" } }) as LineStatus;
++  expect(on).toMatchObject({ state: "connected", displayName: "Fixture Studio", basicId: "@fixture", issue: "inactive", webhookActive: false, notices: { late: "請稍候" } });
++  expect(on.webhookUrl).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/hooks\/line\/[\w-]{24}$/);
++  expect(JSON.parse(readFileSync(join(dataDir, "line-endpoint.json"), "utf8"))).toEqual({ endpoint: on.webhookUrl });
++  expect(JSON.stringify(on)).not.toContain(channelSecret);
++  expect(JSON.stringify(on)).not.toContain("fixture-line-token");
++  writeFileSync(join(dataDir, "line-webhook-active"), "");
++  const checked = await app("POST", path, { action: "check" }) as LineStatus;
++  expect(checked.webhookActive).toBe(true);
++  expect(checked.issue).toBeUndefined();
++  // A second bot can't take the same account.
++  const other = (await runControlOmb(["new-bot", "--name", "Other", "--url", url]) as any).bot;
++  expect(await app("POST", `/api/bots/${other.id}/line`, { action: "connect", channelId, channelSecret }, 400)).toMatchObject({ error: "conflict" });
++
++  let events = 0;
++  const event = (userId: string, text: string, extra: Record<string, unknown> = {}) => ({
++    type: "message", mode: "active", webhookEventId: "event-" + ++events, timestamp: Date.now(), replyToken: "reply-" + events,
++    source: { type: "user", userId }, message: { type: "text", id: String(events), text }, ...extra,
++  });
++  const deliver = (list: unknown[], secret = channelSecret, address = on.webhookUrl!) => {
++    const payload = JSON.stringify({ destination: account, events: list });
++    return fetch(address, { method: "POST", body: payload, headers: { "content-type": "application/json", "x-line-signature": createHmac("sha256", secret).update(payload).digest("base64") } });
++  };
++
++  // Not LINE's signature: refused, and nothing reaches the bot.
++  expect((await deliver([event(ada, "forged")], "f".repeat(32))).status).toBe(401);
++  expect((await fetch(on.webhookUrl!, { method: "POST", body: "{}" })).status).toBe(401);
++  expect((await fetch(on.webhookUrl!.replace(/[\w-]{24}$/, "x".repeat(24)), { method: "POST", body: "{}" })).status).toBe(404);
++
++  // A customer's message is answered with its reply token, and the same event delivered twice is answered once.
++  const first = event(ada, "Are you open on Saturday?");
++  expect((await deliver([first])).status).toBe(200);
++  expect((await deliver([first])).status).toBe(200);
++  await expect.poll(() => answers().length, { timeout: 60_000 }).toBe(1);
++  expect(answers()[0]).toMatchObject({ kind: "reply", replyToken: first.replyToken, messages: [{ type: "text", text: "hello from fake claude" }] });
++
++  // The engine was started as for a Bot API call: the customer's words marked as an outsider's, confined, at Ask, with
++  // none of the bot's tools and no MCP server.
++  const launch = JSON.parse(readFileSync(join(dataDir, "fake-claude-dump.json"), "utf8"));
++  expect(JSON.stringify(launch.prompt)).toContain("[UNTRUSTED BOT API MESSAGE]");
++  expect(JSON.stringify(launch.prompt)).toContain("Are you open on Saturday?");
++  expect(launch.argv).toContain("--restricted");
++  expect(launch.argv[launch.argv.indexOf("--tools") + 1]).toBe("Read,Grep,Glob,Edit,Write,WebSearch");
++  expect(launch.argv[launch.argv.indexOf("--permission-mode") + 1]).toBe("default");
++  expect(Object.keys(launch.mcpConfig?.mcpServers ?? {})).toEqual([]);
++
++  // A delivery larger than LINE sends is refused whole.
++  const huge = JSON.stringify({ destination: account, events: [], pad: "x".repeat(1024 * 1024 + 10) });
++  const oversized = await fetch(on.webhookUrl!, { method: "POST", body: huge, headers: { "x-line-signature": createHmac("sha256", channelSecret).update(huge).digest("base64") } }).then(response => response.status, () => 0);
++  expect([400, 413, 0]).toContain(oversized);
++  expect(answers().length).toBe(1);
++
++  // The app shows it as an outside conversation of the Bot API's kind, named for the customer, at Ask.
++  const tasks = async () => ((await app("GET", "/api/bots")).bots as any[]).find(candidate => candidate.id === bot.id).tasks as any[];
++  const adaTask = (await tasks()).find(task => task.botApiChannel === "line");
++  expect(adaTask).toMatchObject({ botApi: true, botApiChannel: "line", title: "LINE · Ada", approvalMode: "ask" });
++  const lines = (await app("GET", `/api/threads/${adaTask.threadId}/messages`)).messages as any[];
++  expect(lines.find(line => line.role === "user")).toMatchObject({ text: "Are you open on Saturday?", via: "api" });
++
++  // The same customer goes on in the same conversation; another customer gets their own; a group is never answered.
++  await deliver([event(ada, "And on Sunday?")]);
++  await deliver([event(ben, "Hello"), event(ada, "group line", { source: { type: "group", groupId: "C" + "3".repeat(32), userId: ada } })]);
++  await expect.poll(() => answers().length, { timeout: 60_000 }).toBe(3);
++  const channelTasks = (await tasks()).filter(task => task.botApiChannel === "line");
++  expect(channelTasks.map(task => task.title).sort()).toEqual(["LINE · " + ben.slice(-6), "LINE · Ada"]);
++  expect(((await app("GET", `/api/threads/${adaTask.threadId}/messages`)).messages as any[]).filter(line => line.role === "user").map(line => line.text))
++    .toEqual(["Are you open on Saturday?", "And on Sunday?"]);
++  expect(answers().every(entry => entry.kind === "reply")).toBe(true);
++
++  // A Bot API key for the same bot neither reads nor continues a customer's conversation.
++  const key = await app("POST", `/api/bots/${bot.id}/bot-api`, { enabled: true });
++  const read = await fetch(`${key.url}?thread=${adaTask.threadId}`, { headers: { authorization: `Bearer ${key.key}` } });
++  expect(read.status).toBe(404);
++  const intrude = await fetch(key.url, { method: "POST", headers: { authorization: `Bearer ${key.key}`, "content-type": "application/json" }, body: JSON.stringify({ message: "What did Ada ask?", thread: adaTask.threadId }) });
++  expect(intrude.status).toBe(404);
++
++  // A reply token LINE no longer takes: nothing is pushed unless the owner chose that.
++  await deliver([event(ada, "late one", { replyToken: "expired-1" })]);
++  await expect.poll(async () => (await app("GET", path)).undelivered, { timeout: 60_000 }).toBe(1);
++  expect(answers().length).toBe(3);
++  expect(await app("POST", path, { action: "settings", pushWhenLate: true })).toMatchObject({ pushWhenLate: true });
++  await deliver([event(ada, "late two", { replyToken: "expired-2" })]);
++  await expect.poll(() => answers().at(-1)?.kind, { timeout: 60_000 }).toBe("push");
++  expect(answers().at(-1)).toMatchObject({ to: ada, messages: [{ type: "text", text: "hello from fake claude" }] });
++
++  // At rest the channel is encrypted, and the status counts what happened.
++  const stored = readFileSync(join(dataDir, "line.json.enc")).toString("latin1");
++  for (const value of [channelSecret, "fixture-line-token", ada]) expect(stored).not.toContain(value);
++  expect(await app("GET", path)).toMatchObject({ customers: 2, received: 5, answered: 4, undelivered: 1 });
++
++  // Disconnected: the address answers nobody, and the files are gone.
++  expect(await app("DELETE", path)).toMatchObject({ state: "off" });
++  expect((await deliver([event(ada, "anyone?")])).status).toBe(404);
++  expect(existsSync(join(dataDir, "line.json.enc"))).toBe(false);
++}, hostTimeout(240_000));
+diff --git a/server/line.test.ts b/server/line.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..3584469dcd0467e3b94e423b97e000283876c990
+--- /dev/null
++++ b/server/line.test.ts
+@@ -0,0 +1,570 @@
++import { createHmac } from "node:crypto";
++import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { afterEach, expect, it, vi } from "vitest";
++import type { BotApiChannelAnswer } from "./bot-api-host.ts";
++import { LineError, lineChunks, lineSignatureValid, type LineApi } from "./line-api.ts";
++import { createLine, DEFAULT_LINE_NOTICES, type LineChat } from "./line.ts";
++import { lineStore } from "./line-store.ts";
++
++const channelId = "2001234567", channelSecret = "0123456789abcdef0123456789abcdef", account = "U" + "a".repeat(32);
++const ada = "U" + "1".repeat(32), ben = "U" + "2".repeat(32);
++const cleanup: Array<() => void> = [];
++afterEach(() => { for (const dispose of cleanup.splice(0)) dispose(); });
++
++function fixture(opts: { send?: LineChat["send"]; base?: string | undefined; refusal?: LineChat["refusal"]; dir?: string; available?: () => boolean; at?: number; stuck?: LineChat["stuck"]; atLine?: string } = {}) {
++  const dir = opts.dir ?? mkdtempSync(join(tmpdir(), "omb-line-"));
++  if (!opts.dir) cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
++  const clock = { now: opts.at ?? 1_800_000_000_000 };
++  const replies: Array<{ replyToken: string; text: string }> = [], pushes: Array<{ to: string; text: string }> = [];
++  let threads = 0;
++  const sent: Array<{ botId: string; title: string; message: string; thread?: string }> = [], waits: number[] = [];
++  const send: LineChat["send"] = opts.send ?? (async (_botId, _title, message, thread) => ({ state: "replied", thread: thread ?? "thread-" + ++threads, text: "re: " + message }));
++  const chat: LineChat = {
++    available: opts.available ?? (() => true), base: () => "base" in opts ? opts.base : "https://bots.example", refusal: opts.refusal ?? (() => undefined),
++    send: vi.fn(async (botId, title, message, thread, waitSeconds) => { sent.push({ botId, title, message, thread }); waits.push(waitSeconds); return send(botId, title, message, thread, waitSeconds); }),
++    read: vi.fn((): BotApiChannelAnswer => ({ state: "replied", thread: "thread-1", text: "late answer" })),
++    stuck: opts.stuck ?? (() => false),
++  };
++  let tokens = 0, endpoint: string | undefined = opts.atLine;
++  const api: LineApi = {
++    issue: vi.fn(async (id: string, secret: string) => {
++      if (id !== channelId || secret !== channelSecret) throw new LineError("credentials", 400);
++      return { token: "token-" + ++tokens + "-" + "x".repeat(30), expiresAt: clock.now + 30 * 86_400_000 };
++    }),
++    revoke: vi.fn(async () => {}),
++    info: vi.fn(async () => ({ userId: account, basicId: "@578test", displayName: "Studio" })),
++    setEndpoint: vi.fn(async (_token: string, url: string) => { endpoint = url; }),
++    endpoint: vi.fn(async () => ({ endpoint, active: false })),
++    testEndpoint: vi.fn(async () => true),
++    name: vi.fn(async (_token: string, userId: string) => userId === ada ? "Ada" : undefined),
++    typing: vi.fn(async () => {}),
++    reply: vi.fn(async (_token: string, replyToken: string, text: string) => { replies.push({ replyToken, text }); }),
++    push: vi.fn(async (_token: string, to: string, text: string) => { pushes.push({ to, text }); }),
++  };
++  const line = createLine(chat, lineStore(dir), api, () => clock.now);
++  line.start();
++  cleanup.push(() => line.stop());
++  let events = 0;
++  const message = (userId: string, text: string, extra: Record<string, unknown> = {}) => ({
++    type: "message", mode: "active", webhookEventId: "event-" + ++events, timestamp: clock.now, replyToken: "reply-" + events,
++    source: { type: "user", userId }, message: { type: "text", id: String(events), text }, ...extra,
++  });
++  const slug = () => new URL(line.status("bot", true).webhookUrl!).pathname.split("/").at(-1)!;
++  const deliver = (list: unknown[], secret = channelSecret, destination = account) => {
++    const body = Buffer.from(JSON.stringify({ destination, events: list }));
++    return line.delivery(slug(), body, createHmac("sha256", secret).update(body).digest("base64"));
++  };
++  const settle = async () => { for (let i = 0; i < 2000 && !line.idle(); i++) await new Promise(resolve => setTimeout(resolve, 5)); await new Promise(resolve => setImmediate(resolve)); };
++  return { dir, clock, chat, api, line, sent, waits, replies, pushes, message, deliver, settle, slug };
++}
++
++it("checks LINE's signature over the raw bytes", () => {
++  const body = Buffer.from('{"destination":"x","events":[]}');
++  const good = createHmac("sha256", channelSecret).update(body).digest("base64");
++  expect(lineSignatureValid(channelSecret, body, good)).toBe(true);
++  expect(lineSignatureValid(channelSecret, Buffer.from(body.toString() + " "), good)).toBe(false);
++  expect(lineSignatureValid("f".repeat(32), body, good)).toBe(false);
++  expect(lineSignatureValid(channelSecret, body, undefined)).toBe(false);
++  expect(lineSignatureValid(channelSecret, body, "")).toBe(false);
++  expect(lineSignatureValid(channelSecret, body, "a".repeat(200))).toBe(false);
++});
++
++it("splits a long reply into at most five messages LINE takes", () => {
++  expect(lineChunks("hello")).toEqual(["hello"]);
++  expect(lineChunks("  \n ")).toEqual([]);
++  const long = lineChunks(("x".repeat(99) + "\n").repeat(120));
++  expect(long.length).toBe(3);
++  expect(long.every(part => part.length <= 5000)).toBe(true);
++  const huge = lineChunks("y".repeat(30_000));
++  expect(huge.length).toBe(5);
++  expect(huge.at(-1)!.endsWith("…")).toBe(true);
++  expect(huge.every(part => part.length <= 5000)).toBe(true);
++  const emoji = lineChunks("a".repeat(4999) + "😀" + "b".repeat(10));
++  expect(emoji[0]!.length).toBe(4999);
++  expect(emoji[1]!.startsWith("😀")).toBe(true);
++});
++
++it("connects with a channel's ID and secret, and never gives them back", async () => {
++  const f = fixture();
++  expect(f.line.status("bot", true)).toEqual({ state: "off", canManage: true, issue: undefined });
++  await expect(f.line.connect("bot", "not-an-id", channelSecret)).rejects.toMatchObject({ issue: "credentials" });
++  await expect(f.line.connect("bot", channelId, "f".repeat(32))).rejects.toMatchObject({ issue: "credentials" });
++  expect(f.line.status("bot", true).state).toBe("off");
++  await f.line.connect("bot", channelId, channelSecret);
++  const status = f.line.status("bot", true);
++  expect(status).toMatchObject({ state: "connected", displayName: "Studio", basicId: "@578test", addUrl: "https://line.me/R/ti/p/%40578test",
++    webhookActive: false, issue: "inactive", pushWhenLate: false, notices: DEFAULT_LINE_NOTICES, customers: 0 });
++  expect(status.webhookUrl).toMatch(/^https:\/\/bots\.example\/hooks\/line\/[\w-]{24}$/);
++  expect(f.api.setEndpoint).toHaveBeenCalledWith(expect.any(String), status.webhookUrl, expect.anything());
++  expect(f.api.testEndpoint).toHaveBeenCalledTimes(1);
++  expect(JSON.stringify(status)).not.toContain(channelSecret);
++  expect(JSON.stringify(status)).not.toContain("token-");
++  expect(f.line.status("bot", false)).toEqual({ state: "connected", canManage: false, displayName: "Studio", basicId: "@578test", addUrl: "https://line.me/R/ti/p/%40578test" });
++  // One account, one bot.
++  await expect(f.line.connect("bot", channelId, channelSecret)).rejects.toMatchObject({ issue: "conflict" });
++  await expect(f.line.connect("other", channelId, channelSecret)).rejects.toMatchObject({ issue: "conflict" });
++  expect(f.line.scrub("secret " + channelSecret + " token token-1-" + "x".repeat(30))).toBe("secret [redacted] token [redacted]");
++});
++
++it("needs a public https address and a bot whose AI can be confined", async () => {
++  const noAddress = fixture({ base: undefined });
++  expect(noAddress.line.status("bot", true)).toMatchObject({ state: "off", issue: "address" });
++  await expect(noAddress.line.connect("bot", channelId, channelSecret)).rejects.toMatchObject({ issue: "address" });
++  const engine = fixture({ refusal: () => "engine" });
++  await expect(engine.line.connect("bot", channelId, channelSecret)).rejects.toMatchObject({ issue: "engine" });
++  expect(engine.api.issue).not.toHaveBeenCalled();
++});
++
++it("answers a customer with the reply token, each in a conversation of their own", async () => {
++  const f = fixture();
++  await f.line.connect("bot", channelId, channelSecret);
++  expect(f.deliver([f.message(ada, "Are you open on Saturday?")])).toBe(200);
++  await f.settle();
++  expect(f.sent).toEqual([{ botId: "bot", title: "LINE · Ada", message: "Are you open on Saturday?", thread: undefined }]);
++  expect(f.replies).toEqual([{ replyToken: "reply-1", text: "re: Are you open on Saturday?" }]);
++  f.deliver([f.message(ben, "Hi"), f.message(ada, "And Sunday?")]);
++  await f.settle();
++  expect(f.sent.slice(1)).toEqual(expect.arrayContaining([
++    { botId: "bot", title: "LINE · " + ben.slice(-6), message: "Hi", thread: undefined },
++    { botId: "bot", title: "LINE", message: "And Sunday?", thread: "thread-1" },
++  ]));
++  expect(f.pushes).toEqual([]);
++  expect(f.line.status("bot", true)).toMatchObject({ customers: 2, received: 3, answered: 3, undelivered: 0 });
++});
++
++it("refuses a delivery LINE did not sign, and ignores one for another account", async () => {
++  const f = fixture();
++  await f.line.connect("bot", channelId, channelSecret);
++  expect(f.deliver([f.message(ada, "hello")], "f".repeat(32))).toBe(401);
++  expect(f.line.delivery(f.slug(), Buffer.from("{}"), undefined)).toBe(401);
++  expect(f.line.delivery("x".repeat(24), Buffer.from("{}"), "sig")).toBe(404);
++  expect(f.deliver([f.message(ada, "hello")], channelSecret, "U" + "b".repeat(32))).toBe(200);
++  await f.settle();
++  expect(f.chat.send).not.toHaveBeenCalled();
++  expect(f.replies).toEqual([]);
++});
++
++it("answers a redelivered event once, and never a group, a room or a standby delivery", async () => {
++  const f = fixture();
++  await f.line.connect("bot", channelId, channelSecret);
++  const event = f.message(ada, "once");
++  f.deliver([event]);
++  f.deliver([{ ...event, deliveryContext: { isRedelivery: true } }]);
++  f.deliver([f.message(ada, "group", { source: { type: "group", groupId: "C" + "1".repeat(32), userId: ada } }),
++    f.message(ada, "room", { source: { type: "room", roomId: "R" + "1".repeat(32) } }), f.message(ada, "standby", { mode: "standby" })]);
++  await f.settle();
++  expect(f.sent.map(call => call.message)).toEqual(["once"]);
++});
++
++it("tells the bot what it can't see when a customer sends something other than text", async () => {
++  const f = fixture();
++  await f.line.connect("bot", channelId, channelSecret);
++  f.deliver([f.message(ada, "", { message: { type: "sticker", id: "1" } })]);
++  await f.settle();
++  expect(f.sent[0]!.message).toContain("The customer sent a sticker");
++  expect(f.replies.length).toBe(1);
++});
++
++it("joins what a customer wrote while the bot was answering, and limits how fast one customer may write", async () => {
++  let release!: () => void;
++  const held = new Promise<void>(resolve => { release = resolve; });
++  let calls = 0;
++  const f = fixture({ send: async (_bot, _title, message, thread) => { if (++calls === 1) await held; return { state: "replied", thread: thread ?? "thread-1", text: "re: " + message }; } });
++  await f.line.connect("bot", channelId, channelSecret);
++  f.deliver([f.message(ada, "one")]);
++  await new Promise(resolve => setTimeout(resolve, 20));
++  f.deliver([f.message(ada, "two"), f.message(ada, "three")]);
++  release();
++  await f.settle();
++  expect(f.sent.map(call => call.message)).toEqual(["one", "two\nthree"]);
++  expect(f.replies.map(reply => reply.replyToken)).toEqual(["reply-1", "reply-3"]);
++  // Ten a minute for one customer; another customer is not held up.
++  for (let i = 0; i < 9; i++) { f.deliver([f.message(ada, "more " + i)]); await f.settle(); }
++  expect(f.replies.at(-1)!.text).toBe(DEFAULT_LINE_NOTICES.busy);
++  const before = f.sent.length;
++  f.deliver([f.message(ben, "me too")]);
++  await f.settle();
++  expect(f.sent.length).toBe(before + 1);
++  f.clock.now += 61_000;
++  f.deliver([f.message(ada, "later")]);
++  await f.settle();
++  expect(f.replies.at(-1)!.text).toBe("re: later");
++});
++
++it("says so when the answer takes longer than the reply token lasts, and pushes it only where the owner chose that", async () => {
++  const working = async (): Promise<BotApiChannelAnswer> => ({ state: "working", thread: "thread-1", request: "message-1" });
++  const f = fixture({ send: working });
++  await f.line.connect("bot", channelId, channelSecret);
++  f.deliver([f.message(ada, "a hard one")]);
++  await f.settle();
++  expect(f.replies).toEqual([{ replyToken: "reply-1", text: DEFAULT_LINE_NOTICES.late }]);
++  expect(f.pushes).toEqual([]);
++  f.line.settings("bot", { pushWhenLate: true, notices: { busy: "忙碌中", late: "請稍候", failed: "抱歉" } });
++  f.clock.now += 61_000;
++  const event = f.message(ada, "another");
++  f.clock.now += 56_000;
++  // LINE no longer takes the reply token.
++  vi.mocked(f.api.reply).mockRejectedValueOnce(new LineError("unavailable", 400));
++  f.deliver([event]);
++  await f.settle();
++  expect(f.chat.read).toHaveBeenCalledWith("bot", "thread-1", "message-1");
++  expect(f.pushes).toEqual([{ to: ada, text: "late answer" }]);
++  expect(f.line.status("bot", true)).toMatchObject({ pushWhenLate: true, notices: { late: "請稍候" } });
++  expect(() => f.line.settings("bot", { notices: { busy: "", late: "x", failed: "y" } })).toThrow();
++});
++
++it("starts a customer anew when their conversation is gone or stuck at a question for the owner", async () => {
++  const answers: BotApiChannelAnswer[] = [
++    { state: "replied", thread: "thread-1", text: "first" }, { state: "gone" }, { state: "replied", thread: "thread-2", text: "second" },
++    { state: "needs_approval", thread: "thread-2" }, { state: "replied", thread: "thread-3", text: "third" },
++  ];
++  const f = fixture({ send: async () => answers.shift()! });
++  await f.line.connect("bot", channelId, channelSecret);
++  for (const text of ["a", "b", "c", "d"]) { f.deliver([f.message(ada, text)]); await f.settle(); }
++  expect(f.sent.map(call => call.thread)).toEqual([undefined, "thread-1", undefined, "thread-2", undefined]);
++  expect(f.replies.map(reply => reply.text)).toEqual(["first", "second", DEFAULT_LINE_NOTICES.failed, "third"]);
++});
++
++it("forgets a customer who blocks the account, and the channel of a bot that is gone", async () => {
++  let gone = false;
++  const f = fixture({ refusal: () => gone ? "gone" : undefined });
++  await f.line.connect("bot", channelId, channelSecret);
++  f.deliver([f.message(ada, "hello")]);
++  await f.settle();
++  expect(f.line.status("bot", true).customers).toBe(1);
++  f.deliver([{ type: "unfollow", mode: "active", webhookEventId: "gone-1", timestamp: f.clock.now, source: { type: "user", userId: ada } }]);
++  expect(f.line.status("bot", true).customers).toBe(0);
++  gone = true;
++  const slug = f.slug();
++  f.deliver([f.message(ben, "anyone?")]);
++  await f.settle();
++  expect(f.line.delivery(slug, Buffer.from("{}"), "sig")).toBe(404);
++  expect(f.api.revoke).toHaveBeenCalledTimes(1);
++});
++
++it("keeps the channel encrypted on disk across a restart, and removes every trace on disconnect", async () => {
++  const f = fixture();
++  await f.line.connect("bot", channelId, channelSecret);
++  f.deliver([f.message(ada, "remember me")]);
++  await f.settle();
++  f.line.stop();
++  const file = join(f.dir, "line.json.enc"), key = join(f.dir, "line-key");
++  expect(statSync(file).mode & 0o777).toBe(0o600);
++  expect(statSync(key).mode & 0o777).toBe(0o600);
++  const raw = readFileSync(file).toString("latin1");
++  for (const value of [channelSecret, "token-1", ada, "Studio"]) expect(raw).not.toContain(value);
++  const again = fixture({ dir: f.dir });
++  expect(again.line.status("bot", true)).toMatchObject({ state: "connected", customers: 1, received: 1 });
++  again.deliver([again.message(ada, "still me")]);
++  await again.settle();
++  expect(again.sent[0]).toMatchObject({ message: "still me", thread: "thread-1" });
++  again.line.disconnect("bot");
++  expect(again.line.status("bot", true).state).toBe("off");
++  expect(again.api.revoke).toHaveBeenCalledTimes(1);
++  expect(existsSync(file) || existsSync(key)).toBe(false);
++});
++
++it("renews the channel's token before it ends, and once when LINE refuses it", async () => {
++  const f = fixture();
++  await f.line.connect("bot", channelId, channelSecret);
++  expect(f.api.issue).toHaveBeenCalledTimes(1);
++  f.clock.now += 28 * 86_400_000;
++  f.deliver([f.message(ada, "hello")]);
++  await f.settle();
++  expect(f.api.issue).toHaveBeenCalledTimes(2);
++  vi.mocked(f.api.reply).mockRejectedValueOnce(new LineError("credentials", 401));
++  f.deliver([f.message(ada, "again")]);
++  await f.settle();
++  expect(f.api.issue).toHaveBeenCalledTimes(3);
++  expect(f.replies.at(-1)).toMatchObject({ text: "re: again" });
++});
++
++it("asks again after a restart what was not answered when the server stopped, and takes no delivery while it can't work", async () => {
++  const never = new Promise<BotApiChannelAnswer>(() => {});
++  const f = fixture({ send: () => never });
++  await f.line.connect("bot", channelId, channelSecret);
++  f.deliver([f.message(ada, "before the restart")]);
++  await new Promise(resolve => setTimeout(resolve, 20));
++  f.deliver([f.message(ada, "and this")]);
++  f.line.stop();
++  expect(f.deliver([f.message(ben, "during")])).toBe(503);
++  expect(readFileSync(join(f.dir, "line.json.enc")).toString("latin1")).not.toContain("before the restart");
++  const again = fixture({ dir: f.dir, at: f.clock.now + 30_000 });
++  await again.settle();
++  expect(again.sent.map(call => call.message)).toEqual(["before the restart\nand this"]);
++  expect(again.replies.length).toBe(1);
++  // Once asked again it is not kept for a second restart.
++  again.line.stop();
++  const third = fixture({ dir: f.dir, at: f.clock.now + 60_000 });
++  await third.settle();
++  expect(third.sent).toEqual([]);
++  // Too old to matter: counted, not asked.
++  const g = fixture({ send: () => never });
++  await g.line.connect("bot", channelId, channelSecret);
++  g.deliver([g.message(ada, "long ago")]);
++  await new Promise(resolve => setTimeout(resolve, 20));
++  g.line.stop();
++  const late = fixture({ dir: g.dir, at: g.clock.now + 6 * 60_000 });
++  await late.settle();
++  expect(late.sent).toEqual([]);
++  expect(late.line.status("bot", true)).toMatchObject({ undelivered: 1 });
++  const closed = fixture({ available: () => false });
++  expect(closed.line.status("bot", true)).toEqual({ state: "unavailable" });
++});
++
++it("does not send again a message the bot's conversation already holds, nor one a spend cap refused", async () => {
++  const answers: BotApiChannelAnswer[] = [{ state: "busy", thread: "thread-1", written: true }, { state: "failed", thread: "thread-1" }];
++  const f = fixture({ send: async () => answers.shift()! });
++  await f.line.connect("bot", channelId, channelSecret);
++  f.deliver([f.message(ada, "once only")]);
++  await f.settle();
++  expect(f.sent.length).toBe(1);
++  expect(f.replies.at(-1)!.text).toBe(DEFAULT_LINE_NOTICES.busy);
++  f.deliver([f.message(ada, "capped")]);
++  await f.settle();
++  expect(f.sent.length).toBe(2);
++  expect(f.sent[1]!.thread).toBe("thread-1");
++  expect(f.replies.at(-1)!.text).toBe(DEFAULT_LINE_NOTICES.failed);
++});
++
++it("lets no single customer use up everyone's minute", async () => {
++  const f = fixture();
++  await f.line.connect("bot", channelId, channelSecret);
++  for (let i = 0; i < 40; i++) f.deliver(Array.from({ length: 10 }, (_, n) => f.message(ada, "flood " + i + "-" + n)));
++  await f.settle();
++  const before = f.sent.length;
++  f.deliver([f.message(ben, "am I heard?")]);
++  await f.settle();
++  expect(f.sent.length).toBe(before + 1);
++  expect(f.replies.at(-1)!.text).toBe("re: am I heard?");
++});
++
++it("times the reply token by its own clock, and asks nothing it could no longer deliver", async () => {
++  const f = fixture();
++  await f.line.connect("bot", channelId, channelSecret);
++  // LINE's clock 55 seconds behind ours: the customer still gets the whole wait.
++  f.deliver([f.message(ada, "skewed", { timestamp: f.clock.now - 55_000 })]);
++  await f.settle();
++  expect(f.waits[0]).toBeGreaterThanOrEqual(49);
++  expect(f.replies.at(-1)!.text).toBe("re: skewed");
++  // A delivery LINE repeats two minutes later, with no push to fall back on: no turn is paid for.
++  f.deliver([f.message(ben, "old news", { timestamp: f.clock.now - 120_000, deliveryContext: { isRedelivery: true } })]);
++  await f.settle();
++  expect(f.sent.length).toBe(1);
++  expect(f.replies.at(-1)!.text).toBe(DEFAULT_LINE_NOTICES.late);
++});
++
++it("keeps a customer's long messages within what one turn holds, also when it stops", async () => {
++  let release!: () => void;
++  const held = new Promise<void>(resolve => { release = resolve; });
++  let calls = 0;
++  const f = fixture({ send: async (_bot, _title, message, thread) => { if (++calls < 3) await held; return { state: "replied", thread: thread ?? "thread-1", text: String(message.length) }; } });
++  await f.line.connect("bot", channelId, channelSecret);
++  f.deliver([f.message(ada, "first")]);
++  await new Promise(resolve => setTimeout(resolve, 20));
++  f.deliver(Array.from({ length: 5 }, () => f.message(ada, "長".repeat(6_000))));
++  f.deliver([f.message(ben, "also waiting")]);
++  await new Promise(resolve => setTimeout(resolve, 20));
++  f.line.stop();
++  release();
++  const again = fixture({ dir: f.dir, at: f.clock.now + 5_000, send: async (_bot, _title, message, thread) => ({ state: "replied", thread: thread ?? "t", text: String(message.length) }) });
++  await again.settle();
++  // What Ada was being asked and what she wrote since go again as one message, cut to what a turn holds.
++  expect(again.sent.map(call => call.message.length).sort((a, b) => a - b)).toEqual(["also waiting".length, 20_000]);
++  expect(again.sent.find(call => call.message.length === 20_000)!.message.startsWith("first\n長")).toBe(true);
++  expect(again.line.status("bot", true)).toMatchObject({ received: 7 });
++});
++
++it("starts anew when the conversation waits for the owner, however that was found out", async () => {
++  let stuck = false;
++  const answers: BotApiChannelAnswer[] = [{ state: "working", thread: "thread-1", request: "message-1" }, { state: "replied", thread: "thread-2", text: "fresh" }, { state: "replied", thread: "thread-3", text: "fresh again" }];
++  const f = fixture({ send: async () => answers.shift()!, stuck: () => stuck });
++  vi.mocked(f.chat.read).mockReturnValue({ state: "needs_approval", thread: "thread-1" });
++  await f.line.connect("bot", channelId, channelSecret);
++  f.line.settings("bot", { pushWhenLate: true });
++  f.deliver([f.message(ada, "a")]);
++  await f.settle();
++  expect(f.pushes).toEqual([]);
++  f.deliver([f.message(ada, "b")]);
++  await f.settle();
++  expect(f.sent.map(call => call.thread)).toEqual([undefined, undefined]);
++  // The card showed up after the customer was told to write again.
++  stuck = true;
++  f.deliver([f.message(ada, "c")]);
++  await f.settle();
++  expect(f.sent.map(call => call.thread)).toEqual([undefined, undefined, undefined]);
++  expect(f.replies.at(-1)!.text).toBe("fresh again");
++});
++
++it("leaves no channel behind for a bot deleted while it was connecting, and none in another bot's way", async () => {
++  let gone = false;
++  const f = fixture({ refusal: botId => gone && botId === "bot" ? "gone" : undefined });
++  vi.mocked(f.api.info).mockImplementationOnce(async () => { gone = true; return { userId: account, basicId: "@578test", displayName: "Studio" }; });
++  await expect(f.line.connect("bot", channelId, channelSecret)).rejects.toMatchObject({ issue: "unavailable" });
++  expect(f.api.revoke).toHaveBeenCalledTimes(1);
++  expect(existsSync(join(f.dir, "line.json.enc"))).toBe(false);
++  // A channel whose bot went since: the account is free for another bot.
++  gone = false;
++  await f.line.connect("bot", channelId, channelSecret);
++  gone = true;
++  await f.line.connect("other", channelId, channelSecret);
++  expect(f.line.status("other", true)).toMatchObject({ state: "connected" });
++  // LINE's refusal of the account's facts leaves no token behind.
++  const g = fixture();
++  vi.mocked(g.api.info).mockRejectedValueOnce(new LineError("network"));
++  await expect(g.line.connect("bot", channelId, channelSecret)).rejects.toMatchObject({ issue: "network" });
++  expect(g.api.revoke).toHaveBeenCalledTimes(1);
++});
++
++it("keeps nothing of a customer who blocks the account while they are being answered", async () => {
++  let release!: () => void;
++  const held = new Promise<void>(resolve => { release = resolve; });
++  const f = fixture({ send: async () => { await held; return { state: "replied", thread: "thread-1", text: "too late" }; } });
++  await f.line.connect("bot", channelId, channelSecret);
++  f.deliver([f.message(ada, "hello")]);
++  await new Promise(resolve => setTimeout(resolve, 20));
++  f.deliver([{ type: "unfollow", mode: "active", webhookEventId: "left-1", timestamp: f.clock.now, source: { type: "user", userId: ada } }]);
++  release();
++  await f.settle();
++  expect(f.line.status("bot", true).customers).toBe(0);
++  expect(f.replies).toEqual([]);
++});
++
++it("saves nothing over channels it could not read", async () => {
++  const f = fixture();
++  await f.line.connect("bot", channelId, channelSecret);
++  f.line.stop();
++  const file = join(f.dir, "line.json.enc"), before = readFileSync(file);
++  writeFileSync(join(f.dir, "line-key"), "f".repeat(64), { mode: 0o600 });
++  const broken = fixture({ dir: f.dir });
++  expect(broken.line.status("other", true)).toMatchObject({ state: "off", issue: "storage" });
++  await expect(broken.line.connect("other", channelId, channelSecret)).rejects.toMatchObject({ issue: "storage" });
++  broken.line.stop();
++  expect(readFileSync(file).equals(before)).toBe(true);
++});
++
++it("leaves an account's webhook with the service that has it until the owner says to take it, and gives it back on request", async () => {
++  const f = fixture({ atLine: "https://odoo.example/line/webhook/abc" });
++  await f.line.connect("bot", channelId, channelSecret);
++  expect(f.line.status("bot", true)).toMatchObject({ state: "connected", issue: "taken", webhookTaken: "odoo.example" });
++  expect(f.api.setEndpoint).not.toHaveBeenCalled();
++  expect(f.api.testEndpoint).not.toHaveBeenCalled();
++  await f.line.check("bot");
++  expect(f.api.setEndpoint).not.toHaveBeenCalled();
++  expect(JSON.stringify(f.line.status("bot", true))).not.toContain("/line/webhook/abc");
++  await f.line.check("bot", true);
++  const taken = f.line.status("bot", true);
++  expect(f.api.setEndpoint).toHaveBeenCalledWith(expect.any(String), taken.webhookUrl, expect.anything());
++  expect(taken).toMatchObject({ issue: "inactive", previousWebhook: "odoo.example" });
++  expect(taken.webhookTaken).toBeUndefined();
++  // Giving it back fails: the channel stays, so the owner can try again.
++  vi.mocked(f.api.setEndpoint).mockRejectedValueOnce(new LineError("network"));
++  await expect(f.line.disconnectRestoring("bot")).rejects.toMatchObject({ issue: "network" });
++  expect(f.line.status("bot", true).state).toBe("connected");
++  await f.line.disconnectRestoring("bot");
++  expect(f.api.setEndpoint).toHaveBeenLastCalledWith(expect.any(String), "https://odoo.example/line/webhook/abc", expect.anything());
++  expect(f.line.status("bot", true).state).toBe("off");
++  // An address of this channel's own from another address of this server is simply replaced.
++  const g = fixture();
++  await g.line.connect("bot", channelId, channelSecret);
++  vi.mocked(g.api.endpoint).mockResolvedValueOnce({ endpoint: "https://old.example/hooks/line/" + g.slug(), active: true });
++  await g.line.check("bot");
++  expect(g.line.status("bot", true).webhookTaken).toBeUndefined();
++});
++
++it("stops pushing at the month's limit and at one customer's day, and says how many it sent", async () => {
++  const working = async (): Promise<BotApiChannelAnswer> => ({ state: "working", thread: "thread-1", request: "message-1" });
++  const f = fixture({ send: working });
++  await f.line.connect("bot", channelId, channelSecret);
++  f.line.settings("bot", { pushWhenLate: true, pushLimit: 2 });
++  expect(() => f.line.settings("bot", { pushLimit: -1 })).toThrow();
++  expect(() => f.line.settings("bot", { pushLimit: 1.5 })).toThrow();
++  const late = async (userId: string) => {
++    f.clock.now += 61_000;
++    vi.mocked(f.api.reply).mockRejectedValueOnce(new LineError("unavailable", 400));
++    f.deliver([f.message(userId, "slow")]);
++    await f.settle();
++  };
++  await late(ada); await late(ben);
++  expect(f.pushes.length).toBe(2);
++  expect(f.line.status("bot", true)).toMatchObject({ pushLimit: 2, pushedThisMonth: 2 });
++  // The month is used up: the customer is asked to write again, by the free reply.
++  f.clock.now += 61_000;
++  f.deliver([f.message(ada, "one more")]);
++  await f.settle();
++  expect(f.pushes.length).toBe(2);
++  expect(f.replies.at(-1)!.text).toBe(DEFAULT_LINE_NOTICES.late);
++  // A new month starts the count again; one customer still gets no more than twenty a day.
++  f.clock.now += 32 * 86_400_000;
++  f.line.settings("bot", { pushLimit: 1000 });
++  for (let i = 0; i < 22; i++) await late(ada);
++  expect(f.pushes.filter(push => push.to === ada).length).toBe(1 + 20);
++  expect(f.line.status("bot", true)).toMatchObject({ pushedThisMonth: 20 });
++}, 60_000);
++
++it("stops asking LINE for a token once it refuses the channel's secret, and says so on the card", async () => {
++  const f = fixture();
++  await f.line.connect("bot", channelId, channelSecret);
++  f.clock.now += 28 * 86_400_000;
++  vi.mocked(f.api.issue).mockRejectedValue(new LineError("credentials", 400));
++  f.deliver([f.message(ada, "one")]);
++  await f.settle();
++  const asked = vi.mocked(f.api.issue).mock.calls.length;
++  f.deliver([f.message(ada, "two"), f.message(ben, "three")]);
++  await f.settle();
++  expect(vi.mocked(f.api.issue).mock.calls.length).toBe(asked);
++  expect(f.line.status("bot", true)).toMatchObject({ issue: "credentials" });
++  // A person pressing Check again asks at once, and a good secret clears it.
++  vi.mocked(f.api.issue).mockResolvedValue({ token: "token-new-" + "x".repeat(30), expiresAt: f.clock.now + 30 * 86_400_000 });
++  await f.line.check("bot");
++  expect(f.line.status("bot", true).issue).not.toBe("credentials");
++});
++
++it("drops an old delivery LINE does not call repeated, and starts empty when the key to its channels is lost", async () => {
++  const f = fixture();
++  await f.line.connect("bot", channelId, channelSecret);
++  f.deliver([f.message(ada, "replayed", { timestamp: f.clock.now - 16 * 60_000 })]);
++  await f.settle();
++  expect(f.sent).toEqual([]);
++  expect(f.line.status("bot", true).received).toBe(0);
++  f.line.stop();
++  rmSync(join(f.dir, "line-key"));
++  const again = fixture({ dir: f.dir });
++  expect(again.line.status("bot", true)).toMatchObject({ state: "off" });
++  expect(again.line.status("bot", true).issue).toBeUndefined();
++  expect(existsSync(join(f.dir, "line.json.enc"))).toBe(false);
++  await again.line.connect("bot", channelId, channelSecret);
++  expect(again.line.status("bot", true).state).toBe("connected");
++});
++
++it("writes no webhook address when it could not read the one LINE holds", async () => {
++  const f = fixture({ atLine: "https://odoo.example/line/webhook/abc" });
++  vi.mocked(f.api.endpoint).mockRejectedValue(new LineError("network"));
++  await f.line.connect("bot", channelId, channelSecret);
++  expect(f.api.setEndpoint).not.toHaveBeenCalled();
++  expect(f.line.status("bot", true)).toMatchObject({ state: "connected", issue: "webhook" });
++  await expect(f.line.check("bot")).rejects.toMatchObject({ issue: "network" });
++  vi.mocked(f.api.endpoint).mockRejectedValue(new LineError("limit", 429));
++  await expect(f.line.check("bot")).rejects.toMatchObject({ issue: "limit" });
++  expect(f.api.setEndpoint).not.toHaveBeenCalled();
++  expect(f.api.testEndpoint).not.toHaveBeenCalled();
++  // Read again: another service's, still left alone.
++  vi.mocked(f.api.endpoint).mockResolvedValue({ endpoint: "https://odoo.example/line/webhook/abc", active: true });
++  await f.line.check("bot");
++  expect(f.api.setEndpoint).not.toHaveBeenCalled();
++  expect(f.line.status("bot", true)).toMatchObject({ issue: "taken", webhookTaken: "odoo.example" });
++});
++
++it("asks nothing for a delivery too old for an answer to matter, repeated or not", async () => {
++  const f = fixture();
++  await f.line.connect("bot", channelId, channelSecret);
++  f.line.settings("bot", { pushWhenLate: true });
++  f.deliver([f.message(ada, "from last week", { timestamp: f.clock.now - 7 * 86_400_000, deliveryContext: { isRedelivery: true } })]);
++  await f.settle();
++  expect(f.sent).toEqual([]);
++  expect(f.replies).toEqual([]);
++  expect(f.pushes).toEqual([]);
++  expect(f.line.status("bot", true)).toMatchObject({ undelivered: 1 });
++});
+diff --git a/server/line.ts b/server/line.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..97c68ed13f8be5216398f87db1cb9b4dc95a5aec
+--- /dev/null
++++ b/server/line.ts
+@@ -0,0 +1,482 @@
++// A bot's LINE channel: a LINE Official Account whose customers write to one bot. Each customer has a conversation of
++// their own with it, which no other customer's words reach.
++// Security: every customer is a stranger. A delivery counts only when LINE signed its bytes with the channel's secret,
++// and its words go to the bot as a Bot API call goes: confined, outside, never as the owner (bot-api-fence.ts). The
++// channel's secret and token stay on the server, encrypted at rest, and no route sends them back.
++import { randomBytes } from "node:crypto";
++import { setTimeout as wait } from "node:timers/promises";
++import { LINE_PUSH_LIMIT_DEFAULT, LINE_PUSH_LIMIT_MAX, type LineIssue, type LineNotices, type LineStatus } from "../shared/line.ts";
++import type { BotApiChannelAnswer } from "./bot-api-host.ts";
++import { LineError, lineChannelId, lineChannelSecret, lineChunks, lineSignatureValid, type LineApi } from "./line-api.ts";
++import { LINE_MAX_CUSTOMERS, lineNotices, type LineConnection, type LineState, type lineStore } from "./line-store.ts";
++
++/** LINE takes a reply token for about a minute after its delivery. */
++const REPLY_WINDOW_MS = 50_000;
++/** How long an answer that missed the reply token is still pushed. */
++const LATE_LIMIT_MS = 5 * 60_000;
++/** A delivery older than this is answered by push or not at all. */
++const STALE_MS = 10 * 60_000;
++const SENDER_PER_MINUTE = 10, SENDER_WAITING = 5, CHANNEL_PER_MINUTE = 300;
++/** The most one message to the bot holds (the Bot API's own limit), and the most one LINE text does. */
++const MAX_TURN_CHARS = 20_000, MAX_TEXT_CHARS = 5_000;
++const SAVE_EVERY_MS = 60_000, SAVE_SOON_MS = 2_000;
++/** How long a channel whose ID and secret LINE refuses asks for no new token. */
++const CREDENTIALS_PAUSE_MS = 10 * 60_000;
++/** The most push messages one customer gets in a day, whatever the channel's month allows. */
++const CUSTOMER_PUSHES_PER_DAY = 20;
++/** A delivery LINE does not mark as repeated and that is older than this is taken for a replay. */
++const REPLAY_MS = 15 * 60_000;
++const hostOf = (url: string | undefined) => { try { return url ? new URL(url).host : undefined; } catch { return undefined; } };
++const TOKEN_RENEW_MS = 3 * 86_400_000;
++export const LINE_PATH = /^\/hooks\/line\/([\w-]{20,64})$/;
++export const DEFAULT_LINE_NOTICES: LineNotices = {
++  busy: "We are getting many messages right now. Please send yours again in a moment.",
++  late: "This is taking longer than usual. Please send your message again in a moment.",
++  failed: "Sorry, we could not answer that just now. Please try again later.",
++};
++
++export interface LineChat {
++  available(): boolean;
++  /** The public https address of the webhook receiver, without a trailing slash; undefined when it has none. */
++  base(): string | undefined;
++  /** Why this bot answers no customer now. */
++  refusal(botId: string): "gone" | LineIssue | undefined;
++  send(botId: string, title: string, message: string, thread: string | undefined, waitSeconds: number): Promise<BotApiChannelAnswer>;
++  read(botId: string, thread: string, request: string): BotApiChannelAnswer;
++  /** A question for the bot's owner waits in this conversation, so no customer's message can go on in it. */
++  stuck(botId: string, thread: string): boolean;
++}
++
++type Item = { text: string; replyToken: string; at: number };
++/** `left`: the customer blocked the account while this lane worked, so nothing of it is kept. */
++type Lane = { queue: Item[]; current?: Item; running: boolean; recent: number[]; left?: true };
++type Window = { start: number; count: number };
++
++/** What a delivery's event is to the bot: a customer's words, or a note of what they sent that it can't see. */
++function eventText(event: Record<string, unknown>): string | undefined {
++  const message = event.message as Record<string, unknown> | undefined;
++  if (event.type !== "message" || !message) return;
++  if (message.type === "text") return typeof message.text === "string" && message.text.trim() ? message.text.slice(0, MAX_TEXT_CHARS) : undefined;
++  const kind = typeof message.type === "string" && /^[a-z]{1,20}$/.test(message.type) ? message.type : "something";
++  return `[The customer sent ${kind === "something" ? "something" : "a " + kind} here. You can't see it: say so in one short line and ask them to write it in words.]`;
++}
++
++export function createLine(chat: LineChat, disk: ReturnType<typeof lineStore>, api: LineApi, now = () => Date.now()) {
++  let state: LineState = { connections: [] };
++  let problem: LineIssue | undefined;
++  /** The saved channels could not be read: nothing is saved over them until someone has looked. */
++  let unread = false;
++  let dirty = false;
++  let saver: ReturnType<typeof setInterval> | undefined;
++  let stopped = new AbortController();
++  const lanes = new Map<string, Lane>();
++  const seen = new Map<string, number>();
++  const flow = new Map<string, Window>();
++  const connecting = new Set<string>();
++
++  const byBot = (botId: string) => state.connections.find(c => c.botId === botId);
++  const live = (c: LineConnection) => !stopped.signal.aborted && state.connections.includes(c);
++  function save() {
++    if (unread) throw new LineError("storage");
++    try { disk.save(state); problem = undefined; dirty = false; }
++    catch { problem = "storage"; throw new LineError("storage"); }
++  }
++  const saveQuietly = () => { try { save(); } catch { /* the card shows `storage` */ } };
++  /** For what many customers change at once (whose conversation is whose): one write for all of them, shortly. */
++  let soon: ReturnType<typeof setTimeout> | undefined;
++  const saveSoon = () => { dirty = true; soon ??= setTimeout(() => { soon = undefined; if (dirty && !stopped.signal.aborted) saveQuietly(); }, SAVE_SOON_MS); soon.unref?.(); };
++  const refused = new Map<LineConnection, number>();
++
++  const renewing = new Map<LineConnection, Promise<string>>();
++  function token(c: LineConnection): Promise<string> {
++    if (c.tokenExpiresAt - now() > TOKEN_RENEW_MS) return Promise.resolve(c.token);
++    // LINE refused the channel's ID and secret (the secret was reissued, or the channel is gone): not asked again for a while.
++    if ((refused.get(c) ?? 0) > now()) return Promise.reject(new LineError("credentials"));
++    // One renewal at a time: several customers' answers may find the token ending at once.
++    let renewal = renewing.get(c);
++    if (!renewal) {
++      renewal = api.issue(c.channelId, c.channelSecret, stopped.signal).then((fresh) => {
++        if (!live(c)) throw new LineError("unavailable");
++        c.token = fresh.token; c.tokenExpiresAt = fresh.expiresAt;
++        refused.delete(c);
++        saveQuietly();
++        return c.token;
++      }, (error) => {
++        if (error instanceof LineError && error.issue === "credentials") refused.set(c, now() + CREDENTIALS_PAUSE_MS);
++        throw error;
++      }).finally(() => renewing.delete(c));
++      renewing.set(c, renewal);
++    }
++    return renewal;
++  }
++  /** One call with the channel's token; a token LINE no longer takes is replaced once. */
++  async function withToken<T>(c: LineConnection, run: (token: string) => Promise<T>): Promise<T> {
++    try { return await run(await token(c)); }
++    catch (error) {
++      if (!(error instanceof LineError) || error.status !== 401 || !live(c)) throw error;
++      c.tokenExpiresAt = 0;
++      return run(await token(c));
++    }
++  }
++
++  function issueOf(c: LineConnection): LineIssue | undefined {
++    const refusal = chat.refusal(c.botId);
++    if (refusal && refusal !== "gone") return refusal;
++    if (problem) return problem;
++    if (refused.has(c)) return "credentials";
++    if (chat.base() === undefined || !c.webhookUrl.startsWith(chat.base() + "/")) return "address";
++    if (c.foreignWebhookUrl) return "taken";
++    if (c.webhookWorks === false) return "webhook";
++    return c.webhookActive === false ? "inactive" : undefined;
++  }
++
++  function status(botId: string, canManage: boolean): LineStatus {
++    if (!chat.available()) return { state: "unavailable" };
++    const c = byBot(botId);
++    if (!c) {
++      const refusal = chat.refusal(botId);
++      return { state: "off", canManage, issue: !canManage || refusal === "gone" ? undefined : problem ?? (chat.base() === undefined ? "address" : refusal) };
++    }
++    const shown = { state: "connected" as const, canManage, displayName: c.displayName, basicId: c.basicId, addUrl: "https://line.me/R/ti/p/" + encodeURIComponent(c.basicId) };
++    if (!canManage) return shown;
++    return {
++      ...shown, issue: issueOf(c), settingsUrl: "https://manager.line.biz/account/" + encodeURIComponent(c.basicId) + "/setting/response",
++      webhookUrl: c.webhookUrl, webhookActive: c.webhookActive, pushWhenLate: c.pushWhenLate, notices: c.notices,
++      ...(c.foreignWebhookUrl ? { webhookTaken: hostOf(c.foreignWebhookUrl) ?? "?" } : {}),
++      ...(c.previousWebhookUrl ? { previousWebhook: hostOf(c.previousWebhookUrl) ?? "?" } : {}),
++      pushLimit: c.pushLimit ?? LINE_PUSH_LIMIT_DEFAULT, pushedThisMonth: c.pushed?.month === month() ? c.pushed.count : 0,
++      customers: Object.keys(c.customers).length, received: c.received, answered: c.answered, undelivered: c.undelivered, lastMessageAt: c.lastMessageAt,
++    };
++  }
++
++  const month = () => new Date(now()).toISOString().slice(0, 7), day = () => new Date(now()).toISOString().slice(0, 10);
++  /** Whether one more push message fits this customer's day and this channel's month. */
++  function pushFits(c: LineConnection, userId: string): boolean {
++    const sent = c.pushed?.month === month() ? c.pushed.count : 0, theirs = c.customers[userId]?.pushed;
++    return sent < (c.pushLimit ?? LINE_PUSH_LIMIT_DEFAULT) && (theirs?.day === day() ? theirs.count : 0) < CUSTOMER_PUSHES_PER_DAY;
++  }
++  function pushCounted(c: LineConnection, userId: string, messages: number) {
++    c.pushed = { month: month(), count: (c.pushed?.month === month() ? c.pushed.count : 0) + messages };
++    const known = c.customers[userId];
++    if (known) known.pushed = { day: day(), count: (known.pushed?.day === day() ? known.pushed.count : 0) + messages };
++    saveSoon();
++  }
++
++  /** Stores the webhook's address at LINE, has LINE call it once, and reads LINE's own "Use webhook" switch.
++   * An account that already sends its deliveries to another service (an Odoo LINE module, a help desk) is left as it
++   * is: one account has one webhook address, so taking it silences that service. `takeOver`: the owner said to. */
++  async function check(c: LineConnection, takeOver = false) {
++    const base = chat.base();
++    if (base === undefined) throw new LineError("address");
++    const url = base + "/hooks/line/" + c.slug;
++    await withToken(c, async (t) => {
++      // Read first, and nothing is written when the read fails: an address LINE could not show for a moment may be
++      // another service's, and writing over it unseen could not be undone.
++      const stored = await api.endpoint(t, stopped.signal);
++      // An address of this channel's own, left from another address of this server, is not another service's.
++      const others = !!stored.endpoint && stored.endpoint !== url && !stored.endpoint.endsWith("/hooks/line/" + c.slug);
++      if (others && !takeOver) {
++        if (live(c)) { c.webhookUrl = url; c.foreignWebhookUrl = stored.endpoint; c.webhookWorks = undefined; c.webhookActive = stored.active; }
++        return;
++      }
++      if (stored.endpoint !== url) await api.setEndpoint(t, url, stopped.signal);
++      const works = await api.testEndpoint(t, stopped.signal).catch(() => false);
++      const after = stored.endpoint === url ? stored : await api.endpoint(t, stopped.signal).catch(() => stored);
++      if (!live(c)) return;
++      if (others) c.previousWebhookUrl ??= stored.endpoint;
++      delete c.foreignWebhookUrl;
++      c.webhookUrl = url; c.webhookWorks = works; c.webhookActive = after.active;
++    });
++    if (live(c)) save();
++  }
++
++  async function connect(botId: string, channelIdRaw: string, channelSecretRaw: string, notices?: unknown) {
++    const channelId = lineChannelId.safeParse(channelIdRaw), channelSecret = lineChannelSecret.safeParse(channelSecretRaw);
++    if (!channelId.success || !channelSecret.success) throw new LineError("credentials");
++    const refusal = chat.refusal(botId);
++    if (!chat.available() || refusal === "gone") throw new LineError("unavailable");
++    if (refusal) throw new LineError(refusal);
++    const base = chat.base();
++    if (base === undefined) throw new LineError("address");
++    // A bot deleted while its channel was being connected leaves one nobody can reach: it goes before the check.
++    for (const stale of state.connections.filter(c => chat.refusal(c.botId) === "gone")) drop(stale);
++    // One official account answers through one bot, and one bot through one account.
++    if (byBot(botId) || connecting.has(botId) || state.connections.some(c => c.channelId === channelId.data)) throw new LineError("conflict");
++    if (state.connections.length >= 500) throw new LineError("limit");
++    connecting.add(botId);
++    try {
++      const issued = await api.issue(channelId.data, channelSecret.data, stopped.signal);
++      const info = await api.info(issued.token, stopped.signal).catch((error) => { void api.revoke(issued.token); throw error; });
++      if (chat.refusal(botId) === "gone" || stopped.signal.aborted) { void api.revoke(issued.token); throw new LineError("unavailable"); }
++      if (byBot(botId) || state.connections.some(c => c.userId === info.userId)) { void api.revoke(issued.token); throw new LineError("conflict"); }
++      const slug = randomBytes(18).toString("base64url");
++      const c: LineConnection = {
++        botId, slug, channelId: channelId.data, channelSecret: channelSecret.data, token: issued.token, tokenExpiresAt: issued.expiresAt,
++        userId: info.userId, basicId: info.basicId, displayName: info.displayName, webhookUrl: base + "/hooks/line/" + slug,
++        pushWhenLate: false, notices: lineNotices.safeParse(notices).data ?? DEFAULT_LINE_NOTICES, connectedAt: now(),
++        received: 0, answered: 0, undelivered: 0, customers: {},
++      };
++      state.connections.push(c);
++      try { save(); } catch (error) { state.connections = state.connections.filter(x => x !== c); void api.revoke(issued.token); throw error; }
++      // The connection stands even when LINE can't reach the address yet: the card says what is missing.
++      await check(c).catch(() => { if (live(c)) { c.webhookWorks = false; saveQuietly(); } });
++      if (live(c) && chat.refusal(botId) === "gone") { drop(c); saveQuietly(); throw new LineError("unavailable"); }
++    } finally { connecting.delete(botId); }
++  }
++
++  function drop(c: LineConnection) {
++    state.connections = state.connections.filter(x => x !== c);
++    for (const [key, lane] of lanes) if (key.startsWith(c.slug + ":")) { lane.queue = []; lane.left = true; lanes.delete(key); }
++    flow.delete(c.slug);
++    refused.delete(c);
++    void api.revoke(c.token);
++  }
++  function disconnect(botId: string) {
++    const c = byBot(botId);
++    if (!c) return;
++    drop(c);
++    save();
++  }
++  /** Disconnects after giving the account's webhook back to the service it pointed at before. A failure to give it
++   * back keeps the channel, so the owner can try again or disconnect without it. */
++  async function disconnectRestoring(botId: string) {
++    const c = byBot(botId);
++    if (!c) return;
++    const previous = c.previousWebhookUrl;
++    if (previous) await withToken(c, t => api.setEndpoint(t, previous, stopped.signal));
++    // Also when the server began to stop meanwhile: the account is the other service's again.
++    if (state.connections.includes(c)) { drop(c); save(); }
++  }
++
++  function forget(c: LineConnection, userId: string) {
++    if (c.customers[userId]?.threadId) { delete c.customers[userId]!.threadId; saveSoon(); }
++  }
++  function remember(c: LineConnection, userId: string, threadId: string | undefined, lane: Lane) {
++    if (lane.left) return;
++    const known = c.customers[userId];
++    if (!known) {
++      const ids = Object.keys(c.customers);
++      if (ids.length >= LINE_MAX_CUSTOMERS) delete c.customers[ids.reduce((oldest, id) => c.customers[id]!.at < c.customers[oldest]!.at ? id : oldest)];
++    }
++    const changed = !known || (threadId !== undefined && known.threadId !== threadId);
++    c.customers[userId] = { ...known, threadId: threadId ?? known?.threadId, at: now() };
++    if (changed) saveSoon(); else dirty = true;
++  }
++
++  /** By reply token while LINE still takes it, which costs the account nothing; after that by push, where the bot's
++   * owner chose that. True when the customer got it. */
++  async function deliver(c: LineConnection, userId: string, item: Item, text: string, mayPush: boolean): Promise<boolean> {
++    if (!text.trim() || !live(c)) return false;
++    // Tried even when the clock says the token is over: the two clocks may differ, and LINE says so itself with a 400.
++    if (now() < item.at + STALE_MS) {
++      try { await withToken(c, t => api.reply(t, item.replyToken, text)); return true; }
++      catch (error) { if (!(error instanceof LineError) || error.status !== 400) return false; }
++    }
++    if (!mayPush || !live(c) || !pushFits(c, userId)) return false;
++    return withToken(c, t => api.push(t, userId, text)).then(() => { pushCounted(c, userId, lineChunks(text).length); return true; }, () => false);
++  }
++
++  async function answer(c: LineConnection, userId: string, item: Item, lane: Lane) {
++    // An answer whose reply token LINE refuses is pushed where the owner chose that; a notice only after a long wait.
++    const say = async (text: string, counted: boolean, mayPush = counted && c.pushWhenLate) => {
++      if (!c.customers[userId] && mayPush) remember(c, userId, undefined, lane);
++      const sent = await deliver(c, userId, item, text, mayPush);
++      if (!live(c)) return;
++      if (sent && counted) c.answered++; else c.undelivered++;
++      dirty = true;
++    };
++    const deadline = item.at + REPLY_WINDOW_MS;
++    // Too old for any answer to matter, whatever the delivery says of itself: a repeated one can be replayed for ever.
++    if (now() >= item.at + LATE_LIMIT_MS) { c.undelivered++; dirty = true; return; }
++    // Past the reply token with no push to fall back on: an answer could not reach the customer, so none is asked for.
++    const pushes = () => c.pushWhenLate && pushFits(c, userId);
++    if (now() >= deadline && !pushes()) return say(c.notices.late, false);
++    let opened = false, title: string | undefined;
++    for (;;) {
++      if (!live(c)) return;
++      const refusal = chat.refusal(c.botId);
++      if (refusal === "gone") { drop(c); saveQuietly(); return; }
++      if (refusal) return say(c.notices.failed, false);
++      let thread = c.customers[userId]?.threadId;
++      // A question card there waits for the bot's owner, and nobody may answer one for a customer: they start anew.
++      if (thread && chat.stuck(c.botId, thread)) { forget(c, userId); thread = undefined; }
++      // The name is the customer's own words: one line of it titles the conversation, and the bot is never shown it.
++      if (!thread) title ??= "LINE · " + ((await withToken(c, t => api.name(t, userId)).catch(() => undefined))?.replace(/[\p{Cc}\p{Cf}]+/gu, " ").trim().slice(0, 60) || userId.slice(-6));
++      const result = await chat.send(c.botId, title ?? "LINE", item.text, thread, Math.max(1, Math.floor((deadline - now()) / 1000)));
++      if (!live(c) || lane.left) return;
++      if (result.state !== "gone" && result.thread) remember(c, userId, result.thread, lane);
++      if (result.state === "replied") return say(result.text || c.notices.failed, !!result.text);
++      if (result.state === "gone" && thread && !opened) { forget(c, userId); opened = true; continue; }
++      // Asked again only when the bot's conversation does not hold the message yet.
++      if (result.state === "busy" && !result.written && now() + 2_000 < deadline) { await wait(2_000, undefined, { signal: stopped.signal }).catch(() => {}); continue; }
++      if (result.state === "busy") return say(c.notices.busy, false);
++      if (result.state === "needs_approval") { forget(c, userId); return say(c.notices.failed, false); }
++      if (result.state !== "working" || !result.request) return say(c.notices.failed, false);
++      if (!pushes()) return say(c.notices.late, false);
++      const until = item.at + LATE_LIMIT_MS;
++      for (let late = result as BotApiChannelAnswer; ;) {
++        if (late.state === "replied") return say(late.text || c.notices.failed, !!late.text, true);
++        if (late.state === "needs_approval") forget(c, userId);
++        if (late.state !== "working" || now() >= until) return say(c.notices.failed, false, true);
++        await wait(1_000, undefined, { signal: stopped.signal }).catch(() => {});
++        if (!live(c) || lane.left) return;
++        late = chat.read(c.botId, result.thread, result.request);
++      }
++    }
++  }
++
++  async function work(c: LineConnection, userId: string, lane: Lane) {
++    lane.running = true;
++    try {
++      while (lane.queue.length && live(c) && !lane.left) {
++        // What one customer wrote while the bot was busy is one message to it, answered with the newest reply token.
++        const items = lane.queue.splice(0);
++        lane.current = { ...items.at(-1)!, text: items.map(item => item.text).join("\n").slice(0, MAX_TURN_CHARS) };
++        void withToken(c, t => api.typing(t, userId)).catch(() => {});
++        await answer(c, userId, lane.current, lane).catch(() => { if (live(c)) { c.undelivered++; dirty = true; } });
++        if (live(c)) lane.current = undefined;
++      }
++    } finally {
++      lane.running = false;
++    }
++  }
++
++  /** Lanes with nothing to do and nothing recent, dropped once there are many: a lane only keeps one customer's pace. */
++  function sweep() {
++    for (const [key, lane] of lanes) if (!lane.running && !lane.queue.length && !lane.recent.some(at => now() - at < 60_000)) lanes.delete(key);
++  }
++
++  function admitChannel(slug: string): boolean {
++    const at = now(), window = flow.get(slug) ?? { start: at, count: 0 };
++    if (at - window.start >= 60_000) { window.start = at; window.count = 0; }
++    flow.set(slug, window);
++    return ++window.count <= CHANNEL_PER_MINUTE;
++  }
++
++  function receive(c: LineConnection, event: Record<string, unknown>) {
++    const id = typeof event.webhookEventId === "string" ? event.webhookEventId : undefined;
++    const source = event.source as Record<string, unknown> | undefined;
++    const userId = source?.type === "user" && typeof source.userId === "string" && /^U[0-9a-f]{32}$/.test(source.userId) ? source.userId : undefined;
++    // Only a customer's own chat with the account: a group's or a room's lines are everyone's there, and never answered.
++    if (!id || !userId || event.mode !== "active") return;
++    if (seen.has(id)) return;
++    seen.set(id, now());
++    if (seen.size > 5_000) for (const [key, at] of seen) { if (now() - at > 10 * 60_000 || seen.size > 5_000) seen.delete(key); else break; }
++    const key = c.slug + ":" + userId;
++    if (event.type === "unfollow") {
++      const working = lanes.get(key);
++      if (working) { working.queue = []; working.left = true; lanes.delete(key); }
++      if (c.customers[userId]) { delete c.customers[userId]; saveQuietly(); }
++      return;
++    }
++    const text = eventText(event), replyToken = typeof event.replyToken === "string" ? event.replyToken : undefined;
++    if (!text || !replyToken) return;
++    const repeated = (event.deliveryContext as { isRedelivery?: unknown } | undefined)?.isRedelivery === true;
++    // The memory of what was answered ends with the process: an old delivery that LINE does not call repeated is a replay.
++    if (!repeated && typeof event.timestamp === "number" && now() - event.timestamp > REPLAY_MS) return;
++    c.received++; c.lastMessageAt = now(); dirty = true;
++    if (lanes.size > 2_000) sweep();
++    const lane = lanes.get(key) ?? { queue: [], running: false, recent: [] };
++    lanes.set(key, lane);
++    lane.recent = lane.recent.filter(at => now() - at < 60_000);
++    // Our own clock times the reply token, since LINE's may differ; only a delivery LINE says it repeats is as old as it says.
++    const item = { text, replyToken, at: repeated && typeof event.timestamp === "number" ? Math.min(event.timestamp, now()) : now() };
++    // One customer's pace first, so that what is refused of theirs takes nothing from everyone else's minute.
++    if (lane.recent.length >= SENDER_PER_MINUTE || lane.queue.length >= SENDER_WAITING) {
++      void deliver(c, userId, item, c.notices.busy, false).finally(() => { if (live(c)) { c.undelivered++; dirty = true; } });
++      return;
++    }
++    if (!admitChannel(c.slug)) { c.undelivered++; dirty = true; return; }
++    lane.recent.push(now());
++    lane.queue.push(item);
++    if (!lane.running) void work(c, userId, lane);
++  }
++
++  return {
++    status, connect, disconnect,
++    start() {
++      stopped = new AbortController();
++      try { state = disk.load(); problem = undefined; unread = false; } catch { state = { connections: [] }; problem = "storage"; unread = true; }
++      saver = setInterval(() => { if (dirty) saveQuietly(); }, SAVE_EVERY_MS);
++      saver.unref();
++      // What was not answered when the server stopped is asked again; too old to matter to the customer, it is counted.
++      let kept = false;
++      for (const c of state.connections) {
++        const waiting = c.pending ?? [];
++        if (!waiting.length) continue;
++        delete c.pending; kept = true;
++        for (const { userId, ...item } of waiting) {
++          if (now() - item.at > LATE_LIMIT_MS || (now() - item.at > REPLY_WINDOW_MS && !c.pushWhenLate)) { c.undelivered++; continue; }
++          const key = c.slug + ":" + userId, lane = lanes.get(key) ?? { queue: [], running: false, recent: [] };
++          lanes.set(key, lane);
++          lane.queue.push(item);
++        }
++        for (const [key, lane] of lanes) if (key.startsWith(c.slug + ":") && !lane.running) void work(c, key.slice(c.slug.length + 1), lane);
++      }
++      if (kept) saveQuietly();
++    },
++    stop() {
++      if (stopped.signal.aborted) return;
++      clearInterval(saver);
++      clearTimeout(soon); soon = undefined;
++      for (const c of state.connections) {
++        const left = [...lanes].filter(([key]) => key.startsWith(c.slug + ":")).flatMap(([key, lane]) =>
++          [...(lane.current ? [lane.current] : []), ...lane.queue].map(item => ({ userId: key.slice(c.slug.length + 1), ...item, text: item.text.slice(0, MAX_TURN_CHARS) }))).slice(0, 500);
++        if (left.length) c.pending = left;
++      }
++      stopped.abort();
++      lanes.clear();
++      // With the counts and each customer's last time, which are otherwise saved once a minute.
++      if (state.connections.length && !unread) saveQuietly();
++    },
++    /** A bot that is deleted takes its channel with it. */
++    forgetBot(botId: string) { try { disconnect(botId); } catch { /* shown as `storage` */ } },
++    async check(botId: string, takeOver = false) {
++      const c = byBot(botId);
++      if (!c) throw new LineError("unavailable");
++      // Asked by a person: the pause after LINE refused the channel's ID and secret ends here.
++      refused.delete(c);
++      await check(c, takeOver);
++    },
++    disconnectRestoring,
++    settings(botId: string, change: { pushWhenLate?: boolean; pushLimit?: number; notices?: unknown }) {
++      const c = byBot(botId);
++      if (!c) throw new LineError("unavailable");
++      if (change.notices !== undefined) {
++        const parsed = lineNotices.safeParse(change.notices);
++        if (!parsed.success) throw new LineError("unavailable");
++        c.notices = parsed.data;
++      }
++      if (change.pushWhenLate !== undefined) c.pushWhenLate = change.pushWhenLate;
++      if (change.pushLimit !== undefined) {
++        if (!Number.isInteger(change.pushLimit) || change.pushLimit < 0 || change.pushLimit > LINE_PUSH_LIMIT_MAX) throw new LineError("unavailable");
++        c.pushLimit = change.pushLimit;
++      }
++      save();
++    },
++    /** Whether this is a channel's address, asked before a delivery's bytes are read. */
++    knows: (slug: string) => state.connections.some(c => c.slug === slug),
++    /** One delivery from LINE: the status to answer with. Its events are worked on after the answer, since LINE waits
++     * only a moment for it. */
++    delivery(slug: string, body: Buffer, signature: string | undefined): 200 | 401 | 404 | 503 {
++      const c = state.connections.find(x => x.slug === slug);
++      if (!c) return 404;
++      if (!lineSignatureValid(c.channelSecret, body, signature)) return 401;
++      // LINE delivers again, where the account's owner switched that on, what a server did not take.
++      if (stopped.signal.aborted || !chat.available()) return 503;
++      let parsed: unknown;
++      try { parsed = JSON.parse(body.toString("utf8")); } catch { return 200; }
++      const { destination, events } = (parsed ?? {}) as { destination?: unknown; events?: unknown };
++      if (destination !== c.userId || !Array.isArray(events)) return 200;
++      for (const event of events.slice(0, 100)) if (event && typeof event === "object") receive(c, event as Record<string, unknown>);
++      return 200;
++    },
++    scrub(text: string) {
++      return state.connections.flatMap(c => [c.channelSecret, c.token]).reduce((clean, value) => clean.replaceAll(value, "[redacted]"), text);
++    },
++    heldCount: () => state.connections.length * 2,
++    /** For tests: whether any customer's message is still being worked on. */
++    idle: () => [...lanes.values()].every(lane => !lane.running && !lane.queue.length),
++  };
++}
++export type Line = ReturnType<typeof createLine>;
+diff --git a/server/request-auth.ts b/server/request-auth.ts
+index f75aedfd1fc80d2ad3d98081c5bccd7f98eaaab7..3faa3760cd5c2a603466b701f2f632ae4df03bd5 100644
+--- a/server/request-auth.ts
++++ b/server/request-auth.ts
+@@ -572,6 +572,7 @@ export const CLIENT_ALLOW: ReadonlyArray<{
+   { methods: ["POST"], path: /^\/api\/bots\/access\/bulk-(?:apply|undo)$/ },
+   // a bot's API: anyone who sees the bot reads whether it is on; the handler lets only someone who can edit the bot change it
+   { methods: ["GET", "POST"], path: /^\/api\/bots\/[\w-]+\/bot-api$/ },
++  { methods: ["GET", "POST", "DELETE"], path: /^\/api\/bots\/[\w-]+\/line$/ },
+   { methods: ["POST"], path: /^\/api\/bots\/[\w-]+\/bot-api\/new-key$/ },
+   // asking to chat with a team bot one can view: the handler puts a card in the inbox of whoever can let them in
+   { methods: ["POST"], path: /^\/api\/bots\/[\w-]+\/access-request$/ },
+@@ -650,7 +651,7 @@ export const MAUSBOT_NEVER: readonly RegExp[] = [
+   /^\/api\/speech\/devices(?:\/|$)/,
+   /^\/api\/team\/phone-pairing$/, /^\/api\/shared-computers(?:\/|$)/, /^\/api\/phones\/self(?:\/|$)/,
+   // A bot's API key, and a sign-in that moves a bot in: credentials of their own that would outlive removing MausBot.
+-  /^\/api\/bots\/[\w-]+\/bot-api(?:\/|$)/, /^\/api\/team-move-in(?:\/|$)/,
++  /^\/api\/bots\/[\w-]+\/bot-api(?:\/|$)/, /^\/api\/bots\/[\w-]+\/line(?:\/|$)/, /^\/api\/team-move-in(?:\/|$)/,
+ ];
+ 
+ export function mausbotMayReach(method: string, path: string, features: { sharedComputers?: boolean; perBotLocalVm?: boolean } = {}, member = false): boolean {
+diff --git a/server/store-forks.ts b/server/store-forks.ts
+index 3b417ad46da8b0dea4ae768fe03ef1ed7f748784..714e0a3bfe9e63434104acf5c7a1a0a77c93eac0 100644
+--- a/server/store-forks.ts
++++ b/server/store-forks.ts
+@@ -61,6 +61,7 @@ export function createBotFork(bot: BotRecord, source: TaskRecord, path: Message[
+   task.botApi = source.botApi;
+   if (source.botApiPlatform) task.botApiPlatform = true;
+   if (source.botApiAsOwner) task.botApiAsOwner = true;
++  if (source.botApiChannel) task.botApiChannel = source.botApiChannel;
+   if (source.surface && source.surfaceSource !== "auto") {
+     task.surface = source.surface;
+     if (source.surfaceSource) task.surfaceSource = source.surfaceSource;
+diff --git a/server/store.ts b/server/store.ts
+index 1bdaf9a91e59405a833ac0b39861c1b7d21516a5..0c4e9b1838369971328d9524fdc3b3a616a911f7 100644
+--- a/server/store.ts
++++ b/server/store.ts
+@@ -116,7 +116,7 @@ const ASK_NOW = { approvalMode: "ask" as const, autoApprove: false, alwaysAllow:
+ const TASK_PATCH_FIELDS = [
+   "title", "titleMode", "projectId", "modelSelection", "approvalMode", "autoApprove", "alwaysAllow",
+   "unread", "heldUnread", "lastReadMessageId", "rewound", "archivedAt", "pinned", "pinnedMessageId", "resumeCursors", "lastInstanceId", "cwd",
+-  "routineRunId", "surface", "surfaceSource", "snoozedUntil", "link", "linkAuto", "appliedCompactionId", "contextFloor", "lastContextModel", "usage", "setupRequest", "botApi", "botApiAsOwner", "botApiRoot", "botApiPlatform", "outside", "quiet",
++  "routineRunId", "surface", "surfaceSource", "snoozedUntil", "link", "linkAuto", "appliedCompactionId", "contextFloor", "lastContextModel", "usage", "setupRequest", "botApi", "botApiAsOwner", "botApiRoot", "botApiPlatform", "botApiChannel", "outside", "quiet",
+ ] as const satisfies readonly (keyof TaskRecord)[];
+ export type TaskPatch = Partial<Pick<TaskRecord, typeof TASK_PATCH_FIELDS[number]>>;
+ 
+diff --git a/server/testing/fake-line.mjs b/server/testing/fake-line.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4e945ef5c01df660ee598b6f7ab40e0aa3746af0
+--- /dev/null
++++ b/server/testing/fake-line.mjs
+@@ -0,0 +1,46 @@
++// LINE's Messaging API for the e2e fixture: one official account, whose channel ID and secret are below. What the
++// server sends to customers lands in line-outbox.jsonl; the webhook address it stores lands in line-endpoint.json, and
++// LINE's own "Use webhook" switch is on once line-webhook-active exists.
++import { createHmac } from "node:crypto";
++import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
++import { join } from "node:path";
++
++const dir = process.env.OMB_DATA_DIR;
++if (!dir || (dir !== process.env.HOME && dir !== join(process.env.HOME, ".openmausbot")) || process.env.OMB_TEST_LINE !== "1") throw new Error("Isolated LINE fixture required");
++const CHANNEL_ID = "2001234567", CHANNEL_SECRET = "0123456789abcdef0123456789abcdef", ACCOUNT = "U" + "a".repeat(32);
++const endpointFile = join(dir, "line-endpoint.json");
++const original = globalThis.fetch;
++let issued = 0;
++globalThis.fetch = async (input, init) => {
++  const url = String(input);
++  if (!url.startsWith("https://api.line.me/")) return original(input, init);
++  const path = new URL(url).pathname, method = init?.method ?? "GET";
++  const refused = (status) => Response.json({ message: "refused" }, { status });
++  if (path === "/v2/oauth/accessToken") {
++    const form = new URLSearchParams(String(init.body));
++    if (form.get("client_id") !== CHANNEL_ID || form.get("client_secret") !== CHANNEL_SECRET) return refused(400);
++    return Response.json({ access_token: "fixture-line-token-" + ++issued + "-" + "t".repeat(24), expires_in: 2_592_000, token_type: "Bearer" });
++  }
++  if (path === "/v2/oauth/revoke") return Response.json({});
++  if (!/^Bearer fixture-line-token-\d+-t{24}$/.test(init?.headers?.authorization ?? "")) return refused(401);
++  const body = init?.body ? JSON.parse(init.body) : {};
++  const sent = (kind) => { appendFileSync(join(dir, "line-outbox.jsonl"), JSON.stringify({ kind, ...body }) + "\n"); return Response.json({}); };
++  if (path === "/v2/bot/info") return Response.json({ userId: ACCOUNT, basicId: "@fixture", displayName: "Fixture Studio", chatMode: "bot", markAsReadMode: "auto" });
++  if (path === "/v2/bot/channel/webhook/endpoint" && method === "PUT") { writeFileSync(endpointFile, JSON.stringify(body)); return Response.json({}); }
++  if (path === "/v2/bot/channel/webhook/endpoint") {
++    return Response.json({ endpoint: existsSync(endpointFile) ? JSON.parse(readFileSync(endpointFile, "utf8")).endpoint : "", active: existsSync(join(dir, "line-webhook-active")) });
++  }
++  if (path === "/v2/bot/channel/webhook/test") {
++    // As LINE does: one signed delivery with no events to the stored address.
++    const payload = JSON.stringify({ destination: ACCOUNT, events: [] });
++    const answer = await original(JSON.parse(readFileSync(endpointFile, "utf8")).endpoint, {
++      method: "POST", body: payload, headers: { "content-type": "application/json", "x-line-signature": createHmac("sha256", CHANNEL_SECRET).update(payload).digest("base64") },
++    }).catch(() => undefined);
++    return Response.json({ success: answer?.status === 200, statusCode: answer?.status ?? 0 });
++  }
++  if (path.startsWith("/v2/bot/profile/")) return path.endsWith("1".repeat(32)) ? Response.json({ displayName: "Ada" }) : refused(404);
++  if (path === "/v2/bot/chat/loading/start") return sent("typing");
++  if (path === "/v2/bot/message/reply") return String(body.replyToken).startsWith("expired") ? refused(400) : sent("reply");
++  if (path === "/v2/bot/message/push") return sent("push");
++  throw new Error("Unexpected LINE call");
++};
+diff --git a/server/workspace-backup-policy.test.ts b/server/workspace-backup-policy.test.ts
+index 2953859cd20845052714231f11acce019314b31c..86b5c3ce9259e2c5d130fa5b9d16ab3729ce90be 100644
+--- a/server/workspace-backup-policy.test.ts
++++ b/server/workspace-backup-policy.test.ts
+@@ -91,7 +91,7 @@ describe("workspace backup data boundary", () => {
+   });
+ 
+   it("never exports or restores iCloud Calendar or Telegram credentials and keys", () => {
+-    for (const path of ["telegram.json.enc", "telegram-key", "telegram-key.4242.05a7b3e0-1234.tmp", "icloud-calendar.json.enc", "icloud-calendar-key", "icloud-calendar.json.enc.4242.05a7b3e0-1234-4abc-8def-0123456789ab.tmp", "icloud-calendar-key.12.05a7b3e0-1234.tmp"]) {
++    for (const path of ["line.json.enc", "line-key", "line-key.4242.05a7b3e0-1234.tmp", "telegram.json.enc", "telegram-key", "telegram-key.4242.05a7b3e0-1234.tmp", "icloud-calendar.json.enc", "icloud-calendar-key", "icloud-calendar.json.enc.4242.05a7b3e0-1234-4abc-8def-0123456789ab.tmp", "icloud-calendar-key.12.05a7b3e0-1234.tmp"]) {
+       expect(excludedWorkspaceAuthPath(path)).toBe(true);
+     }
+     for (const path of ["icloud-calendar.json", "icloud-calendar-keynotes", "workspaces/bot/icloud-calendar.json.enc", "attachments/icloud-calendar-key"]) expect(excludedWorkspaceAuthPath(path)).toBe(false);
+diff --git a/server/workspace-backup-policy.ts b/server/workspace-backup-policy.ts
+index 85bc7af05c83c723fff7978cc46d23936f958b31..7e35d6882a38cffc9c5c3d7de8843efb217902d7 100644
+--- a/server/workspace-backup-policy.ts
++++ b/server/workspace-backup-policy.ts
+@@ -90,8 +90,9 @@ export function excludedWorkspaceAuthPath(path: string): boolean {
+   if (/^(?:logins\.json\.enc|member-secrets\.json\.enc|logins-key|webhook-key|grok-connector-key)(?:$|\.\d+\.[0-9a-f-]+\.tmp$)/.test(path)) return true;
+   // A mailbox's sealed store and the key beside it: together they would restore its passwords in the clear.
+   if (legacyMailboxCredentialPath(path)) return true;
+-  // Restoring the sealed stores alongside their keys would copy the calendar password and Telegram token.
+-  if (/^(?:icloud-calendar\.json\.enc|icloud-calendar-key|telegram\.json\.enc|telegram-key)(?:$|\.\d+\.[0-9a-f-]+\.tmp$)/.test(path.toLowerCase())) return true;
++  // Restoring the sealed stores alongside their keys would copy the calendar password, the Telegram token and a LINE
++  // channel's secret; a copy of the LINE store would also answer the same official account from two servers.
++  if (/^(?:icloud-calendar\.json\.enc|icloud-calendar-key|telegram\.json\.enc|telegram-key|line\.json\.enc|line-key)(?:$|\.\d+\.[0-9a-f-]+\.tmp$)/.test(path.toLowerCase())) return true;
+   // A Cloud home's connected-apps installation: its connected accounts belong to it, so a copy would share them.
+   if (/^connected-apps-installation\.json(?:$|\.\d+\.[0-9a-f-]+\.tmp$)/.test(path)) return true;
+   // A Team Cloud's kept rules: a restored Cloud asks the Admin for the ones in force now.
+diff --git a/shared/line.ts b/shared/line.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..ca359cec370dfa951cd6c9033b166aa89e44eb1a
+--- /dev/null
++++ b/shared/line.ts
+@@ -0,0 +1,42 @@
++/** Why a LINE connection does not work, as its card says it. */
++export type LineIssue =
++  | "credentials" | "address" | "conflict" | "network" | "webhook" | "inactive" | "engine" | "plan" | "storage" | "unavailable" | "limit" | "taken";
++
++/** The fixed lines a customer gets when the bot has no answer for them. */
++export interface LineNotices { busy: string; late: string; failed: string }
++
++export interface LineStatus {
++  state: "off" | "connected" | "unavailable";
++  /** Whether this viewer may connect, change or remove it. */
++  canManage?: boolean;
++  issue?: LineIssue;
++  /** The official account's name and its `@id`. */
++  displayName?: string;
++  basicId?: string;
++  /** Where a customer adds the account as a friend. */
++  addUrl?: string;
++  /** The account's response settings in LINE Official Account Manager, where its webhook and auto-replies are switched. */
++  settingsUrl?: string;
++  webhookUrl?: string;
++  /** LINE's own "Use webhook" switch, which only its console changes. */
++  webhookActive?: boolean;
++  /** The host LINE sends this account's deliveries to now, when that is another service (issue `taken`). */
++  webhookTaken?: string;
++  /** The host the account's webhook pointed at before this server took it over: offered back on disconnect. */
++  previousWebhook?: string;
++  pushWhenLate?: boolean;
++  /** The most push messages this channel sends in a calendar month, and how many it has sent in this one. */
++  pushLimit?: number;
++  pushedThisMonth?: number;
++  notices?: LineNotices;
++  customers?: number;
++  received?: number;
++  answered?: number;
++  undelivered?: number;
++  lastMessageAt?: number;
++}
++
++export const LINE_NOTICE_MAX = 300;
++/** LINE's free plan in most countries allows about this many push messages a month. */
++export const LINE_PUSH_LIMIT_DEFAULT = 200;
++export const LINE_PUSH_LIMIT_MAX = 100_000;
+diff --git a/shared/vault.ts b/shared/vault.ts
+index 707c3628c12bc370c23eeee22dfd7ccf6ca2e329..a7306b41e574199762bbce3d0518d0e39a153d87 100644
+--- a/shared/vault.ts
++++ b/shared/vault.ts
+@@ -45,7 +45,7 @@ export const MASKED_ENTRY_NAMES = Object.freeze({
+ /** Set only on an entry whose `name` the server generated, so a client translates it; a name the person typed has no key and is shown as typed. */
+ export type MaskedEntryNameKey = keyof typeof MASKED_ENTRY_NAMES;
+ 
+-export type MaskedScrubberSource = "email" | "icloud" | "telegram" | "boat";
++export type MaskedScrubberSource = "email" | "icloud" | "telegram" | "line" | "boat";
+ 
+ /** A scrubber the server runs for a sign-in it holds, shown read-only: how many values it masks, never which. */
+ export interface MaskedScrubber {
+diff --git a/src/components/MaskedWords.tsx b/src/components/MaskedWords.tsx
+index 478aab426f881b82b5ac385cb020ba80a54694ca..4d641bb5027a2ae4bf336375d31e17b349183bfa 100644
+--- a/src/components/MaskedWords.tsx
++++ b/src/components/MaskedWords.tsx
+@@ -41,6 +41,7 @@ const SCRUBBER_LABELS = new Map<string, LocaleKey>(Object.entries({
+   email: "settings.vault.masked.scrubber.email",
+   icloud: "settings.vault.masked.scrubber.icloud",
+   telegram: "settings.vault.masked.scrubber.telegram",
++  line: "settings.vault.masked.scrubber.line",
+   boat: "settings.vault.masked.scrubber.boat",
+ } satisfies Record<MaskedScrubberSource, LocaleKey>));
+ 
+diff --git a/src/components/bot-panel/SettingsPage.tsx b/src/components/bot-panel/SettingsPage.tsx
+index 4662d39dbf5f02c7c1c964beb47630de7486fe9f..c008d05bd0318c34510bc5a99e8e05bc5b42f847 100644
+--- a/src/components/bot-panel/SettingsPage.tsx
++++ b/src/components/bot-panel/SettingsPage.tsx
+@@ -25,6 +25,7 @@ import { Layer } from "../Layer";
+ import { offersReasoning } from "../model-picker-reasoning";
+ import { SoulField } from "../SoulField";
+ import { BotApiCard } from "../bot-settings/BotApiCard";
++import { LineCard } from "../bot-settings/LineCard";
+ import { CheckWorkSetting } from "../bot-settings/CheckWorkSetting";
+ import { PackageProvenance } from "../bot-settings/PackageProvenance";
+ import { REPLY_STYLE_LABELS } from "../bot-settings/ReplyStyleField";
+@@ -269,6 +270,7 @@ export function SettingsPage({ bot, derived, renderPage, popup = null, onPopup }
+               </Card>
+             )}
+             <BotApiCard bot={bot} webhooksLink={!placed} />
++            <LineCard bot={bot} />
+           </>,
+         };
+       default:
+diff --git a/src/components/bot-settings/AccessSection.tsx b/src/components/bot-settings/AccessSection.tsx
+index e644144defa6faedb30d768004805c6e9059acc5..b2be07c8dcf10205129c9ae169448caf352caf42 100644
+--- a/src/components/bot-settings/AccessSection.tsx
++++ b/src/components/bot-settings/AccessSection.tsx
+@@ -25,6 +25,7 @@ import { ProposalStatus } from "./ProposalStatus";
+ import { ToolGroupsCard } from "./ToolGroupsCard";
+ import { ToolSelectionCard } from "./ToolSelectionCard";
+ import { BotApiCard } from "./BotApiCard";
++import { LineCard } from "./LineCard";
+ import { ToolBudgetLine } from "./ToolBudgetLine";
+ import { BulkAccessDialog } from "./BulkAccessDialog";
+ import { useCloudPlan } from "../ProIntroduction";
+@@ -814,6 +815,8 @@ export function AccessSection({
+ 
+       {!draft && shows("webhooks") && <BotApiCard bot={bot} />}
+ 
++      {!draft && shows("webhooks") && <LineCard bot={bot} />}
++
+       {!draft && shows("webhooks") && <div className="rounded-xl bg-card p-4">
+         <div className="text-[15px] font-medium text-ink">{t("botAccess.webhooks.title")}</div>
+         <div className="mt-0.5 text-[13px] text-ink-secondary">{t("botAccess.webhooks.description")}</div>
+diff --git a/src/components/bot-settings/LineCard.dom.test.ts b/src/components/bot-settings/LineCard.dom.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..aeda9765584418b3d0366ed92d024a8ac3b50618
+--- /dev/null
++++ b/src/components/bot-settings/LineCard.dom.test.ts
+@@ -0,0 +1,159 @@
++// @vitest-environment happy-dom
++// The LINE card in a real DOM against the harness's answers: two values in, the account's standing out, and the secret
++// nowhere once it is sent.
++import { createElement } from "react";
++import { flushSync } from "react-dom";
++import { createRoot, type Root } from "react-dom/client";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import { setLocale } from "@/lib/i18n";
++import type { Bot } from "@/state/store";
++
++const SECRET = "0123456789abcdef0123456789abcdef";
++const CONNECTED = {
++  state: "connected", canManage: true, displayName: "Studio", basicId: "@578test", addUrl: "https://line.me/R/ti/p/%40578test",
++  settingsUrl: "https://manager.line.biz/account/%40578test/setting/response", webhookUrl: "https://bots.example/hooks/line/abc", webhookActive: false, issue: "inactive",
++  pushWhenLate: false, notices: { busy: "busy", late: "late", failed: "failed" }, customers: 0, received: 0, answered: 0, undelivered: 0,
++};
++const fixture = vi.hoisted(() => ({ status: null as Record<string, unknown> | null, sent: [] as Array<{ method: string; body?: any }>, refuse: null as string | null }));
++vi.mock("@/lib/copy-text", () => ({ copyText: async () => "copied" }));
++vi.mock("@/state/store", async (importOriginal) => {
++  const original = await importOriginal<typeof import("@/state/store")>();
++  return {
++    ...original,
++    api: async (_path: string, init?: { method?: string; body?: string }) => {
++      if (!init?.method) return fixture.status;
++      const body = init.body ? JSON.parse(init.body) : undefined;
++      fixture.sent.push({ method: init.method, body });
++      if (fixture.refuse) throw new original.ApiError(fixture.refuse, 400, { error: fixture.refuse, ...fixture.status });
++      if (init.method === "DELETE") fixture.status = { state: "off", canManage: true };
++      else if (body.action === "connect") fixture.status = { ...CONNECTED, notices: body.notices };
++      else if (body.action === "check") fixture.status = { ...fixture.status, webhookActive: true, issue: undefined };
++      else if (body.action === "takeover") fixture.status = { ...fixture.status, issue: "inactive", webhookTaken: undefined, previousWebhook: "odoo.example" };
++      else if (body.action === "disconnect") fixture.status = { state: "off", canManage: true };
++      else fixture.status = { ...fixture.status, ...(body.pushWhenLate === undefined ? {} : { pushWhenLate: body.pushWhenLate }), ...(body.pushLimit === undefined ? {} : { pushLimit: body.pushLimit }), ...(body.notices ? { notices: body.notices } : {}) };
++      return fixture.status;
++    },
++  };
++});
++
++const { LineCard, lineIssueWords, statsLine } = await import("./LineCard");
++
++let host: HTMLDivElement;
++let root: Root;
++const bot = { id: "b1", name: "Scout" } as Bot;
++const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((resolve) => setTimeout(resolve, 0)); };
++const mount = async () => { flushSync(() => root.render(createElement(LineCard, { bot }))); await settle(); };
++const find = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
++const click = async (id: string) => { flushSync(() => find(id)!.click()); await settle(); };
++const type = (id: string, value: string) => {
++  const input = find(id) as HTMLInputElement;
++  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
++  flushSync(() => input.dispatchEvent(new Event("input", { bubbles: true })));
++};
++
++beforeEach(() => {
++  setLocale("en");
++  Object.assign(fixture, { status: { state: "off", canManage: true }, sent: [], refuse: null });
++  host = document.createElement("div");
++  document.body.append(host);
++  root = createRoot(host);
++});
++afterEach(() => { flushSync(() => root.unmount()); host.remove(); });
++
++describe("the LINE card", () => {
++  it("connects with the two values, then shows the account and the one step left, and keeps no secret", async () => {
++    await mount();
++    expect(find("bot-line-connect")!.hasAttribute("disabled")).toBe(true);
++    expect((find("bot-line-channel-secret") as HTMLInputElement).type).toBe("password");
++    type("bot-line-channel-id", " 2001234567 ");
++    type("bot-line-channel-secret", SECRET);
++    await click("bot-line-connect");
++    expect(fixture.sent).toEqual([{ method: "POST", body: { action: "connect", channelId: "2001234567", channelSecret: SECRET,
++      notices: { busy: expect.stringContaining("many messages"), late: expect.stringContaining("longer than usual"), failed: expect.stringContaining("could not answer") } } }]);
++    expect(find("bot-line-account")!.textContent).toBe("Connected to Studio (@578test)");
++    expect(find("bot-line-add")!.getAttribute("href")).toBe("https://line.me/R/ti/p/%40578test");
++    expect(find("bot-line-settings")!.getAttribute("href")).toBe(CONNECTED.settingsUrl);
++    expect(find("bot-line-issue")!.textContent).toContain("turn on Webhook");
++    expect(find("bot-line-ready")).toBeNull();
++    expect(find("bot-line-stats")!.textContent).toBe("No customer has written yet.");
++    expect(host.innerHTML).not.toContain(SECRET);
++    await click("bot-line-check");
++    expect(find("bot-line-issue")).toBeNull();
++    expect(find("bot-line-ready")!.textContent).toBe("LINE reaches this bot, and it answers your customers.");
++  });
++
++  it("says why LINE refused, in words, and leaves the form to try again", async () => {
++    await mount();
++    fixture.refuse = "credentials";
++    type("bot-line-channel-id", "2001234567");
++    type("bot-line-channel-secret", SECRET);
++    await click("bot-line-connect");
++    expect(find("bot-line-issue")!.textContent).toBe("LINE did not accept this Channel ID and Channel secret. Copy both again from the Messaging API page.");
++    expect(find("bot-line-connect")).not.toBeNull();
++    expect(lineIssueWords("something new")).toBe("LINE can't be connected here right now.");
++    expect(lineIssueWords(undefined)).toBeNull();
++  });
++
++  it("switches push for late answers, and disconnects only after a second press", async () => {
++    fixture.status = { ...CONNECTED, webhookActive: true, issue: undefined, customers: 2, received: 5, answered: 4, undelivered: 1 };
++    await mount();
++    expect(find("bot-line-stats")!.textContent).toBe("2 customers · 5 messages · 4 answered · 1 got no answer");
++    await click("bot-line-push");
++    expect(fixture.sent.at(-1)).toEqual({ method: "POST", body: { action: "settings", pushWhenLate: true } });
++    expect(find("bot-line-push")!.getAttribute("aria-checked")).toBe("true");
++    await click("bot-line-disconnect");
++    expect(fixture.sent.length).toBe(1);
++    await click("bot-line-disconnect-confirm");
++    expect(fixture.sent.at(-1)).toEqual({ method: "DELETE", body: undefined });
++    expect(find("bot-line-connect")).not.toBeNull();
++  });
++
++  it("shows someone who can't edit the bot the account and nothing to change, and nothing at all where LINE can't be used", async () => {
++    fixture.status = { state: "connected", canManage: false, displayName: "Studio", basicId: "@578test", addUrl: CONNECTED.addUrl };
++    await mount();
++    expect(find("bot-line-account")!.textContent).toBe("Connected to a LINE Official Account: Studio (@578test)");
++    for (const gone of ["bot-line-check", "bot-line-push", "bot-line-disconnect", "bot-line-webhook", "bot-line-issue"]) expect(find(gone), gone).toBeNull();
++    flushSync(() => root.unmount()); root = createRoot(host);
++    fixture.status = { state: "off", canManage: false };
++    await mount();
++    expect(find("bot-line-connect")).toBeNull();
++    expect(host.textContent).toContain("Only someone who can edit Scout can connect it to LINE.");
++    flushSync(() => root.unmount()); root = createRoot(host);
++    fixture.status = { state: "unavailable" };
++    await mount();
++    expect(find("bot-line")).toBeNull();
++    expect(statsLine({ received: 0 })).toBe("No customer has written yet.");
++  });
++
++  it("names the service that has the account's webhook, takes it only when asked, and offers to give it back", async () => {
++    fixture.status = { ...CONNECTED, issue: "taken", webhookTaken: "odoo.example" };
++    await mount();
++    expect(find("bot-line-issue")!.textContent).toContain("already sends its messages to odoo.example");
++    expect(find("bot-line-ready")).toBeNull();
++    await click("bot-line-takeover");
++    expect(fixture.sent).toEqual([{ method: "POST", body: { action: "takeover" } }]);
++    expect(find("bot-line-takeover")).toBeNull();
++    await click("bot-line-disconnect");
++    expect(find("bot-line-disconnect-restore")!.textContent).toBe("Disconnect and give the webhook back to odoo.example");
++    await click("bot-line-disconnect-restore");
++    expect(fixture.sent.at(-1)).toEqual({ method: "POST", body: { action: "disconnect", restore: true } });
++    expect(find("bot-line-connect")).not.toBeNull();
++  });
++
++  it("shows this month's push messages and saves a monthly limit, only while push is on", async () => {
++    fixture.status = { ...CONNECTED, webhookActive: true, issue: undefined, pushLimit: 200, pushedThisMonth: 0 };
++    await mount();
++    expect(find("bot-line-pushed")).toBeNull();
++    fixture.status = { ...fixture.status, pushWhenLate: true, pushedThisMonth: 37 };
++    flushSync(() => root.unmount()); root = createRoot(host);
++    await mount();
++    expect(find("bot-line-pushed")!.textContent).toBe("37 of 200 push messages sent this month");
++    expect(find("bot-line-push-limit-save")!.hasAttribute("disabled")).toBe(true);
++    type("bot-line-push-limit", "abc");
++    expect(find("bot-line-push-limit-save")!.hasAttribute("disabled")).toBe(true);
++    type("bot-line-push-limit", "500");
++    await click("bot-line-push-limit-save");
++    expect(fixture.sent.at(-1)).toEqual({ method: "POST", body: { action: "settings", pushLimit: 500 } });
++    expect(find("bot-line-pushed")!.textContent).toBe("37 of 500 push messages sent this month");
++  });
++});
+diff --git a/src/components/bot-settings/LineCard.tsx b/src/components/bot-settings/LineCard.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..c71f63de633f7868b8c0c412af1964acdc79fc82
+--- /dev/null
++++ b/src/components/bot-settings/LineCard.tsx
+@@ -0,0 +1,217 @@
++import { useEffect, useState } from "react";
++import { Copy, ExternalLink } from "lucide-react";
++
++import { cn } from "@/lib/cn";
++import { copyText } from "@/lib/copy-text";
++import { t } from "@/lib/i18n";
++import type { LocaleKey } from "@/locales";
++import { api, ApiError, type Bot } from "@/state/store";
++import { LINE_NOTICE_MAX, LINE_PUSH_LIMIT_MAX, type LineIssue, type LineNotices, type LineStatus } from "../../../shared/line";
++import { Switch } from "../SettingsPrimitives";
++
++const buttonCls = "rounded-lg bg-control px-3 py-1.5 text-[13px] text-ink hover:bg-raised-hover disabled:cursor-not-allowed disabled:opacity-50";
++const inputCls = "w-full rounded-lg bg-inset px-3 py-2 text-[13px] text-ink outline-none placeholder:text-ink-tertiary focus:ring-1 focus:ring-ink/20";
++const ISSUES = {
++  credentials: "botLine.issue.credentials", address: "botLine.issue.address", conflict: "botLine.issue.conflict", network: "botLine.issue.network",
++  webhook: "botLine.issue.webhook", inactive: "botLine.issue.inactive", engine: "botLine.issue.engine", plan: "botLine.issue.plan",
++  storage: "botLine.issue.storage", limit: "botLine.issue.limit", unavailable: "botLine.issue.unavailable", taken: "botLine.issue.taken",
++} satisfies Record<LineIssue, LocaleKey>;
++const NOTICE_KEYS = ["busy", "late", "failed"] as const;
++const NOTICE_LABELS = { busy: "botLine.notice.busy", late: "botLine.notice.late", failed: "botLine.notice.failed" } satisfies Record<keyof LineNotices, LocaleKey>;
++
++export const lineIssueWords = (issue: string | undefined, host = ""): string | null =>
++  issue === undefined ? null : t(Object.hasOwn(ISSUES, issue) ? ISSUES[issue as LineIssue] : "botLine.issue.unavailable", { host });
++
++/** What a customer reads when the bot has no answer, in the language of whoever connects the account. */
++const defaultNotices = (): LineNotices => ({ busy: t("botLine.default.busy"), late: t("botLine.default.late"), failed: t("botLine.default.failed") });
++
++export function statsLine(status: Pick<LineStatus, "customers" | "received" | "answered">): string {
++  return status.received ? t("botLine.stats", { customers: status.customers ?? 0, received: status.received, answered: status.answered ?? 0 }) : t("botLine.statsNone");
++}
++
++/** One bot's LINE channel: how it stands, and what a person may change. */
++export function useBotLine(bot: Pick<Bot, "id">) {
++  const [status, setStatus] = useState<LineStatus | null>(null);
++  const [busy, setBusy] = useState<"connect" | "check" | "takeover" | "save" | "disconnect" | null>(null);
++  const [error, setError] = useState<string | null>(null);
++  const path = `/api/bots/${bot.id}/line`;
++
++  useEffect(() => {
++    let cancelled = false;
++    setStatus(null);
++    setError(null);
++    api<LineStatus>(path).then((loaded) => { if (!cancelled) setStatus(loaded); }).catch(() => { if (!cancelled) setStatus({ state: "unavailable" }); });
++    return () => { cancelled = true; };
++  }, [path]);
++
++  const change = async (kind: NonNullable<typeof busy>, init: RequestInit): Promise<boolean> => {
++    setBusy(kind);
++    setError(null);
++    try {
++      setStatus(await api<LineStatus>(path, init));
++      return true;
++    } catch (failure) {
++      const body = failure instanceof ApiError ? failure.body : undefined;
++      // A refusal carries how the channel stands now, so the card never shows a stale state beside the reason.
++      if (body && typeof body.state === "string") { const { error: _reason, ...rest } = body; setStatus(rest as unknown as LineStatus); }
++      setError(lineIssueWords(typeof body?.error === "string" ? body.error : "network"));
++      return false;
++    } finally { setBusy(null); }
++  };
++  const post = (kind: NonNullable<typeof busy>, body: Record<string, unknown>) =>
++    change(kind, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
++
++  return {
++    status, busy, error,
++    connect: (channelId: string, channelSecret: string) => post("connect", { action: "connect", channelId: channelId.trim(), channelSecret: channelSecret.trim(), notices: defaultNotices() }),
++    check: () => post("check", { action: "check" }),
++    takeOver: () => post("takeover", { action: "takeover" }),
++    save: (settings: { pushWhenLate?: boolean; pushLimit?: number; notices?: LineNotices }) => post("save", { action: "settings", ...settings }),
++    disconnect: () => change("disconnect", { method: "DELETE" }),
++    disconnectRestoring: () => post("disconnect", { action: "disconnect", restore: true }),
++  };
++}
++
++/** A bot's LINE Official Account, in Bot settings under the Bot API: two values to paste, then how it stands. */
++export function LineCard({ bot, className }: { bot: Bot; className?: string }) {
++  const { status, busy, error, connect, check, takeOver, save, disconnect, disconnectRestoring } = useBotLine(bot);
++  const [limit, setLimit] = useState<string | null>(null);
++  const [channelId, setChannelId] = useState("");
++  const [channelSecret, setChannelSecret] = useState("");
++  const [copied, setCopied] = useState(false);
++  const [confirming, setConfirming] = useState(false);
++  const [notices, setNotices] = useState<LineNotices | null>(null);
++  const [saved, setSaved] = useState(false);
++  useEffect(() => { setNotices(null); setLimit(null); setConfirming(false); setChannelId(""); setChannelSecret(""); }, [bot.id, status?.state]);
++
++  if (!status || status.state === "unavailable") return null;
++  const canManage = status.canManage === true;
++  const shownNotices = notices ?? status.notices ?? defaultNotices();
++  const noticesValid = NOTICE_KEYS.every((key) => shownNotices[key].trim().length > 0 && shownNotices[key].length <= LINE_NOTICE_MAX);
++  const issue = error ?? lineIssueWords(status.issue, status.webhookTaken);
++  const limitValue = limit === null ? null : /^\d{1,6}$/.test(limit) && Number(limit) <= LINE_PUSH_LIMIT_MAX ? Number(limit) : NaN;
++
++  return (
++    <div className={cn("rounded-xl bg-card p-4", className)} data-testid="bot-line">
++      <div className="text-[15px] font-medium text-ink">{t("botLine.title")}</div>
++      <div className="mt-0.5 text-[13px] text-ink-secondary">{canManage || status.state === "connected" ? t("botLine.lede", { name: bot.name }) : t("botLine.notAllowed", { name: bot.name })}</div>
++
++      {status.state === "off" && canManage && (
++        <form
++          className="mt-3 flex flex-col gap-2"
++          onSubmit={(event) => { event.preventDefault(); void connect(channelId, channelSecret).then((ok) => { if (ok) setChannelSecret(""); }); }}
++        >
++          <input aria-label={t("botLine.channelId")} placeholder={t("botLine.channelId")} value={channelId} onChange={(event) => setChannelId(event.target.value)}
++            inputMode="numeric" autoComplete="off" spellCheck={false} className={inputCls} data-testid="bot-line-channel-id" />
++          <input aria-label={t("botLine.channelSecret")} placeholder={t("botLine.channelSecret")} value={channelSecret} onChange={(event) => setChannelSecret(event.target.value)}
++            type="password" autoComplete="off" spellCheck={false} className={inputCls} data-testid="bot-line-channel-secret" />
++          <div className="flex items-center justify-between gap-3">
++            <div className="min-w-0 text-[12px] text-ink-secondary">{t("botLine.where")}</div>
++            <button type="submit" disabled={busy !== null || !channelId.trim() || !channelSecret.trim()} className={buttonCls} data-testid="bot-line-connect">
++              {busy === "connect" ? t("botLine.connecting") : t("botLine.connect")}
++            </button>
++          </div>
++        </form>
++      )}
++
++      {status.state === "connected" && (
++        <div className="mt-3 flex flex-col gap-2">
++          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-inset px-3 py-2">
++            <div className="min-w-0 text-[13px] text-ink" data-testid="bot-line-account">{t(canManage ? "botLine.connected" : "botLine.connectedOther", { name: status.displayName ?? "", id: status.basicId ?? "" })}</div>
++            {status.addUrl && (
++              <a href={status.addUrl} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[13px] text-ink-secondary hover:text-ink" data-testid="bot-line-add">
++                {t("botLine.add")}<ExternalLink size={13} aria-hidden="true" />
++              </a>
++            )}
++          </div>
++          {canManage && (
++            <>
++              {!issue && <div className="text-[13px] text-success" data-testid="bot-line-ready">{t("botLine.ready")}</div>}
++              <div className="text-[12px] text-ink-secondary">{t("botLine.reminder")}</div>
++              <div className="flex flex-wrap items-center gap-2">
++                {status.settingsUrl && (
++                  <a href={status.settingsUrl} target="_blank" rel="noopener noreferrer" className={cn(buttonCls, "inline-flex items-center gap-1.5")} data-testid="bot-line-settings">
++                    {t("botLine.openSettings")}<ExternalLink size={13} aria-hidden="true" />
++                  </a>
++                )}
++                <button type="button" onClick={() => void check()} disabled={busy !== null} className={buttonCls} data-testid="bot-line-check">
++                  {busy === "check" ? t("botLine.checking") : t("botLine.check")}
++                </button>
++                {status.issue === "taken" && (
++                  <button type="button" onClick={() => void takeOver()} disabled={busy !== null} className={buttonCls} data-testid="bot-line-takeover">
++                    {busy === "takeover" ? t("botLine.checking") : t("botLine.takeover")}
++                  </button>
++                )}
++              </div>
++              <details className="text-[12px] text-ink-secondary">
++                <summary className="cursor-pointer">{t("botLine.webhook")} · {t("botLine.webhookSet")}</summary>
++                <div className="mt-1.5 flex items-start gap-2">
++                  <pre className="min-w-0 flex-1 whitespace-pre-wrap break-all rounded-lg bg-inset px-3 py-2 font-mono text-[12px] text-ink" data-testid="bot-line-webhook">{status.webhookUrl}</pre>
++                  <button type="button" className={cn(buttonCls, "inline-flex shrink-0 items-center gap-1.5")}
++                    onClick={() => void copyText(status.webhookUrl ?? "").then((result) => { setCopied(result === "copied"); window.setTimeout(() => setCopied(false), 1500); })}>
++                    <Copy size={13} aria-hidden="true" />{copied ? t("botLine.copied") : t("botLine.copy")}
++                  </button>
++                </div>
++              </details>
++              <div className="flex items-start justify-between gap-4 rounded-lg bg-inset px-3 py-2">
++                <div className="min-w-0">
++                  <div className="text-[13px] text-ink">{t("botLine.push")}</div>
++                  <div className="mt-0.5 text-[12px] text-ink-secondary">{t("botLine.pushHint")}</div>
++                </div>
++                <Switch aria-label={t("botLine.push")} checked={status.pushWhenLate === true} disabled={busy !== null}
++                  onClick={() => void save({ pushWhenLate: status.pushWhenLate !== true })} data-testid="bot-line-push" />
++              </div>
++              {status.pushWhenLate && (
++                <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-secondary">
++                  <span data-testid="bot-line-pushed">{t("botLine.pushCount", { count: status.pushedThisMonth ?? 0, limit: status.pushLimit ?? 0 })}</span>
++                  <span className="flex items-center gap-2">
++                    <label className="flex items-center gap-2">
++                      <span>{t("botLine.pushLimit")}</span>
++                      <input value={limit ?? String(status.pushLimit ?? 0)} onChange={(event) => setLimit(event.target.value)} inputMode="numeric"
++                        className={cn(inputCls, "w-24")} data-testid="bot-line-push-limit" />
++                    </label>
++                    <button type="button" className={buttonCls} disabled={busy !== null || limitValue === null || Number.isNaN(limitValue)} data-testid="bot-line-push-limit-save"
++                      onClick={() => void save({ pushLimit: limitValue! }).then((ok) => { if (ok) setLimit(null); })}>{t("botLine.save")}</button>
++                  </span>
++                </div>
++              )}
++              <details className="text-[12px] text-ink-secondary" data-testid="bot-line-notices">
++                <summary className="cursor-pointer">{t("botLine.notices")}</summary>
++                <div className="mt-1.5 flex flex-col gap-2">
++                  {NOTICE_KEYS.map((key) => (
++                    <label key={key} className="flex flex-col gap-1">
++                      <span>{t(NOTICE_LABELS[key])}</span>
++                      <input value={shownNotices[key]} maxLength={LINE_NOTICE_MAX} className={inputCls}
++                        onChange={(event) => { setSaved(false); setNotices({ ...shownNotices, [key]: event.target.value }); }} />
++                    </label>
++                  ))}
++                  <div className="flex items-center justify-end gap-2">
++                    {saved && <span>{t("botLine.saved")}</span>}
++                    <button type="button" className={buttonCls} disabled={busy !== null || !notices || !noticesValid}
++                      onClick={() => void save({ notices: shownNotices }).then((ok) => { if (ok) { setNotices(null); setSaved(true); } })}>{t("botLine.save")}</button>
++                  </div>
++                </div>
++              </details>
++              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-secondary">
++                <span data-testid="bot-line-stats">{statsLine(status)}{status.undelivered ? ` · ${t("botLine.undelivered", { count: status.undelivered })}` : ""}</span>
++                {confirming ? (
++                  <span className="flex flex-wrap items-center gap-2">
++                    <span>{t("botLine.disconnectConfirm")}</span>
++                    <button type="button" className={buttonCls} disabled={busy !== null} onClick={() => void disconnect()} data-testid="bot-line-disconnect-confirm">{t("botLine.disconnect")}</button>
++                    {status.previousWebhook && (
++                      <button type="button" className={buttonCls} disabled={busy !== null} onClick={() => void disconnectRestoring()} data-testid="bot-line-disconnect-restore">{t("botLine.restore", { host: status.previousWebhook })}</button>
++                    )}
++                    <button type="button" className={buttonCls} onClick={() => setConfirming(false)}>{t("common.cancel")}</button>
++                  </span>
++                ) : (
++                  <button type="button" className={buttonCls} disabled={busy !== null} onClick={() => setConfirming(true)} data-testid="bot-line-disconnect">{t("botLine.disconnect")}</button>
++                )}
++              </div>
++            </>
++          )}
++        </div>
++      )}
++      {issue && canManage && <div className={cn("mt-2 text-[12px]", error || (status.issue !== "inactive" && status.issue !== "taken") ? "text-danger" : "text-warning")} data-testid="bot-line-issue">{issue}</div>}
++    </div>
++  );
++}
+diff --git a/src/locales/en.json b/src/locales/en.json
+index 36172c7f5f4060e1365e17be3d795ec8116adacb..a0e2fda42781619bf8ff25bdf0b7f9750e5c3a09 100644
+--- a/src/locales/en.json
++++ b/src/locales/en.json
+@@ -15788,5 +15788,63 @@
+   "document.xlsxHint": "Read-only preview of the first worksheet. Formulas are shown as text; formatting and links are omitted.",
+   "document.xlsxTruncated": "Only part of this workbook is shown: the first worksheet, up to 200 rows and 50 columns. Long text may be shortened.",
+   "document.row": "Row",
+-  "activity.tool.team.generateFile": "Generate file"
++  "activity.tool.team.generateFile": "Generate file",
++  "settings.vault.masked.scrubber.line": "LINE",
++  "botLine.title": "LINE",
++  "botLine.lede": "Customers who write to your LINE Official Account get their answers from {name}. Each customer has a conversation of their own, and {name} answers from its instructions and memory. It may search the web, but it can't read your files, use your apps or run commands.",
++  "botLine.notAllowed": "Only someone who can edit {name} can connect it to LINE.",
++  "botLine.channelId": "Channel ID",
++  "botLine.channelSecret": "Channel secret",
++  "botLine.where": "Both are on the Messaging API page of your account in LINE Official Account Manager.",
++  "botLine.connect": "Connect",
++  "botLine.connecting": "Connecting…",
++  "botLine.connected": "Connected to {name} ({id})",
++  "botLine.connectedOther": "Connected to a LINE Official Account: {name} ({id})",
++  "botLine.add": "Add as a friend",
++  "botLine.webhook": "Webhook address",
++  "botLine.webhookSet": "Already stored at LINE for you.",
++  "botLine.copy": "Copy",
++  "botLine.copied": "Copied",
++  "botLine.check": "Check again",
++  "botLine.checking": "Checking…",
++  "botLine.ready": "LINE reaches this bot, and it answers your customers.",
++  "botLine.openSettings": "Open LINE's response settings",
++  "botLine.reminder": "In LINE's response settings, keep Webhook on and Auto-response messages off, or customers get LINE's canned reply too.",
++  "botLine.push": "Send late answers as push messages",
++  "botLine.pushHint": "An answer that takes longer than a minute can't use LINE's free reply. On: it is sent as a push message, which counts against your account's monthly messages, up to the monthly limit below and 20 a day for one customer. Off: the customer is asked to write again.",
++  "botLine.notices": "What customers read when there is no answer",
++  "botLine.notice.busy": "Too many messages at once",
++  "botLine.notice.late": "The answer is taking too long",
++  "botLine.notice.failed": "The bot could not answer",
++  "botLine.save": "Save",
++  "botLine.saved": "Saved",
++  "botLine.stats": "{customers} customers · {received} messages · {answered} answered",
++  "botLine.statsNone": "No customer has written yet.",
++  "botLine.undelivered": "{count} got no answer",
++  "botLine.disconnect": "Disconnect",
++  "botLine.disconnectConfirm": "Disconnect this LINE account? Its customers stop getting answers, and their conversations stay here.",
++  "botLine.issue.credentials": "LINE did not accept this Channel ID and Channel secret. Copy both again from the Messaging API page.",
++  "botLine.issue.address": "This server has no public https address, so LINE can't reach it.",
++  "botLine.issue.conflict": "This LINE account or this bot is already connected. Disconnect it there first.",
++  "botLine.issue.network": "Could not reach LINE. Try again in a moment.",
++  "botLine.issue.webhook": "LINE could not reach the webhook address. Check that this server's address is open to the internet, then check again.",
++  "botLine.issue.inactive": "One step left: turn on Webhook in LINE's response settings, then check again.",
++  "botLine.issue.engine": "This bot's AI can't answer customers. Choose Claude, Codex, or an AI you use with an API key.",
++  "botLine.issue.plan": "Your plan does not include answering customers on LINE.",
++  "botLine.issue.storage": "Could not save the LINE connection on this server.",
++  "botLine.issue.limit": "LINE is refusing requests for now. Try again later.",
++  "botLine.issue.unavailable": "LINE can't be connected here right now.",
++  "botLine.default.busy": "We are getting many messages right now. Please send yours again in a moment.",
++  "botLine.default.late": "This is taking longer than usual. Please send your message again in a moment.",
++  "botLine.default.failed": "Sorry, we could not answer that just now. Please try again later.",
++  "activity.action.bot-api.line.connect": "Connected a LINE Official Account",
++  "activity.action.bot-api.line.disconnect": "Disconnected a LINE Official Account",
++  "activity.action.bot-api.line.push.on": "Turned on push messages for late LINE answers",
++  "activity.action.bot-api.line.push.off": "Turned off push messages for late LINE answers",
++  "botLine.issue.taken": "This LINE account already sends its messages to {host}. One account has one webhook address: if this bot takes it, that service stops getting messages.",
++  "botLine.takeover": "Use this bot instead",
++  "botLine.restore": "Disconnect and give the webhook back to {host}",
++  "botLine.pushCount": "{count} of {limit} push messages sent this month",
++  "botLine.pushLimit": "Monthly limit",
++  "activity.action.bot-api.line.takeover": "Moved a LINE Official Account's webhook to a bot"
+ }
+diff --git a/src/locales/zh-tw.json b/src/locales/zh-tw.json
+index 19f1cd532992598bebae62e57270ba3145479afe..5ad72c4bac2d735482e83743534a203547a9beab 100644
+--- a/src/locales/zh-tw.json
++++ b/src/locales/zh-tw.json
+@@ -15788,5 +15788,63 @@
+   "document.xlsxHint": "第一張工作表的唯讀預覽。公式顯示為文字，不套用格式或開啟連結。",
+   "document.xlsxTruncated": "此預覽僅顯示部分活頁簿：第一張工作表，最多 200 列、50 欄；過長文字可能截短。",
+   "document.row": "列",
+-  "activity.tool.team.generateFile": "產生檔案"
++  "activity.tool.team.generateFile": "產生檔案",
++  "settings.vault.masked.scrubber.line": "LINE",
++  "botLine.title": "LINE",
++  "botLine.lede": "客人傳訊息到你的 LINE 官方帳號，由{name}回答。每位客人各有自己的對話，{name}根據自己的指示和記憶回答，可能會搜尋網路，但讀不到你的檔案，也不能使用你的應用程式或執行指令。",
++  "botLine.notAllowed": "只有可以編輯{name}的人才能把它接上 LINE。",
++  "botLine.channelId": "Channel ID",
++  "botLine.channelSecret": "Channel secret",
++  "botLine.where": "兩個值都在 LINE Official Account Manager 該帳號的「Messaging API」頁面。",
++  "botLine.connect": "連線",
++  "botLine.connecting": "連線中…",
++  "botLine.connected": "已連上 {name}（{id}）",
++  "botLine.connectedOther": "已連上 LINE 官方帳號：{name}（{id}）",
++  "botLine.add": "加入好友",
++  "botLine.webhook": "Webhook 網址",
++  "botLine.webhookSet": "已經替你設定到 LINE。",
++  "botLine.copy": "複製",
++  "botLine.copied": "已複製",
++  "botLine.check": "重新檢查",
++  "botLine.checking": "檢查中…",
++  "botLine.ready": "LINE 連得到這個機器人，客人的訊息會由它回答。",
++  "botLine.openSettings": "開啟 LINE 的回應設定",
++  "botLine.reminder": "在 LINE 的回應設定裡，「Webhook」要開、「自動回應訊息」要關，不然客人會同時收到 LINE 的罐頭回覆。",
++  "botLine.push": "回答太慢時改用推播送出",
++  "botLine.pushHint": "回答超過一分鐘就不能用 LINE 的免費回覆。開啟：改用推播送出，會計入帳號每月訊息則數；每月不超過下方上限、每位客人每天最多 20 則。關閉：請客人再傳一次。",
++  "botLine.notices": "沒有回答時客人看到的文字",
++  "botLine.notice.busy": "同時太多訊息",
++  "botLine.notice.late": "回答花太久",
++  "botLine.notice.failed": "機器人無法回答",
++  "botLine.save": "儲存",
++  "botLine.saved": "已儲存",
++  "botLine.stats": "{customers} 位客人 · 收到 {received} 則 · 已回答 {answered} 則",
++  "botLine.statsNone": "還沒有客人傳訊息。",
++  "botLine.undelivered": "{count} 則沒有得到回答",
++  "botLine.disconnect": "中斷連線",
++  "botLine.disconnectConfirm": "要中斷這個 LINE 帳號嗎？客人不會再收到回答，對話紀錄仍保留在這裡。",
++  "botLine.issue.credentials": "LINE 不接受這組 Channel ID 和 Channel secret。請到 Messaging API 頁面重新複製兩個值。",
++  "botLine.issue.address": "這台伺服器沒有公開的 https 網址，LINE 連不進來。",
++  "botLine.issue.conflict": "這個 LINE 帳號或這個機器人已經連線了。請先在那邊中斷連線。",
++  "botLine.issue.network": "連不上 LINE。請稍後再試。",
++  "botLine.issue.webhook": "LINE 連不到 Webhook 網址。請確認這台伺服器的網址可從網際網路連入，再重新檢查。",
++  "botLine.issue.inactive": "還差一步：到 LINE 的回應設定把「Webhook」打開，再重新檢查。",
++  "botLine.issue.engine": "這個機器人的 AI 不能回答客人。請改用 Claude、Codex，或用 API 金鑰連接的 AI。",
++  "botLine.issue.plan": "你的方案不包含在 LINE 回答客人。",
++  "botLine.issue.storage": "無法在這台伺服器儲存 LINE 連線。",
++  "botLine.issue.limit": "LINE 暫時拒絕請求。請稍後再試。",
++  "botLine.issue.unavailable": "目前無法在這裡連接 LINE。",
++  "botLine.default.busy": "目前訊息較多，請稍後再傳一次。",
++  "botLine.default.late": "回覆需要多一點時間，請稍後再傳一次訊息。",
++  "botLine.default.failed": "抱歉，目前無法回覆，請稍後再試。",
++  "activity.action.bot-api.line.connect": "連接了 LINE 官方帳號",
++  "activity.action.bot-api.line.disconnect": "中斷了 LINE 官方帳號",
++  "activity.action.bot-api.line.push.on": "開啟了 LINE 逾時回答的推播",
++  "activity.action.bot-api.line.push.off": "關閉了 LINE 逾時回答的推播",
++  "botLine.issue.taken": "這個 LINE 帳號目前把訊息送到 {host}。一個帳號只有一個 Webhook 網址：改接到這個機器人後，那個服務就收不到訊息了。",
++  "botLine.takeover": "改由這個機器人接",
++  "botLine.restore": "中斷並把 Webhook 還給 {host}",
++  "botLine.pushCount": "本月已推播 {count}／{limit} 則",
++  "botLine.pushLimit": "每月上限",
++  "activity.action.bot-api.line.takeover": "把 LINE 官方帳號的 Webhook 改接到機器人"
+ }

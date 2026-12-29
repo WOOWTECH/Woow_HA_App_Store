@@ -4,6 +4,20 @@ Derived from OpenMausBot v0.1.219, commit 134287231845c07d3a8129e413a1346f06d968
 v0.1.207, commit 9bb446bd024cec72cb7fc635a034b8de3aa86ae6, and the release candidates before 0.1.7 on v0.1.169,
 commit b832de78c43c8d76e92d6f50fb1a8d33be364480.
 
+- 0.1.10: a LINE channel. A bot can answer the customers of a LINE Official Account directly. In the bot's Connect
+  page (Bot settings: Access), the LINE card takes the account's Channel ID and Channel secret, stores the webhook
+  address at LINE and has LINE call it once. It needs `public_url` to be an https address LINE can reach, with
+  `/hooks/` open to the internet, and the add-on must reach api.line.me. Every delivery is checked against LINE's
+  signature before anything is read from it. Each customer has a conversation of their own, handled like a Bot API
+  call: the bot answers from its instructions and memory, may search the web, and cannot read files or other
+  conversations, use connected apps or run commands. Only
+  one-to-one text is answered. An answer that takes longer than LINE's reply token lasts asks the customer to write
+  again, or is sent as a push message where the owner switches that on, up to a monthly limit shown on the card (200
+  to begin with) and 20 a day for one customer. An account whose webhook already points at another service is left
+  alone until the owner presses "Use this bot instead", and disconnecting can give the webhook back. The Channel
+  secret is sealed at rest and is left out of woowtechbot's own workspace backups; a Home Assistant backup is the
+  whole of /data, sealed file and key together, so it does hold the secret. Shared patch 0039-line-channel.patch; OpenMausBot itself has no
+  LINE channel. The core is still OpenMausBot 0.1.219 and the data format is unchanged.
 - 0.1.9: two edge cases of the protected Odoo MCP sync. With no protected Odoo connection
   turned on, a clean-up of an entry left from an earlier setting that times out or is refused (or finds a server of
   the same name that the add-on does not manage) is now a warning: the add-on keeps running, keeps the entry and tries
