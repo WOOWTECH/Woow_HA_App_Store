@@ -4,6 +4,23 @@ Derived from OpenMausBot v0.1.219, commit 134287231845c07d3a8129e413a1346f06d968
 v0.1.207, commit 9bb446bd024cec72cb7fc635a034b8de3aa86ae6, and the release candidates before 0.1.7 on v0.1.169,
 commit b832de78c43c8d76e92d6f50fb1a8d33be364480.
 
+- 0.1.12: LINE channel security fixes and small repairs (new shared patch 0049-line-channel-fixes.patch on top of
+  0039). Fixed: in 0.1.10 and 0.1.11 a customer's message that made the engine ask for approval (writing a file, a
+  web search, or the bot's own question tool) opened a card for the owner and held one of the bot's parallel
+  conversation places until the owner answered it, so a few such messages could leave every other customer with
+  the "busy" line. On a LINE conversation such requests are now refused at once, the engine is told to answer in
+  plain text, and the conversation keeps its context; a turn that still waits is stopped. Ordinary Bot API calls
+  are unchanged. The card and the docs no longer say the bot may search the web. Also: blocking and re-adding the
+  account resets neither a customer's pace nor the one-turn-at-a-time rule; a save the disk refused is retried, so
+  a disconnected channel does not come back after a restart; the busy notice is sent once a minute per customer; a
+  token renewed after a disconnect is revoked; the webhook door refuses malformed signatures and oversized
+  declared lengths before reading and gives a body ten seconds; Activity records changes to the push limit and to
+  the lines customers read. Repairs to known limits of 0.1.11: a give-back that writes nothing says so on the
+  card; an address of this add-on's own saved by an older version is never offered for give-back (an account
+  taken over from another woowtechbot server under 0.1.10/0.1.11 therefore loses the give-back button); a failed
+  save's error ends when a field is edited or the values are saved; older LINE messages are captioned "Sent
+  through LINE"; an old connection takes its time zone at the first press that names one; give-back and takeover
+  pressed together are handled in order.
 - 0.1.11: LINE channel follow-up (shared patch 0039 v4). Fixed: a customer who blocks the account, or a channel that
   is disconnected, while an answer is on its way is no longer counted, pushed to or given a new turn. Push limits
   count by the connecting person's time zone (a channel connected under 0.1.10 takes the zone of whoever next
@@ -22,7 +39,7 @@ commit b832de78c43c8d76e92d6f50fb1a8d33be364480.
   address at LINE and has LINE call it once. It needs `public_url` to be an https address LINE can reach, with
   `/hooks/` open to the internet, and the add-on must reach api.line.me. Every delivery is checked against LINE's
   signature before anything is read from it. Each customer has a conversation of their own, handled like a Bot API
-  call: the bot answers from its instructions and memory, may search the web, and cannot read files or other
+  call: the bot answers from its instructions and memory, may search the web (not since 0.1.12, see above), and cannot read files or other
   conversations, use connected apps or run commands. Only
   one-to-one text is answered. An answer that takes longer than LINE's reply token lasts asks the customer to write
   again, or is sent as a push message where the owner switches that on, up to a monthly limit shown on the card (200

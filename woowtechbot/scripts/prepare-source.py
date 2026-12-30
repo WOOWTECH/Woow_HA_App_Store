@@ -26,6 +26,7 @@ SERIES = (
     ("0037-workspace-cli-temp.patch", "67407d3e84adf4c084ed7e5ca73045df201cd8cf49c0f18a0f004ca79df26995"),
     ("0038-message-download-sandbox.patch", "6a33b88fa89b0758569d2653e1042cb55ae24a6f77543a358e1087b860453d93"),
     ("0039-line-channel.patch", "5cc4fad7b6e97470833dbe42bd06c160a57ad499449c9d32423da3cd744a4d85"),
+    ("0049-line-channel-fixes.patch", "3b2baa25695bf0487bd016b26a878707fa91baf5800abcd1528ef4c3dcc6a5a6"),
 )
 # series:end
 
