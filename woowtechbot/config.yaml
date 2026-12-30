@@ -1,5 +1,5 @@
 name: woowtechbot
-version: "0.1.12"
+version: "0.1.13"
 slug: woowtechbot
 description: "AI 團隊與完整文件工具，基於 OpenMausBot 開源專案"
 arch: [amd64, aarch64]

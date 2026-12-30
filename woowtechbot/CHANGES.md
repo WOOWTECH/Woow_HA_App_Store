@@ -4,6 +4,19 @@ Derived from OpenMausBot v0.1.219, commit 134287231845c07d3a8129e413a1346f06d968
 v0.1.207, commit 9bb446bd024cec72cb7fc635a034b8de3aa86ae6, and the release candidates before 0.1.7 on v0.1.169,
 commit b832de78c43c8d76e92d6f50fb1a8d33be364480.
 
+- 0.1.13: Security fix for confined turns (new shared patch 0051-guest-turn-confinement.patch on top of 0049).
+  Fixed, present upstream: when a bot runs on the Codex engine, a customer's turn (Bot API, LINE, a Cloud guest, a
+  link-limited turn) started the MCP servers declared in the owner's own Codex config.toml, and a read-only tool
+  there ran without approval, so its content could reach the customer. Such turns now start none of the owner's
+  config.toml or folder-level .codex/config.toml MCP servers and get no owner hooks, notify program, personal
+  skills or Codex memory summary; a turn is refused if Codex still reports an enabled MCP server the app did not
+  mount. Servers the bot mounts itself are unchanged. Claude confined turns always keep --strict-mcp-config and
+  --setting-sources project, whatever features.claudeUserMcp or OMB_CLAUDE_INHERIT_USER_CONFIG say. The owner's own
+  threads launch both engines with unchanged arguments. LINE: the saved channels are read before any route serves,
+  so the first moments after start no longer answer deliveries with 404 or let a connect overwrite the other
+  bots' saved channels; deliveries with events get 503 until the channel has started. Known: the owner's personal
+  AGENTS.md and custom agent role texts still reach a customer's Codex turn when Codex runs in the owner's own
+  home.
 - 0.1.12: LINE channel security fixes and small repairs (new shared patch 0049-line-channel-fixes.patch on top of
   0039). Fixed: in 0.1.10 and 0.1.11 a customer's message that made the engine ask for approval (writing a file, a
   web search, or the bot's own question tool) opened a card for the owner and held one of the bot's parallel

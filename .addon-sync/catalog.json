@@ -3387,22 +3387,22 @@
     "woowtechbot": {
       "id": "woowtechbot",
       "name": "woowtechbot",
-      "version": "0.1.12",
+      "version": "0.1.13",
       "repository": "WOOWTECH/Woow_ha_woowtechbot_add_on",
-      "source_sha": "2c7b1fcfb65c18f7fb8e914de24b76619124e21f",
+      "source_sha": "48351508f3e1eaff127c6cc8c2040e02f5fd3acf",
       "source_path": ".",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:a315c2291b9feacede14ca42898221cb7c28355600f605e95ab488c6a3f918e0",
-      "archive_sha256": "sha256:9de4134b3d4755b3cd2b4b2bf31722e12bc2c78094becab124cb7a389a77f7a2",
-      "context_fingerprint": "sha256:b11cebe9278a4ebb962b515157cbb7ba1342cc17b322fbfd5536103851f24a80",
-      "material_fingerprint": "sha256:35559d54715328728d0f18f2c917fbc553afdfeec1a5f9ee3f5ca710e79a59d2",
+      "config_sha256": "sha256:394ebbbeaca8279d0c1c419bb8d4cf39aebe778add7cc3a2cc82ec02c41d1393",
+      "archive_sha256": "sha256:c333641716a31f31467c9174be8c5633fffd7bdf04554850ad5dcbad6e81b56e",
+      "context_fingerprint": "sha256:f2a3dce628a9fac33d0f1ac53411df009be7bb9d94c72a05efba3f384d2789ab",
+      "material_fingerprint": "sha256:7b7bedc754f6a8df8f91e21304cc6fe80c3b9c79482fcf02bf5483fca990a3bf",
       "architectures": [
         "amd64",
         "aarch64"
       ],
       "config": {
         "name": "woowtechbot",
-        "version": "0.1.12",
+        "version": "0.1.13",
         "slug": "woowtechbot",
         "description": "AI 團隊與完整文件工具，基於 OpenMausBot 開源專案",
         "arch": [
@@ -3468,21 +3468,21 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/amd64-woowtechbot:0.1.12",
-          "index_digest": "sha256:b3676fcccae8b543b3c89adeb384dbf66933cddebe68f3fd14eb6ca582cd31a3",
-          "digest": "sha256:b3676fcccae8b543b3c89adeb384dbf66933cddebe68f3fd14eb6ca582cd31a3",
-          "source_revision": "2c7b1fcfb65c18f7fb8e914de24b76619124e21f"
+          "reference": "ghcr.io/woowtech/amd64-woowtechbot:0.1.13",
+          "index_digest": "sha256:fa7fdc39da6cdbad880d09d3100e995d66f5d87ba08426bb336823d8c8d3eb8c",
+          "digest": "sha256:fa7fdc39da6cdbad880d09d3100e995d66f5d87ba08426bb336823d8c8d3eb8c",
+          "source_revision": "48351508f3e1eaff127c6cc8c2040e02f5fd3acf"
         },
         "aarch64": {
-          "reference": "ghcr.io/woowtech/aarch64-woowtechbot:0.1.12",
-          "index_digest": "sha256:056f43cc3106cf66bd81af4171f4715da4535170862bfcded106ddcf1a31b323",
-          "digest": "sha256:056f43cc3106cf66bd81af4171f4715da4535170862bfcded106ddcf1a31b323",
-          "source_revision": "2c7b1fcfb65c18f7fb8e914de24b76619124e21f"
+          "reference": "ghcr.io/woowtech/aarch64-woowtechbot:0.1.13",
+          "index_digest": "sha256:a922a97f8a4387c78328990a56f0a6aae867bcdeeca251fe4b990d53cc1d7978",
+          "digest": "sha256:a922a97f8a4387c78328990a56f0a6aae867bcdeeca251fe4b990d53cc1d7978",
+          "source_revision": "48351508f3e1eaff127c6cc8c2040e02f5fd3acf"
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "52673720786",
+      "publisher_run_id": "52735134201",
       "channel": "stable",
       "store_path": "woowtechbot"
     },
@@ -3575,5 +3575,5 @@
       "store_path": "woow-litellm"
     }
   },
-  "catalog_id": "sha256:1f7961feeb3d786a8e40fa4c07c58da55d65360bff2f8f6b7cc58ced0674b8a0"
+  "catalog_id": "sha256:b2ef03d307b91cbb4f845287a9a2b5fa52483880054419729d083b16a07c9bd5"
 }

@@ -27,6 +27,7 @@ SERIES = (
     ("0038-message-download-sandbox.patch", "6a33b88fa89b0758569d2653e1042cb55ae24a6f77543a358e1087b860453d93"),
     ("0039-line-channel.patch", "5cc4fad7b6e97470833dbe42bd06c160a57ad499449c9d32423da3cd744a4d85"),
     ("0049-line-channel-fixes.patch", "3b2baa25695bf0487bd016b26a878707fa91baf5800abcd1528ef4c3dcc6a5a6"),
+    ("0051-guest-turn-confinement.patch", "f317d0cc295ba1701e69204e06c1d32307e78e24110c4575af0f1373920dc143"),
 )
 # series:end
 

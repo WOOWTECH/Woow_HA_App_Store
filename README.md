@@ -46,7 +46,7 @@ ha store add https://github.com/WOOWTECH/Woow_HA_App_Store
 | `woow_ha_pi_agent` | Woow HA Pi Agent | 0.16.1 | 預建映像 | pi-web + coding agent SDK + 影音管線 |
 | `woow_ha_opendesign` | Woow HA OpenDesign | 0.2.24 | 預建映像 | Ingress-only BYOK 設計工作台 + PDF／圖片／PPTX 匯出 |
 | `woow-omnigent` | Woow Omnigent | 0.1.33 | 預建映像 | Omnigent 編排伺服器 + 內建 Postgres（外部 runner 註冊制） |
-| `woowtechbot` | woowtechbot | 0.1.12 | 預建映像 | AI 團隊與完整文件工具，基於 OpenMausBot 開源專案 |
+| `woowtechbot` | woowtechbot | 0.1.13 | 預建映像 | AI 團隊與完整文件工具，基於 OpenMausBot 開源專案 |
 
 ### 🤖 MCP Server（WOOWTECH 自主開發）
 

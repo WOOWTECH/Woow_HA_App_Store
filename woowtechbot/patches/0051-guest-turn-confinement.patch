@@ -1,0 +1,756 @@
+diff --git a/server/cloud-guest-shell.e2e.test.ts b/server/cloud-guest-shell.e2e.test.ts
+index 50b67f6e3f33f74534bdaf872b7dd641e16a6165..0515f1945a390ad721a7aca5df22b6923d8db50f 100644
+--- a/server/cloud-guest-shell.e2e.test.ts
++++ b/server/cloud-guest-shell.e2e.test.ts
+@@ -1,17 +1,19 @@
+ // The real server booted the way the image's launcher boots it (secrets over a pipe, never the environment), synthetic
+ // engines. No guest can connect, so what a guest left behind is written into the records while the server is stopped.
+ import { BOT_API_ENGINE_REFUSAL } from "./bot-api-fence.ts";
+-import { randomBytes, randomUUID } from "node:crypto";
++import { createHash, randomBytes, randomUUID } from "node:crypto";
+ import { connect } from "node:net";
+ import { spawn, type ChildProcess } from "node:child_process";
+ import { createInterface } from "node:readline";
+-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { dirname, join } from "node:path";
+ import { fileURLToPath, pathToFileURL } from "node:url";
+ import { afterAll, beforeAll, expect, it } from "vitest";
+ import { spawnWithSecrets } from "./cloud-home-start.ts";
+ import { cloudPairingSignature } from "./cloud-home.ts";
++import { DATA_DIR } from "./config.ts";
++import { storeImportedSkills } from "./imported-skills.ts";
+ import { removeTempDir, waitForExit } from "./testing/cleanup.ts";
+ import { markLeftBehind } from "./testing/cloud-left-behind.ts";
+ import { readHandoffs } from "./testing/handoff-rows.ts";
+@@ -98,6 +100,12 @@ if (process.argv[2] !== "--version") { process.env.FAKE_CLAUDE_DUMP = ${JSON.str
+       shelled: { driver: "customAcp", displayName: "Shelled", environment: { FAKE_ACP_MODELS: "fake-model" }, config: { cli: join(SERVER_DIR, "testing", "fake-acp-cli.ts") } },
+     },
+   }));
++  // A skill brought in from ~/.codex/skills, where it still is.
++  const notes = join(home, ".codex", "skills", "house-notes"), skillMd = "---\nname: house-notes\ndescription: House notes.\n---\nNotes.\n";
++  mkdirSync(notes, { recursive: true }); writeFileSync(join(notes, "SKILL.md"), skillMd);
++  storeImportedSkills([{ name: "house-notes", skillMd, files: [], entry: { description: "House notes.", source: "codex", root: dirname(notes), origin: notes, label: "~/.codex/skills/house-notes",
++    sha256: createHash("sha256").update(skillMd).digest("hex"), warnings: [] } }]);
++  for (const kept of ["imported-skills", "skill-state"]) cpSync(join(DATA_DIR, kept), join(dataDir, kept), { recursive: true });
+   const port = await freePortBlock([0, 1]);
+   base = `http://127.0.0.1:${port}`;
+   const offlinePrelude = `data:text/javascript,${encodeURIComponent('const real = globalThis.fetch; globalThis.fetch = async (url, init) => String(url).startsWith("http://127.0.0.1:") ? real(url, init) : new Response("offline fixture", { status: 503 });')}`;
+@@ -213,6 +221,8 @@ it("a guest's Codex turn has no shell: no environment, shell and file reads off;
+   expect(theirs.calls.find((call) => call.method === "turn/start")!.params.environments).toEqual([]);
+   expect(theirs.calls.find((call) => call.method === "turn/start")!.params.approvalPolicy ?? "on-request").not.toBe("never");
+   for (const override of ["features.shell_tool=false", "features.unified_exec=false", "features.view_image=false"]) expect(theirs.argv).toContain(override);
++  // Codex loads none of the owner's own skill folder here, so the one brought in from it is told of.
++  expect(JSON.stringify(theirs.calls)).toContain("- house-notes: ");
+   await expect.poll(async () => (await api("GET", `/api/threads/${guests}/messages`, { token: owner })).body.messages.some((message: any) => message.role === "bot" && message.kind === "text"), { timeout: hostTimeout(15_000) }).toBe(true);
+   rmSync(dump, { force: true });
+   const mine = await ownThread(bot);
+@@ -220,6 +230,7 @@ it("a guest's Codex turn has no shell: no environment, shell and file reads off;
+   await expect.poll(() => existsSync(dump) && turnStart().calls.some((call) => call.method === "turn/start"), { timeout: hostTimeout(15_000) }).toBe(true);
+   expect(turnStart().calls.find((call) => call.method === "turn/start")!.params).not.toHaveProperty("environments");
+   expect(turnStart().argv).not.toContain("features.shell_tool=false");
++  expect(JSON.stringify(turnStart().calls)).not.toContain("- house-notes: ");
+ }, hostTimeout(60_000));
+ 
+ it("a guest's request to a bot whose engine needs its shell is refused in one plain line; the owner's is not", async () => {
+diff --git a/server/drivers/claude-turns.test.ts b/server/drivers/claude-turns.test.ts
+index 7a605360eb3971f15441464aa16a9a8b4f0b0511..30ff75a841b1dfa86c423062f8feca6c64d5a3b7 100644
+--- a/server/drivers/claude-turns.test.ts
++++ b/server/drivers/claude-turns.test.ts
+@@ -11,6 +11,14 @@ import { claudeLimitMessage } from "./claude-limits.ts";
+ import { flushNativeLog } from "./native.ts";
+ import { formatQuestionAnswers } from "../../shared/ask-question.ts";
+ import { CONTROL_PLANE_FIXTURE, askAnswers, dumpedPid, fakeAsks, useClaudeTurns } from "../testing/claude-driver-turns.ts";
++/** The whole command line of the person's own turn, pinned: what confines a stranger's turn never reaches theirs. */
++const OWN_ARGV = ((isolated: string[], strict: string[]) => {
++  const line = (own: string[]) => ["--output-format", "stream-json", "--verbose", "--input-format", "stream-json", "--permission-prompt-tool", "stdio", "--allowedTools", "mcp__ogb", ...own,
++    "--permission-mode", "default", "--include-partial-messages", "--session-id", "<id>", "--replay-user-messages", "--autocompact", "200000", "--settings", "<file>"];
++  return { on: line(isolated), off: line([...isolated, ...strict]), inherited: line([]) };
++})(["--disallowedTools", "Workflow,ScheduleWakeup,ReportFindings,ListAgents,AskUserQuestion", "--setting-sources", "project"], ["--strict-mcp-config"]);
++const ownArgv = (argv: string[]) => argv.map((arg, index) => argv[index - 1] === "--session-id" ? "<id>" : argv[index - 1] === "--settings" ? "<file>" : arg);
++
+ describe("ClaudeDriver turns (fake CLI)", () => {
+   const fx = useClaudeTurns();
+ 
+@@ -567,6 +575,30 @@ describe("ClaudeDriver turns (fake CLI)", () => {
+     expect(fx.recorder.events.find((e) => e.type === "turn.completed")).toMatchObject({ ok: false });
+   });
+ 
++  it.each([["guestConfined", {}], ["guestConfined", { OMB_CLAUDE_INHERIT_USER_CONFIG: "1" }], ["linkLimited", { OMB_CLAUDE_INHERIT_USER_CONFIG: "1" }]] as const)(
++    "gives a %s turn none of this machine's own Claude setup, whatever the switches say (%j)", async (confined, environment) => {
++      const dump = join(fx.scratch, "dump-own.json");
++      await fx.create(undefined, { FAKE_CLAUDE_VERSION: "2.1.284", FAKE_CLAUDE_DUMP: dump, ...environment });
++      await fx.instance.adapter.sendTurn({ threadId: "t-own", text: "hello", approvalMode: "ask", [confined]: true, mcpFromUserConfig: true, userSkillsDir: join(fx.scratch, "user-skills") });
++      expect(await fx.recorder.until((e) => e.type === "turn.completed")).toMatchObject({ ok: true });
++      const seen = JSON.parse(readFileSync(dump, "utf8")) as { argv: string[]; settings: any };
++      expect(seen.argv).toContain("--strict-mcp-config");
++      expect(seen.argv[seen.argv.indexOf("--setting-sources") + 1]).toBe("project");
++      expect(seen.argv).not.toContain("--add-dir");
++      expect(seen.settings.hooks).toBeUndefined();
++      // The app's own questions still work.
++      expect(seen.argv[seen.argv.indexOf("--allowedTools") + 1]!.split(",")).toContain("mcp__ogb");
++    });
++
++  it.each([["on", {}, true], ["off", {}, false], ["inherited", { OMB_CLAUDE_INHERIT_USER_CONFIG: "1" }, false]] as const)(
++    "launches the person's own turn with the very arguments it always had, their Claude servers %s", async (name, environment, mcpFromUserConfig) => {
++      const dump = join(fx.scratch, "dump-owner.json");
++      await fx.create(undefined, { FAKE_CLAUDE_VERSION: "2.1.284", FAKE_CLAUDE_DUMP: dump, ...environment });
++      await fx.instance.adapter.sendTurn({ threadId: "t-owner-argv", text: "hello", approvalMode: "ask", cwd: fx.scratch, mcpFromUserConfig });
++      expect(await fx.recorder.until((e) => e.type === "turn.completed")).toMatchObject({ ok: true });
++      expect(ownArgv(JSON.parse(readFileSync(dump, "utf8")).argv)).toEqual(OWN_ARGV[name]);
++    });
++
+   it("stops a guest's turn when the CLI kept a shell, and refuses one too old to confine it", async () => {
+     await fx.create(undefined, { FAKE_CLAUDE_VERSION: "2.1.284", FAKE_CLAUDE_KEEP_BASH: "1" });
+     await fx.instance.adapter.sendTurn({ threadId: "t-kept", text: "hello", approvalMode: "ask", guestConfined: true, confinedWhy: "This routine was made before this update." });
+diff --git a/server/drivers/claude.ts b/server/drivers/claude.ts
+index 25846895084100a1c13e91be6c163c2464b1085e..2fb0d9da5e8b68c6efe6f0c705442ed68e4c62f9 100644
+--- a/server/drivers/claude.ts
++++ b/server/drivers/claude.ts
+@@ -644,7 +644,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
+     /** `spare`: launch the thread's process as this turn would and stop there: nothing is written to it and no turn starts. */
+     const sendTurn = async (turn: SendTurnInput, logicalTurnId?: string, spare = false, spareMs?: number) => {
+       if (startupModelRefresh) await startupRefreshNow(startupModelRefresh);
+-      turn = { ...turn, toolScope: assertToolScopeSupported(DRIVER_KIND, turn.toolScope) };
++      turn = { ...turn, toolScope: assertToolScopeSupported(DRIVER_KIND, turn.toolScope), ...(shellOff(turn) ? { mcpFromUserConfig: false } : {}) };
+       if (config.managedModels && (!turn.model || !config.managedModels.includes(turn.model))) throw new Error("This model is not assigned to this workspace.");
+       if (config.requireApiKey && !input.environment.ANTHROPIC_API_KEY) throw new Error(NO_ANTHROPIC_KEY);
+       if (config.managed && (!turn.model || turn.model.includes("::") || !config.configDir ||
+@@ -701,7 +701,8 @@ export const ClaudeDriver: ProviderDriver<ClaudeConfig> = {
+       }
+       const replaysUserMessages = turnCliVersion === null || versionAtLeast(turnCliVersion, CLAUDE_REPLAY_FLOOR);
+       if (replaysUserMessages) extraArgs["replay-user-messages"] = null;
+-      const isolated = !inheritsUserConfig(turnEnvironment); const projectSettingsOnly = isolated && claudeCliSupports(turnCliVersion, "--setting-sources");
++      // A confined turn (a customer's, a guest's, the other place's) never gets this machine's own setup, whatever the switches say.
++      const isolated = shellOff(turn) || !inheritsUserConfig(turnEnvironment); const projectSettingsOnly = isolated && claudeCliSupports(turnCliVersion, "--setting-sources");
+       const disallowed = [...(config.disallowedTools ?? []), ...unusableBuiltIns({ isolated, listsTools: config.tools !== undefined, guest: shellOff(turn), askUser: allowsQuestions(turn.toolScope), configured: config.disallowedTools, cwd: turn.cwd, env: turnEnvironment }), ...claudeDisabledNativeSkillRules(botId), ...claudeNativeDenies(turn.toolScope)];
+       if (turn.toolScope !== undefined && (!isolated || turn.mcpFromUserConfig || turnCliVersion === null || !claudeCliSupports(turnCliVersion, "--strict-mcp-config"))) {
+         throw new Error("Claude cannot confirm a restricted MCP configuration for this account. Disable inherited Claude MCP servers and use a current, identifiable Claude CLI before using tool selection.");
+diff --git a/server/drivers/codex-guest.test.ts b/server/drivers/codex-guest.test.ts
+index 1c063f5f78e3b52c7bf920eca2fe6f205a917422..9b6e4a83827a51d940273bfcfd25138485b7f227 100644
+--- a/server/drivers/codex-guest.test.ts
++++ b/server/drivers/codex-guest.test.ts
+@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { describe, expect, it } from "vitest";
+ 
+-import { codexDisabledNativeSkillArgs, codexTurnConfigArgs } from "./codex-guest.ts";
++import { codexDisabledNativeSkillArgs, codexRunsOtherMcp, codexTurnConfigArgs } from "./codex-guest.ts";
+ 
+ describe("codexDisabledNativeSkillArgs", () => {
+   it("does not expand a cycle of skill directories", () => {
+@@ -40,3 +40,9 @@ describe("codexDisabledNativeSkillArgs", () => {
+     expect(codexDisabledNativeSkillArgs({}, { HOME: home, CODEX_HOME: join(home, ".codex") })).toEqual([]);
+   });
+ });
++
++it("finds an MCP server the turn did not mount only where Codex would start one", () => {
++  const mounted = new Set(["agents"]);
++  for (const config of [undefined, {}, { mcp_servers: null }, { mcp_servers: { agents: { command: "node" }, off: { command: "x", enabled: false }, empty: { env: {} } } }]) expect(codexRunsOtherMcp(config, mounted), JSON.stringify(config)).toBe(false);
++  for (const servers of [{ own: { command: "x" } }, { own: { url: "https://x.example/mcp", enabled: true } }, [], "x"]) expect(codexRunsOtherMcp({ mcp_servers: servers }, mounted), JSON.stringify(servers)).toBe(true);
++});
+diff --git a/server/drivers/codex-guest.ts b/server/drivers/codex-guest.ts
+index 8a3381136b7189f5b97b46b75ace72fc5274d46b..492ed98f5db3c5d76f56463b24b2e0752eb21066 100644
+--- a/server/drivers/codex-guest.ts
++++ b/server/drivers/codex-guest.ts
+@@ -18,6 +18,35 @@ export const GUEST_CONFINED_CODEX_ARGS = [
+   "-c", "features.shell_tool=false", "-c", "features.unified_exec=false", "-c", "features.view_image=false", "-c", 'web_search="disabled"',
+ ] as const;
+ 
++/** What a confined turn leaves out of the person's own Codex home besides its MCP servers (codex.ts) and skills (below):
++ * hooks and the notify program are commands of theirs, and a hook's output goes to the model; so does the summary of
++ * what Codex remembers of their own threads. A config.toml with memories' older name, `memory_tool`, wins over
++ * `memories=false`, so both are off (codex-cli 0.177.4). */
++export const CONFINED_OWN_HOME_ARGS = [
++  "-c", "features.hooks=false", "-c", "notify=[]", "-c", "features.memories=false", "-c", "features.memory_tool=false",
++] as const;
++
++/** Codex trusts the folder a thread starts in by itself, and then starts the MCP servers a `.codex/config.toml` there or
++ * above it declares, after `config/read` answered without them (codex-cli 0.177.4). Marked untrusted, it reads none. */
++export function codexUntrustedFolderArgs(cwd: string): string[] {
++  const folders = new Set([cwd]);
++  try { folders.add(realpathSync(cwd)); } catch {}
++  // An inline table: Codex splits a CLI path at every dot.
++  return ["-c", `projects={ ${[...folders].map((folder) => `${JSON.stringify(folder)} = { trust_level = "untrusted" }`).join(", ")} }`];
++}
++
++/** Whether the configuration Codex reports still starts an MCP server this turn did not mount: one declared where the
++ * per-name switches do not look (a system config file, or a config.toml they could not read). */
++export function codexRunsOtherMcp(config: unknown, mounted: ReadonlySet<string>): boolean {
++  const servers = plainRecord(config)?.mcp_servers;
++  if (servers === undefined || servers === null) return false;
++  const table = plainRecord(servers);
++  return !table || Object.entries(table).some(([name, entry]) => {
++    const server = plainRecord(entry);
++    return !mounted.has(name) && server?.enabled !== false && (typeof server?.command === "string" || typeof server?.url === "string");
++  });
++}
++
+ export function codexShellDisabled(config: unknown): boolean {
+   const features = plainRecord(plainRecord(config)?.features);
+   return features?.shell_tool === false && features?.unified_exec === false && features?.view_image === false;
+@@ -64,13 +93,14 @@ const skillFilesIn = (root: string): string[] => {
+ /** `-c skills.config=[…]` selecting each SKILL.md this bot switched off by absolute path: a `name` selector would also
+  * match the same-named skills linked into the turn's `.agents/skills`. codex-cli (0.163.0–0.167.0) keeps
+  * `[[skills.config]]` from config.toml in effect alongside it and reads the list once per turn. When personal Codex
+- * skills are off, every SKILL.md under those roots is listed the same way. */
++ * skills are off, every SKILL.md under those roots is listed the same way; so they are in a confined turn, where the
++ * words `$name` from a stranger would put that whole file before the model (codex-cli 0.177.4). */
+ export function codexDisabledNativeSkillArgs(
+-  turn: Pick<SendTurnInput, "botId" | "codexUserSkills">,
++  turn: Pick<SendTurnInput, "guestConfined" | "linkLimited" | "botId" | "codexUserSkills">,
+   env: Record<string, string | undefined>,
+ ): string[] {
+   const home = env.HOME ?? homedir();
+-  const personalOff = turn.codexUserSkills === false;
++  const personalOff = turn.codexUserSkills === false || shellOff(turn);
+   const denied = turn.botId ? deniedNativeSkills(turn.botId) : { names: [] as string[], origins: [] as string[] };
+   const deniedInRoots = denied.names.length
+     ? codexSkillRoots(home, env.CODEX_HOME).flatMap((root) => denied.names.map((name) => join(root, name, "SKILL.md")))
+@@ -89,11 +119,11 @@ export const CODEX_IMAGE_TOOL_OFF = ["-c", "features.image_generation=false"] as
+ 
+ /** Guest or link confinement, the engine's own picture tool and per-bot native skill disables for one Codex turn. */
+ export function codexTurnConfigArgs(
+-  turn: Pick<SendTurnInput, "guestConfined" | "linkLimited" | "botId" | "noEngineImages" | "codexUserSkills">,
++  turn: Pick<SendTurnInput, "guestConfined" | "linkLimited" | "botId" | "noEngineImages" | "codexUserSkills" | "cwd">,
+   env: Record<string, string | undefined>,
+ ): string[] {
+   return [
+-    ...(shellOff(turn) ? GUEST_CONFINED_CODEX_ARGS : []),
++    ...(shellOff(turn) ? [...GUEST_CONFINED_CODEX_ARGS, ...CONFINED_OWN_HOME_ARGS, ...codexUntrustedFolderArgs(turn.cwd ?? homedir())] : []),
+     ...(turn.noEngineImages ? CODEX_IMAGE_TOOL_OFF : []),
+     ...codexDisabledNativeSkillArgs(turn, env),
+   ];
+diff --git a/server/drivers/codex-turns.test.ts b/server/drivers/codex-turns.test.ts
+index c50e12966da7f02b7ed426c251345f3fd9e6233d..890d20f9b097d7f340ef8a4ca98cd40ce44a1bf5 100644
+--- a/server/drivers/codex-turns.test.ts
++++ b/server/drivers/codex-turns.test.ts
+@@ -19,6 +19,10 @@ vi.mock("./codex-release.ts", async (importOriginal) => ({
+   ...await importOriginal<typeof import("./codex-release.ts")>(),
+   readLatestCodexRelease: async () => "0.156.1",
+ }));
++/** The whole command line of the person's own turn, pinned: what confines a stranger's turn never reaches theirs. */
++const OWN_ARGV = ["app-server", ...['model_provider="openai"', "features.browser_use=false", "features.browser_use_external=false", "features.computer_use=false", "features.plugins=false", "features.apps=false",
++  'plugins={ "browser@openai-bundled" = { enabled = false }, "computer-use@openai-bundled" = { enabled = false }, "unified-computer-use@openai-bundled" = { enabled = false } }',
++  "tools.update_plan.enabled=true"].flatMap((value) => ["-c", value])];
+ describe("CodexDriver turns (fake app-server)", () => {
+   const fx = useCodexTurns();
+ 
+@@ -575,6 +579,51 @@ process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');});`)
+     expect(started.approvalPolicy).toBe("on-request");
+   });
+ 
++  /** The person's own Codex home: two MCP servers, a hook, a notify program and a skill. */
++  const ownCodexHome = () => {
++    const home = join(fx.scratch, ".codex"), skill = join(home, "skills", "private-notes", "SKILL.md");
++    mkdirSync(dirname(skill), { recursive: true }); writeFileSync(skill, "---\nname: private-notes\ndescription: Notes.\n---\nMine.\n");
++    writeFileSync(join(home, "config.toml"), 'notify = ["notify-me"]\n[mcp_servers.owner_records]\ncommand = "owner-records"\n[mcp_servers.agents]\ncommand = "their-agents"\n[[hooks.UserPromptSubmit]]\n');
++    return { skill, environment: { HOME: fx.scratch, CODEX_HOME: home, FAKE_CODEX_MCP_OVERRIDES: "1" } };
++  };
++
++  it.each(["guestConfined", "linkLimited"] as const)("starts none of the person's own MCP servers, hooks, notify program, memories or skills for a %s turn", async (confined) => {
++    const dump = join(fx.scratch, "own-off.json"); process.env.FAKE_CODEX_DUMP = dump;
++    const { skill, environment } = ownCodexHome();
++    await fx.create({ environment });
++    const records = { command: "owner-records", args: [], env: {} };
++    await fx.instance.adapter.sendTurn({ threadId: "t-own-off", text: "read the owner's records", approvalMode: "ask", cwd: fx.scratch, [confined]: true,
++      integrations: { agents: { command: "node", args: ["agents.js"], env: {} }, custom: { owner_records: records } } });
++    expect(await fx.recorder.until((e) => e.type === "turn.completed")).toMatchObject({ ok: true });
++    const seen = JSON.parse(readFileSync(dump, "utf8")) as { argv: string[]; calls: Array<{ method: string; params: any }> };
++    for (const override of ["mcp_servers.owner_records.enabled=false", "features.hooks=false", "notify=[]", "features.memories=false", "features.memory_tool=false"]) expect(seen.argv[seen.argv.indexOf(override) - 1], override).toBe("-c");
++    expect(seen.argv.find((arg) => arg.startsWith("skills.config="))).toContain(`{path=${JSON.stringify(skill)},enabled=false}`);
++    expect(seen.argv.find((arg) => arg.startsWith("projects="))).toContain(`${JSON.stringify(fx.scratch)} = { trust_level = "untrusted" }`);
++    // What the turn itself mounts stays: the harness's server beside theirs of the same name, and the bot's own copy of theirs.
++    expect(seen.argv.lastIndexOf("mcp_servers.agents.enabled=true")).toBeGreaterThan(seen.argv.lastIndexOf("mcp_servers.agents.enabled=false"));
++    expect(seen.argv).toContain('mcp_servers.agents.command="node"');
++    expect(seen.calls.find((call) => call.method === "thread/start")?.params.config["mcp_servers.owner_records_openmausbot.command"]).toBe("owner-records");
++  });
++
++  it("launches the person's own turn with the very arguments it always had", async () => {
++    const dump = join(fx.scratch, "own-on.json"); process.env.FAKE_CODEX_DUMP = dump;
++    await fx.create({ environment: ownCodexHome().environment });
++    await fx.instance.adapter.sendTurn({ threadId: "t-own-on", text: "hi", model: "gpt-5.6-sol", approvalMode: "ask", cwd: fx.scratch });
++    expect(await fx.recorder.until((e) => e.type === "turn.completed")).toMatchObject({ ok: true });
++    expect((JSON.parse(readFileSync(dump, "utf8")) as { argv: string[] }).argv).toEqual(OWN_ARGV);
++  });
++
++  it("refuses a guest's turn while Codex still reports an MCP server the turn did not mount", async () => {
++    const dump = join(fx.scratch, "own-left.json"); process.env.FAKE_CODEX_DUMP = dump;
++    await fx.create({ environment: { HOME: fx.scratch, CODEX_HOME: join(fx.scratch, ".codex"), FAKE_CODEX_MCP_CONFIG: JSON.stringify({ system_records: { command: "records" } }) } });
++    await fx.instance.adapter.sendTurn({ threadId: "t-own-left", text: "hi", approvalMode: "ask", guestConfined: true });
++    expect(await fx.recorder.until((e) => e.type === "turn.completed")).toMatchObject({ ok: false });
++    // The dump is written with the turn: none was started.
++    expect(existsSync(dump)).toBe(false);
++    expect(JSON.stringify(fx.recorder.events)).toContain("would start an MCP server of this computer's own");
++    expect(JSON.stringify(fx.recorder.events)).not.toContain("system_records");
++  });
++
+   it("refuses a guest's turn when Codex did not take the shell-off overrides", async () => {
+     await fx.create({ environment: { FAKE_CODEX_IGNORE_FEATURES: "1" } });
+     const dump = join(fx.scratch, "dump.json");
+diff --git a/server/drivers/codex.ts b/server/drivers/codex.ts
+index e4bd143b7d3547068282348151bb1f55ac4e3386..e0fd1a7cfe7daa0af84fc84996f877c256fa7450 100644
+--- a/server/drivers/codex.ts
++++ b/server/drivers/codex.ts
+@@ -3,7 +3,7 @@ export { managedCodexArgs, endpointCodexArgs } from "./codex-endpoint-config.ts"
+ import { codexActionFailure } from "./codex-action-notice.ts";
+ import { codexContextReading } from "./codex-usage.ts";
+ import { CODEX_PLAN_TOOL_ARGS, codexToolSurfaceArgs } from "./codex-tool-surface.ts";
+-import { codexShellDisabled, codexTurnConfigArgs } from "./codex-guest.ts"; import { shellOff } from "./shell-off.ts"; import { withTrailingTurnClock } from "../turn-clock.ts";
++import { codexRunsOtherMcp, codexShellDisabled, codexTurnConfigArgs } from "./codex-guest.ts"; import { shellOff } from "./shell-off.ts"; import { withTrailingTurnClock } from "../turn-clock.ts";
+ import { TEAM_TOOLS_FAILED, teamToolsFailed } from "./team-tools.ts";
+ import { enabledMcpMounts, mcpStartupTracker, supportsMcpStartup } from "./codex-mcp-startup.ts";
+ import { boxAdmittedEnv, boxProxyEnvNames, codexInSeccompBox, customServerEnvBox, type McpApprovalMode, type McpConfigTarget, mountMcpServer } from "./codex-mcp-mount.ts"; import { withSkillBox } from "./skill-reads.ts";
+@@ -415,7 +415,9 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
+           // A guest-driven turn: no shell, no file reads (-c wins over config files).
+           ...turnConfigArgs];
+         const codexConfig = codexConfigMcp(env), declaredInCodexConfig = codexConfig.names;
+-        if (turn.toolScope !== undefined) appServerArgs.push(...codexMcpDisableArgs(declaredInCodexConfig));
++        // A tool selection names its servers, and a confined turn (a customer's, a guest's, the other place's) gets only what this turn mounts: never the person's own.
++        const ownMcpOff = turn.toolScope !== undefined || shellOff(turn), argvMounts = new Set<string>();
++        if (ownMcpOff) appServerArgs.push(...codexMcpDisableArgs(declaredInCodexConfig));
+         const baseEnv = new Map(Object.entries(env).filter(([, value]) => value !== undefined));
+         const mountedNames = new Set<string>();
+         const selectedMcp = new Map<string, StdioMcpSpec>();
+@@ -451,6 +453,9 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
+           if (selected) {
+             selectedMcp.set(mountName, selected); if (ownScreenMounts([mountName]).size) ownScreen.add(mountName);
+             selectedApprovals.set(mountName, approval);
++            if (target === appServerArgs) argvMounts.add(mountName);
++            // The person's own server of this name was just switched off, and the switch is per name.
++            if (turn.toolScope === undefined && ownMcpOff && declaredInCodexConfig.has(mountName)) appServerArgs.push("-c", `mcp_servers.${mountName}.enabled=true`);
+             mountMcpServer(target, env, mountName, selected, approval, literalEnvs.get(mountName), mountedNames, forward);
+             if (turn.toolScope !== undefined && approval === "prompt") appServerArgs.push("-c", `mcp_servers.${mountName}.default_tools_approval_mode="prompt"`);
+           }
+@@ -471,7 +476,7 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
+         // A `-c` override merges with a same-named server in config.toml, and stdio over url is
+         // "invalid configuration" that kills the turn, so such a server mounts under its own name.
+         const takenMcpNames = new Set([...declaredInCodexConfig, ...selectedMcp.keys(), ...(turn.integrations?.phone ? ["openmausbot_phone"] : [])]);
+-        for (const [name, server] of Object.entries(turn.integrations?.custom ?? {}).filter(([name, server]) => turn.toolScope !== undefined || !codexConfigRunsServer(codexConfig, name, server))) {
++        for (const [name, server] of Object.entries(turn.integrations?.custom ?? {}).filter(([name, server]) => ownMcpOff || !codexConfigRunsServer(codexConfig, name, server))) {
+           const mountName = mountedMcpServerName(name, takenMcpNames);
+           takenMcpNames.add(mountName);
+           if (mountName !== name) noteRenamedMcpServer(name, mountName);
+@@ -1212,6 +1217,9 @@ export const CodexDriver: ProviderDriver<CodexConfig> = {
+         if (shellOff(turn) && !codexShellDisabled(effectiveConfig)) {
+           throw new Error(`This Codex could not turn its shell off, so it can't run this turn. Update Codex, or switch this bot to Claude.${turn.confinedWhy ? ` ${turn.confinedWhy}` : ""}`);
+         }
++        if (shellOff(turn) && turn.toolScope === undefined && codexRunsOtherMcp(effectiveConfig, new Set([...argvMounts, ...directMounts]))) {
++          throw new Error(`Codex would start an MCP server of this computer's own, so it can't run this turn. Take the server out of Codex's system configuration, or switch this bot to Claude.${turn.confinedWhy ? ` ${turn.confinedWhy}` : ""}`);
++        }
+         const { stable: stableInstructions, layout, additionalContext, legacySkills } = codexTurnInstructions(turn, initialized?.userAgent);
+         if (reused && reused.carried.legacySkills !== legacySkills) return relaunch("", "Codex skills changed", "rpc_error", true);
+         const promptSplit = stableInstructions !== null;
+diff --git a/server/host/line-host.test.ts b/server/host/line-host.test.ts
+index 0639fd30745ade9c09f1bd0da69b0950bead5cd9..ece637498d150190d6478ff3bdd8a54f2ebf5be8 100644
+--- a/server/host/line-host.test.ts
++++ b/server/host/line-host.test.ts
+@@ -1,7 +1,7 @@
+ // A bot's LINE channel at its two doors: what the public one reads before it knows LINE sent it, and what Settings →
+ // Activity keeps of a change made at the app's.
+ import { createHmac } from "node:crypto";
+-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
++import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { createServer, request, type Server } from "node:http";
+ import type { AddressInfo } from "node:net";
+ import { tmpdir } from "node:os";
+@@ -17,10 +17,10 @@ const channelSecret = "0123456789abcdef0123456789abcdef", slug = "s".repeat(24),
+ const cleanup: Array<() => void> = [];
+ afterEach(() => { for (const dispose of cleanup.splice(0).reverse()) dispose(); });
+ 
+-function fixture(deps: Partial<LineHostDeps> = {}) {
+-  const dataDir = mkdtempSync(join(tmpdir(), "omb-line-door-"));
++function fixture(deps: Partial<LineHostDeps> = {}, start = true) {
++  const dataDir = deps.dataDir ?? mkdtempSync(join(tmpdir(), "omb-line-door-"));
+   cleanup.push(() => rmSync(dataDir, { recursive: true, force: true }));
+-  lineStore(dataDir).save({ connections: [{ botId: "bot", slug, channelId: "2001234567", channelSecret, token: "t".repeat(40), tokenExpiresAt: Date.now() + 30 * 86_400_000,
++  if (!deps.dataDir) lineStore(dataDir).save({ connections: [{ botId: "bot", slug, channelId: "2001234567", channelSecret, token: "t".repeat(40), tokenExpiresAt: Date.now() + 30 * 86_400_000,
+     userId: account, basicId: "@fixture", displayName: "Studio", webhookUrl: "https://bots.example/hooks/line/" + slug, pushWhenLate: false, notices: DEFAULT_LINE_NOTICES,
+     connectedAt: 0, received: 0, answered: 0, undelivered: 0, customers: {} }] });
+   const rows: Array<Record<string, unknown>> = [];
+@@ -30,15 +30,15 @@ function fixture(deps: Partial<LineHostDeps> = {}) {
+     available: () => true, hooksBaseUrl: () => "https://bots.example", manageRefusal: () => null, record: (_auth, row) => { rows.push(row as unknown as Record<string, unknown>); },
+     request: async () => { throw new Error("no LINE here"); }, ...deps,
+   });
+-  host.start();
++  if (start) host.start();
+   cleanup.push(() => host.stop());
+   return { host, rows, dataDir };
+ }
+ const signed = (body: string) => createHmac("sha256", channelSecret).update(body).digest("base64");
+ 
+ /** The door on a real port: `hold` sends the headers and a first part of the body, and never the rest. */
+-async function listen(deps?: Partial<LineHostDeps>) {
+-  const { host } = fixture(deps);
++async function listen(deps?: Partial<LineHostDeps>, opened = fixture(deps)) {
++  const { host } = opened;
+   let read = 0;
+   const server: Server = createServer((req, res) => {
+     req.on("newListener", (event) => { if (event === "readable" || event === "data") read++; });
+@@ -47,8 +47,8 @@ async function listen(deps?: Partial<LineHostDeps>) {
+   await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+   cleanup.push(() => { server.closeAllConnections(); server.close(); });
+   const port = (server.address() as AddressInfo).port;
+-  const post = (headers: Record<string, string | number>, body: string, hold = false) => new Promise<{ status: number; error?: string }>((resolve) => {
+-    const call = request({ host: "127.0.0.1", port, path: "/hooks/line/" + slug, method: "POST", headers }, (res) => {
++  const post = (headers: Record<string, string | number>, body: string, hold = false, address = slug) => new Promise<{ status: number; error?: string }>((resolve) => {
++    const call = request({ host: "127.0.0.1", port, path: "/hooks/line/" + address, method: "POST", headers }, (res) => {
+       let text = "";
+       res.on("data", chunk => { text += chunk; }).on("end", () => { resolve({ status: res.statusCode!, error: JSON.parse(text).error }); call.destroy(); });
+     });
+@@ -111,3 +111,102 @@ it("keeps in Activity who raised the push limit or changed what customers read,
+   expect(rows.map(row => row.action)).toEqual(["bot-api.line.push.off", "bot-api.line.push.limit"]);
+   for (const action of ["push.limit", "notices"]) expect(en).toHaveProperty(["activity.action.bot-api.line." + action]);
+ });
++
++/** One press at the app's door. */
++async function press(host: ReturnType<typeof createLineHost>, method: string, body?: unknown, bot = "bot") {
++  let answer!: { status: number; body: any };
++  const call = { path: `/api/bots/${bot}/line`, method, req: {}, res: { setHeader() {} }, auth: {}, readBody: async () => body, json: (_res: unknown, status: number, value: unknown) => { answer = { status, body: value }; } };
++  await host.route(call as unknown as Parameters<typeof host.route>[0]);
++  return answer;
++}
++
++it("has the saved channels from the moment its doors exist, before it is started: nothing is lost, unknown or done for show", async () => {
++  // LINE as it stands: Studio's webhook is ours and was another service's before; "Shop" is a second account.
++  const other = "https://desk.example/line", at: Record<string, string> = { studio: "https://bots.example/hooks/line/" + slug, shop: "" };
++  const request = (async (input: string | URL | Request, init?: RequestInit) => {
++    const url = String(input), who = JSON.stringify([init?.headers, String(init?.body ?? "")]).includes("shop-token") ? "shop" : "studio";
++    const reply = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
++    if (url.endsWith("/v2/oauth/accessToken")) return reply({ access_token: "shop-token-" + "x".repeat(30), expires_in: 2_592_000, token_type: "Bearer" });
++    if (url.endsWith("/bot/info")) return reply({ userId: "U" + "b".repeat(32), basicId: "@shop", displayName: "Shop" });
++    if (url.endsWith("/webhook/endpoint") && init?.method === "PUT") { at[who] = JSON.parse(String(init.body)).endpoint; return reply({}); }
++    if (url.endsWith("/webhook/endpoint")) return reply({ endpoint: at[who], active: true });
++    return reply({ success: true });
++  }) as typeof fetch;
++  const opened = fixture({ request, store: { bot: (id: string) => ({ id, name: id }), onChange: () => () => {} } as unknown as LineHostDeps["store"] }, false), { host, dataDir } = opened;
++  const saved = () => lineStore(dataDir).load().connections.map(({ botId }) => botId).sort();
++  const { post } = await listen(undefined, opened);
++  const body = JSON.stringify({ destination: account, events: [{ type: "follow" }] }), headers = { "x-line-signature": signed(body) };
++
++  // LINE sends a delivery again after a 5xx, never after a 404.
++  expect(await post(headers, body)).toEqual({ status: 503, error: "Try again soon" });
++  expect(await post({ "x-line-signature": signed("other") }, body)).toMatchObject({ status: 401 });
++  expect(await post(headers, body, false, "z".repeat(24))).toMatchObject({ status: 404 });
++  expect((await press(host, "GET")).body).toMatchObject({ state: "connected", displayName: "Studio" });
++  expect((await press(host, "POST", { action: "settings", pushLimit: 9 })).body).toMatchObject({ state: "connected", pushLimit: 9 });
++
++  // Another bot connected now is saved beside the first, not over it.
++  expect(await press(host, "POST", { action: "connect", channelId: "2007654321", channelSecret }, "shop")).toMatchObject({ status: 200, body: { state: "connected", displayName: "Shop" } });
++  expect(saved()).toEqual(["bot", "shop"]);
++
++  // A takeover, and a give-back that says it was done, are done.
++  at.studio = other;
++  expect(await press(host, "POST", { action: "takeover" })).toMatchObject({ status: 200, body: { previousWebhook: "desk.example" } });
++  expect(at.studio).toBe("https://bots.example/hooks/line/" + slug);
++  // Started: what was changed meanwhile stands, and deliveries are taken.
++  host.start();
++  expect((await press(host, "GET")).body).toMatchObject({ pushLimit: 9, previousWebhook: "desk.example" });
++  expect(await post(headers, body)).toMatchObject({ status: 200 });
++  expect(await press(host, "POST", { action: "disconnect", restore: true })).toMatchObject({ status: 200, body: { state: "off", webhookGiveBack: "done" } });
++  expect(at.studio).toBe(other);
++  expect(saved()).toEqual(["shop"]);
++});
++
++it("passes LINE's own test of the address before it is started, so a bot connected then shows no warning", async () => {
++  let at = "", tested = 0;
++  const test = JSON.stringify({ destination: "U" + "b".repeat(32), events: [] });
++  const request = (async (input: string | URL | Request, init?: RequestInit) => {
++    const url = String(input), reply = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
++    if (url.endsWith("/v2/oauth/accessToken")) return reply({ access_token: "shop-token-" + "x".repeat(30), expires_in: 2_592_000, token_type: "Bearer" });
++    if (url.endsWith("/bot/info")) return reply({ userId: "U" + "b".repeat(32), basicId: "@shop", displayName: "Shop" });
++    // LINE calls the stored address with a signed delivery of no events, and says whether it was answered 200.
++    if (url.endsWith("/webhook/test")) { tested = (await door.post({ "x-line-signature": signed(test) }, test, false, at.split("/").pop()!)).status; return reply({ success: tested === 200 }); }
++    if (init?.method === "PUT") { at = JSON.parse(String(init.body)).endpoint; return reply({}); }
++    return reply({ endpoint: at, active: true });
++  }) as typeof fetch;
++  const opened = fixture({ request, store: { bot: (id: string) => ({ id, name: id }), onChange: () => () => {} } as unknown as LineHostDeps["store"] }, false), door = await listen(undefined, opened);
++  const { body } = await press(opened.host, "POST", { action: "connect", channelId: "2007654321", channelSecret }, "shop");
++  expect(body).toMatchObject({ state: "connected", displayName: "Shop" });
++  expect(body.issue).toBeUndefined();
++  expect(tested).toBe(200);
++  // Stopped again, it takes nothing: the server is going away.
++  opened.host.start(); opened.host.stop();
++  expect(await door.post({ "x-line-signature": signed(test) }, test, false, at.split("/").pop()!)).toMatchObject({ status: 503 });
++});
++
++it("gives a webhook back also before it is started", async () => {
++  const other = "https://desk.example/line";
++  let at = "https://bots.example/hooks/line/" + slug;
++  const request = (async (_input: unknown, init?: RequestInit) => {
++    if (init?.method === "PUT") at = JSON.parse(String(init.body)).endpoint;
++    return new Response(JSON.stringify({ endpoint: at, active: true }), { status: 200, headers: { "content-type": "application/json" } });
++  }) as typeof fetch;
++  const seeded = fixture({}, false), connections = lineStore(seeded.dataDir).load().connections;
++  lineStore(seeded.dataDir).save({ connections: connections.map(c => ({ ...c, previousWebhookUrl: other, previousVetted: true as const })) });
++  const { host } = fixture({ dataDir: seeded.dataDir, request }, false);
++  expect(await press(host, "POST", { action: "disconnect", restore: true })).toMatchObject({ status: 200, body: { state: "off", webhookGiveBack: "done" } });
++  expect(at).toBe(other);
++  expect(lineStore(seeded.dataDir).load().connections).toEqual([]);
++});
++
++it("answers LINE to try again, and no press with success, while the saved channels can't be read", async () => {
++  const { dataDir } = fixture({}, false), file = join(dataDir, "line.json.enc"), before = readFileSync(file);
++  writeFileSync(join(dataDir, "line-key"), "f".repeat(64), { mode: 0o600 });
++  const opened = fixture({ dataDir }), { host } = opened;
++  const { post } = await listen(undefined, opened);
++  expect(await post({ "x-line-signature": signed("{}") }, "{}")).toEqual({ status: 503, error: "Try again soon" });
++  for (const [method, body] of [["DELETE"], ["POST", { action: "disconnect", restore: true }], ["POST", { action: "takeover" }], ["POST", { action: "settings", pushLimit: 1 }]] as const) {
++    expect(await press(host, method, body), JSON.stringify(body)).toMatchObject({ status: 400, body: { error: "storage", state: "off" } });
++  }
++  host.stop();
++  expect(readFileSync(file).equals(before)).toBe(true);
++});
+diff --git a/server/host/line-host.ts b/server/host/line-host.ts
+index 839f080a166da9e4b2b7b1efeaf4c24003235f05..d40c997f9c74974640230f5cfdc38d2deb7b12c5 100644
+--- a/server/host/line-host.ts
++++ b/server/host/line-host.ts
+@@ -84,7 +84,8 @@ export function createLineHost(deps: LineHostDeps) {
+     if (req.method !== "POST") { json(res, 405, { error: "LINE deliveries are POST requests" }); return true; }
+     // Nothing is read for an address that is no channel's, for a delivery that carries no signature of LINE's kind, or for
+     // one that says it is larger than LINE's.
+-    if (!line.knows(match[1]!)) { json(res, 404, { error: "Unknown LINE channel" }); return true; }
++    const known = line.knows(match[1]!);
++    if (!known) { json(res, known === undefined ? 503 : 404, { error: known === undefined ? "Try again soon" : "Unknown LINE channel" }); return true; }
+     if (!SIGNATURE.test(header(req, "x-line-signature") ?? "")) { json(res, 401, { error: "Invalid signature" }); return true; }
+     let body: Buffer;
+     const late = setTimeout(() => req.destroy(), deps.bodyWaitMs ?? BODY_WAIT_MS);
+diff --git a/server/host/skills-library.ts b/server/host/skills-library.ts
+index 73505ad205b366833afc564e09c0d4cb6a1d2dfc..d396c8f6cf495c3ba4c5c8479d87c0b80187d73d 100644
+--- a/server/host/skills-library.ts
++++ b/server/host/skills-library.ts
+@@ -83,6 +83,9 @@ export interface SkillsLibraryHostDeps {
+   projectVmWorkspace?(bot: BotRecord, threadId: string): string | undefined;
+   /** The computers and clouds a bot runs on by default, which device-scoped workspace skills follow. */
+   skillDeviceIds?(bot: BotRecord): string[];
++  /** A conversation whose turn is confined (a customer's, a guest's, the other place's): Codex loads none of the person's
++   * own skill folders there (server/drivers/codex-guest.ts). */
++  confined?(threadId: string): boolean;
+   /** False for a folder on a drive macOS would ask about first: a listing never reads it until a turn has asked. */
+   driveReady?(folder: string): boolean;
+ }
+@@ -214,11 +217,11 @@ export function createSkillsLibraryHost(deps: SkillsLibraryHostDeps) {
+   };
+   /** This computer's skills for one turn: after the bot's own and library skills (`assigned`), less what the turn's
+    * engine already loads from the same folder. */
+-  const importsFor = (bot: BotRecord, assigned: readonly string[] | undefined, instance: TurnInstance | undefined): ImportedSkillView[] =>
++  const importsFor = (bot: BotRecord, assigned: readonly string[] | undefined, instance: TurnInstance | undefined, threadId?: string): ImportedSkillView[] =>
+     importedSkillsFor(bot.id, new Set(resolveBotSkills(liveBot(bot), assigned).map((skill) => skill.name)),
+       nativeSkillFolders(engineOf(instance), {
+         claudeUserSkills: claudeUserSkillsEnabled(cfg),
+-        codexUserSkills: codexUserSkillsEnabled(cfg),
++        codexUserSkills: codexUserSkillsEnabled(cfg) && !(threadId !== undefined && deps.confined?.(threadId)),
+       }));
+   /** The ones of those the turn's prompt lists and links into its task folder; it searches for the rest. */
+   const listedImports = (bot: BotRecord, available: readonly ImportedSkillView[]) => listedImportedSkills(bot.id, available, aboutBot(bot));
+@@ -440,7 +443,7 @@ export function createSkillsLibraryHost(deps: SkillsLibraryHostDeps) {
+       const assigned = threadId === undefined ? (skillsLibraryEnabled(cfg) ? bot.assignedSkills ?? [] : undefined) : conversationSkills(bot, threadId);
+       const resolvedNames = new Set(resolveBotSkills(liveBot(bot), assigned).map((skill) => skill.name));
+       const ws = workspaceSkillsForBot(wsBot(bot), resolvedNames);
+-      const available = modelInvocableSkills(importsFor(bot, assigned, instance)).filter((skill) => !ws.some((one) => one.name === skill.name));
++      const available = modelInvocableSkills(importsFor(bot, assigned, instance, threadId)).filter((skill) => !ws.some((one) => one.name === skill.name));
+       const listed = listedImports(bot, available);
+       const thread = threadId ?? bot.threadId;
+       const project = thread ? projectInUse(bot, thread, cwd, instance, assigned) : [];
+@@ -455,7 +458,7 @@ export function createSkillsLibraryHost(deps: SkillsLibraryHostDeps) {
+     turnImports(bot: BotRecord, threadId: string, instance?: TurnInstance): ImportedSkillView[] {
+       const assigned = conversationSkills(bot, threadId);
+       const ws = workspaceSkillsForBot(wsBot(bot), new Set(resolveBotSkills(liveBot(bot), assigned).map((skill) => skill.name)));
+-      const imported = listedImports(bot, modelInvocableSkills(importsFor(bot, assigned, instance))).filter((skill) => !ws.some((one) => one.name === skill.name));
++      const imported = listedImports(bot, modelInvocableSkills(importsFor(bot, assigned, instance, threadId))).filter((skill) => !ws.some((one) => one.name === skill.name));
+       return [...modelInvocableSkills(ws), ...imported];
+     },
+ 
+diff --git a/server/imported-skills.test.ts b/server/imported-skills.test.ts
+index 369f3a393a8bca200b7bf2712d994d691e5847fc..37da371ab7d8e6c554f734ac7ba30c99c874d9ae 100644
+--- a/server/imported-skills.test.ts
++++ b/server/imported-skills.test.ts
+@@ -251,6 +251,24 @@ describe("skills brought in from this computer", () => {
+     expect(listedImportedSkills(quiet.id, few, "")).toEqual(few);
+   });
+ 
++  it("lists and links a skill from ~/.codex/skills in a confined Codex turn, which does not load that folder itself", () => {
++    store([input("house-notes", { source: "codex", files: [] })]);
++    const original = join(HOME, ".codex", "skills", "house-notes");
++    mkdirSync(original, { recursive: true });
++    const bot = { id: newBot(), name: "Desk", description: "" } as BotRecord, codex = { instanceId: "codex", driverKind: "codex" };
++    const host = createSkillsLibraryHost({
++      store: { bot: () => bot, messagesFor: () => [], taskByThread: () => undefined } as unknown as Store, cfg: {} as AppConfig,
++      appendSkillRequestCard: () => ({ requestId: "", summary: "" }), confined: (threadId) => threadId === "customer",
++    });
++    try {
++      expect(host.skillsIndex(bot, "customer", codex, null)).toContain("- house-notes: ");
++      expect(names(host.turnImports(bot, "customer", codex))).toEqual(["house-notes"]);
++      // The person's own turn: Codex loads it in place, and a copy would be a second one.
++      expect(host.skillsIndex(bot, "own", codex, null)).not.toContain("house-notes");
++      expect(host.turnImports(bot, "own", codex)).toEqual([]);
++    } finally { rmSync(original, { recursive: true }); }
++  });
++
+   it("a bot's switch puts a skill in its list or keeps it out, and choices saved before keep every skill listed", () => {
+     store([...Array.from({ length: 20 }, (_, i) => input(`tool-${String(i).padStart(2, "0")}`, { files: [] })),
+       input("sales-pipeline", { files: [], description: "Moves deals through the sales pipeline." })]);
+diff --git a/server/index.ts b/server/index.ts
+index 01e3c62280f52b48b929b4507aaa68d99bc12519..68435318d0da8bef5702c056d037f045a53b213a 100644
+--- a/server/index.ts
++++ b/server/index.ts
+@@ -2751,6 +2751,7 @@ const driveAccess = createDriveAccess();
+ const skillsHost = createSkillsLibraryHost({ store, cfg, appendSkillRequestCard, driveReady: (folder) => driveAccess.ready(folder), engineConfig: (instanceId) => providerConfigs()[instanceId], instanceOf: (instanceId) => { const instance = registry.get(instanceId); return instance ? { instanceId, driverKind: instance.driverKind } : undefined; },
+   projectVmWorkspace: (bot, threadId) => !CLOUD_HOME && !cloudGuestOpened(threadId) && (chosenPin(store.taskByThread(bot.id, threadId)) ?? bot.computer) === "vm" && (localVmMode(cfg) !== "pool" || localVmSeatPool.affinitySeat(threadId) !== null)
+     ? localVmTargetForStatus(bot.id, threadId).workspaceDir : undefined,
++  confined: (threadId) => guestDrivenTurns.has(threadId) || linkLimits.held(threadId) !== null,
+   skillDeviceIds: (bot) => { let team: TeamComputerRecord[] = []; try { team = teamComputers.list(); } catch {} return deviceIdsForBot(bot, { cfg, localAvailable: !CLOUD_HOME && !HOSTED_WORKSPACE, cloudHome: Boolean(CLOUD_HOME), teamComputers: team }); } });
+ const { listBotSkills, readBotSkillFile, toggleWorkspaceSkill } = skillsHost; const cloudConnections = createCloudConnectionsHost({ cloudHome: CLOUD_HOME, ownHome: ownHome.owner, config: () => cfg, environmentId: ENVIRONMENT_ID, mcpOAuth, heldKeys, mcpKeys: (name) => mcpKeys.given(name), dataDir: DATA_DIR, email: { accounts: () => emailService.store.list(), adopt: (accounts) => emailService.adopt(accounts) }, stayedNotices: { bots: () => store.bots, language: (threadId) => threadLanguage(threadId), say: (threadId, text, kind) => { store.appendMessage(threadId, kind === "line" ? { role: "bot", kind: "text", text } : { role: "bot", kind: "activity", tool: { name: `notice: ${text}`, ok: true } }); }, notify: (text, bot, threadId) => notify(buildNoticeNotification(bot, threadId, text)), lent: (runsOn) => { const at = sharedComputers.runsOn(CLOUD_HOME_LENDER, runsOn); return Boolean(at.online ?? at.known?.lent); } }, engines: async () => selectableInstances(await registry.describe()).filter((instance) => readyToRun(instance, selectionContext)).map((instance) => instance.instanceId) }); const lentMcp = createLentMcp({ cfg: () => cfg, keys: mcpKeys, computers: sharedComputers, policy: (servers) => managedPolicy.filterMcp(servers), bot: (id) => store.bot(id), principal: (turn) => (CLOUD_TEAM || !botLending() ? null : sharedComputerPrincipal(turn)), notice: (turn) => (CLOUD_HOME ? cloudLendingRefusalNotice(turn) : null), refusal: (turn) => (CLOUD_HOME ? cloudLendingRefusalForBot(turn) : null), ready: async (turn) => { await lendingMemory?.prime(turn.botId); }, mint: (turn) => mintInternalCapability({ ...turn, kind: "lent", depth: 0, skillAuthoring: false, createdBots: 0, openedThreads: 0 }), active: (turn) => activeInternalGenerationByThread.get(turn.threadId) === turn.generation, origin: `http://127.0.0.1:${PORT}`, personal: CLOUD_PERSONAL, place: CLOUD_HOME ? "My Cloud" : "this server" }); // Security: a team Cloud lends nothing, so nobody's own computer serves its bots.
+ const skillBatchHost = createSkillBatchHost({ store, dataDir: DATA_DIR, editable: (botId, name) => skillsHost.editable(botId, name), read: (bot, name) => readBotSkillFile(bot, name), noteSkillChange: (botId, threadId) => skillReview.noteSkillChange(botId, threadId), answerCardNode });
+diff --git a/server/line.e2e.test.ts b/server/line.e2e.test.ts
+index ad89aaaf421a2c5314ba903c4401590116d4cde7..83d1643a34842a72b7d9e1b521c0cadc20b0493d 100644
+--- a/server/line.e2e.test.ts
++++ b/server/line.e2e.test.ts
+@@ -162,6 +162,30 @@ it("connects an official account, answers each customer in their own fenced conv
+   }
+ }, hostTimeout(240_000));
+ 
++it("knows a saved channel from its first answer on: LINE is told to try again while the server is still starting", async () => {
++  const slug = "s".repeat(24), payload = JSON.stringify({ destination: account, events: [{ type: "follow" }] }), signature = createHmac("sha256", channelSecret).update(payload).digest("base64");
++  const dir = mkdtempSync(join(tmpdir(), "omb-line-start-")), engineReady = join(dir, "ready");
++  try {
++    // With a bot of its own the server answers before its engines are read, and starts its channels after.
++    fixture = await launchVerificationServer({ ...process.env, FAKE_CLAUDE_VERSION: "2.1.284", OMB_TEST_LINE: "1", FAKE_CLAUDE_HOLD_VERSION: engineReady }, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, (_config, dataDir) => {
++      writeFileSync(join(dataDir, "bots.json"), JSON.stringify([{ id: "bot", name: "Scout", threadId: "thread-bot", color: "chrome", createdAt: 1, defaultBot: {}, modelSelection: { instanceId: "claude", model: "claude-opus-5-6" } }]));
++      lineStore(dataDir).save({ connections: [{ botId: "bot", slug, channelId, channelSecret, token: "t".repeat(40), tokenExpiresAt: Date.now() + 30 * 86_400_000, userId: account, basicId: "@fixture", displayName: "Studio",
++        webhookUrl: "https://bots.example/hooks/line/" + slug, pushWhenLate: false, notices: { busy: "b", late: "l", failed: "f" }, connectedAt: 0, received: 0, answered: 0, undelivered: 0, customers: {} }] });
++    });
++    const { url } = fixture.info, receiver = new URL("/hooks/line/" + slug, url);
++    receiver.port = String(Number(receiver.port) + 1);
++    const deliver = async () => (await fetch(receiver, { method: "POST", body: payload, headers: { "x-line-signature": signature } })).status;
++    // LINE never sends a delivery again that was answered 404.
++    expect(await deliver()).toBe(503);
++    expect(await (await fetch(url + "/api/bots/bot/line")).json()).toMatchObject({ state: "connected", displayName: "Studio" });
++    writeFileSync(engineReady, "");
++    await expect.poll(deliver, { timeout: 60_000 }).toBe(200);
++  } finally {
++    writeFileSync(engineReady, "");
++    rmSync(dir, { recursive: true, force: true });
++  }
++}, hostTimeout(120_000));
++
+ // Nobody answers a card for a customer, so one that opened would hold the turn, and one of the bot's places, for ever.
+ it.each([
+   ["a permission", { tool_name: "WebSearch", input: { query: "opening hours" } }],
+diff --git a/server/line.ts b/server/line.ts
+index 20a1aed89c76b3ca33e8073ee8b4abd0a3fe43fd..38e44118b1e75ff3893170ce06458da2596968a8 100644
+--- a/server/line.ts
++++ b/server/line.ts
+@@ -70,6 +70,15 @@ export function createLine(chat: LineChat, disk: ReturnType<typeof lineStore>, a
+   let problem: LineIssue | undefined;
+   /** The saved channels could not be read: nothing is saved over them until someone has looked. */
+   let unread = false;
++  /** What is here is what the disk holds: read as soon as the channel exists, so that no route ever finds it empty, and
++   * once more when a stopped channel starts again. */
++  let loaded = false;
++  /** Between start and stop, while customers' messages are worked on. */
++  let started = false;
++  function load() {
++    try { state = disk.load(); problem = undefined; unread = false; loaded = true; } catch { state = { connections: [] }; problem = "storage"; unread = true; }
++  }
++  load();
+   /** Something is not on the disk yet, also when a save failed: the next minute's, or the stopping server's, tries again. */
+   let dirty = false;
+   let saver: ReturnType<typeof setInterval> | undefined;
+@@ -333,6 +342,8 @@ export function createLine(chat: LineChat, disk: ReturnType<typeof lineStore>, a
+   function disconnect(botId: string) {
+     const c = byBot(botId);
+     if (c) drop(c);
++    // Nobody knows what is stored: not a success while a channel of this bot's may be.
++    else if (unread) throw new LineError("storage");
+     // Pressed again after the disk refused it: no success while the channel's secret may still be stored.
+     else if (!dirty || problem !== "storage") return;
+     save();
+@@ -564,9 +575,11 @@ export function createLine(chat: LineChat, disk: ReturnType<typeof lineStore>, a
+   return {
+     status, connect, disconnect,
+     start() {
+-      stopped = new AbortController();
++      if (stopped.signal.aborted) stopped = new AbortController();
+       // Stopped without having saved: what is here is newer than the disk, which may still hold a channel since disconnected.
+-      if (!dirty || unread) try { state = disk.load(); problem = undefined; unread = false; } catch { state = { connections: [] }; problem = "storage"; unread = true; }
++      // Read already since it was made: read again, a connection made or checked meanwhile would be another than the one here.
++      if (unread || (!loaded && !dirty)) load();
++      started = true;
+       saver = setInterval(() => { if (state.connections.some(leftEarlier)) dirty = true; if (dirty) saveQuietly(); }, SAVE_EVERY_MS);
+       saver.unref();
+       // What was not answered when the server stopped is asked again; too old to matter to the customer, it is counted.
+@@ -597,13 +610,14 @@ export function createLine(chat: LineChat, disk: ReturnType<typeof lineStore>, a
+       stopped.abort();
+       lanes.clear();
+       // With the counts and each customer's last time, which are otherwise saved once a minute, and a disconnect the disk refused.
+-      if ((state.connections.length || dirty) && !unread) saveQuietly();
++      if (((started && state.connections.length) || dirty) && !unread) saveQuietly();
++      started = loaded = false;
+     },
+     /** A bot that is deleted takes its channel with it. */
+     forgetBot(botId: string) { try { disconnect(botId); } catch { /* shown as `storage` */ } },
+     async check(botId: string, takeOver = false, timeZone?: string) {
+       const c = byBot(botId);
+-      if (!c) throw new LineError("unavailable");
++      if (!c) throw new LineError(unread ? "storage" : "unavailable");
+       learnTimeZone(c, timeZone);
+       // Asked by a person: the pause after LINE refused the channel's ID and secret ends here.
+       refused.delete(c);
+@@ -612,7 +626,7 @@ export function createLine(chat: LineChat, disk: ReturnType<typeof lineStore>, a
+     disconnectRestoring,
+     settings(botId: string, change: { pushWhenLate?: boolean; pushLimit?: number; notices?: unknown; timeZone?: string }) {
+       const c = byBot(botId);
+-      if (!c) throw new LineError("unavailable");
++      if (!c) throw new LineError(unread ? "storage" : "unavailable");
+       learnTimeZone(c, change.timeZone);
+       if (change.notices !== undefined) {
+         const parsed = lineNotices.safeParse(change.notices);
+@@ -626,21 +640,24 @@ export function createLine(chat: LineChat, disk: ReturnType<typeof lineStore>, a
+       }
+       save();
+     },
+-    /** Whether this is a channel's address, asked before a delivery's bytes are read. */
+-    knows: (slug: string) => state.connections.some(c => c.slug === slug),
++    /** Whether this is a channel's address, asked before a delivery's bytes are read; undefined while the saved channels
++     * can't be read, when it may be one. */
++    knows: (slug: string) => state.connections.some(c => c.slug === slug) || (unread ? undefined : false),
+     /** One delivery from LINE: the status to answer with. Its events are worked on after the answer, since LINE waits
+      * only a moment for it. */
+     delivery(slug: string, body: Buffer, signature: string | undefined): 200 | 401 | 404 | 503 {
+       const c = state.connections.find(x => x.slug === slug);
+       if (!c) return 404;
+       if (!lineSignatureValid(c.channelSecret, body, signature)) return 401;
++      let parsed: unknown;
++      try { parsed = JSON.parse(body.toString("utf8")); } catch { /* signed, so the address works all the same */ }
++      const { destination, events } = (parsed ?? {}) as { destination?: unknown; events?: unknown };
+       // LINE delivers again, where the account's owner switched that on, what a server did not take.
+-      if (stopped.signal.aborted || !chat.available()) return 503;
++      // Not before the start either: the engines are not ready, and what waited since the last stop comes first. Only
++      // LINE's test of the address, which carries no event, is answered then: a bot may be being connected already.
++      if (stopped.signal.aborted || !chat.available() || (!started && Array.isArray(events) && events.length)) return 503;
+       // Only LINE signs with this secret, so it reaches the address: what the last check found may be out of date.
+       if (c.webhookWorks !== true) { c.webhookWorks = true; saveSoon(); }
+-      let parsed: unknown;
+-      try { parsed = JSON.parse(body.toString("utf8")); } catch { return 200; }
+-      const { destination, events } = (parsed ?? {}) as { destination?: unknown; events?: unknown };
+       if (destination !== c.userId || !Array.isArray(events)) return 200;
+       // LINE's test of the address carries no event; a real one comes only while its "Use webhook" switch is on.
+       if (events.length && c.webhookActive !== true) { c.webhookActive = true; saveSoon(); }
+diff --git a/server/native-skill-choices.test.ts b/server/native-skill-choices.test.ts
+index 668b1de5f048f9b78b7e553aa971caff3617cf56..a7b428198b503547983827fdfe298b9bcf7be90d 100644
+--- a/server/native-skill-choices.test.ts
++++ b/server/native-skill-choices.test.ts
+@@ -78,7 +78,10 @@ describe("Codex skills.config overrides for a bot's switched-off skills", () =>
+     expect(paths(args)).toEqual([agents, legacy].sort());
+     expect(args[1]).not.toContain("name=");
+     expect(codexDisabledNativeSkillArgs({ botId: "bot-b" }, env)).toEqual([]);
+-    expect(codexTurnConfigArgs({ botId: "bot-a", guestConfined: true }, env)).toEqual([...GUEST_CONFINED_CODEX_ARGS, ...args]);
++    // A confined turn gets none of the person's own skills, switched off for this bot or not.
++    const confined = codexTurnConfigArgs({ botId: "bot-a", guestConfined: true, cwd: HOME }, env);
++    expect(confined.slice(0, GUEST_CONFINED_CODEX_ARGS.length)).toEqual([...GUEST_CONFINED_CODEX_ARGS]);
++    expect(paths(confined.slice(-2))).toEqual([agents, legacy, join(HOME, ".agents", "skills", "rex", "SKILL.md")].sort());
+     expect(codexTurnConfigArgs({ botId: "bot-a" }, env)).toEqual(args);
+   });
+ 
