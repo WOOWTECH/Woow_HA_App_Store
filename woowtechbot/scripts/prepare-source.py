@@ -28,6 +28,7 @@ SERIES = (
     ("0039-line-channel.patch", "5cc4fad7b6e97470833dbe42bd06c160a57ad499449c9d32423da3cd744a4d85"),
     ("0049-line-channel-fixes.patch", "3b2baa25695bf0487bd016b26a878707fa91baf5800abcd1528ef4c3dcc6a5a6"),
     ("0051-guest-turn-confinement.patch", "f317d0cc295ba1701e69204e06c1d32307e78e24110c4575af0f1373920dc143"),
+    ("0052-customer-turn-answers.patch", "852f31dd653de0c2e11557cdb54d99cf6b49fa90d8c8b562dd1039f81182ce50"),
 )
 # series:end
 

@@ -4,6 +4,18 @@ Derived from OpenMausBot v0.1.219, commit 134287231845c07d3a8129e413a1346f06d968
 v0.1.207, commit 9bb446bd024cec72cb7fc635a034b8de3aa86ae6, and the release candidates before 0.1.7 on v0.1.169,
 commit b832de78c43c8d76e92d6f50fb1a8d33be364480.
 
+- 0.1.14: Customer turns (Bot API and LINE threads) on the chat-completions engines, and bot memory (new shared patch
+  0052-customer-turn-answers.patch on top of 0051). Owner threads are unchanged. Fixed: on a customer's turn whose
+  only tool is the question tool, the "announced action" check is skipped, so an ordinary reply is no longer
+  replaced by the failure notice; a plain-text answer after a failed, unknown or refused tool call is delivered,
+  and five rounds in a row of nothing but failed calls or refused questions end the turn; the model's reasoning is
+  never used as the reply (a reasoning-only completion is an empty answer) and inline <think> blocks are removed
+  from the answer unless written as inline code. Security: nothing from a Bot API or LINE conversation goes into
+  the bot's memory any more (per-turn memory log, capture, restored captures, nightly consolidation, Hindsight
+  retain, and the Team Cloud "save to memory" action, which now answers 409), including turns the owner or a team
+  member typed in such a conversation; before, those turns could be consolidated into MEMORY.md, which is given to
+  the model in every later customer's turn. Memory written by earlier versions is not cleaned up. Bot API callers
+  now get the answer where they got 502 in the first two cases, and 502 where they got the reasoning as a reply.
 - 0.1.13: Security fix for confined turns (new shared patch 0051-guest-turn-confinement.patch on top of 0049).
   Fixed, present upstream: when a bot runs on the Codex engine, a customer's turn (Bot API, LINE, a Cloud guest, a
   link-limited turn) started the MCP servers declared in the owner's own Codex config.toml, and a read-only tool

@@ -1,0 +1,780 @@
+diff --git a/server/drivers/chat-thoughts.ts b/server/drivers/chat-thoughts.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..6c3cd0793b218e1cc68de15a763e7782eba17d3f
+--- /dev/null
++++ b/server/drivers/chat-thoughts.ts
+@@ -0,0 +1,89 @@
++// Reasoning a model writes into its reply as <think>...</think>, kept out of what a customer's turn says.
++//
++// A tag quoted as inline code (`<think>`, `</think>`, or `<think>...</think>` in one pair of backticks) is the answer talking
++// about the tag. Any other tag is the model's reasoning wherever it stands, so an answer that writes one bare loses what
++// belongs to it: all after an opening tag with no closing one, all before a closing tag with no opening one (some chat
++// templates write the opening tag into the prompt). The two cannot be told apart, and private reasoning must not get out.
++const TAGS = ["<think>", "</think>"];
++const NEXT = /[`\n]|<\/?think>/i;
++const QUOTED = /^(?:<\/?think>|<think>[^`\n]*<\/think>)`/i;
++/** A tag just after an opening backtick, with its line not far enough along to say whether the code closes. */
++const UNDECIDED = /^(?:<\/think>|<think>[^`\n]*)$/i;
++
++/** A whole reply without its reasoning; a block that never closes runs to the end. A reply with none is returned as it is. */
++export function withoutThoughts(text: string): string {
++  const filter = new ThoughtFilter();
++  const said = filter.whole(text);
++  return filter.cut ? said.trimStart() : text;
++}
++
++/** The same for a reply as it streams, a tag split between two pieces included. Text already streamed stays, so a closing tag
++ * with no opening one passes here. */
++export class ThoughtFilter {
++  cut = false;
++  private held = "";
++  private thinking = false;
++  private inCode = false;
++  private previous = "";
++
++  feed(piece: string): string { return this.read(piece, false, false); }
++
++  /** What was held as the start of a tag, or of a quoted one, that never came. */
++  end(): string { return this.read("", true, false); }
++
++  whole(text: string): string { return this.read(text, true, true); }
++
++  private read(piece: string, last: boolean, whole: boolean): string {
++    let rest = this.held + piece, said = "";
++    this.held = "";
++    const pass = (length: number) => {
++      if (!length) return;
++      if (!this.thinking) said += rest.slice(0, length);
++      this.previous = rest[length - 1]!;
++      rest = rest.slice(length);
++    };
++    for (;;) {
++      const at = rest.search(NEXT);
++      if (at === -1) {
++        const open = last ? -1 : rest.lastIndexOf("<"), tail = rest.slice(open).toLowerCase();
++        const partial = open !== -1 && TAGS.some((tag) => tag.startsWith(tail));
++        pass(partial ? open : rest.length);
++        this.held = rest;
++        return said;
++      }
++      pass(at);
++      if (rest[0] === "\n") {
++        this.inCode = false;
++        pass(1);
++        continue;
++      }
++      if (rest[0] === "`") {
++        if (this.previous !== "`") this.inCode = !this.inCode; // a run of backticks opens or closes once
++        pass(1);
++        continue;
++      }
++      if (this.inCode && this.previous === "`") {
++        const quoted = QUOTED.exec(rest);
++        if (quoted) {
++          pass(quoted[0].length - 1);
++          continue;
++        }
++        if (!last && UNDECIDED.test(rest)) {
++          this.held = rest;
++          return said;
++        }
++      }
++      const opens = rest[1] !== "/", length = TAGS[opens ? 0 : 1]!.length;
++      if (!opens && !this.thinking && !whole) {
++        pass(length);
++        continue;
++      }
++      if (!opens && !this.thinking) said = "";
++      this.thinking = opens;
++      this.cut = true;
++      this.inCode = false;
++      this.previous = "";
++      rest = rest.slice(length);
++    }
++  }
++}
+diff --git a/server/drivers/openai-chat-confined.test.ts b/server/drivers/openai-chat-confined.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..af4e72c9771214d9725f12b523361c4e26f36e8e
+--- /dev/null
++++ b/server/drivers/openai-chat-confined.test.ts
+@@ -0,0 +1,288 @@
++// What a customer's turn (guestConfined: a Bot API or LINE thread, a cloud guest) gets back from a chat-completions
++// engine, beside what the owner's own turn gets for the same model output. The model's side is a stubbed fetch.
++import { randomUUID } from "node:crypto";
++
++import { afterEach, describe, expect, it, vi } from "vitest";
++
++import { CHANNEL_ASK_REFUSAL } from "../bot-api-fence.ts";
++import type { RuntimeEvent } from "../contracts.ts";
++import { DEFAULT_MAX_TURN_TOOL_CALLS } from "../config-switches.ts";
++import { recordEvents } from "../testing/events.ts";
++import { OpenAICompatDriver } from "./openai-compat.ts";
++
++interface Sent { messages: Array<{ role: string; content: unknown; tool_call_id?: string }>; tools?: Array<{ function: { name: string } }> }
++interface Delta { content?: string; reasoning_content?: string; tool_calls?: unknown[] }
++type Reply = { deltas: Delta[]; finish?: string };
++
++const says = (...content: string[]): Reply => ({ deltas: content.map((piece) => ({ content: piece })) });
++const calls = (name: string, args = "{}", beside?: string): Reply => ({
++  deltas: [{ ...(beside ? { content: beside } : {}), tool_calls: [{ index: 0, id: `call-${randomUUID()}`, type: "function", function: { name, arguments: args } }] }],
++  finish: "tool_calls",
++});
++
++afterEach(() => vi.unstubAllGlobals());
++
++/** Runs one turn against a model that gives `replies` in order, its last one again for any request after them. `answered` settles every question. */
++async function run(replies: Reply[] | ((round: number) => Reply), { confined = true, tools = true, url = "https://llm.example.test/v1", next = "", key = "fixture-key", answered = "" } = {}) {
++  const requests: Sent[] = [];
++  vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (address, init) => {
++    if (!new URL(String(address)).pathname.endsWith("/chat/completions")) return Response.json({ data: [] });
++    requests.push(JSON.parse(String(init!.body)) as Sent);
++    const { deltas, finish = "stop" } = typeof replies === "function" ? replies(requests.length) : replies[Math.min(requests.length, replies.length) - 1]!;
++    const chunks = [...deltas.map((delta) => ({ choices: [{ index: 0, delta, finish_reason: null }] })), { choices: [{ index: 0, delta: {}, finish_reason: finish }] }];
++    return new Response(`${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("")}data: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
++  }));
++  const instance = await OpenAICompatDriver.create({
++    instanceId: randomUUID(), displayName: undefined, enabled: true,
++    config: OpenAICompatDriver.decodeConfig({ url, apiKeyEnv: "OMB_FIXTURE_KEY", ...(tools ? {} : { tools: false }) }), environment: { OMB_FIXTURE_KEY: key },
++  });
++  const recorder = recordEvents(instance.adapter);
++  if (answered) instance.adapter.onEvent((event) => {
++    if (event.type === "request.opened") void instance.adapter.respondToRequest(event.threadId, event.requestId!, { behavior: "answer", message: answered });
++  });
++  try {
++    const turn = { threadId: randomUUID(), text: "請問週六有營業嗎？", model: "fixture-model", ...(confined ? { guestConfined: true } : {}) };
++    await instance.adapter.sendTurn(turn);
++    const completed = await recorder.until((event) => event.type === "turn.completed") as Extract<RuntimeEvent, { type: "turn.completed" }>;
++    if (next) {
++      const answer = recorder.events.flatMap((event) => event.type === "item.completed" && event.itemType === "assistant_text" ? [event.text] : []).join("\n");
++      await instance.adapter.sendTurn({ ...turn, text: next, transcript: [{ role: "user", text: turn.text }, { role: "assistant", text: answer }] });
++      await recorder.until((event) => event.type === "turn.completed" && event !== completed);
++    }
++    const events: RuntimeEvent[] = [...recorder.events];
++    return {
++      requests, events, completed,
++      said: events.flatMap((event) => event.type === "item.completed" && event.itemType === "assistant_text" ? [event.text] : []),
++      streamed: events.flatMap((event) => event.type === "content.delta" && event.streamKind === "assistant_text" ? [event.delta] : []).join(""),
++      errors: events.flatMap((event) => event.type === "runtime.error" ? [event.message] : []),
++    };
++  } finally {
++    recorder.stop();
++    await instance.dispose();
++  }
++}
++
++describe("a customer's reply that reads like an announced action", () => {
++  it.each(["我們週六沒有營業喔…", "我會處理您的問題，請來電 02-2651-9677。", "I'll be happy to help! Our hours are 9-18."])("is the answer, asked for once: %s", async (reply) => {
++    const turn = await run([says(reply)]);
++    expect(turn.requests).toHaveLength(1);
++    expect(turn.requests[0]!.tools?.map((tool) => tool.function.name), "the check applied because one tool is offered").toEqual(["ask_user"]);
++    expect(turn.said).toEqual([reply]);
++    expect(turn.errors).toEqual([]);
++    expect(turn.completed).toMatchObject({ ok: true });
++  });
++
++  it("still nudges the owner's own turn, and fails it when the model only repeats itself", async () => {
++    const turn = await run([says("我會處理您的問題，請來電 02-2651-9677。")], { confined: false });
++    expect(turn.requests).toHaveLength(2);
++    expect(turn.requests[1]!.messages.at(-1)).toMatchObject({ role: "user", content: expect.stringContaining("called no tool") });
++    expect(turn.completed).toMatchObject({ ok: false, stopReason: "incomplete_action" });
++  });
++});
++
++describe("a customer's turn in which a tool call failed", () => {
++  const ANSWER = "請問您想約哪一天呢？";
++  const cases: Array<[string, Reply]> = [
++    ["a tool that was not offered", calls("generate_file", '{"name":"menu.pdf"}')],
++    ["ask_user arguments in the wrong shape", calls("ask_user", '{"question":"哪一天？"}')],
++    ["ask_user arguments that are not JSON", calls("ask_user", '{"questions":[')],
++  ];
++
++  it.each(cases)("ends with the plain answer after %s", async (_what, call) => {
++    const turn = await run([call, says(ANSWER)]);
++    expect(turn.requests).toHaveLength(2);
++    expect(turn.requests[1]!.messages.at(-1), "the model is told the call failed").toMatchObject({ role: "tool", content: expect.stringContaining('"ok":false') });
++    expect(turn.events).toContainEqual(expect.objectContaining({ type: "item.completed", itemType: "tool", ok: false }));
++    expect(turn.said).toEqual([ANSWER]);
++    expect(turn.errors).toEqual([]);
++    expect(turn.completed).toMatchObject({ ok: true, stopReason: null });
++    expect(turn.completed).not.toHaveProperty("denials");
++  });
++
++  it("ends with the plain answer when no tool is offered at all, and on a model on this network without another round", async () => {
++    const none = await run([calls("generate_file"), says(ANSWER)], { tools: false });
++    expect(none.requests.map((request) => request.tools)).toEqual([undefined, undefined]);
++    expect(none).toMatchObject({ said: [ANSWER], errors: [], completed: { ok: true } });
++    const local = await run([calls("generate_file"), says(ANSWER)], { url: "http://127.0.0.1:9/v1" });
++    expect(local.requests).toHaveLength(2);
++    expect(local).toMatchObject({ said: [ANSWER], errors: [], completed: { ok: true } });
++  });
++
++  it("still fails when no answer follows, or the model never stops calling tools", async () => {
++    const empty = await run([calls("generate_file"), says("")]);
++    expect(empty).toMatchObject({ said: [], completed: { ok: false }, errors: ["provider returned an empty response"] });
++    const looping = await run(() => calls("generate_file"));
++    expect(looping.requests).toHaveLength(5);
++    expect(looping).toMatchObject({ said: [], completed: { ok: false }, errors: [expect.stringContaining("5 rounds of tool calls in a row failed")] });
++    const none = await run(() => calls("generate_file"), { tools: false });
++    expect(none.requests).toHaveLength(5);
++    expect(none.completed).toMatchObject({ ok: false });
++  });
++
++  it("still answers after four failed rounds, and leaves the owner's own turn its full budget", async () => {
++    const failing = Array.from({ length: 4 }, () => calls("generate_file"));
++    expect(await run([...failing, says(ANSWER)])).toMatchObject({ said: [ANSWER], errors: [], completed: { ok: true } });
++    const owner = await run(() => calls("generate_file"), { confined: false });
++    expect(owner.requests).toHaveLength(DEFAULT_MAX_TURN_TOOL_CALLS + 1);
++    expect(owner.errors).toEqual([expect.stringContaining(`Stopped after ${DEFAULT_MAX_TURN_TOOL_CALLS} tool calls`)]);
++  });
++
++  it("ends when the model only keeps asking questions that are refused, and still answers after four", async () => {
++    const asks = (round: number) => calls("ask_user", JSON.stringify({ questions: [{ question: `哪一天？${round}` }] }));
++    const looping = await run(asks, { answered: CHANNEL_ASK_REFUSAL });
++    expect(looping.requests).toHaveLength(5);
++    expect(looping).toMatchObject({ said: [], completed: { ok: false, stopReason: "incomplete_action" }, errors: [expect.stringContaining("5 rounds of tool calls in a row failed")] });
++    expect(await run((round) => round < 5 ? asks(round) : says(ANSWER), { answered: CHANNEL_ASK_REFUSAL })).toMatchObject({ said: [ANSWER], errors: [], completed: { ok: true } });
++    const mixed = await run((round) => round % 2 ? asks(round) : calls("generate_file"), { answered: CHANNEL_ASK_REFUSAL });
++    expect(mixed.requests, "a refused question does not start the count over").toHaveLength(5);
++  });
++
++  it("goes on past five questions that were really answered, and leaves the owner's own turn its full budget", async () => {
++    const asks = (round: number) => calls("ask_user", JSON.stringify({ questions: [{ question: `哪一天？${round}` }] }));
++    const answered = await run((round) => round < 8 ? asks(round) : says(ANSWER), { answered: "週六" });
++    expect(answered.requests).toHaveLength(8);
++    expect(answered).toMatchObject({ said: [ANSWER], errors: [], completed: { ok: true } });
++    const owner = await run(asks, { confined: false, answered: CHANNEL_ASK_REFUSAL });
++    expect(owner.requests).toHaveLength(DEFAULT_MAX_TURN_TOOL_CALLS + 1);
++  });
++
++  it.each(cases)("still fails the owner's own turn after %s", async (_what, call) => {
++    const turn = await run([call, says(ANSWER)], { confined: false });
++    expect(turn.requests).toHaveLength(2);
++    expect(turn.completed).toMatchObject({ ok: false, stopReason: "tool_error" });
++  });
++
++  it("still fails the owner's own turn at once when no tool is offered", async () => {
++    const turn = await run([calls("generate_file"), says(ANSWER)], { confined: false, tools: false });
++    expect(turn.requests).toHaveLength(1);
++    expect(turn.errors).toEqual(["provider returned tool calls, but no tools are available for this turn"]);
++  });
++});
++
++describe("the model's reasoning in a customer's turn", () => {
++  const SECRET = "supplier price is 88";
++  const EMPTY = "provider returned an empty response";
++  const onlyReasoning: Reply = { deltas: [{ reasoning_content: SECRET }] };
++
++  it("is never the reply: a completion with nothing else is an empty answer, also after a failed call", async () => {
++    for (const replies of [[onlyReasoning], [calls("generate_file"), onlyReasoning]]) {
++      const turn = await run(replies);
++      expect(turn.requests).toHaveLength(replies.length);
++      expect(turn).toMatchObject({ said: [], errors: [EMPTY], completed: { ok: false } });
++    }
++    expect(await run([{ deltas: [{ reasoning_content: SECRET }, { content: "週六公休。" }] }])).toMatchObject({ said: ["週六公休。"], completed: { ok: true } });
++  });
++
++  it.each<[string, string[], string]>([
++    ["a block before the answer", [`<think>\n${SECRET}\n</think>\n\n週六公休。`], "週六公休。"],
++    ["tags in capitals, split across pieces", ["<TH", "INK>supplier ", "price is 88</Thi", "nk>週六", "公休。"], "週六公休。"],
++    ["several blocks", [`您好，<think>${SECRET}</think>週六<think>${SECRET}</think>公休。`], "您好，週六公休。"],
++    ["a block that never closes", [`週六公休。<think>${SECRET}`], "週六公休。"],
++  ])("inside the text is left out of what is said and streamed: %s", async (_what, pieces, expected) => {
++    for (const url of ["https://llm.example.test/v1", "http://127.0.0.1:9/v1"]) {
++      const turn = await run([says(...pieces)], { url });
++      expect(turn).toMatchObject({ said: [expected], errors: [], completed: { ok: true } });
++      expect(turn.streamed.trim()).toBe(expected);
++    }
++  });
++
++  it("is left out when the server swallowed the opening tag", async () => {
++    expect(await run([says(`${SECRET}</think>\n週六公休。`)])).toMatchObject({ said: ["週六公休。"], completed: { ok: true } });
++  });
++
++  it("is left out beside a tool call too", async () => {
++    const turn = await run([calls("generate_file", "{}", `<think>${SECRET}</think>`), says("週六公休。")]);
++    expect(turn).toMatchObject({ said: ["週六公休。"], streamed: "週六公休。", completed: { ok: true } });
++  });
++
++  it.each([`<think>${SECRET}</think>`, `<think>${SECRET}`, `<think>${SECRET}</think>\n `])("alone is an empty answer: %s", async (text) => {
++    const turn = await run([says(text)]);
++    expect(turn).toMatchObject({ said: [], errors: [EMPTY], completed: { ok: false } });
++    expect(turn.streamed.trim()).toBe("");
++  });
++
++  it("is left out of a reply cut at the output limit inside it and then continued", async () => {
++    const cut: Reply = { ...says("您好，<think>supplier "), finish: "length" };
++    const turn = await run([cut, says("price is 88</think>週六公休。")]);
++    expect(turn.requests).toHaveLength(2);
++    expect(turn).toMatchObject({ said: ["您好，週六公休。"], streamed: "您好，週六公休。", errors: [], completed: { ok: true } });
++  });
++
++  it("leaves a customer's cut and continued reply without any as it was", async () => {
++    const turn = await run([{ ...says("週六 < 週日，"), finish: "length" }, says("都公休 <3")]);
++    expect(turn).toMatchObject({ said: ["週六 < 週日，都公休 <3"], streamed: "週六 < 週日，都公休 <3", completed: { ok: true } });
++  });
++
++  it("never streams half of a configured key that a cut split inside a thought", async () => {
++    const key = "fixture-key-abcdefgh-0123456789";
++    const turn = await run([{ ...says(`Hi <think>the key is ${key.slice(0, 16)}`), finish: "length" }, says(`${key.slice(16)}</think>two.`)], { key });
++    expect(turn).toMatchObject({ said: ["Hi two."], streamed: "Hi two.", completed: { ok: true } });
++    const said = await run([{ ...says(`Hi ${key.slice(0, 16)}`), finish: "length" }, says(`${key.slice(16)} two.`)], { key });
++    expect(said.streamed, "one split outside a thought is still masked").toBe(said.said.join(""));
++    expect(said.streamed).not.toContain(key.slice(0, 16));
++    expect(said.streamed).not.toContain(key.slice(16));
++  });
++
++  it("streams the characters a reply ends with when they could have begun a tag", async () => {
++    for (const reply of ["週六公休 <", "用 `<think>內容", "1 </thi"]) {
++      const shown = reply.replace(/<think>.*/, "");
++      expect(await run([says(...reply)])).toMatchObject({ said: [shown], streamed: shown, completed: { ok: true } });
++    }
++  });
++
++  it("sends each part of a continued reply once with the customer's next message", async () => {
++    const turn = await run([{ ...says("One, "), finish: "length" }, says("two."), says("Three.")], { next: "again" });
++    expect(turn.requests).toHaveLength(3);
++    expect(turn.requests[2]!.messages.filter((message) => message.role === "assistant").map((message) => message.content)).toEqual(["One, ", "two."]);
++    expect(turn.requests[2]!.messages.at(-1)).toMatchObject({ role: "user", content: "again" });
++  });
++
++  it("keeps the words a cut reply had when its continuation fails", async () => {
++    const turn = await run([{ ...says(`<think>${SECRET}</think>您好，`), finish: "length" }, { ...says(""), finish: "content_filter" }]);
++    expect(turn).toMatchObject({ said: ["您好，"], completed: { ok: false } });
++  });
++
++  it.each<[string, string, string]>([
++    ["the opening tag", "要讓模型先思考，請加上 `<think>` 標籤，再輸出答案。週六公休。", ""],
++    ["the closing tag", "週六公休。另外請記得以 `</think>` 結尾。", ""],
++    ["both tags", "請用 `<think>` 和 `</think>` 包住思考內容。週六公休。", ""],
++    ["a whole block", "格式是 `<think>內容</think>`，週六公休。", ""],
++    ["the opening tag after a real thought", "請用 `<think>` 標籤。週六公休。", `<think>${SECRET}</think>`],
++    ["the closing tag after a real thought that quotes tags too", "請用 `</think>` 標籤。週六公休。", `<think>\`</think>\` or \`<think>x</think>\`? ${SECRET}</think>`],
++    ["other code against a real thought", "週六公休。", `<think>${SECRET} \`code\`</think>`],
++  ])("leaves a tag quoted as inline code in the answer: %s", async (_what, answer, thought) => {
++    for (const pieces of [[thought + answer], [...(thought + answer)]]) {
++      const turn = await run([says(...pieces)]);
++      expect(turn).toMatchObject({ said: [answer], streamed: answer, errors: [], completed: { ok: true } });
++    }
++  });
++
++  it("is still left out where a backtick only stands beside the tag", async () => {
++    for (const text of [`用 \`a\`<think>${SECRET}</think>\`b\``, `用 \`a\`\`<think>${SECRET}`]) {
++      const turn = await run([says(...text)]);
++      expect(turn.said.join("") + turn.streamed).not.toContain(SECRET);
++    }
++    expect(await run([says(`${SECRET} \`a\`</think>\`b\` 週六公休。`)])).toMatchObject({ said: ["`b` 週六公休。"] });
++  });
++
++  it("takes a bare tag for reasoning even where the answer only mentions it, with all that belongs to it", async () => {
++    expect(await run([says("The model wraps its reasoning in <think> tags. Turn it off in Settings.")])).toMatchObject({ said: ["The model wraps its reasoning in "] });
++    expect(await run([says("Our parser needs a closing </think> tag at the end.")])).toMatchObject({ said: ["tag at the end."] });
++  });
++
++  it.each<[string, Reply]>([
++    ["nothing", says("")],
++    ["only reasoning", onlyReasoning],
++    ["only a thought", says(`<think>${SECRET}</think>`)],
++  ])("fails a cut reply whose continuation adds %s, with the words it had", async (_what, rest) => {
++    const turn = await run([{ ...says("One, "), finish: "length" }, rest]);
++    expect(turn.requests).toHaveLength(2);
++    expect(turn).toMatchObject({ said: ["One, "], errors: [EMPTY], completed: { ok: false } });
++  });
++
++  it("is still the owner's own reply", async () => {
++    expect(await run([onlyReasoning], { confined: false })).toMatchObject({ said: [SECRET], completed: { ok: true } });
++    const inline = `<think>${SECRET}</think>週六公休。`;
++    expect(await run([says(inline)], { confined: false })).toMatchObject({ said: [inline], streamed: inline, completed: { ok: true } });
++  });
++});
+diff --git a/server/drivers/openai-chat-tools.test.ts b/server/drivers/openai-chat-tools.test.ts
+index 2a7182902418848affae1516629bdff2862e2bcd..1bfa7deba095a96c27e7caa3a8ba9370aed62931 100644
+--- a/server/drivers/openai-chat-tools.test.ts
++++ b/server/drivers/openai-chat-tools.test.ts
+@@ -287,6 +287,18 @@ describe("bounded action announcement recovery", () => {
+     expect(f.requests[3].messages.at(-1)).toMatchObject({ content: expect.stringContaining("Never repeat") });
+   });
+ 
++  it("nudges a guest's turn that has tools of its own to run", async () => {
++    const f = await fixture((_body, response, round) => {
++      if (round === 1) answer(response, "I'll store it now.");
++      else if (round === 2) sse(response, [chunk({ tool_calls: [toolCall("audit_write", '{"name":"receipt","value":"done"}')] }, "tool_calls")]);
++      else answer(response, "Stored.");
++    });
++    await f.start({ approvalMode: "full", guestConfined: true });
++    expect(await f.completed()).toMatchObject({ ok: true });
++    expect(f.requests).toHaveLength(3);
++    expect(f.effects()).toHaveLength(1);
++  });
++
+   it("fails after three nudges even when each recovery makes tool progress", async () => {
+     const f = await fixture((_body, response, round) => round % 2
+       ? answer(response, "I'll inspect the next result.")
+@@ -464,7 +476,7 @@ describe("approvals that follow the other engines", () => {
+     const again = await f.recorder.until((event) => event.type === "request.opened" && event.requestId !== guest.requestId);
+     expect(again).toMatchObject({ tool: "mcp__audit__write", allowSession: false });
+     await f.instance.adapter.respondToRequest(f.threadId, again.requestId!, { behavior: "deny" });
+-    await f.completed();
++    expect(await f.completed(), "the answer after a refusal is the guest's").toMatchObject({ ok: true });
+     expect(f.effects().map((effect) => effect.name)).toEqual(["one", "two", "three", "guest"]);
+ 
+     f.recorder.events.splice(0);
+diff --git a/server/drivers/openai-chat.ts b/server/drivers/openai-chat.ts
+index 87be668a71347cb3ac5fd0b3ef60b6573bbd8839..ee6aaa950a795333fcacd3c1ef9b2fe16e6ffffc 100644
+--- a/server/drivers/openai-chat.ts
++++ b/server/drivers/openai-chat.ts
+@@ -5,6 +5,7 @@ import { newEventId, newId } from "../contracts.ts";
+ import { CustomHeaderError, customHeaderSecrets, maskCustomSecrets, resolveCustomHeaders, scrubErrorSecrets, type OpenAICompatCustomHeadersConfig, type RuntimeHeaderContext } from "./openai-compat-headers.ts";
+ import { ASK_USER_TOOL, ASK_USER_TOOL_DEFINITION, askQuestionSummary, parseAskQuestions, questionChoices } from "../../shared/ask-question.ts";
+ import { allowsTool, parseToolScope } from "../../shared/tool-scope.ts";
++import { CHANNEL_ASK_REFUSAL } from "../bot-api-fence.ts";
+ import { redactSecretsInText } from "../redact.ts";
+ import { toolDetailPreview } from "../tool-summary.ts";
+ import { ChatToolSessionError, FIRST_TURN_START_GRACE_MS, UnlistedToolError, chatToolNotices, joinLateChatTools, mountChatTools, refitChatTools, toolLimitNotices, withHostFileTools, type ChatToolDefinition, type ChatToolSession, type ChatToolResult } from "./chat-mcp-tools.ts";
+@@ -22,6 +23,7 @@ import { ChatHttpError, completionError, dropRefusedImages, httpErrorDetail, ref
+ import { SseFrames } from "./sse-frames.ts";
+ import { ChatRepeatGuard } from "./chat-repeat-guard.ts";
+ import { TextCallHoldback, textToolCalls } from "./chat-text-tool-calls.ts";
++import { ThoughtFilter, withoutThoughts } from "./chat-thoughts.ts";
+ import { createModelRoutes, isOpenAIAddress, ModelRouteRefused, noRouteLeft, readResponsesStream, responsesRequest, routeRefusal, selectedReasoningEffort, type ModelRoute, type ResponseItem } from "./openai-responses.ts";
+ import { requestOutputLimit } from "./output-limit.ts";
+ import { appendNative } from "./native.ts";
+@@ -153,6 +155,8 @@ const asError = (value: unknown): Error =>
+ 
+ const MAX_ANNOUNCEMENT_NUDGES = 3;
+ 
++/** Rounds in a row of nothing but failed calls or refused questions before a customer's turn ends: it has no tool that could work, and someone is waiting. */
++const CUSTOMER_FAILED_ROUNDS = 5;
+ const LOCAL_CORRECTIVE_ROUNDS = 2;
+ 
+ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>): ProviderInstance {
+@@ -536,10 +540,13 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
+       let failure: string | undefined;
+       let failureText: ReturnType<typeof runtimeErrorText>;
+       let toolFailed = false, repliedBeforeFailure = false, refusedAfterReply = false, unrefused = 0;
+-      let correctiveRounds = 0, cutOffs = 0;
++      let correctiveRounds = 0, cutOffs = 0, failedRounds = 0, roundSucceeded = false;
+       const cutReplies = { count: 0 };
+       const answer = new ContinuedReply((text) => { replies.push(text); emit({ ...base(turn.threadId, turnId), type: "item.completed", itemType: "assistant_text", text }); });
+       let carried = "", carriedReasoning = "";
++      // A customer's turn never says the model's reasoning. `unsaid` is a cut reply so far as the model wrote it, read once it is
++      // whole: a thought may open before the cut and close after it.
++      let thoughts: ThoughtFilter | undefined, unsaid = "";
+       const denials: string[] = [], failedCalls: string[] = [];
+       const seenCalls = new Set<string>(), maxToolCalls = liveMaxTurnToolCalls(); // config.json maxTurnToolCalls, read once a turn
+       let nudges = 0;
+@@ -576,6 +583,8 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
+         if (questionAllowed && !tools.definitions.some((definition) => definition.function.name === ASK_USER_TOOL)) {
+           tools.definitions.push(ASK_USER_TOOL_DEFINITION);
+         }
++        // A customer's turn (Bot API, LINE) is offered at most ask_user; a guest on a shared cloud may have tools of its own to run.
++        const onlyTalks = () => turn.guestConfined === true && tools!.definitions.every((definition) => definition.function.name === ASK_USER_TOOL);
+         for (let round = 0; ; round++) {
+           abort.signal.throwIfAborted();
+             // Between rounds, never inside a tool batch.
+@@ -602,11 +611,15 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
+             const deltas = new MaskedDeltas(secrets, safeText, (delta, streamKind) => emit({ ...base(turn.threadId, turnId), type: "content.delta", streamKind, delta }));
+             deltas.seed("assistant_text", prefix); deltas.seed("reasoning_text", carriedReasoning);
+             const delta = deltas.feed.bind(deltas);
++            let shownText = ""; // what a customer's stream was given this round: a key begun inside a thought is not part of it
++            if (turn.guestConfined && !unsaid) thoughts = new ThoughtFilter();
+             try {
+               completion = await complete(messages, model, true, abort.signal, (text, streamKind) => {
+                 streamed = true;
+                 if (streamKind === "assistant_text") answerStreamed = true;
+-                const shown = holdback && streamKind === "assistant_text" ? holdback.feed(text) : text;
++                const offered = holdback && streamKind === "assistant_text" ? holdback.feed(text) : text;
++                const shown = thoughts && streamKind === "assistant_text" ? thoughts.feed(offered) : offered;
++                if (streamKind === "assistant_text") shownText += shown;
+                 if (shown) delta(shown, streamKind);
+               }, tools.definitions, turn.variant, turn.threadId, { headerContext });
+               // A reply cut off at the token limit may be a call cut short; running half of one is worse than saying so.
+@@ -621,13 +634,13 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
+                 completion = { ...completion, text: written!.text };
+                 native("in", { recovered: "unreadable_tool_call" });
+               } else if (!cutOff) {
+-                const rest = holdback?.rest();
+-                if (rest) delta(rest, "assistant_text");
++                const held = holdback?.rest(), rest = held && thoughts ? thoughts.feed(held) : held;
++                if (rest) { delta(rest, "assistant_text"); shownText += rest; }
+               }
+               willContinue = !completion.toolCalls.length && cutReplyWillContinue(cutReplies, completion, Boolean(options.localModel && tools.definitions.length));
+               // Only a cut reply's continuation joins this one in a single message, so only there does a held credential prefix carry over.
+-              delta("", "assistant_text", !willContinue); delta("", "reasoning_text", !willContinue);
+-              carried = willContinue ? maskSecrets(prefix + completion.text, false).held : ""; carriedReasoning = willContinue ? maskSecrets(carriedReasoning + completion.reasoning, false).held : "";
++              delta(willContinue ? "" : thoughts?.end() ?? "", "assistant_text", !willContinue); delta("", "reasoning_text", !willContinue);
++              carried = willContinue ? maskSecrets(prefix + (thoughts ? shownText : completion.text), false).held : ""; carriedReasoning = willContinue ? maskSecrets(carriedReasoning + completion.reasoning, false).held : "";
+               break;
+             } catch (value) {
+               const error = asError(value);
+@@ -708,9 +721,21 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
+               contextTokens: completion.usage.input + completion.usage.output, ...(contextWindow ? { contextWindow } : {}) });
+           }
+           // Reasoning on a tool-call round belongs to the protocol, not a final reply.
+-          const reply = completion.text.trim() ? completion.text : completion.toolCalls.length || unreadable || cutOff || completion.finishReason === "length" ? "" : completion.reasoning;
+-          const shownReply = prefix || willContinue || completion.text.trim() ? maskSecrets(prefix + completion.text, !willContinue).visible : safeText(reply);
+-          const replied = Boolean(reply.trim() || prefix); if (replied) answer.add(shownReply);
++          let reply = completion.text.trim() ? completion.text : completion.toolCalls.length || unreadable || cutOff || completion.finishReason === "length" ? "" : completion.reasoning;
++          let shownReply = prefix || willContinue || completion.text.trim() ? maskSecrets(prefix + completion.text, !willContinue).visible : safeText(reply);
++          let replied = Boolean(reply.trim() || prefix), kept: string | undefined, addsNothing = false;
++          if (turn.guestConfined) {
++            const whole = unsaid + completion.text;
++            reply = willContinue ? "" : withoutThoughts(whole);
++            if (unsaid) {
++              kept = completion.text; // the earlier part is already in the messages
++              addsNothing = reply.trim() === withoutThoughts(unsaid).trim(); // still the half answer it was
++            }
++            unsaid = willContinue ? whole : "";
++            shownReply = maskSecrets(reply, true).visible;
++            replied = Boolean(reply.trim());
++          }
++          if (replied) answer.add(shownReply);
+           if (!willContinue) answer.end();
+           abort.signal.throwIfAborted();
+           if (cutOff && room) {
+@@ -732,11 +757,13 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
+               messages.push(assistantReply(model, completion, completion.text), { role: "user", content: CUT_REPLY_NOTE });
+               continue;
+             }
+-            if (!reply.trim()) throw new ChatProtocolError("provider returned an empty response");
++            if (!reply.trim() || addsNothing) throw new ChatProtocolError("provider returned an empty response");
+             if (completion.finishReason && completion.finishReason !== "stop") {
+               throw new ChatProtocolError(`provider did not finish the response (${completion.finishReason})`);
+             }
+-            if (toolFailed) {
++            // A customer's turn ends on the answer it wrote after a failed or refused call: the model has read the failure,
++            // and an error here would only withhold its words from the customer.
++            if (toolFailed && !turn.guestConfined) {
+               // A person's "no" is never answered with another attempt; a failure may first get the configured corrective rounds.
+               if (!denials.length && correctiveRounds < Math.max(turn.toolErrorCorrectiveRounds ?? 0, options.localModel ? LOCAL_CORRECTIVE_ROUNDS : 0)) {
+                 correctiveRounds += 1;
+@@ -746,7 +773,8 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
+               stopReason = "tool_error";
+               throw new ChatProtocolError(toolFailureMessage(failedCalls, denials.filter((name) => name !== ASK_USER_TOOL), repliedBeforeFailure));
+             }
+-            if (options.nudgeAnnouncedAction && tools.definitions.length && announcesAction(completion.text)) {
++            // A customer reads the words as they are: a shop saying what it will do is an answer, and it has no step left to run.
++            if (options.nudgeAnnouncedAction && !onlyTalks() && tools.definitions.length && announcesAction(turn.guestConfined ? reply : completion.text)) {
+               if (nudges >= MAX_ANNOUNCEMENT_NUDGES) {
+                 stopReason = "incomplete_action";
+                 throw new ChatProtocolError(`Stopped after ${MAX_ANNOUNCEMENT_NUDGES} announcement nudges without a verified final answer. Earlier operations may have taken effect; inspect their state and continue only the remaining work.`);
+@@ -761,14 +789,15 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
+               continue;
+             }
+             if (turnEntry.asides.length) {
+-              messages.push(assistantReply(model, completion, reply));
++              messages.push(assistantReply(model, completion, kept ?? reply));
+               continue;
+             }
+-            messages.push(assistantReply(model, completion, reply));
++            messages.push(assistantReply(model, completion, kept ?? reply));
+             ok = true;
+             break;
+           }
+-          if (!tools.definitions.length) throw new ChatProtocolError("provider returned tool calls, but no tools are available for this turn");
++          // A customer's turn answers the call as one that was not offered instead, so the model can still reply in words.
++          if (!tools.definitions.length && !turn.guestConfined) throw new ChatProtocolError("provider returned tool calls, but no tools are available for this turn");
+           // Validate IDs for the entire batch before executing any of its calls.
+           for (const call of completion.toolCalls) {
+             if (seenCalls.has(call.id)) throw new ChatProtocolError("provider reused a tool-call ID; refusing to repeat an operation");
+@@ -793,6 +822,8 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
+             const repeatNote = skipRepeatCount ? undefined : repeats?.noteAfter(call.function.name, call.function.arguments, result);
+             const text = safeText(result.text), output = preview({ ok: result.ok, result: text });
+             emit({ ...base(turn.threadId, turnId), type: "item.completed", itemType: "tool", itemId: call.id, ok: result.ok, output });
++            // A customer's question the server refused is settled like an answer, but got the turn no further.
++            if (result.ok && !(turn.guestConfined && result.text === CHANNEL_ASK_REFUSAL)) roundSucceeded = true;
+             if (!result.ok) { toolFailed = true; failedCalls.push(title); repliedBeforeFailure ||= replied; if (gateRefused) refusedAfterReply ||= replied; else unrefused += 1; }
+             messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify({ ok: result.ok, result: repeatNote ? `${text}\n\n${repeatNote}` : text }) });
+             screenshotParts.push(...chatToolImages(call.id, result.images));
+@@ -801,6 +832,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
+             if (repeats?.stopped) { stopReason = "incomplete_action"; throw new ChatProtocolError(repeats.stopped); }
+           };
+           const activeTools = tools;
++          roundSucceeded = false;
+           await dispatchToolBatch(completion.toolCalls, {
+             tools: activeTools, signal: abort.signal, safeText, preview,
+             isFullAccess: () => (turn.approvalModeNow?.() ?? turn.approvalMode) === "full",
+@@ -824,7 +856,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
+                 emit({ ...base(turn.threadId, turnId), type: "item.started", itemType: "tool", itemId: call.id, title: call.function.name, ...(inputPreview ? { input: inputPreview } : {}) });
+                 started = true;
+                 if (!questions) {
+-                  denials.push(ASK_USER_TOOL);
++                  if (!turn.guestConfined) denials.push(ASK_USER_TOOL);
+                   result = { ok: false, text: "The ask_user arguments are malformed: pass a JSON object with a questions array of one to six questions, each with a question string and at most twelve options carrying a label. Ask again with valid arguments." };
+                 } else {
+                   const safeQuestions = redactAskQuestions(questions, safeText);
+@@ -866,6 +898,11 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
+             if (!started) emit({ ...base(turn.threadId, turnId), type: "item.started", itemType: "tool", itemId: call.id, title: call.function.name });
+             recordOutcome(call, title, result, skipRepeatCount, gateRefused, fatal);
+           });
++          failedRounds = roundSucceeded ? 0 : failedRounds + 1;
++          if (failedRounds >= CUSTOMER_FAILED_ROUNDS && onlyTalks()) {
++            stopReason = "incomplete_action";
++            throw new ChatProtocolError(`The turn was stopped because ${failedRounds} rounds of tool calls in a row failed and no answer followed.`);
++          }
+           if (screenshotParts.length) messages.push({ role: "user", content: screenshotParts });
+         }
+       } catch (value) {
+@@ -875,6 +912,7 @@ export function createOpenAIChatRuntime<Config>(options: RuntimeOptions<Config>)
+       } finally {
+         turnEntry.ending = true;
+         approval.close();
++        if (unsaid) answer.add(maskSecrets(withoutThoughts(unsaid), true).visible);
+         answer.end();
+         if (tools) keepRecent(listedServers, serversKey, tools.listedServers());
+         let cleanupFailed = false;
+diff --git a/server/index.ts b/server/index.ts
+index 68435318d0da8bef5702c056d037f045a53b213a..a7e18f337f51d229c12fb03db25fcdcbfa81fb54 100644
+--- a/server/index.ts
++++ b/server/index.ts
+@@ -2723,7 +2723,7 @@ const outsideLineage = createOutsideLineage({
+   writer: (routineId) => cloudRoutineAuthors?.writer(routineId), keyWrote: (routineId) => { const source = routines?.listRoutines().find((routine) => routine.id === routineId)?.sourceThreadId, owner = source ? store.botByThread(source) : undefined; return Boolean(owner && store.taskByThread(owner.id, source!)?.botApi); }, guestOpened: cloudGuestOpened, ownerPerson: cloudOwnerPerson,
+   node: (id) => coordinator.node(id), inThread: (threadId) => coordinator.inThread(threadId), language: (threadId) => threadLanguage(threadId),
+ });
+-const { eventTurn, cloudGuestDriven, cloudGuestDrivenHandoff, outsideWorkStaysHere, confinedWhy, guestEngineRefusal } = outsideLineage; const botApiManager = new BotApiManager(), /** One person's server (own-home.ts: no members, at most one admin and by address), read live; a personal Cloud is its owner's. */ botApiAsOwnerAvailable = () => sharedWorkspaceFullAccessEnabled() || (!HOSTED_WORKSPACE && !CLOUD_TEAM && oneOwner({ managed: false, shared: sharedMembership(), admins: signInAllowList().admins })); /** Fenced unless its key acts as the owner now (bot-api-host.ts). */ function botApiThread(id: string): boolean { const owner = store.botByThread(id), task = owner && store.taskByThread(owner.id, id); return Boolean(owner && task?.botApi && !(task.botApiAsOwner && botApiManager.actsAsOwner(owner.id) && botApiAsOwnerAvailable())); }
++const { eventTurn, cloudGuestDriven, cloudGuestDrivenHandoff, outsideWorkStaysHere, confinedWhy, guestEngineRefusal } = outsideLineage; const botApiManager = new BotApiManager(), /** One person's server (own-home.ts: no members, at most one admin and by address), read live; a personal Cloud is its owner's. */ botApiAsOwnerAvailable = () => sharedWorkspaceFullAccessEnabled() || (!HOSTED_WORKSPACE && !CLOUD_TEAM && oneOwner({ managed: false, shared: sharedMembership(), admins: signInAllowList().admins })); /** Fenced unless its key acts as the owner now (bot-api-host.ts). */ function botApiThread(id: string): boolean { const owner = store.botByThread(id), task = owner && store.taskByThread(owner.id, id); return Boolean(owner && task?.botApi && !(task.botApiAsOwner && botApiManager.actsAsOwner(owner.id) && botApiAsOwnerAvailable())); } /** An outsider's conversation, whoever typed last: nothing said in it is kept in the bot's memory, which every other conversation reads, another customer's included. */ const feedsNoMemory = (threadId: string): boolean => outsideLineage.confinedWork(threadId) || botApiThread(threadId);
+ const { messagePage, messagePageBefore, messageWindow } = messagePages(store); const setupRecovery = createSetupRecovery(store); if (!hostedModels) restoreChatGptPlanSignIn({ cfg, rename: (ids) => store.renameInstances(ids), save: (patch) => saveConfig(patch), log: (line) => console.log(line) });
+ const replyVoiceNotes = createReplyVoiceNotes({ store, config: () => cfg, voiceReady: tts.voiceReady, speak: tts.speak, save: saveAudio, remove: deleteAttachment, redact: redactSecretsInText, language: threadLanguage });
+ const { checkBackOwnerLine, ownerRoutineLine, cloudLendingTurn, cloudLendingRefusalNotice, cloudLendingRefusalForBot, cloudLendingRefusal, cloudThreadStarters, cloudBotOpened, cloudLendingView, cloudReportFromOthers, handsOnLending, handedInUnproven, cloudOwnTurnRefusal, roomTurnStarted, roomTurnEnded, roomRun } = createCloudLendingTurns({
+@@ -4997,11 +4997,11 @@ const memoryUpkeep = createMemoryUpkeep({
+   sourceLabel: (botId, threadId) => memorySourceLabel({ room: store.groupByThread(threadId), task: store.taskByThread(teamHost.baseBotId(botId), threadId), threadId }),
+   mayCapture: (botId, threadId) => {
+     const room = store.groupByThread(threadId);
+-    if (outsideLineage.confinedWork(threadId)) return false;
++    if (feedsNoMemory(threadId)) return false;
+     return !room || roomCaptureAllowed(room, store.bot(teamHost.baseBotId(botId)));
+   },
+   restoreTurn: (botId, threadId, turnId) => {
+-    if (routines?.runForThread(threadId)) return null;
++    if (routines?.runForThread(threadId) || botApiThread(threadId)) return null;
+     const room = store.groupByThread(threadId);
+     if (room) return roomCaptureAllowed(room, store.bot(botId)) ? captureRoomTurnFor(threadId, botId, turnId) : null;
+     if (store.botByThread(threadId)?.id !== botId) return null;
+@@ -5009,7 +5009,7 @@ const memoryUpkeep = createMemoryUpkeep({
+     return captureTurnFor(threadId, turnId);
+   },
+   ...(lendingMemory ? { writing: <T>(botId: string, write: () => T): Promise<T> => lendingMemory.trustedWriteLater(botId, write) } : {}),
+-  conversations: (botId, since) => CLOUD_TEAM ? [] : dreamConversations(store, teamHost.baseBotId(botId), since, (threadId) => !routines?.runForThread(threadId) && !threadScoped(teamHost.baseBotId(botId), threadId) && (!CLOUD_PERSONAL || cloudOwnerOnlyThread(threadId)), CLOUD_PERSONAL ? (sender) => cloudProvenOwnerPerson(sender?.id) : undefined),
++  conversations: (botId, since) => CLOUD_TEAM ? [] : dreamConversations(store, teamHost.baseBotId(botId), since, (threadId) => !routines?.runForThread(threadId) && !botApiThread(threadId) && !threadScoped(teamHost.baseBotId(botId), threadId) && (!CLOUD_PERSONAL || cloudOwnerOnlyThread(threadId)), CLOUD_PERSONAL ? (sender) => cloudProvenOwnerPerson(sender?.id) : undefined),
+   quietMs: () => captureQuietMs(cfg), tidyHour: () => tidyHour(cfg), dreamer: () => proactive.dreamer(),
+   log: (line) => console.log(line), skillTexts: (botId) => personRuleSkillTexts(teamHost.baseBotId(botId)),
+ });
+@@ -5189,7 +5189,7 @@ bus.subscribe((event: RuntimeEvent) => {
+     }
+     const bot = store.botByThread(event.threadId);
+     if (!bot || bot.memoryEnabled === false || isInternalTurn(event.threadId)
+-      || isUnattended(bot.id, event.threadId) || routines?.runForThread(event.threadId) || threadScoped(bot.id, event.threadId)) return;
++      || isUnattended(bot.id, event.threadId) || routines?.runForThread(event.threadId) || threadScoped(bot.id, event.threadId) || botApiThread(event.threadId)) return;
+     if (CLOUD_PERSONAL && !cloudOwnerOnlyThread(event.threadId)) return;
+     const turn = captureTurnFor(event.threadId, event.turnId);
+     if (turn) { void retainHindsight(hindsightUseHere(), bot, turn, new Date()); if (upkeepEnabled(bot)) memoryUpkeep.noteTurn(teamHost.layer(bot.id, event.threadId), event.threadId, teamHost.ownTurn(event.threadId) ? { ...turn, owner: true } : turn); }
+@@ -5274,7 +5274,7 @@ bus.subscribe((event: RuntimeEvent) => {
+     // A room fewer people can see than this bot leaves no line: session_search would hand it to anyone who sees the bot.
+     const room = store.groupByThread(event.threadId);
+     if (room && !roomFeedsBot(room, bot)) return;
+-    if (outsideLineage.confinedWork(event.threadId) || (CLOUD_PERSONAL && (room || !cloudOwnerOnlyThread(event.threadId)))) return;
++    if (feedsNoMemory(event.threadId) || (CLOUD_PERSONAL && (room || !cloudOwnerOnlyThread(event.threadId)))) return;
+     // Lands after this turn's journal diff, so it is journaled here as the turn's own.
+     const now = new Date(), layer = teamHost.layer(bot.id, event.threadId);
+     const writeLine = () => journalTurnWrite(layer, memoryLogPath(now), event.threadId, () => appendMemoryLog(layer, line, {
+@@ -11842,7 +11842,7 @@ ROUTES.push(createBotMemoryRoutes({
+   },
+ }));
+ if (CLOUD_TEAM && teamOwners.people) ROUTES.push(createDirectRoutes(DATA_DIR, teamOwners.people, (person) => broadcast({ kind: "team.direct" }, { person })));
+-const teamMoveIn = CLOUD_TEAM ? createTeamMoveIn({ makeRefusal: (auth) => teamRules?.makeRefusal(auth) ?? null, team: CLOUD_TEAM, dataDir: DATA_DIR, sessions, store, routines: () => routines, library: () => readSkillLibraryIndex(), starters: threadStarters }) : null; const cloudSendOwner = (auth: RequestAuth) => teamMoveIn ? teamMoveIn.owner(auth) : (CLOUD_HOME && auth.kind === "session" && auth.scopes.includes("admin")) || ownHome.owner(auth) ? { person: actorKey(auth as RequestAuth & { kind: "session" }), name: cfg.profile?.name?.trim() || "User" } : desktopMainMover(auth, { desktopManaged: DESKTOP_MANAGED, managed: Boolean(CLOUD_HOME || HOSTED_WORKSPACE) }) ? thisComputerOwner(cfg.profile?.name) : null; const botMoves = CLOUD_PERSONAL || DESKTOP_MANAGED || (!CLOUD_HOME && !HOSTED_WORKSPACE) ? createBotMoves({ store, routines: () => routines, webhooks: () => webhooks, appEvents: () => appTriggers.manager, waits: () => botWaits, busy: (id) => botHasActiveTurn(id) || Boolean(routines?.activeRunForBot(id)), selfKind: CLOUD_HOME ? "cloud" : DESKTOP_MANAGED ? "computer" : "server", takesMove: CLOUD_PERSONAL ? cloudTakesMove : ownHome.takesMove, self: ENVIRONMENT_ID, mcp: (id) => mcpServersHere(cfg, id), arrivals: arrivalsFile(DATA_DIR), stays: (id) => staysOnCloud(store.bot(id), { logins: logins.changes().length, secrets: logins.listSecrets(TEAM_READER).length, onePassword: logins.onePasswordConnectedAt() !== null, mcpServers: Object.keys(cfg.mcpServers ?? {}) }), lapseCheckMs: 15_000, log: (line) => console.error(line) }) : null; ROUTES.push(createBotMoveRoutes({ moves: botMoves, enabled: Boolean(botMoves), owner: cloudSendOwner, dataDir: DATA_DIR, store })); if (teamMoveIn) { ROUTES.unshift(teamMoveIn.guard); ROUTES.push(teamMoveIn.routes); teamOwners.backfill(teamMoveIn.list()); } ROUTES.push(createDeciderRoutes({ decider, extractor, config: () => cfg }), createImageSettingsRoutes({ config: () => cfg }), createVideoSettingsRoutes({ config: () => cfg, providers: videoProviders }), createMediaModelRoutes({ config: () => cfg, providers: videoProviders }), createTtsRoutes({ config: () => cfg, canTranscribeMemo: phones.canTranscribeMemo }), createHelperSuggestionRoutes({ notNow: proactive.suggestionNotNow }), createSetupRequestRoutes({ store, language: personLanguages.forPlace, sendRefusal: cloudGuestSendRefusal, presser: (auth) => setupPresser(sharedMembership(), auth, messageSender(auth)), canSetUp: conversationTakesTools, send: (auth, botId, threadId, text) => acceptDirectSend({ botId, threadId, text, sender: messageSender(auth), trigger: usageTriggerFor(auth), personPresent: auth.kind === "session" || DESKTOP_MANAGED }) }), createNotificationRoutes(undefined, notificationListed), createUpdateCheckRoutes(updateRouteDeps({ desktopManaged: DESKTOP_MANAGED, managed: Boolean(CLOUD_HOME || HOSTED_WORKSPACE), dataDir: DATA_DIR, activeTurns: restartHold.busy, hold: restartHold, actor: adminActorFor, engines: { rows: (options) => engineUpdates.engines(options), running: () => engineUpdates.running(), update: () => void engineUpdates.check({ force: true }).catch((error: unknown) => console.warn(`Engine update: ${error instanceof Error ? error.message : String(error)}`)) }, clis: cliUpdatesFor({ drivers: BUILT_IN_DRIVERS, registry, busy: { store, threadBusy, botForThread, groupTurnsForBot, runningInstanceId: threadEngineId }, updated: () => { registry.forgetSnapshots(); broadcast({ kind: "config", ...configStatus() }); } }) })), createSeatsRoutes({ signInList: signInAllowList, sessions: () => sessions.list() }), createTimeZoneRoutes({ adopts: Boolean(CLOUD_HOME), dataDir: DATA_DIR, changed: () => routines?.rescheduleLocalTimes() }), createCloudSendRoutes({ appVersion: serverVersion(), ...(CLOUD_TEAM ? { refusal: personalMoveRefusal(CLOUD_TEAM), scope: (auth) => teamMoveIn?.scope(auth) ?? null } : {}), bots: () => store.bots, messagesTail: (threadId, limit) => store.messagesTail(threadId, limit), skills: (bot) => listSkills(bot.id), logins, config: () => cfg, lineLanguage: personLanguages.forLine, changes: { bots: () => store.bots, instances: () => cfg.instances ?? {}, mcpServers: () => cfg.mcpServers, skills: (bot) => listSkills(bot.id).map((skill) => ({ name: skill.name, enabled: skill.enabled, text: readSkillFile(bot.id, skill.name) })) }, chats: { store, dataDir: DATA_DIR, owner: cloudSendOwner, ...(CLOUD_OWNER_KEY ? { ownerKey: CLOUD_OWNER_KEY } : {}), stamped: (threadId) => ownerOnlyCache.delete(threadId), instanceExists: (id) => Boolean(registry.get(id)), approvalSupported: (selection, mode) => supportsApprovalMode(selection, mode) }, cloudHome: Boolean(CLOUD_HOME), ownHome: ownHome.owner, automations: { routines: () => routines, calls: () => calendarCalls, webhooks: () => webhooks, appEvents: () => appTriggers.manager, waits: () => botWaits }, connectionsMoved: (language) => cloudConnections.moved(language), connections: () => cloudConnections.connections(), connectionFingerprints: (nonce) => cloudConnections.fingerprints(nonce), move: { dataDir: DATA_DIR, store, routines: () => routines, calls: () => calendarCalls, webhooks: () => webhooks, appEvents: () => appTriggers.manager, claudeCodeSkills: () => (claudeUserSkillsEnabled(cfg) ? claudeCodeSkillInputs() : []), instanceExists: (id) => Boolean(registry.get(id)), owner: cloudSendOwner, ownRoutine: (routine, person) => { cloudRoutineAuthors?.record(routine.id, routine); cloudRoutineAuthors?.wrote(routine.id, person); }, arrived: () => ownerOnlyCache.clear(), teamMemory, aboutMe: () => cfg.profile?.aboutMe ?? "", saveAboutMe: (text) => { saveConfig({ profile: { ...cfg.profile, aboutMe: text } }); Object.assign(cfg, loadConfig()); broadcast({ kind: "config", ...configStatus() }); } } }), cloudConnections.routes, createTodayRoutes({ visibleFor: (auth) => visibleTo(viewerFor(auth)), ...(teamOwners.asks ? { asks: teamOwners.asks, messages: teamMessages.needsYou } : {}), sources: () => ({ bots: store.bots, groups: store.groups, routines, parked: coordinator.active(), webhooks, engines: registry.instances().map((instance) => ({ instanceId: instance.instanceId, snapshot: registry.lastSnapshot(instance.instanceId) })), activePathBackTo: (threadId, messageIds) => store.activePathBackTo(threadId, messageIds) }) }), createInboxRoutes(teamMessages)); const conversationSharing = createConversationSharing({ team: CLOUD_TEAM, store: () => store, shares: conversationShares, saves: createTeamMemorySaves({ dataDir: DATA_DIR }), starter: (threadId) => threadStarters.get(threadId), audienceOf: teamHost.audienceOf, sees: (auth, threadId) => visibleTo(viewerFor(auth)).thread(threadId), levelOf, levelFor: (person, botId) => visibleTo(person.role === "member" ? { kind: "member", email: person.email } : { kind: "all", email: person.email }).level(botId), people: () => teamOwners.people?.list() ?? [], nameOf: (email) => teamHost.personName(personKey({ id: "", email })) ?? email, language: (person) => personLanguages.forLine(person), busy: threadBusy, routinesIn: (threadId) => (routines?.listRoutines() ?? []).filter((routine) => routine.sourceThreadId === threadId || routine.resultsThreadId === threadId).length, outside: cloudGuestDriven, audienceChanged: (botId, threadId) => { store.patchTask(botId, threadId, { rewound: true, resumeCursors: {} }); }, changed: (botId) => { const bot = store.bot(botId); if (bot) broadcast({ kind: "bot", bot: wireBot(bot) }); }, inbox: () => teamMessages.inbox, looking: (email, threadId) => teamPresence.looking(email, threadId), notify, botOf: (threadId) => store.botByThread(threadId)?.id, handTo: (threadId, person) => threadStarters.handTo(threadId, person) }); ROUTES.push(conversationSharing.routes);
++const teamMoveIn = CLOUD_TEAM ? createTeamMoveIn({ makeRefusal: (auth) => teamRules?.makeRefusal(auth) ?? null, team: CLOUD_TEAM, dataDir: DATA_DIR, sessions, store, routines: () => routines, library: () => readSkillLibraryIndex(), starters: threadStarters }) : null; const cloudSendOwner = (auth: RequestAuth) => teamMoveIn ? teamMoveIn.owner(auth) : (CLOUD_HOME && auth.kind === "session" && auth.scopes.includes("admin")) || ownHome.owner(auth) ? { person: actorKey(auth as RequestAuth & { kind: "session" }), name: cfg.profile?.name?.trim() || "User" } : desktopMainMover(auth, { desktopManaged: DESKTOP_MANAGED, managed: Boolean(CLOUD_HOME || HOSTED_WORKSPACE) }) ? thisComputerOwner(cfg.profile?.name) : null; const botMoves = CLOUD_PERSONAL || DESKTOP_MANAGED || (!CLOUD_HOME && !HOSTED_WORKSPACE) ? createBotMoves({ store, routines: () => routines, webhooks: () => webhooks, appEvents: () => appTriggers.manager, waits: () => botWaits, busy: (id) => botHasActiveTurn(id) || Boolean(routines?.activeRunForBot(id)), selfKind: CLOUD_HOME ? "cloud" : DESKTOP_MANAGED ? "computer" : "server", takesMove: CLOUD_PERSONAL ? cloudTakesMove : ownHome.takesMove, self: ENVIRONMENT_ID, mcp: (id) => mcpServersHere(cfg, id), arrivals: arrivalsFile(DATA_DIR), stays: (id) => staysOnCloud(store.bot(id), { logins: logins.changes().length, secrets: logins.listSecrets(TEAM_READER).length, onePassword: logins.onePasswordConnectedAt() !== null, mcpServers: Object.keys(cfg.mcpServers ?? {}) }), lapseCheckMs: 15_000, log: (line) => console.error(line) }) : null; ROUTES.push(createBotMoveRoutes({ moves: botMoves, enabled: Boolean(botMoves), owner: cloudSendOwner, dataDir: DATA_DIR, store })); if (teamMoveIn) { ROUTES.unshift(teamMoveIn.guard); ROUTES.push(teamMoveIn.routes); teamOwners.backfill(teamMoveIn.list()); } ROUTES.push(createDeciderRoutes({ decider, extractor, config: () => cfg }), createImageSettingsRoutes({ config: () => cfg }), createVideoSettingsRoutes({ config: () => cfg, providers: videoProviders }), createMediaModelRoutes({ config: () => cfg, providers: videoProviders }), createTtsRoutes({ config: () => cfg, canTranscribeMemo: phones.canTranscribeMemo }), createHelperSuggestionRoutes({ notNow: proactive.suggestionNotNow }), createSetupRequestRoutes({ store, language: personLanguages.forPlace, sendRefusal: cloudGuestSendRefusal, presser: (auth) => setupPresser(sharedMembership(), auth, messageSender(auth)), canSetUp: conversationTakesTools, send: (auth, botId, threadId, text) => acceptDirectSend({ botId, threadId, text, sender: messageSender(auth), trigger: usageTriggerFor(auth), personPresent: auth.kind === "session" || DESKTOP_MANAGED }) }), createNotificationRoutes(undefined, notificationListed), createUpdateCheckRoutes(updateRouteDeps({ desktopManaged: DESKTOP_MANAGED, managed: Boolean(CLOUD_HOME || HOSTED_WORKSPACE), dataDir: DATA_DIR, activeTurns: restartHold.busy, hold: restartHold, actor: adminActorFor, engines: { rows: (options) => engineUpdates.engines(options), running: () => engineUpdates.running(), update: () => void engineUpdates.check({ force: true }).catch((error: unknown) => console.warn(`Engine update: ${error instanceof Error ? error.message : String(error)}`)) }, clis: cliUpdatesFor({ drivers: BUILT_IN_DRIVERS, registry, busy: { store, threadBusy, botForThread, groupTurnsForBot, runningInstanceId: threadEngineId }, updated: () => { registry.forgetSnapshots(); broadcast({ kind: "config", ...configStatus() }); } }) })), createSeatsRoutes({ signInList: signInAllowList, sessions: () => sessions.list() }), createTimeZoneRoutes({ adopts: Boolean(CLOUD_HOME), dataDir: DATA_DIR, changed: () => routines?.rescheduleLocalTimes() }), createCloudSendRoutes({ appVersion: serverVersion(), ...(CLOUD_TEAM ? { refusal: personalMoveRefusal(CLOUD_TEAM), scope: (auth) => teamMoveIn?.scope(auth) ?? null } : {}), bots: () => store.bots, messagesTail: (threadId, limit) => store.messagesTail(threadId, limit), skills: (bot) => listSkills(bot.id), logins, config: () => cfg, lineLanguage: personLanguages.forLine, changes: { bots: () => store.bots, instances: () => cfg.instances ?? {}, mcpServers: () => cfg.mcpServers, skills: (bot) => listSkills(bot.id).map((skill) => ({ name: skill.name, enabled: skill.enabled, text: readSkillFile(bot.id, skill.name) })) }, chats: { store, dataDir: DATA_DIR, owner: cloudSendOwner, ...(CLOUD_OWNER_KEY ? { ownerKey: CLOUD_OWNER_KEY } : {}), stamped: (threadId) => ownerOnlyCache.delete(threadId), instanceExists: (id) => Boolean(registry.get(id)), approvalSupported: (selection, mode) => supportsApprovalMode(selection, mode) }, cloudHome: Boolean(CLOUD_HOME), ownHome: ownHome.owner, automations: { routines: () => routines, calls: () => calendarCalls, webhooks: () => webhooks, appEvents: () => appTriggers.manager, waits: () => botWaits }, connectionsMoved: (language) => cloudConnections.moved(language), connections: () => cloudConnections.connections(), connectionFingerprints: (nonce) => cloudConnections.fingerprints(nonce), move: { dataDir: DATA_DIR, store, routines: () => routines, calls: () => calendarCalls, webhooks: () => webhooks, appEvents: () => appTriggers.manager, claudeCodeSkills: () => (claudeUserSkillsEnabled(cfg) ? claudeCodeSkillInputs() : []), instanceExists: (id) => Boolean(registry.get(id)), owner: cloudSendOwner, ownRoutine: (routine, person) => { cloudRoutineAuthors?.record(routine.id, routine); cloudRoutineAuthors?.wrote(routine.id, person); }, arrived: () => ownerOnlyCache.clear(), teamMemory, aboutMe: () => cfg.profile?.aboutMe ?? "", saveAboutMe: (text) => { saveConfig({ profile: { ...cfg.profile, aboutMe: text } }); Object.assign(cfg, loadConfig()); broadcast({ kind: "config", ...configStatus() }); } } }), cloudConnections.routes, createTodayRoutes({ visibleFor: (auth) => visibleTo(viewerFor(auth)), ...(teamOwners.asks ? { asks: teamOwners.asks, messages: teamMessages.needsYou } : {}), sources: () => ({ bots: store.bots, groups: store.groups, routines, parked: coordinator.active(), webhooks, engines: registry.instances().map((instance) => ({ instanceId: instance.instanceId, snapshot: registry.lastSnapshot(instance.instanceId) })), activePathBackTo: (threadId, messageIds) => store.activePathBackTo(threadId, messageIds) }) }), createInboxRoutes(teamMessages)); const conversationSharing = createConversationSharing({ team: CLOUD_TEAM, store: () => store, shares: conversationShares, saves: createTeamMemorySaves({ dataDir: DATA_DIR }), starter: (threadId) => threadStarters.get(threadId), audienceOf: teamHost.audienceOf, sees: (auth, threadId) => visibleTo(viewerFor(auth)).thread(threadId), levelOf, levelFor: (person, botId) => visibleTo(person.role === "member" ? { kind: "member", email: person.email } : { kind: "all", email: person.email }).level(botId), people: () => teamOwners.people?.list() ?? [], nameOf: (email) => teamHost.personName(personKey({ id: "", email })) ?? email, language: (person) => personLanguages.forLine(person), busy: threadBusy, routinesIn: (threadId) => (routines?.listRoutines() ?? []).filter((routine) => routine.sourceThreadId === threadId || routine.resultsThreadId === threadId).length, outside: (threadId) => cloudGuestDriven(threadId) || botApiThread(threadId), audienceChanged: (botId, threadId) => { store.patchTask(botId, threadId, { rewound: true, resumeCursors: {} }); }, changed: (botId) => { const bot = store.bot(botId); if (bot) broadcast({ kind: "bot", bot: wireBot(bot) }); }, inbox: () => teamMessages.inbox, looking: (email, threadId) => teamPresence.looking(email, threadId), notify, botOf: (threadId) => store.botByThread(threadId)?.id, handTo: (threadId, person) => threadStarters.handTo(threadId, person) }); ROUTES.push(conversationSharing.routes);
+ if (CLOUD_TEAM) teamHost.adoptServerProfile(sessions.list().flatMap((session) => session.email ? [session.email] : []));
+ const defaultGroupsDeps: DefaultGroupsDeps = { store, roomAudienceConflict, answersWhenCalled: teamLayoutOn, afterChange: (group) => broadcast({ kind: "group", group: publicGroupState(group) }), everyoneRestored: () => broadcast({ kind: "departmentMeta", departmentMeta: readDepartmentMeta() }) }; const sidebarRoutes = createSidebarSectionRoutes({ openRefusal: (auth, department) => teamRules?.openRefusal(auth, department) ?? null, store, teamComputers, maxBots: MAX_WORKSPACE_BOTS, assertTeamComputerChangeIdle, wireBot, visibleFor: (auth) => visibleTo(viewerFor(auth)), renamed: (from, to) => (to ? botHolds.rename(from, to) : botHolds.forget("department", from)), broadcastDepartmentMeta: () => broadcast({ kind: "departmentMeta", departmentMeta: readDepartmentMeta() }), mayManage: mayManageDepartment, mayEditBot: (auth, botId) => ownerOrAdmin(auth) || levelOf(auth, botId) === "edit", peopleChanged: (section) => { if (!CLOUD_TEAM) return; forgetVisibility(); for (const bot of store.bots) if (sectionContextKey(bot.section) === section && !bot.hidden) broadcast({ kind: "bot", bot: wireBot(bot) }); for (const group of store.groups) if (sectionContextKey(group.section) === section) broadcast({ kind: "group", group: publicGroupState(group) }); broadcast({ kind: "sections", sections: store.sections }); audienceChanged(); }, syncDefaultGroups: (section) => syncExistingDefaultGroups(defaultGroupsDeps, section) }); ROUTES.push(teamPresence.routes, sidebarRoutes, signInBackupRoutes, createPresenceRoutes({ isOwner: ownerOrAdmin, heard: (auth, language) => personLanguages.heard(auth.kind === "session" ? actorKey(auth) : THIS_COMPUTER, language), sawChat: (_auth, threadId, typing) => { if (!store.botByThread(threadId)) return; if (typing) enginePrestart.typedIn(threadId); sawThread(threadId); }, active: async (source, zone, language) => { const answer = await proactive.brief.active(source, zone, language); firstHourHooks.arrived(); return answer; }, ...(CLOUD_TEAM ? { member: (auth) => { noAiNotice.flush(); return teamMessages.arrived(auth); } } : {}) }), createMeRoutes({ checkAvatarInput, team: CLOUD_TEAM, session: (auth) => (auth.kind === "session" ? auth.session : null), welcome: teamWelcome, profile: teamHost.memberProfile, save: teamHost.saveMemberProfile, seed: teamHost.seedMemberProfile, seeded: teamHost.seededFields, changed: () => broadcast({ kind: "config", ...configStatus() }), names: SELF_HOSTED ? { store: personNames, shownAs: sessionPersonName } : null, own: SELF_HOSTED ? { read: (session) => teamHost.ownProfile(session), save: (session, patch) => teamHost.saveOwnProfile(session, patch) } : null }), teamAway.routes, createTeamPhoneRoutes({ team: CLOUD_TEAM, sessions, publicBase: (req, auth) => pairingLinkBase(publicUrl(), auth.kind === "session" ? requestOrigin(req) : null) }), createMemberCodeRoutes({ sessions }), createShareComputerRoutes({ port: PORT, sessions, lan: lanShare, tailnetOrigin: () => tailnetShare.origin(), lanAddresses: () => reachableAddresses().lan, lanAllowed: !CLOUD_HOME && !HOSTED_WORKSPACE && !CLOUD_TEAM, remoteRefusal: () => managedPolicy.remoteAccessRefusal() ?? null }),
+   createTeamRulesRoutes({ rules: teamRules, record: (auth, row) => appendAdminAction(DATA_DIR, { ...row, actor: decisionActorFor(auth) }), changed: () => broadcast({ kind: "config", ...configStatus() }) }), createTeamConnectionRoutes({ brought: (slug) => connectionHealth.brought("app", slug), host: teamConnections, cfg: () => cfg, composio, policy: managedPolicy, publicOrigin: CLOUD_HOME?.publicOrigin ?? null, record: (auth, row) => appendAdminAction(DATA_DIR, { ...row, actor: decisionActorFor(auth) }) }), createSignInCardRoutes({ settle: signInSettle.settle, saveLogin: (botId, threadId, messageId, body, auth) => CLOUD_TEAM && !auth.scopes.includes("admin") ? Promise.resolve({ status: 403 as const, body: memberLoginRefusal(CLOUD_TEAM) }) : saveLoginFromCard(botId, threadId, messageId, body), saveTarget: signInSaveTarget, threadVisible: (auth, threadId) => visibleTo(viewerFor(auth)).thread(threadId), vault: createSignInVaultChoices({ logins, cardBots: (id) => botLogins.cardBots(id), settle: signInSettle.settle, openCard: (botId, threadId, messageId) => { const card = signInMessage(botId, threadId, messageId)?.signIn; return card && card.place === "browser" && !card.superseded && !card.answeredInChat && !card.stopped && !signInOutcome(card) ? card : null; } }) })); const appSuggestions = createAppSuggestions({ dataDir: DATA_DIR, store, configured: () => composio.configured(cfg), catalog: () => composio.listToolkits(cfg), services: async (live) => live ? composio.connectedServices(cfg) : (await composio.sharedConnectedInventory(cfg)).services, offerable: (slug) => !managedPolicy.appRefusal(slug) && !managedConnectorUnavailableReason(composio.connectionMode(cfg), slug) && !teamConnections.personApps().includes(slug), pickAvailable: () => appPickAvailable(cfg), decider }); ROUTES.push(createAppSuggestionRoutes(appSuggestions)); const settingsApps = createSettingsApps({ host: teamConnections, composio, policy: managedPolicy });
+diff --git a/server/line-team.e2e.test.ts b/server/line-team.e2e.test.ts
+index 48bac946746cf314e26993825b8685be8a4e7104..bdc9f6efc22302c2ebf23ec2805700e48005bd2f 100644
+--- a/server/line-team.e2e.test.ts
++++ b/server/line-team.e2e.test.ts
+@@ -234,6 +234,16 @@ it("keeps what the team writes in a customer's conversation out of LINE, and tak
+   expect(await ok("ada", "GET", linePath)).toMatchObject({ customers: 1, received: 2, answered: 2, undelivered: 0, pushedThisMonth: 0 });
+ }, hostTimeout(240_000));
+ 
++it("lets nobody save a line of a customer's conversation to the bot's memory, and logs none of its turns there", async () => {
++  expect(JSON.stringify(await ok("ada", "GET", `/api/bots/${botId}/memory/journal`))).not.toContain(customerThread);
++  const save = async (threadId: string, status: number) => {
++    const line = ((await ok("ada", "GET", `/api/threads/${threadId}/messages`)).messages as Array<{ id: string; role: string; text?: string }>).find((message) => message.role === "bot" && message.text)!;
++    return ok("ada", "POST", `/api/bots/${botId}/memory/team`, { threadId, messageId: line.id, text: line.text }, status);
++  };
++  await save(customerThread, 409);
++  await save((await tasksFor("ada"))!.find((task) => task.botApi && !task.botApiChannel)!.threadId, 409);
++});
++
+ it("lets a member who may edit the bot take the account from another service, and give it back", async () => {
+   writeFileSync(file("line-endpoint.json"), JSON.stringify({ endpoint: odoo }));
+   expect(await ok("dan", "POST", linePath, { action: "check" })).toMatchObject({ issue: "taken", webhookTaken: "odoo.example" });
+diff --git a/server/line.e2e.test.ts b/server/line.e2e.test.ts
+index 83d1643a34842a72b7d9e1b521c0cadc20b0493d..59c2bfd14305e65ae24c1206c0412036e671f296 100644
+--- a/server/line.e2e.test.ts
++++ b/server/line.e2e.test.ts
+@@ -11,6 +11,7 @@ import { launchVerificationServer, runControlOmb, type VerificationServer } from
+ import type { LineStatus } from "../shared/line.ts";
+ import { CHANNEL_ASK_REFUSAL } from "./bot-api-fence.ts";
+ import { lineStore } from "./line-store.ts";
++import { CAPTURE_MARKER } from "./memory-capture.ts";
+ import { hostTimeout } from "./testing/host-timeout.ts";
+ 
+ const channelId = "2001234567", channelSecret = "0123456789abcdef0123456789abcdef", account = "U" + "a".repeat(32);
+@@ -232,3 +233,58 @@ it.each([
+     for (const refusal of refusals) expect(refusal).toContain(CHANNEL_ASK_REFUSAL);
+   } finally { rmSync(dir, { recursive: true, force: true }); }
+ }, hostTimeout(240_000));
++
++// Every conversation reads the bot's memory, another customer's included, so nothing said in a customer's may go in.
++it("keeps nothing of a customer's conversation, by LINE or by a Bot API key, in the bot's memory, and still learns from the owner's own", async () => {
++  const dir = mkdtempSync(join(tmpdir(), "omb-line-memory-")), routes = join(dir, "routes.json"), textLog = join(dir, "text-prompts.jsonl");
++  const noticed = (text: string, evidence: string) => JSON.stringify([{ text, kind: "fact", evidence, confidence: 0.9 }]);
++  try {
++    writeFileSync(routes, JSON.stringify({
++      "Ada's parcel is at gate 4471": noticed("Ada's parcel is at gate 4471", "Ada's parcel is at gate 4471"),
++      "Ben's invoice is 8820 dollars": noticed("Ben's invoice is 8820 dollars", "Ben's invoice is 8820 dollars"),
++      [CAPTURE_MARKER]: noticed("The person plays the cello on Sundays", "I play the cello every Sunday morning"),
++    }));
++    fixture = await launchVerificationServer({ ...process.env, FAKE_CLAUDE_VERSION: "2.1.284", OMB_TEST_LINE: "1", FAKE_CLAUDE_TEXT_ROUTES: routes, FAKE_CLAUDE_TEXT_LOG: textLog });
++    const { url, dataDir } = fixture.info;
++    const app = async (method: string, path: string, body?: unknown) => {
++      const response = await fetch(url + path, { method, headers: { "content-type": "application/json", origin: url }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
++      const value = await response.json() as any;
++      expect(response.status, `${method} ${path}: ${JSON.stringify(value)}`).toBeLessThan(300);
++      return value;
++    };
++    const { bot } = await app("POST", "/api/bots", { name: "Scout" });
++    await app("PUT", "/api/config", { memory: { captureQuietMs: 1_000 } });
++    const owner = async (threadId: string, text: string) => {
++      await runControlOmb(["send", "--bot", bot.id, "--task", threadId, "--text", text, "--url", url]);
++      expect(await runControlOmb(["wait", "--bot", bot.id, "--task", threadId, "--timeout", "30", "--url", url])).toMatchObject({ status: "settled" });
++    };
++    const logged = async () => ((await app("GET", `/api/bots/${bot.id}/memory/journal`)).entries as any[]).filter((entry) => entry.path.startsWith("memory/log/")).map((entry) => entry.threadId);
++
++    // A LINE customer and a Bot API caller are each answered.
++    const { webhookUrl } = await app("POST", `/api/bots/${bot.id}/line`, { action: "connect", channelId, channelSecret }) as LineStatus;
++    const payload = JSON.stringify({ destination: account, events: [{ type: "message", mode: "active", webhookEventId: "event-1", timestamp: Date.now(), replyToken: "reply-1",
++      source: { type: "user", userId: ada }, message: { type: "text", id: "1", text: "Where is my parcel?" } }] });
++    expect((await fetch(webhookUrl!, { method: "POST", body: payload, headers: { "x-line-signature": createHmac("sha256", channelSecret).update(payload).digest("base64") } })).status).toBe(200);
++    await expect.poll(() => existsSync(join(dataDir, "line-outbox.jsonl")) && readFileSync(join(dataDir, "line-outbox.jsonl"), "utf8").includes("hello from fake claude"), { timeout: 60_000 }).toBe(true);
++    const key = await app("POST", `/api/bots/${bot.id}/bot-api`, { enabled: true });
++    const called = await fetch(key.url, { method: "POST", headers: { authorization: `Bearer ${key.key}`, "content-type": "application/json" }, body: JSON.stringify({ message: "What do I owe?" }) });
++    const api = await called.json() as any;
++    expect(api).toMatchObject({ reply: "hello from fake claude" });
++    const line = ((await app("GET", "/api/bots")).bots as any[]).find((one) => one.id === bot.id).tasks.find((task: any) => task.botApiChannel === "line");
++    expect(await logged()).toEqual([]);
++
++    // The owner writes in each of the two conversations, which stay the customers'; then in a chat of their own.
++    // Each is the bot's main conversation as they do: a turn in any other is not learned from in the first place.
++    for (const [threadId, text] of [[line.threadId, "Ada's parcel is at gate 4471"], [api.thread, "Ben's invoice is 8820 dollars"], [bot.threadId, "I play the cello every Sunday morning."]]) {
++      await app("PATCH", `/api/bots/${bot.id}`, { mainThreadChoice: threadId });
++      await owner(threadId, text);
++    }
++    const captured = () => existsSync(textLog) ? readFileSync(textLog, "utf8").trim().split("\n").map((entry) => JSON.parse(entry).prompt as string).filter((prompt) => prompt.includes(CAPTURE_MARKER)) : [];
++    await expect.poll(() => captured().some((prompt) => prompt.includes("I play the cello")), { timeout: 30_000 }).toBe(true);
++    expect(captured().filter((prompt) => /4471|8820|parcel|invoice/.test(prompt))).toEqual([]);
++    const memory = async () => (await app("GET", `/api/bots/${bot.id}/memory/file?path=MEMORY.md`)).text as string;
++    await expect.poll(memory, { timeout: 30_000 }).toContain("The person plays the cello on Sundays");
++    expect(await memory()).not.toMatch(/4471|8820/);
++    expect(await logged()).toEqual([bot.threadId]);
++  } finally { rmSync(dir, { recursive: true, force: true }); }
++}, hostTimeout(180_000));
