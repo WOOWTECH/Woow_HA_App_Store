@@ -15,6 +15,13 @@ verify   Headscale is up on the new version (it runs its database migrations
          reusable and ephemeral flags and expiration time, and creating (then
          deleting) a new user works. It also signs into Headplane through the
          ingress and opens the ACL page five times to catch the SSR crash.
+         Both read server_url from the generated Headscale config in the
+         add-on's addon_config directory (DATA_DIR_ADDON_CONFIG): verify checks
+         that the upgrade did not change it and that it is still
+         http://homeassistant.local:28080 (the mock Supervisor's host is named
+         homeassistant; 0.1.10 keeps that URL for installs that already have a
+         database, pipeline simon-shipping/414), so registered devices never
+         have to log in again.
          The key text and the timestamp's form are
          not compared: a version may list only the key's prefix, or write the
          time another way, and the key is still the same one.
@@ -46,6 +53,17 @@ API_PORT = 8080
 READY_TIMEOUT = 300
 STATE_FILE = "headscale-seed.json"
 KEY_DAYS = 30
+LEGACY_SERVER_URL = "http://homeassistant.local:28080"
+SERVER_URL_LINE = re.compile(r'^server_url:\s*"?([^"\s]*)"?\s*$', re.M)
+
+
+def server_url() -> str:
+    """server_url in the Headscale config the add-on generated (addon_config, mapped to /etc/headscale)."""
+    path = os.path.join(os.environ["DATA_DIR_ADDON_CONFIG"], "config.yaml")
+    with open(path, encoding="utf-8") as f:
+        found = SERVER_URL_LINE.search(f.read())
+    assert found, f"no server_url line in {path}"
+    return found.group(1)
 
 
 def hook_timeout() -> int:
@@ -302,6 +320,11 @@ def seed() -> int:
         return f"reusable pre-auth key id {made['id']} for {state['user']['name']}, expires {fields['expiration']}"
     checks.run("pre-auth key created", preauthkey, bool(made_user))
 
+    def url() -> str:
+        state["server_url"] = server_url()
+        return f"server_url {state['server_url']}"
+    checks.run("server_url read", url, bool(up))
+
     with open(state_path(), "w", encoding="utf-8") as f:
         json.dump(state, f)
     return checks.finish("seed")
@@ -368,6 +391,13 @@ def verify() -> int:
         assert not [u for u in hs.users() if u.get("name") == name], f"{name} is still listed after DELETE"
         return f"user {name} created and deleted"
     checks.run("new user can be created", new_user, bool(auth))
+
+    def url_kept() -> str:
+        got = server_url()
+        assert got == state.get("server_url"), f"server_url is {got}, {state.get('server_url')} before the upgrade"
+        assert got == LEGACY_SERVER_URL, f"server_url is {got}, want {LEGACY_SERVER_URL} on a host named homeassistant"
+        return f"server_url {got}, unchanged by the upgrade"
+    checks.run("server_url unchanged (devices need no new login)", url_kept, bool(up) and seeded)
     return checks.finish("verify")
 
 

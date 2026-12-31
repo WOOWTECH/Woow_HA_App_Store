@@ -1,6 +1,6 @@
 ---
 name: "Woow Headscale VPN"
-version: "0.1.9"
+version: "0.1.10"
 slug: "woow-headscale"
 description: "Self-hosted Tailscale control plane (Headscale + Headplane) by WoowTech"
 url: "https://github.com/WOOWTECH/Woow_ha_vpn_headscale_package"
@@ -31,7 +31,7 @@ backup: cold
 backup_exclude:
   - "*/logs"
 options:
-  server_url: "http://homeassistant.local:28080"
+  server_url: ""
   log_level: "info"
   ipv4_prefix: "100.64.0.0/10"
   ipv6_prefix: "fd7a:115c:a1e0::/48"
@@ -45,7 +45,11 @@ options:
   ngrok_mode: "http"
   ngrok_domain: ""
 schema:
-  server_url: url
+  # str? on purpose (0.1.10): empty means http://<this host's name>.local:28080, decided before Headscale creates its
+  # database (or, after a fallback, before the first device logs in) and kept afterwards (server-url.sh). Supervisor's url? refuses an empty string, so the URL format (the
+  # same rule as the former `url`) is checked at start. The former default http://homeassistant.local:28080 counts as
+  # empty, so restored shipping backups and installs that never changed it behave the same way (existing devices keep it).
+  server_url: str?
   # trace stays accepted only so a saved trace still starts after the update (Supervisor refuses to start an
   # add-on whose saved value left the schema); it runs as debug and the page is set to debug (options.sh).
   log_level: list(trace|debug|info|warn|error)

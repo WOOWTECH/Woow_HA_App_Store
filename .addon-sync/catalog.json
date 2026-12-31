@@ -2443,22 +2443,22 @@
     "woow-headscale": {
       "id": "woow-headscale",
       "name": "Woow Headscale VPN",
-      "version": "0.1.9",
+      "version": "0.1.10",
       "repository": "WOOWTECH/Woow_ha_vpn_headscale_package",
-      "source_sha": "eea0b4c9cfe7d1985a8e3ef3f72ffa43e55f6fa5",
+      "source_sha": "6c9bbb9cbda1bc7e08c7d055d11e1412e3c30c8f",
       "source_path": "headscale",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:e4e1784fd39900f663f95c1aff9adf6c2c6caaf88018beff74dc17deba1db3b7",
-      "archive_sha256": "sha256:a4c870f6a0435b182f0426091d6edc6a59377ec4fe360017b562addfd9bef749",
-      "context_fingerprint": "sha256:61d0621da61fce46d12efefc1d99f746b053a7a990ed15fc9bf279aa0f0e5d37",
-      "material_fingerprint": "sha256:eea508fdea733f1f6c4ab4d9a4ecfbf1f4e48330d59a97208bf6ee3e5577ec66",
+      "config_sha256": "sha256:8c2311a66aed2ccd7e17369de0b50bd9a5b5b6fc5d3d328728a8082f7034b12f",
+      "archive_sha256": "sha256:be2d40c803e3e6b9f3ba01d33006ec4adffd7bdae96fc12a9781d42ec2beaff1",
+      "context_fingerprint": "sha256:a605c28fa80434319951923ea67e56e7e255db4522d0da71473de4975ef7e5ea",
+      "material_fingerprint": "sha256:ee619854ec7b8829a19ef1ba684dba25abbb6970d9b5acfd27b7cde00bd6d80c",
       "architectures": [
         "aarch64",
         "amd64"
       ],
       "config": {
         "name": "Woow Headscale VPN",
-        "version": "0.1.9",
+        "version": "0.1.10",
         "slug": "woow-headscale",
         "description": "Self-hosted Tailscale control plane (Headscale + Headplane) by WoowTech",
         "url": "https://github.com/WOOWTECH/Woow_ha_vpn_headscale_package",
@@ -2498,7 +2498,7 @@
           "*/logs"
         ],
         "options": {
-          "server_url": "http://homeassistant.local:28080",
+          "server_url": "",
           "log_level": "info",
           "ipv4_prefix": "100.64.0.0/10",
           "ipv6_prefix": "fd7a:115c:a1e0::/48",
@@ -2513,7 +2513,7 @@
           "ngrok_domain": ""
         },
         "schema": {
-          "server_url": "url",
+          "server_url": "str?",
           "log_level": "list(trace|debug|info|warn|error)",
           "ipv4_prefix": "str",
           "ipv6_prefix": "str",
@@ -2532,7 +2532,7 @@
       "images": {},
       "delivery": "local-source-build",
       "validation": "manifest+source-context+configured-CI (runtime build not certified)",
-      "publisher_run_id": "52126028187",
+      "publisher_run_id": "52904192041",
       "channel": "stable",
       "store_path": "headscale"
     },
@@ -3575,5 +3575,5 @@
       "store_path": "woow-litellm"
     }
   },
-  "catalog_id": "sha256:45daca2d1f9393d8e1e8176f5d54726427b67f742b823518e7fe9a7780fae6e6"
+  "catalog_id": "sha256:e0d06f8a4e2716334a220bde28ff513d0ad2b2227c26e2656c56324d69b485dd"
 }

@@ -7,6 +7,7 @@
 # 流程：
 #   1. bashio::addon.config → /tmp/options.json（給 tempio 用）
 #   2. tempio render Headscale 與 Headplane 兩份 config
+#      （1e：server_url 留空時用主機名稱，見 server-url.sh）
 #   3. 驗證 server_url 的 hostname 不等於、也不在 magic_dns_base_domain 之下（Headscale 拒啟動）
 #      （MagicDNS 網域的格式在 1d 檢查）
 #   4. 產生（僅首次）並注入 Headplane cookie secret（32 字元，持久化於 data）
@@ -78,6 +79,15 @@ source /usr/lib/woow-headscale/magic-dns-domain.sh
 woow_magic_dns_check "${OPTIONS}" "${HEADSCALE_CONFIG}"
 
 # ------------------------------------------------------------------------------
+# 1e. 伺服器 URL 留空（或是 0.1.9 的預設值 http://homeassistant.local:28080）時
+#     用這台的主機名稱，Headscale 建立資料庫後固定（必須在 render 之前）。
+#     細節見 /usr/lib/woow-headscale/server-url.sh。
+# ------------------------------------------------------------------------------
+# shellcheck source=/dev/null
+source /usr/lib/woow-headscale/server-url.sh
+woow_server_url "${OPTIONS}" "${DATA}" "${HEADSCALE_CONFIG}"
+
+# ------------------------------------------------------------------------------
 # 2. tempio render 兩份 config
 # ------------------------------------------------------------------------------
 bashio::log.info "Rendering Headscale configuration: ${HEADSCALE_CONFIG}"
@@ -100,7 +110,8 @@ rm -f "${OPTIONS}"
 #    （相同時 Headscale 會拒絕啟動；ngrok 動態 URL 另由
 #      services.d/headscale/run 在覆寫 server_url 前再驗一次）
 # ------------------------------------------------------------------------------
-server_url=$(bashio::config 'server_url')
+# 1e 決定的值（設定頁留空時是 http://<主機名稱>.local:28080），也就是剛交給 Headscale 的值。
+server_url=$(yq -r '.server_url // ""' "${HEADSCALE_CONFIG}")
 # 1d 正規化過的值（去前後空白、小寫），也就是剛交給 Headscale 的值。
 base_domain=$(yq -r '.dns.base_domain // ""' "${HEADSCALE_CONFIG}")
 server_host="${server_url#*://}"   # 去掉 scheme

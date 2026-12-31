@@ -2,6 +2,16 @@
 
 本檔案記錄 **Woow Headscale VPN** add-on 的版本變更。
 
+## 0.1.10 (2026-12-31)
+
+- 伺服器 URL（`server_url`）的預設值改成空白：留空時用 `http://<這台的主機名稱>.local:28080`（主機名稱取自 Supervisor）。以前寫死 `http://homeassistant.local:28080`，主機改名後（例如品牌機的 `simon`）裝置就連不到這個名稱。官方機的主機名稱是 `homeassistant`，結果和以前相同。
+- 主機名稱只在 Headscale 建立資料庫之前決定，之後記在 data 的 `.woow_server_url` 固定使用：主機之後改名，已登入的裝置不必重新登入。要換網址請在設定頁填完整網址（所有裝置要重新登入，與以前相同）。除了 `http://homeassistant.local:28080` 與設定頁填的值，任何網址都要先寫進記錄檔才會使用：寫不進去時寫 warning、這次用 `http://homeassistant.local:28080`（沒有記錄檔、已有資料庫時下次也是它），所以裝置登入用的網址之後不會變。檔案刪不掉時也只寫 warning，不停機。
+- 舊的預設值 `http://homeassistant.local:28080` 視同留空。已有資料庫（0.1.9 以前就裝好）的 add-on 更新後沿用 `http://homeassistant.local:28080`，不論主機名稱是什麼；設定頁填了其他值的照用。
+- 欄位型別從 `url` 改成選填文字（`str?`），因為 Supervisor 的 `url?` 不收空字串；填了值時去掉前後空白後使用，啟動會用同樣的規則檢查（要有 `scheme://` 與主機），不合格就停下並說明。已存的值不受影響。
+- 讀不到合格的主機名稱時：之前已經記下主機名稱的網址（還沒有資料庫）就用記下的；否則這次暫用 `http://homeassistant.local:28080`，只寫一行 warning，不會停下。add-on 自己不經 bashio 讀 `/info`，不會寫 ERROR 行；Supervisor 的 `/info` 本身失敗時，base image 開機時的 banner 仍可能寫 ERROR。暫用的值不寫進記錄檔（舊的記錄檔一併刪掉），只留暫用標記 `.woow_server_url_fallback`；有資料庫時標記優先於記錄檔。之後的啟動讀得到主機名稱、而且資料庫裡還沒有任何裝置時，改用主機名稱並記下；已經有裝置登入（它們用的是暫用的值）就固定用 `http://homeassistant.local:28080`；還是讀不到或數不出裝置數就繼續暫用。0.1.9 以前的安裝沒有這個標記，所以仍照上面沿用舊網址。
+- 記錄檔內容不是合格的網址（例如損壞）、已有資料庫時：寫 warning，依序改用上次產生的 Headscale 設定裡的 `server_url`（沒開 ngrok 時那就是裝置正在用的值）、目前主機名稱的網址（損壞的記錄只可能是 0.1.10 用主機名稱決定的，大多數機器沒改過名）、`http://homeassistant.local:28080`，並記下。
+- 設定頁填了網址、之後又清空：全新安裝在 Headscale 建立資料庫之前，即使設定頁填了值也會先記下主機名稱的網址，清空後就用它；0.1.9 以前就裝好的仍用 `http://homeassistant.local:28080`。記不下來時（寫不進去只寫一行 warning，或讀不到主機名稱）填的值照常使用，但之後清空會用 `http://homeassistant.local:28080`。與改成其他網址一樣，清空後所有已登入的裝置要重新登入。
+
 ## 0.1.9 (2026-12-27)
 
 - ngrok 固定網域（`ngrok_domain`）改用與 PaaS 相同的網域規則：至少兩段、每段 1–63 個英數或 `-`、總長不超過 253、最後一段不能全是數字。照收前面的 `https://`、`http://` 與結尾的 `/`。

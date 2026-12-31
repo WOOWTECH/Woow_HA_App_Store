@@ -71,7 +71,7 @@
 
 | 選項 | 型別 / 預設 | 說明 |
 |------|------------|------|
-| `server_url` | url / `http://homeassistant.local:28080` | 裝置連 control plane 用的 URL，會寫進每台裝置的設定，**必須是裝置實際連得到的位址**。區網測試建議改成 `http://<HA_IP>:28080`（IP 比 mDNS 名穩定）；正式曝露後改成 `https://vpn.example.com`（§8A）。`ngrok_enabled: true` 時此值會被 ngrok public URL **自動覆寫**。⚠️ hostname 不得與 `magic_dns_base_domain` 相同，否則啟動檢查會擋下（§10）。⚠️ 裝置註冊後才改 `server_url`＝所有裝置要重新登入，請先定案再大量註冊。 |
+| `server_url` | str（選填）/ 空白 | 裝置連 control plane 用的 URL，會寫進每台裝置的設定，**必須是裝置實際連得到的位址**。留空＝`http://<這台的主機名稱>.local:28080`（0.1.10 起；主機名稱在 Headscale 第一次建立資料庫前決定，之後改主機名稱也不變，Log 分頁會寫出實際使用的值。讀不到主機名稱時暫用 `http://homeassistant.local:28080` 並寫 warning，還沒有裝置登入前，之後的啟動會再試主機名稱）。舊的預設值 `http://homeassistant.local:28080` 也算留空；0.1.9 以前就裝好、已有裝置的，更新後沿用 `http://homeassistant.local:28080`，裝置不必重新登入。填了網址、裝置登入後又把欄位清空，所有裝置要重新登入：0.1.10 起新裝的改用第一次啟動時的主機名稱（`http://<主機名稱>.local:28080`）；0.1.9 以前就裝好的，或第一次啟動時讀不到主機名稱、記不下來的，改用 `http://homeassistant.local:28080`，這時若主機已改名，請改填 `http://<HA_IP>:28080`。區網測試建議改成 `http://<HA_IP>:28080`（IP 比 mDNS 名穩定）；正式曝露後改成 `https://vpn.example.com`（§8A）。`ngrok_enabled: true` 時此值會被 ngrok public URL **自動覆寫**。⚠️ hostname 不得與 `magic_dns_base_domain` 相同，否則啟動檢查會擋下（§10）。⚠️ 裝置註冊後才改 `server_url`＝所有裝置要重新登入，請先定案再大量註冊。 |
 | `log_level` | list / `info` | Headscale log 等級：`debug` `info` `warn` `error`（與 PaaS、Podman 相同）。設定頁仍列出 `trace`，只是讓以前存過 `trace` 的設定升級後照常啟動（HA Supervisor 遇到已存的值不在選項裡會拒絕啟動 add-on）：0.1.8 起 `trace` 以 `debug` 執行、寫 warning，並把設定頁改成 `debug`。原因：Headscale 本身的 trace 會在裝置用 pre-auth key 登入時把 key 原文寫進記錄（記錄分頁、診斷包都看得到）。 |
 | `ipv4_prefix` | str / `100.64.0.0/10` | tailnet IPv4 範圍（CGNAT 段，Tailscale 官方同款）。須在 `100.64.0.0/10` 之內、前綴長度最多 `/24`、不能有主機位元、各段不能有前導 0（例如 `100.100.0.0/16`；與 PaaS 相同）。只在第一次啟動時使用：第一次啟動（Headscale 建立資料庫 `db.sqlite` 之前）檢查格式，不對就停下並在記錄寫出正確寫法；建立資料庫後就固定（記在 data 的 `.woow_prefixes.json`），之後修改不會套用，啟動時改回原值並寫 warning。0.1.7 以前已安裝的照用原本的網段（即使不合上面的格式，例如 `/26`），升級後不會被擋。要換網段：備份 → 移除 → 重新安裝。 |
 | `ipv6_prefix` | str / `fd7a:115c:a1e0::/48` | tailnet IPv6 範圍（ULA）。須在 `fd7a:115c:a1e0::/48` 之內、前綴長度最多 `/120`、不能有主機位元。與 `ipv4_prefix` 相同，只在第一次啟動時檢查與使用。 |
@@ -336,7 +336,7 @@ headscale 輪詢 `127.0.0.1:4040/api/tunnels` 逾時。檢查：`ngrok_authtoken
 該 add-on 曾登入過其他 server。解除安裝 → 重新安裝（清 `/data`）→ 重填 `login_server` → 啟動（§6.4）。
 
 **手機/筆電連不上 `server_url`**
-先在裝置瀏覽器開 `<server_url>/health` 應見 200。區網用 `homeassistant.local` 失敗就改 `http://<HA_IP>:28080`（部分平台 mDNS 不可靠）；外網確認 §8 路徑暢通。
+先在裝置瀏覽器開 `<server_url>/health` 應見 200。區網用 `<主機名稱>.local`（例如 `homeassistant.local`）失敗就改 `http://<HA_IP>:28080`（部分平台 mDNS 不可靠）；外網確認 §8 路徑暢通。
 
 **HA sidebar 點開 GUI 空白或 404**
 重啟 add-on 再試；確認沒有自行改裝其他 Headplane 版本（ingress 重寫規則版本敏感，§5）。仍異常請附 add-on log 回報 issue。

@@ -1,0 +1,8 @@
+"0.1.10":
+  breaking:
+    - change: schema-retyped
+      key: server_url
+      migration: >-
+        不必處理。型別從 url 改成選填文字（str?），讓欄位可以留空（留空＝http://<這台的主機名稱>.local:28080）；
+        已存的網址照用，啟動時以和以前相同的規則（要有 scheme:// 與主機）檢查。已有資料庫的安裝若存的是舊預設值
+        http://homeassistant.local:28080 或沒存這個欄位，更新後仍用 http://homeassistant.local:28080，裝置不必重新登入。

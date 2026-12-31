@@ -4,9 +4,14 @@ configuration:
     name: Server URL
     description: >-
       The URL Tailscale clients use to reach this Headscale control plane
-      (the "login server" for "tailscale up"). The default points at the
-      add-on's host port 28080 for LAN use; set your reverse-proxy URL here
-      for external access. Ignored while the ngrok tunnel is enabled — the
+      (the "login server" for "tailscale up"). Leave it empty to use
+      http://<this host's name>.local:28080 (host port 28080 on the LAN); the
+      name is taken when Headscale first starts and kept afterwards, so a
+      later host rename does not change it. The former default
+      http://homeassistant.local:28080 counts as empty. Set your
+      reverse-proxy URL (or http://<HA IP>:28080) here for external access;
+      changing it after devices are registered makes every device log in
+      again. Ignored while the ngrok tunnel is enabled — the
       tunnel's public URL is injected automatically. The hostname must be
       different from the MagicDNS base domain, otherwise Headscale refuses
       to start.

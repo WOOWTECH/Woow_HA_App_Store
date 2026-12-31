@@ -139,7 +139,8 @@ grep -q 'ngrok_host' "${work}/run-ngrok.sh" || { echo 'FAIL harness: no ngrok ov
 
 section3() { # <server_url> <rendered base_domain>
     jq -n --arg u "$1" '{server_url: $u}' > "${work}/options.json"
-    printf 'dns:\n  base_domain: "%s"\n' "$2" > "${work}/rendered.yaml"
+    # 0.1.10：第 3 段讀 render 後的 server_url（留空時已換成主機名稱的網址），不再讀設定頁
+    printf 'server_url: "%s"\ndns:\n  base_domain: "%s"\n' "$1" "$2" > "${work}/rendered.yaml"
     rc=0
     out=$(HEADSCALE_CONFIG="${work}/rendered.yaml" bash -c "set -euo pipefail; source '${work}/bashio.sh'; source '${work}/init-3.sh'" 2>&1) || rc=$?
 }

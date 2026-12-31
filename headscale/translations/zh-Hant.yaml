@@ -3,9 +3,12 @@ configuration:
   server_url:
     name: 伺服器 URL
     description: >-
-      Tailscale client 用來連進來的公開網址（例如 LAN 內測試用
-      http://homeassistant.local:28080，外部曝露用
-      https://headscale.example.com）。**這裡的網域必須跟「MagicDNS 網域」
+      Tailscale client 用來連進來的公開網址。留空＝
+      http://<這台的主機名稱>.local:28080（區網的 host port 28080），主機名稱
+      在第一次啟動時決定，之後改主機名稱也不會變；舊的預設值
+      http://homeassistant.local:28080 也算留空。外部曝露填
+      https://headscale.example.com，或填 http://<HA 的 IP>:28080。
+      裝置登入後才改這個值，所有裝置都要重新登入。**這裡的網域必須跟「MagicDNS 網域」
       不同**，否則 Headscale 拒啟動。
   log_level:
     name: 記錄等級
