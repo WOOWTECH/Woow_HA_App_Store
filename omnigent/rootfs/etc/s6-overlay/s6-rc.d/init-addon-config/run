@@ -133,9 +133,39 @@ set_env OMNIGENT_ACCOUNTS_INIT_ADMIN_USERNAME "${ADMIN_USERNAME}"
 # --- Base URL --------------------------------------------------------------
 # Auto-derive from LAN if user didn't set one. Runners use this in their
 # `omnigent host --server <URL>` invocations for tunnel dial-in.
+# Since 0.1.34 an empty value is http://<host name>.local:8000, with the host
+# name the Supervisor reports (GET /info), read at every start. Up to 0.1.33 it
+# was always http://homeassistant.local:8000, which no longer answers once the
+# host is renamed (brand boxes are, for example to simon; pipeline
+# simon-shipping/414). The official host is named homeassistant, so it gets the
+# same URL as before. Omnigent 0.23.0 stores nothing keyed by this URL: it only
+# builds invite, magic-link and device-login links and redirects from it, and
+# runners keep the --server URL they were given, so following a rename changes
+# no registered runner. Without a usable host name it falls back to the old
+# value with a warning and keeps starting.
+supervisor_get() { # path -> response body on stdout
+    sock="${SUPERVISOR_SOCKET:-}"
+    [ -n "${sock}" ] || sock=$(cat "${S6_ENV_DIR}/SUPERVISOR_SOCKET" 2>/dev/null || true)
+    token="${SUPERVISOR_TOKEN:-}"
+    [ -n "${token}" ] || token=$(cat "${S6_ENV_DIR}/SUPERVISOR_TOKEN" 2>/dev/null || true)
+    if [ -n "${sock}" ] && [ -S "${sock}" ]; then
+        curl -fsS --max-time 10 --unix-socket "${sock}" "http://localhost$1"
+    elif [ -n "${token}" ]; then
+        curl -fsS --max-time 10 -H "Authorization: Bearer ${token}" "${SUPERVISOR_URL}$1"
+    else
+        return 1
+    fi
+}
 BASE_URL="$(optget base_url '')"
 if [ -z "${BASE_URL}" ]; then
-    BASE_URL="http://homeassistant.local:8000"
+    HOST_NAME=$(supervisor_get /info 2>/dev/null | jq -r '.data.hostname // "" | ascii_downcase' 2>/dev/null) || HOST_NAME=''
+    if [ "${HOST_NAME}" != null ] && printf '%s' "${HOST_NAME}" | grep -qxE '[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?'; then
+        BASE_URL="http://${HOST_NAME}.local:8000"
+        log "base_url is empty: using ${BASE_URL} (this host's name)"
+    else
+        BASE_URL="http://homeassistant.local:8000"
+        log "WARNING: base_url is empty and the host name could not be read from the Supervisor: using ${BASE_URL}. Set base_url to http://<this host's IP>:8000 if runners cannot reach that name."
+    fi
 fi
 set_env OMNIGENT_ACCOUNTS_BASE_URL "${BASE_URL}"
 

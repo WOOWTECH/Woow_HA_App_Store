@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.34
+
+- An empty `base_url` (the default) now means `http://<host name>.local:8000`,
+  with the host name the Supervisor reports, read at every start. It used to
+  be `http://homeassistant.local:8000` whatever the host was called, so a
+  renamed host (brand boxes are named, for example, `simon`) got invite,
+  sign-in and device-login links to a name that no longer answers. A host
+  still named `homeassistant` gets the same URL as before. When the host name
+  cannot be read the add-on uses `http://homeassistant.local:8000` and logs a
+  warning; it keeps starting.
+- Omnigent stores nothing keyed by this URL and runners keep the `--server`
+  URL they were given, so registered runners are not affected. A `base_url`
+  set on the Configuration tab is used as before.
+- Option keys, types and defaults are unchanged. Ingress asset URLs move to
+  `assets-v0-1-34`; the HAOS acceptance updates from the latest Release,
+  0.1.33, to 0.1.34.
+
 ## 0.1.33
 
 - A `features` value made only of commas or blanks (for example ` , ，`)

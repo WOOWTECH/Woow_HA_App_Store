@@ -2338,25 +2338,25 @@
     "woow-omnigent": {
       "id": "woow-omnigent",
       "name": "Woow Omnigent",
-      "version": "0.1.33",
+      "version": "0.1.34",
       "repository": "WOOWTECH/Woow_ha_omnigent_addon",
-      "source_sha": "a3d04355ee22e974c16f76cd737588ea63244653",
+      "source_sha": "e687074d4facf138a2d04326b5a23c6e92c5348c",
       "source_path": "omnigent",
       "config_file": "config.yaml",
-      "config_sha256": "sha256:bd39bb299ced45b771a90e64250bce77c352707c5f8c5c53797dcfa63aaa769f",
-      "archive_sha256": "sha256:e61916954d215ee924d0f92fe1b33a360d2ef1225d0cc247aba8eab7ed333738",
-      "context_fingerprint": "sha256:d288f5ce2b956e75a963d75babe99f912a62dc0db61dd259d42c97de0675436f",
-      "material_fingerprint": "sha256:dc1d848f4b7da195fedcf43606db867084c3f355a46765bd3bbee89ed2f1bd08",
+      "config_sha256": "sha256:613045f175fdaab7855af79936e89671ccd162ce6ced5d87e0c94e9b90b615b3",
+      "archive_sha256": "sha256:4d3dd302e7282359a14c8a56943989b9df84ce6f57059aa2fcbb08a432ff55bf",
+      "context_fingerprint": "sha256:f6dc04aac152ff7c814f3afcca1aa4bfc46092b2adda9204b5656d5821fa4b00",
+      "material_fingerprint": "sha256:73eee6ebabcf59a35d2018df170c651ab5b600a581881ebdd2bcbf1b857ca096",
       "architectures": [
         "amd64",
         "aarch64"
       ],
       "config": {
         "name": "Woow Omnigent",
-        "version": "0.1.33",
+        "version": "0.1.34",
         "slug": "woow-omnigent",
         "image": "ghcr.io/woowtech/woow-ha-omnigent-{arch}",
-        "description": "Omnigent 0.23.0 meta-harness — orchestration server + bundled Postgres. External runners (pi / claude / codex / …) register from wherever via `omnigent host --server http://homeassistant.local:8000`. HTTP for LAN; pair with the Cloudflared add-on for HTTPS.",
+        "description": "Omnigent 0.23.0 meta-harness — orchestration server + bundled Postgres. External runners (pi / claude / codex / …) register from wherever via `omnigent host --server http://<host name>.local:8000`. HTTP for LAN; pair with the Cloudflared add-on for HTTPS.",
         "url": "https://github.com/WOOWTECH/Woow_ha_omnigent_addon",
         "arch": [
           "amd64",
@@ -2422,21 +2422,21 @@
       "source_build_supported": true,
       "images": {
         "amd64": {
-          "reference": "ghcr.io/woowtech/woow-ha-omnigent-amd64:0.1.33",
-          "index_digest": "sha256:8947daca7b8fd9a2cacfcaf81044bb8e47d8a6e4b857316568c602e5b638b939",
-          "digest": "sha256:8c92282d68e30b390a98364db6bae6715f2d18bc451a3c73cc1c10e345fb315d",
+          "reference": "ghcr.io/woowtech/woow-ha-omnigent-amd64:0.1.34",
+          "index_digest": "sha256:b65e298ba378eb39cf5b61b69948f79517f9cdaba86bb56d9569eca47f07b44e",
+          "digest": "sha256:a610184ea7f0dd64142fde6248422e8e0206bd6f54cc0d567feeec7e7193d108",
           "source_revision": "164c61f071d5598a9f8d7b4def278b66e906bfe3"
         },
         "aarch64": {
-          "reference": "ghcr.io/woowtech/woow-ha-omnigent-aarch64:0.1.33",
-          "index_digest": "sha256:4aceec072cb6d2d1969e2a118038b005a7709a3917e07d17560672d9a7cb6605",
-          "digest": "sha256:dca9206d462378564eed36c21786b4ee5b6d7a1ab19fad89b23195a67f71ad75",
+          "reference": "ghcr.io/woowtech/woow-ha-omnigent-aarch64:0.1.34",
+          "index_digest": "sha256:5dd0ee2a19b7b622ebcfde16146edc1fc8bcaa268385b4970f7f70aee10009a1",
+          "digest": "sha256:a1084860ff8e40a30c954cbb7c3b39901c7a28172c0d9931943bb86686fd750c",
           "source_revision": "164c61f071d5598a9f8d7b4def278b66e906bfe3"
         }
       },
       "delivery": "published-image",
       "validation": "manifest+architecture-images+configured-CI",
-      "publisher_run_id": "52136333630",
+      "publisher_run_id": "52900988233",
       "channel": "stable",
       "store_path": "omnigent"
     },
@@ -3575,5 +3575,5 @@
       "store_path": "woow-litellm"
     }
   },
-  "catalog_id": "sha256:b2ef03d307b91cbb4f845287a9a2b5fa52483880054419729d083b16a07c9bd5"
+  "catalog_id": "sha256:45daca2d1f9393d8e1e8176f5d54726427b67f742b823518e7fe9a7780fae6e6"
 }

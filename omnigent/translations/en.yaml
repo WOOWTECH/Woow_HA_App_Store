@@ -26,8 +26,9 @@ configuration:
     description: >-
       Public URL that runners dial in on and that invite links and sign-in
       redirects use, for example https://omnigent.example.com through the
-      Cloudflared add-on. Empty = http://homeassistant.local:8000, for the LAN
-      only. Takes effect when the add-on restarts.
+      Cloudflared add-on. Empty = http://<this host's name>.local:8000 (the
+      name the Supervisor reports, homeassistant unless the host was renamed),
+      for the LAN only. Takes effect when the add-on restarts.
   mcp_public_base_url:
     name: MCP public URL
     description: >-

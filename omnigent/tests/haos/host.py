@@ -27,13 +27,13 @@ HAOS_SHA256 = "60df08773901e1eac9b9cfe03d53e1d939e67b669c172c3a41037fb3cd295b9d"
 # 升級起點是最新的正式 Release。換 baseline 時，下面五個值要一起換：
 # Release 的 commit、該 commit 的 config.yaml SHA-256、amd64 image 的 index
 # digest，以及該版 omnigent 的 alembic head（回滾後資料庫要回到這裡）。
-BASELINE_VERSION = "0.1.32"
-BASELINE_COMMIT = "73bee1370970c51f30b67c36d19b64d9c4c9e159"
-BASELINE_CONFIG_SHA256 = "1caa5e341e2f786e2db9aae56a07ec9f4f94328272da07433aebe9c18b2e828f"
-BASELINE_IMAGE = "ghcr.io/woowtech/woow-ha-omnigent-amd64@sha256:e5ace4479111d5b99dfdcb3262c4ab1399f0afa738e19e288612edbe8f72758e"
+BASELINE_VERSION = "0.1.33"
+BASELINE_COMMIT = "a3d04355ee22e974c16f76cd737588ea63244653"
+BASELINE_CONFIG_SHA256 = "bd39bb299ced45b771a90e64250bce77c352707c5f8c5c53797dcfa63aaa769f"
+BASELINE_IMAGE = "ghcr.io/woowtech/woow-ha-omnigent-amd64@sha256:8947daca7b8fd9a2cacfcaf81044bb8e47d8a6e4b857316568c602e5b638b939"
 BASELINE_MIGRATION = "zb4c5d6e7f80"
 # 這張 PR 的 add-on 版本，必須等於 config.yaml 的 version。
-CANDIDATE_VERSION = "0.1.33"
+CANDIDATE_VERSION = "0.1.34"
 REGISTRY_IMAGE = "registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373"
 IMAGE_TAG = "upgrade-comparison/woow-omnigent:new"
 HA_PORTS = (18080, 18123)

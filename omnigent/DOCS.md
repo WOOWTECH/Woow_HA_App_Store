@@ -31,7 +31,7 @@ the log; start it again, or set a password yourself first.
 |------------------|----------------------|------------------------------------------------------------------------------------------------|
 | `admin_username` | `woow`               | The admin account. Created before the server accepts requests on first boot; since 0.1.28 also created (and made an admin) at a later start if it does not exist |
 | `admin_password` | *(empty)*            | Password of that account, used for the web UI. Since 0.1.28 a changed value becomes the account's password at the next start; since 0.1.29 a password changed inside Omnigent later is kept and this option is emptied. Empty on a new install: a random one is generated on the first start and saved here. Empty on an existing install: nothing is generated, the account keeps its current password |
-| `base_url`       | *(empty)*            | Public URL runners dial in on. Empty = `http://homeassistant.local:8000`                       |
+| `base_url`       | *(empty)*            | Public URL runners dial in on. Empty = `http://<host name>.local:8000` (since 0.1.34 the host name the Supervisor reports, read at every start; `homeassistant` unless the host was renamed) |
 | `mcp_public_base_url` | *(empty)* | Complete external MCP base URL, including any deployment prefix. Passed as `OMNIGENT_MCP_PUBLIC_BASE_URL` |
 | `features`       | `usage_page,harness_install` | Comma-separated feature flags forwarded as `OMNIGENT_FEATURES=…`                       |
 | `env_vars`       | `[]`                 | Arbitrary passthrough — each item `{key, value}` becomes an env var (key must match `^[A-Z]…`) |
@@ -218,6 +218,9 @@ pip install omnigent==0.23.0
 # Register as a host — this opens a tunnel back to the addon
 omnigent host --server http://homeassistant.local:8000
 ```
+
+Use your host's name in place of `homeassistant` if it was renamed (Settings →
+System → Network), or its IP address.
 
 Keep runners on the server's version when you can. A runner on omnigent
 0.20.0 or 0.21.0 still connects to this 0.23.0 server (the host protocol major

@@ -11,7 +11,7 @@ configuration:
   base_url:
     name: 對外網址
     description: >-
-      runner 連入、邀請連結與登入轉址使用的公開網址，例如經 Cloudflared 外掛的 https://omnigent.example.com。留空＝http://homeassistant.local:8000，只適合區網。修改後重新啟動外掛生效。
+      runner 連入、邀請連結與登入轉址使用的公開網址，例如經 Cloudflared 外掛的 https://omnigent.example.com。留空＝http://<這台的主機名稱>.local:8000（Supervisor 回報的名稱，沒改名就是 homeassistant），只適合區網。修改後重新啟動外掛生效。
   mcp_public_base_url:
     name: MCP 對外網址
     description: >-

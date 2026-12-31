@@ -7,7 +7,7 @@ Assistant OS add-on.
 runners register themselves against this addon over HTTP:
 
 ```
-omnigent host --server http://homeassistant.local:8000
+omnigent host --server http://homeassistant.local:8000   # or http://<your host name or IP>:8000
 ```
 
 ## What's inside
