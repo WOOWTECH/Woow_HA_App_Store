@@ -1,6 +1,6 @@
 #!/bin/sh
 # log_level must reach code-server as --log, mapped from bashio's levels to
-# code-server's own (code-server 4.139.1 accepts only trace, debug, info, warn,
+# code-server's own (code-server 4.151.0 accepts only trace, debug, info, warn,
 # error and refuses to start on anything else), and the Dockerfile must add
 # that flag to the upstream run script.
 set -eu

@@ -24,7 +24,7 @@
 
 兩個 rootfs 掃描（誰提到 receipt、遞迴刪除）只看本 repo 自己的檔案：在 git 工作樹用 `git ls-files`（追蹤的檔案，加上沒被 repo 的 `.gitignore` 忽略的未追蹤檔案）；在沒有 `.git` 的匯出樹（`git archive`）看 `rootfs/` 底下全部檔案，但略過名為 `node_modules` 的目錄，而且只在 `.gitignore` 忽略 `node_modules` 時才略過。`test_rootfs_scan_skips_only_ignored_install_output` 檢查這個前提；在工作樹另檢查沒有追蹤的 rootfs 檔案落在 `node_modules` 底下（匯出樹沒有索引可查）。建置時裝進 `rootfs/opt/woow-agent-tools/node_modules` 的第三方套件（CI 在這個測試之前執行 `npm ci`，映像裡也有）不在這份來源合約內。
 
-上游那一半的 s6 圖是測試裡**寫死的常數** `UPSTREAM`，取自 addon-vscode `8549c138`（v7.2.0）與 debian-base `c25a5862`（v9.5.0）的固定來源，不是從映像讀出來的。測試只讀本 repo，CI 不連網重查；上游在同一個 `7.2.0` tag 底下改了什麼（映像只綁 tag、沒有 digest），這個測試**不會發現**。`test_upstream_table_matches_build_yaml` 只在 `build.yaml` 換了 base image 時失敗，提醒要依新來源重推這張表。
+上游那一半的 s6 圖是測試裡**寫死的常數** `UPSTREAM`，取自 addon-vscode `8549c138`（v7.2.0）與 debian-base `c25a5862`（v9.5.0）的固定來源，0.1.28 依 addon-vscode `01edf545`（v8.0.0）與 debian-base `f3105c2b`（v9.6.0）重新核對（s6 樹與 dependencies.d 相同），不是從映像讀出來的。測試只讀本 repo，CI 不連網重查；上游在同一個 `8.0.0` tag 底下改了什麼（映像只綁 tag、沒有 digest），這個測試**不會發現**。`test_upstream_table_matches_build_yaml` 只在 `build.yaml` 換了 base image 時失敗，提醒要依新來源重推這張表。
 
 `test_final_guard.py` 以 init-woow 第 3 段到檔尾的原文（系統路徑全換成合成路徑，換不到或殘留即失敗）測最後檢查。最後檢查在這次啟動途中**實際能偵測的只有 receipt 這一臂**：最後檢查之前出現的 receipt、receipt 為符號連結、父目錄不可搜尋或查詢錯誤，都讓 init-woow 在 `init-woow: done` 前以非零退出，receipt 原樣保留。**選項那一臂不是啟動途中的偵測器**：依 bashio v0.19.0（`9762129f`，`lib/apps.sh:644-674`）的原始碼（未檢查建好的映像），bashio 從 `/tmp/.bashio` 快取回傳選項，快取最晚在 init-woow 第 23 行第一次 `bashio::config` 時（第一次檢查之前）就填好、沒有期限，init-woow 也不清快取，所以第二、三次檢查看到的是第一次讀到的值；本目錄的假 bashio 沒有快取，`option` 子案例只證明「回傳 true 時會停止」這條程式路徑，不代表真容器看得到啟動途中的翻轉。`config-fail` 子案例同樣是假 bashio 的回傳。
 

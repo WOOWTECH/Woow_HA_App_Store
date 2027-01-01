@@ -100,7 +100,7 @@ RESET_CHECK_CALL = 'check_reset_guard'
 # init-woow's other two stops; neither is expected in any scenario here.
 OTHER_STOP_LINES = ('init-woow: reset option unavailable; start stopped',
                     'init-woow: unexpected reset state; start stopped')
-# Upstream code-server/run (hassio-addons/addon-vscode v7.2.0): its first line.
+# Upstream code-server/run (hassio-addons/addon-vscode v8.0.0, as in v7.2.0): its first line.
 CODE_SERVER_STARTING = 'Starting code-server...'
 # s6-overlay 3.x rc.init when stage 2 fails with S6_BEHAVIOUR_IF_STAGE2_FAILS >= 2.
 RC_INIT_FATAL = '/run/s6/basedir/scripts/rc.init: fatal: stopping the container.'

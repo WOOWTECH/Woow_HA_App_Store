@@ -53,10 +53,13 @@ REVIEWED_RECURSIVE_DELETES = {
 }
 RECURSIVE_DELETE = re.compile(r'\brm\s+(?:-[A-Za-z]*[rR]|--recursive)|\brmSync\(|\bfs\.rm\(|rimraf|shutil\.rmtree|rmdirSync\([^)]*recursive')
 
-# Base image services: a hard-coded constant derived once from
+# Base image services: a hard-coded constant derived from
 # hassio-addons/addon-vscode 8549c138 (v7.2.0),
 # vscode/rootfs/etc/s6-overlay/s6-rc.d/*/dependencies.d and each run script,
-# and hassio-addons/addon-debian-base c25a5862 (v9.5.0). Not listed:
+# and hassio-addons/addon-debian-base c25a5862 (v9.5.0); re-derived for
+# addon-vscode 01edf545 (v8.0.0) and debian-base f3105c2b (v9.6.0), whose s6
+# trees and dependencies.d are the same (v8.0.0 init-code-server also rewrites
+# /data/vscode/User/settings.json, still a /data write). Not listed:
 # debian-base's base-app-banner, base-app-log-level and base-app-timezone
 # (members of `base`; their pinned scripts neither touch /data nor run user
 # commands) and s6-overlay's fix-attrs and legacy-cont-init (debian-base
@@ -73,8 +76,8 @@ UPSTREAM = {
 }
 # The build.yaml base images UPSTREAM was derived for.
 PINNED_BUILD_FROM = {
-    'amd64': 'ghcr.io/hassio-addons/vscode/amd64:7.2.0',
-    'aarch64': 'ghcr.io/hassio-addons/vscode/aarch64:7.2.0',
+    'amd64': 'ghcr.io/hassio-addons/vscode/amd64:8.0.0',
+    'aarch64': 'ghcr.io/hassio-addons/vscode/aarch64:8.0.0',
 }
 TOUCHES = re.compile(r'/data|pi-agent|PI_AGENT|/usr/local/bin/|\bnode\b|python|eval|reset_pi_state|\.woow-reset')
 

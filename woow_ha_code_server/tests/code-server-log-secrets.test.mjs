@@ -26,10 +26,25 @@ function logged(code) {
     new Function('o', code).call({ _logger: logger }, new URLSearchParams({ MY_ENDPOINT: SECRET, client_secret: SECRET }));
   } else if (code.startsWith('startParams')) {
     logger.trace(new Function('p', `return \`${code}`)({ env }));
+  } else if (code.includes('updateItems()')) {
+    // The bundle's own Map and Set printers, as in code-server 4.151.0.
+    const printers = 'function cU(r){let t=[];return r.forEach((e,n)=>{t.push(`${n} => ${e}`)}),`Map(${r.size}) {${t.join(", ")}}`}function dU(r){let t=[];return r.forEach(e=>{t.push(e)}),`Set(${r.size}) {${t.join(", ")}}`}';
+    const e = { insert: new Map([['MY_ENDPOINT', SECRET]]), delete: new Set(['old-key']) };
+    new Function('e', `${printers};${code}`).call({ logger, name: 'application' }, e);
+  } else if (code.startsWith('function wS(')) {
+    // The rest of the function, as in code-server 4.151.0, then the arguments the server logs.
+    const rest = '<"u"&&(t["connection-token"]="<redacted>"),typeof t["agent-host-bridge-connection-token"]<"u"&&(t["agent-host-bridge-connection-token"]="<redacted>"),t}';
+    const args = { MY_ENDPOINT: '/config', password: SECRET, 'hashed-password': SECRET, 'github-auth': SECRET, 'connection-token': SECRET };
+    logger.trace('process arguments:', new Function(`${code}${rest};return wS`)()(args));
+  } else if (code.includes('Trace (event)')) {
+    // What SQLite reports for VS Code's prepared INSERT: the bound values filled in.
+    const sql = `INSERT INTO ItemTable VALUES ('MY_ENDPOINT','${SECRET}') ON CONFLICT (key) DO UPDATE SET value = excluded.value WHERE value != excluded.value`;
+    const s = { db: { on: (event, listener) => event === 'trace' && listener(sql) } };
+    new Function('s', code).call({ logger: { ...logger, isTracing: true }, name: 'application' }, s);
   } else {
-    const text = JSON.stringify(env), raw = /#raw/.test(code);
-    // r / i are the logger; the other one-letter names are the environment or the shell's raw output.
-    const names = { r: logger, i: logger, s: env, F: env, b: env, k: text, I: text, w: raw ? text : env, o, g: '/', n: { cols: 80, rows: 24 } };
+    const text = JSON.stringify(env);
+    // r is the logger; A / P / b are the shell's raw output; the other short names are environments.
+    const names = { r: logger, a: env, s: env, I: env, ie: env, Z: env, T: env, A: text, P: text, b: text, o, g: '/', n: { cols: 80, rows: 24 } };
     new Function(...Object.keys(names), code).call({ _logService: logger }, ...Object.values(names));
     assert.deepEqual(o.env, { FROM_EXTENSION: SECRET }, 'the launch config itself must not change');
   }
@@ -43,6 +58,7 @@ for (const name of files) for (const [original, patched] of EDITS[name]) {
     assert.ok(!after.includes(SECRET));
     if (/#raw/.test(patched)) assert.match(after, /\d+/);
     else if (name.endsWith('ptyHostMain.js')) assert.equal(after, '');
+    else if (patched.includes('Trace (event)')) assert.ok(after.includes('INSERT INTO ItemTable'), 'the statement stays in the log');
     else assert.ok(after.includes('MY_ENDPOINT'), 'variable names stay in the log');
   });
 }
@@ -94,4 +110,18 @@ test('another version or one changed file fails and writes nothing', t => {
   run = spawnSync(process.execPath, [script, directory], { encoding: 'utf8' });
   assert.notEqual(run.status, 0);
   for (const name of files.slice(0, -1)) assert.equal(read(name), source(name));
+});
+
+// CODE_SERVER_DIR=<unpacked release> checks the strings against the real files,
+// in memory only: every line matches exactly once and the result still parses.
+test('the strings match a real code-server release', { skip: !process.env.CODE_SERVER_DIR && 'set CODE_SERVER_DIR' }, () => {
+  const root = process.env.CODE_SERVER_DIR;
+  assert.equal(JSON.parse(fs.readFileSync(join(root, 'package.json'), 'utf8')).version, VERSION);
+  for (const name of files) {
+    const original = fs.readFileSync(join(root, 'lib/vscode/out', name), 'utf8');
+    const patched = patch(name, original);
+    assert.equal(patched.length - original.length, EDITS[name].reduce((n, [a, b]) => n + b.length - a.length, 0));
+    const check = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: patched, encoding: 'utf8', maxBuffer: 1 << 26 });
+    assert.equal(check.status, 0, `${name} no longer parses: ${check.stderr}`);
+  }
 });

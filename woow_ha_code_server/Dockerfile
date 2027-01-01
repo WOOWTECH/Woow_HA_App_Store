@@ -1,4 +1,4 @@
-ARG BUILD_FROM=ghcr.io/hassio-addons/vscode/amd64:7.2.0
+ARG BUILD_FROM=ghcr.io/hassio-addons/vscode/amd64:8.0.0
 FROM docker.io/library/node:22.23.4-bookworm-slim AS connector-vsix
 WORKDIR /build/extensions
 RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
@@ -32,6 +32,21 @@ RUN set -euo pipefail; \
     grep -Fxq 'export CLAUDE_CONFIG_DIR="/data/claude"' "$run"; \
     sed -i 's|^export CLAUDE_CONFIG_DIR="/data/claude"$|export CLAUDE_CONFIG_DIR="/data/pi-agent/claude"|' "$run"; \
     grep -Fxq 'export CLAUDE_CONFIG_DIR="/data/pi-agent/claude"' "$run"
+
+# The upstream run script (hassio-addons vscode 8.0.0) frees the IDE session of
+# a disconnected browser after 10 minutes. The chat sidebar runs in that
+# session and often runs long tasks, so keep code-server's own default of
+# 3 hours (the 0.1.27 behaviour; owner decision 2027-01-01). Replace the one
+# pinned upstream line; fail the build if upstream changes it.
+RUN set -euo pipefail; \
+    run=/etc/s6-overlay/s6-rc.d/code-server/run; \
+    old='options+=(--reconnection-grace-time 600)'; \
+    new='options+=(--reconnection-grace-time 10800)'; \
+    grep -Fxq "$old" "$run"; \
+    OLD="$old" NEW="$new" python3 -c 'import os,sys; p=sys.argv[1]; s=open(p).read(); o=os.environ["OLD"]+"\n"; assert s.count(o)==1; open(p,"w").write(s.replace(o, os.environ["NEW"]+"\n"))' "$run"; \
+    grep -Fxq "$new" "$run"; \
+    [ "$(grep -c -- '--reconnection-grace-time' "$run")" = 1 ]; \
+    bash -n "$run"
 
 # log_level also sets code-server's own log level. The upstream run script
 # passes no --log, and the LOG_LEVEL the base image writes into the s6
@@ -204,9 +219,10 @@ ARG CODEX_ACP_VERSION=2.12.1
 # path-utils.js" count; pi 1.x has a single path-utils.js and one bundle chunk
 # (checked on 1.7.0 for contract 1.4: both hunks still apply).
 #
-# patches/ is byte-identical with Woow_podman_code_server_package (except
-# patch-code-server-log-secrets.mjs, which only this add-on has), and since
-# contract 1.4 so is the search root: both install pi into /opt/woow-pi.
+# patches/ is byte-identical with Woow_podman_code_server_package (since 4.151.0
+# also patch-code-server-log-secrets.mjs, which podman applies to
+# /usr/lib/code-server), and since contract 1.4 so is the search root: both
+# install pi into /opt/woow-pi.
 #
 # f1-verify.mjs ships alongside it, and tests/smoke-pi-integration.sh runs it
 # against the LIVE add-on. That check is the important half: the original
@@ -247,7 +263,8 @@ RUN mkdir -p /opt/npm-global/bin /opt/npm-global/lib
 # every new terminal) and what is typed and printed in terminals; the
 # environment holds the Anthropic API key, the env_vars values and the
 # Supervisor token. The patch logs variable names only and keeps the terminal
-# process at info; an OAuth token request is logged with its field names only.
+# process at info; an OAuth token request is logged with its field names only,
+# and a statement of the settings database without its values (since 4.151.0).
 # log_level still sets code-server's level. It fails the build
 # on another code-server version or when a line does not match exactly once;
 # the grep fails it when the script does nothing.

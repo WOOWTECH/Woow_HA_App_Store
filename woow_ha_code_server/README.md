@@ -4,7 +4,7 @@
 
 
 [![HA add-on](https://img.shields.io/badge/Home%20Assistant-Add--on-41BDF5)](https://www.home-assistant.io/)
-[![code-server](https://img.shields.io/badge/code--server-4.139.1-blueviolet)](https://github.com/coder/code-server)
+[![code-server](https://img.shields.io/badge/code--server-4.151.0-blueviolet)](https://github.com/coder/code-server)
 [![pi-coding-agent](https://img.shields.io/badge/pi--coding--agent-1.7.0-blue)](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
 [![ACP](https://img.shields.io/badge/ACP%20client-formulahendry.acp--client%400.2.0-green)](https://open-vsx.org/extension/formulahendry/acp-client)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -24,7 +24,7 @@ pi's state here is **private to this add-on** — not shared with the separate `
 | | |
 |---|---|
 | **UI** | Home Assistant sidebar (ingress), auto-enabled on first boot |
-| **IDE** | code-server 4.139.1 layered on `hassio-addons/vscode:7.2.0` — HA/YAML/MDI extensions, `ha` CLI, oh-my-zsh all still present |
+| **IDE** | code-server 4.151.0 layered on `hassio-addons/vscode:8.0.0` — its Spook and YAML extensions, `ha` CLI, oh-my-zsh all still present |
 | **Agent** | pi 1.7.0 in the ACP right-side chat panel, and as `pi` on every terminal PATH |
 | **Claude Code** | Claude Code 2.1.331: `claude` on every terminal PATH, a second **Claude Code** agent in the ACP chat panel (`claude-agent-acp` 0.114.0), and the official extension. Sign in once with `claude` in the terminal, or set the optional `anthropic_api_key` option; state lives in `/data/pi-agent/claude` |
 | **Codex** | Codex CLI 0.172.0 in every terminal and `codex-acp` 2.12.1 as a separate ACP sidebar agent. Sign in with `codex login`; both use the backed-up `/data/pi-agent/codex` directory. Pi's `openai-codex` login remains separate. |
@@ -52,14 +52,14 @@ Via the WOOWTECH HA App Store, or directly:
 
 1. HA → Settings → Add-ons → Add-on Store → ⋮ → Repositories → add `https://github.com/WOOWTECH/Woow_ha_code_server_add_on`.
 2. Install **Woow Code Server**, start it.
-3. Open the Web UI from the sidebar using your Home Assistant HTTPS address; an HTTP LAN address cannot load the ACP chat webview.
+3. Open the Web UI from the sidebar using your Home Assistant HTTPS address. Up to 0.1.27 an HTTP LAN address could not load the ACP chat webview; from 0.1.28 it may load, but that is untested.
 4. Open a terminal and run `pi login` for Pi and `codex login --device-auth` for the separate Codex agent. Each has its own private credential under `/data/pi-agent`.
 
 Full checklist: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ## The ACP chat webview
 
-**Open Home Assistant from its HTTPS address.** If you open it from an `http://` address instead (for example `http://<HA-IP>` on your LAN, or `http://<HA-IP>:8123` on older installations), the editor still loads and the ACP sidebar can even show the agent as connected, but the chat panel stays blank and no error or hint appears. This is a browser security rule, not a fault in the add-on.
+**Open Home Assistant from its HTTPS address.** If you open it from an `http://` address instead (for example `http://<HA-IP>` on your LAN, or `http://<HA-IP>:8123` on older installations), the editor still loads and the ACP sidebar can even show the agent as connected, but up to 0.1.27 the chat panel stays blank and no error or hint appears. This is a browser security rule, not a fault in the add-on. From 0.1.28 the new base lets webviews open on HTTP pages, but the chat sidebar has not been tested that way, so keep using HTTPS.
 
 **How to check:** on the blank chat panel, open the browser's developer tools (F12), go to the Console, and type `window.isSecureContext`. If it prints `false`, this is the cause.
 
