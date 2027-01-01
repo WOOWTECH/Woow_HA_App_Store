@@ -22,7 +22,9 @@ configuration:
     description: >-
       Database Odoo uses. Leave it empty on a new install: the first start
       creates a database named odoo and opens on its login page. A name that
-      does not exist yet is created too. Existing databases are not changed.
+      does not exist yet creates a new, empty database. Existing databases are
+      not changed, but only the one named here is served; to use an existing
+      one, enter its exact name.
   admin_login:
     name: Administrator Login
     description: >-
